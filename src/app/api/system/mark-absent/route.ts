@@ -13,9 +13,14 @@ export async function POST(req: NextRequest) {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => ({}));
-  const daysBack = Math.min(Math.max(Number(body.daysBack ?? 1), 1), 90);
+  const rawDays = Number(body?.daysBack ?? 1);
+  const daysBack = Number.isFinite(rawDays) ? Math.min(Math.max(Math.trunc(rawDays), 1), 90) : 1;
 
   if (session.kind === "platform") {
+    // Attendance data is operational: sales and billing staff must not rewrite it.
+    if (session.role !== "SUPER_ADMIN" && session.role !== "SUPPORT_AGENT") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
     const result = await markAbsentForPastScheduledDays({ companyId: body.companyId, daysBack });
     await logPlatformEvent({
       actorId: session.sub,

@@ -127,6 +127,10 @@ export async function summarizeAttendanceForPayroll(
 // Base pay calculations
 // ─────────────────────────────────────────────
 
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
 export function calculateBasePay(
   profile: { salaryType: string; baseSalary: number; dailyRate?: number | null; hourlyRate?: number | null },
   summary: AttendanceSummary,
@@ -138,15 +142,15 @@ export function calculateBasePay(
       return profile.baseSalary;
     }
     case "DAILY": {
-      const dr = profile.dailyRate ?? Math.round(profile.baseSalary / 30);
-      const pay = summary.presentDays * dr;
-      notes.push(`Base pay = ${summary.presentDays} present days × ${dr} daily rate`);
+      const dr = profile.dailyRate ?? profile.baseSalary / 30;
+      const pay = Math.round(summary.presentDays * dr);
+      notes.push(`Base pay = ${summary.presentDays} present days × ${round2(dr)} daily rate`);
       return pay;
     }
     case "HOURLY": {
-      const hr = profile.hourlyRate ?? Math.round(profile.baseSalary / 30 / 8);
+      const hr = profile.hourlyRate ?? profile.baseSalary / 30 / 8;
       const pay = Math.round(summary.workedHours * hr);
-      notes.push(`Base pay = ${summary.workedHours} worked hours × ${hr} hourly rate`);
+      notes.push(`Base pay = ${summary.workedHours} worked hours × ${round2(hr)} hourly rate`);
       return pay;
     }
     default:
@@ -156,7 +160,7 @@ export function calculateBasePay(
 }
 
 export function calculateOvertimePay(
-  profile: { salaryType: string; baseSalary: number; overtimeRateMultiplier: number; hourlyRate?: number | null },
+  profile: { salaryType: string; baseSalary: number; overtimeRateMultiplier: number; hourlyRate?: number | null; dailyRate?: number | null },
   overtimeHours: number,
   notes: string[]
 ): number {
@@ -165,20 +169,21 @@ export function calculateOvertimePay(
   let hourlyRate: number;
   switch (profile.salaryType) {
     case "MONTHLY":
-      hourlyRate = Math.round(profile.baseSalary / 30 / 8);
+      hourlyRate = profile.baseSalary / 30 / 8;
       break;
     case "DAILY":
-      hourlyRate = Math.round((profile.baseSalary / 30) / 8);
+      // A daily-paid employee's overtime follows their own daily rate.
+      hourlyRate = (profile.dailyRate ?? profile.baseSalary / 30) / 8;
       break;
     case "HOURLY":
-      hourlyRate = profile.hourlyRate ?? Math.round(profile.baseSalary / 30 / 8);
+      hourlyRate = profile.hourlyRate ?? profile.baseSalary / 30 / 8;
       break;
     default:
       hourlyRate = 0;
   }
 
   const pay = Math.round(overtimeHours * hourlyRate * profile.overtimeRateMultiplier);
-  notes.push(`Overtime = ${overtimeHours}h × ${hourlyRate} rate × ${profile.overtimeRateMultiplier}x multiplier`);
+  notes.push(`Overtime = ${overtimeHours}h × ${round2(hourlyRate)} rate × ${profile.overtimeRateMultiplier}x multiplier`);
   return pay;
 }
 
@@ -193,9 +198,9 @@ export function calculateAbsenceDeduction(
     return 0;
   }
 
-  const dailyRate = Math.round(profile.baseSalary / 30);
-  const deduction = absentDays * dailyRate;
-  notes.push(`Absence deduction = ${absentDays} absent days × ${dailyRate} daily rate`);
+  const dailyRate = profile.baseSalary / 30;
+  const deduction = Math.round(absentDays * dailyRate);
+  notes.push(`Absence deduction = ${absentDays} absent days × ${round2(dailyRate)} daily rate`);
   return deduction;
 }
 
@@ -212,7 +217,7 @@ export function calculateLateDeduction(
 
   const rule = profile.lateDeductionRule;
   const numericRule = parseFloat(rule);
-  if (!isNaN(numericRule)) {
+  if (!isNaN(numericRule) && numericRule >= 0) {
     notes.push(`Late deduction = ${lateMinutes} minutes × ${numericRule} per minute`);
     return Math.round(lateMinutes * numericRule);
   }
@@ -288,7 +293,11 @@ export async function calculatePayrollLine(
 
   notes.push("NOTE: Tax and social insurance are NOT calculated in this MVP.");
 
-  const netAmount = basePay + overtimePay - absenceDeduction - lateDeduction;
+  let netAmount = basePay + overtimePay - absenceDeduction - lateDeduction;
+  if (netAmount < 0) {
+    notes.push(`WARNING: deductions exceed pay by ${-netAmount}; net amount clamped to 0 for accountant review.`);
+    netAmount = 0;
+  }
 
   return {
     employeeId,
