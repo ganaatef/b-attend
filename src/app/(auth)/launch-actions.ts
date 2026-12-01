@@ -1,5 +1,6 @@
 "use server";
 
+import { safeRedirectPath } from "@/lib/auth/safe-redirect";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -86,7 +87,7 @@ export async function launchLoginAction(
       });
       revalidatePath("/");
       if (platform.forcePasswordChange) return { ok: true, forcePasswordChange: true };
-      redirect(next && next.startsWith("/") ? next : "/admin");
+      redirect(safeRedirectPath(next, "/admin"));
     }
 
     const attempts = platform.failedLoginAttempts + 1;
@@ -174,7 +175,7 @@ export async function launchLoginAction(
   revalidatePath("/");
   if (!live) redirect("/billing?reason=subscription");
   if (tenantUser.forcePasswordChange) return { ok: true, forcePasswordChange: true };
-  redirect(next && next.startsWith("/") ? next : "/dashboard");
+  redirect(safeRedirectPath(next, "/dashboard"));
 }
 
 const BusinessTypeSchema = z.enum([
