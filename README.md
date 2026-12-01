@@ -91,7 +91,8 @@ APP_URL="http://localhost:3000"
 SESSION_SECRET="change-me-to-32+-chars"
 MANUAL_ACTIVATION_MODE="true"
 SUPER_ADMIN_EMAIL="super@b-attend.app"
-SUPER_ADMIN_PASSWORD="demo1234"
+SUPER_ADMIN_PASSWORD=""
+DEMO_SEED_PASSWORD=""
 EMAIL_FROM="no-reply@b-attend.app"
 SMTP_HOST=""
 SMTP_PORT=""
@@ -140,7 +141,7 @@ bun run lint
 
 ## Demo accounts
 
-All accounts share the password `demo1234`.
+All demo accounts share one password: the value of `DEMO_SEED_PASSWORD` (12+ characters), or a random one printed once by the seed script. There is no fixed default.
 
 ### Platform accounts (B-Attend internal team)
 
@@ -560,11 +561,11 @@ Super Admin can also disable AI globally or per-tenant via `/admin/ai`.
 
 B-Coach works out of the box with the MOCK provider. No setup needed:
 
-1. Login as `employee@b-attend.app` / `demo1234` → visit `/coach` to see your AI coach dashboard.
-2. Login as `owner@b-attend.app` / `demo1234` → visit `/team-coach` to see team insights.
+1. Login as `employee@b-attend.app`  (demo password from the seed) → visit `/coach` to see your AI coach dashboard.
+2. Login as `owner@b-attend.app`  (demo password from the seed) → visit `/team-coach` to see team insights.
 3. Visit `/daily-briefing` → see today's briefing.
 4. Visit `/coach-library` → see custom + system tips.
-5. Login as `super@b-attend.app` / `demo1234` → visit `/admin/ai` to see AI controls + usage logs.
+5. Login as `super@b-attend.app`  (demo password from the seed) → visit `/admin/ai` to see AI controls + usage logs.
 
 ## Known limitations
 

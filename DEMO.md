@@ -1,12 +1,12 @@
 # B-Attend — Demo Flows
 
-This document walks through the four main demo personas. All accounts use password `demo1234`.
+This document walks through the four main demo personas. All demo accounts use the password you set in `DEMO_SEED_PASSWORD` when seeding (or the random one the seed printed).
 
 ---
 
 ## 1. Super Admin demo
 
-**Login**: `super@b-attend.app` / `demo1234` → redirects to `/admin`
+**Login**: `super@b-attend.app` / (demo password) → redirects to `/admin`
 
 ### Dashboard
 - See DB-backed metrics: total companies, pending activations, MRR/ARR, pending invoices, open tickets, clock actions today, total employees across tenants.
@@ -54,7 +54,7 @@ This document walks through the four main demo personas. All accounts use passwo
 
 ## 2. Customer Owner demo
 
-**Login**: `owner@b-attend.app` / `demo1234` → redirects to `/dashboard`
+**Login**: `owner@b-attend.app` / (demo password) → redirects to `/dashboard`
 
 ### Dashboard
 - See company stats: active employees (15), branches (3), scheduled today, clock actions today, pending approvals (2)
@@ -143,7 +143,7 @@ This document walks through the four main demo personas. All accounts use passwo
 
 ## 3. Employee demo
 
-**Login**: `employee@b-attend.app` / `demo1234` → redirects to `/today`
+**Login**: `employee@b-attend.app` / (demo password) → redirects to `/today`
 
 ### Today page
 - See greeting, today's shift (Morning 08:00 → 16:00)
@@ -178,7 +178,7 @@ This document walks through the four main demo personas. All accounts use passwo
 
 ## 4. Branch Manager demo
 
-**Login**: `manager@b-attend.app` / `demo1234` → redirects to `/dashboard`
+**Login**: `manager@b-attend.app` / (demo password) → redirects to `/dashboard`
 
 ### Branch-scoped access
 - Dashboard shows only New Cairo branch stats
@@ -252,7 +252,7 @@ The B-Coach AI module is a supportive, development-oriented staff coach. It uses
 
 ### Employee Coach AI demo
 
-**Login**: `employee@b-attend.app` / `demo1234` → visit `/coach`
+**Login**: `employee@b-attend.app` / (demo password) → visit `/coach`
 
 1. See your **daily motivation** at the top — a short, practical paragraph for the day.
 2. See your **consistency score** (0-100) with level (EXCELLENT / GOOD / NEEDS_ATTENTION / NEEDS_SUPPORT). The score is for coaching only — it does not affect salary or HR decisions.
@@ -267,7 +267,7 @@ The B-Coach AI module is a supportive, development-oriented staff coach. It uses
 
 ### Manager Team Coach AI demo
 
-**Login**: `owner@b-attend.app` / `demo1234` → visit `/team-coach`
+**Login**: `owner@b-attend.app` / (demo password) → visit `/team-coach`
 
 1. See **team coaching overview** — summary with stats (need support / improving / top consistency counts).
 2. See **Employees needing attention** — list with reason (late arrivals, missing clock-out, etc.) and suggested coaching action.
@@ -280,7 +280,7 @@ The B-Coach AI module is a supportive, development-oriented staff coach. It uses
 
 ### Daily Briefing demo
 
-**Login**: `owner@b-attend.app` / `demo1234` → visit `/daily-briefing`
+**Login**: `owner@b-attend.app` / (demo password) → visit `/daily-briefing`
 
 > Note: Daily briefing requires the Pro plan. The demo tenant is on Growth, so you'll see an upgrade prompt. To test it, switch the demo tenant to Pro via `/admin/tenants/[id]` → Change plan.
 
@@ -293,7 +293,7 @@ When available, the briefing includes:
 
 ### Coach Library demo
 
-**Login**: `owner@b-attend.app` / `demo1234` → visit `/coach-library`
+**Login**: `owner@b-attend.app` / (demo password) → visit `/coach-library`
 
 1. See your **custom tips** (initially empty — add one with the form).
 2. See **system default tips** (30 pre-seeded tips across 10 themes).
@@ -303,7 +303,7 @@ When available, the briefing includes:
 
 ### Super Admin AI Controls demo
 
-**Login**: `super@b-attend.app` / `demo1234` → visit `/admin/ai`
+**Login**: `super@b-attend.app` / (demo password) → visit `/admin/ai`
 
 1. **Global AI settings** — toggle AI module on/off, switch provider (MOCK / OPENAI), toggle daily coach + employee insights.
 2. **Per-tenant AI status** — see all tenants, enable/disable AI per tenant.
@@ -312,7 +312,7 @@ When available, the briefing includes:
 
 ### Super Admin Coach Tips demo
 
-**Login**: `super@b-attend.app` / `demo1234` → visit `/admin/coach-library`
+**Login**: `super@b-attend.app` / (demo password) → visit `/admin/coach-library`
 
 1. See all 30 system default tips.
 2. Add a new system tip.
@@ -337,7 +337,7 @@ The HR-4 module covers employee warnings management, training courses and assign
 
 ### Warnings demo flow
 
-**Login**: `hr@b-attend.app` / `demo1234` → redirects to `/dashboard`
+**Login**: `hr@b-attend.app` / (demo password) → redirects to `/dashboard`
 
 1. Go to `/warnings`
 2. See list of existing warnings (if any) with status badges
@@ -352,7 +352,7 @@ The HR-4 module covers employee warnings management, training courses and assign
 
 ### Training demo flow
 
-**Login**: `hr@b-attend.app` / `demo1234` → redirects to `/dashboard`
+**Login**: `hr@b-attend.app` / (demo password) → redirects to `/dashboard`
 
 1. Go to `/training`
 2. See list of training courses (initially empty)
@@ -369,7 +369,7 @@ The HR-4 module covers employee warnings management, training courses and assign
 
 ### Assets demo flow
 
-**Login**: `hr@b-attend.app` / `demo1234` → redirects to `/dashboard`
+**Login**: `hr@b-attend.app` / (demo password) → redirects to `/dashboard`
 
 1. Go to `/assets`
 2. See list of company assets (initially empty)
@@ -386,7 +386,7 @@ The HR-4 module covers employee warnings management, training courses and assign
 
 ### Onboarding demo flow
 
-**Login**: `hr@b-attend.app` / `demo1234` → redirects to `/dashboard`
+**Login**: `hr@b-attend.app` / (demo password) → redirects to `/dashboard`
 
 1. Go to `/onboarding-checklists`
 2. See list of onboarding checklists (initially empty)
@@ -402,7 +402,7 @@ The HR-4 module covers employee warnings management, training courses and assign
 
 ### Offboarding demo flow
 
-**Login**: `hr@b-attend.app` / `demo1234` → redirects to `/dashboard`
+**Login**: `hr@b-attend.app` / (demo password) → redirects to `/dashboard`
 
 1. Go to `/offboarding`
 2. See list of offboarding processes (initially empty)
@@ -415,7 +415,7 @@ The HR-4 module covers employee warnings management, training courses and assign
 
 ### Employee self-service demo
 
-**Login**: `employee@b-attend.app` / `demo1234` → redirects to `/today`
+**Login**: `employee@b-attend.app` / (demo password) → redirects to `/today`
 
 1. Go to `/self-service/training` → see assigned courses, completion status, due dates
 2. Go to `/self-service/assets` → see assigned assets, return dates, condition
@@ -442,7 +442,7 @@ The HR-4 module covers employee warnings management, training courses and assign
 
 ### Branch Manager scoping demo
 
-**Login**: `manager@b-attend.app` / `demo1234` → redirects to `/dashboard`
+**Login**: `manager@b-attend.app` / (demo password) → redirects to `/dashboard`
 
 1. Go to `/warnings` → see only New Cairo branch warnings
 2. Go to `/training` → see only New Cairo branch training assignments
@@ -471,7 +471,7 @@ The HR-5 payroll module provides payroll profiles, payroll runs, payroll adjustm
 
 ### Payroll Profiles demo flow
 
-**Login**: `hr@b-attend.app` / `demo1234` → redirects to `/dashboard`
+**Login**: `hr@b-attend.app` / (demo password) → redirects to `/dashboard`
 
 1. Go to `/hr/payroll-profiles`
 2. See list of existing payroll profiles (if any) with employee name, salary type, base salary, payment method
@@ -485,7 +485,7 @@ The HR-5 payroll module provides payroll profiles, payroll runs, payroll adjustm
 
 ### Payroll Run demo flow
 
-**Login**: `hr@b-attend.app` / `demo1234` → redirects to `/dashboard`
+**Login**: `hr@b-attend.app` / (demo password) → redirects to `/dashboard`
 
 1. Go to `/hr/payroll-runs`
 2. See list of existing payroll runs (if any) with status badges
@@ -507,7 +507,7 @@ The HR-5 payroll module provides payroll profiles, payroll runs, payroll adjustm
 
 ### Payroll Adjustment demo flow
 
-**Login**: `hr@b-attend.app` / `demo1234` → redirects to `/dashboard`
+**Login**: `hr@b-attend.app` / (demo password) → redirects to `/dashboard`
 
 1. Go to `/hr/payroll-runs` → click into an existing run (or the one just created)
 2. Click "Add Adjustment" → fill in employee, type (BONUS/DEDUCTION/ALLOWANCE/PENALTY), amount, reason

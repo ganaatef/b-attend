@@ -42,4 +42,4 @@
 ## Demo Accounts
 - **Platform:** super@b-attend.app, sales@b-attend.app, support@b-attend.app, billing@b-attend.app
 - **Tenant:** owner@b-attend.app, hr@b-attend.app, manager@b-attend.app, manager2@b-attend.app, employee@b-attend.app
-- **Password:** demo1234 (ALL accounts — MUST be rotated in Phase 1)
+- **Password:** (demo seed password) (ALL accounts — MUST be rotated in Phase 1)

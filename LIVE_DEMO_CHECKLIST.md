@@ -1,7 +1,7 @@
 # B-Attend — Live Demo Checklist
 
 Use this checklist after deploying to Vercel (see `DEPLOYMENT.md`). All demo accounts use
-password **`demo1234`**.
+password **the demo seed password**.
 
 > Demo credentials are for the **client demo only** and must be changed before any real
 > production launch.

@@ -140,11 +140,11 @@ npm run db:seed:demo
 ```
 
 The seed creates:
-- Platform users: `super@`, `sales@`, `support@`, `billing@b-attend.app` (password `demo1234`)
+- Platform users: `super@`, `sales@`, `support@`, `billing@b-attend.app` (password the demo seed password)
 - Plans (Trial/Starter/Growth/Pro/Enterprise) × features
 - System settings (manual activation, mock AI)
 - Demo tenant **"B-Attend Demo Restaurant Group"** (slug `b-attend-demo`, ACTIVE, Growth plan)
-- Owner, HR Admin, 2 Branch Managers, Employee users (password `demo1234`)
+- Owner, HR Admin, 2 Branch Managers, Employee users (password the demo seed password)
 - Branches, departments, shift policies, 15 employees, schedules, sample attendance,
   approvals, invoices, a support ticket
 
@@ -153,11 +153,11 @@ The seed creates:
 
 **Demo credentials (client demo only — change before real production):**
 ```
-super@b-attend.app    / demo1234   (SUPER_ADMIN)
-owner@b-attend.app    / demo1234   (COMPANY_OWNER)
-hr@b-attend.app       / demo1234   (HR_ADMIN)
-manager@b-attend.app  / demo1234   (BRANCH_MANAGER — New Cairo)
-employee@b-attend.app / demo1234   (EMPLOYEE)
+super@b-attend.app    / (demo seed password)   (SUPER_ADMIN)
+owner@b-attend.app    / (demo seed password)   (COMPANY_OWNER)
+hr@b-attend.app       / (demo seed password)   (HR_ADMIN)
+manager@b-attend.app  / (demo seed password)   (BRANCH_MANAGER — New Cairo)
+employee@b-attend.app / (demo seed password)   (EMPLOYEE)
 ```
 
 ---
