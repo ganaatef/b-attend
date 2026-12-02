@@ -75,7 +75,12 @@ export async function updateHrDepartmentAction(departmentId: string, data: Recor
     if (!await hasPermission(s, "MANAGE_DEPARTMENTS")) return { ok: false, error: "Permission denied" };
     const dept = await db.department.findFirst({ where: { id: departmentId, companyId: s.tenantId } });
     if (!dept) return { ok: false, error: "Department not found" };
-    await db.department.update({ where: { id: departmentId }, data });
+    // Allowlist: callers must never be able to set companyId, id or other columns.
+    const deptData: { name?: string; code?: string | null; active?: boolean } = {};
+    if (typeof data.name === "string" && data.name.trim()) deptData.name = data.name.trim();
+    if (typeof data.code === "string" || data.code === null) deptData.code = data.code;
+    if (typeof data.active === "boolean") deptData.active = data.active;
+    await db.department.update({ where: { id: departmentId }, data: deptData });
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "DEPARTMENT_UPDATED", entityType: "Department", entityId: departmentId });
     revalidatePath("/hr/departments");
     return { ok: true };
@@ -133,6 +138,10 @@ export async function createJobTitleAction(prev: any, formData: FormData) {
     });
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message };
     const title = parsed.data.title.trim();
+    if (parsed.data.departmentId) {
+      const dept = await db.department.findFirst({ where: { id: parsed.data.departmentId, companyId: s.tenantId }, select: { id: true } });
+      if (!dept) return { ok: false, error: "Department not found" };
+    }
     const existing = await db.jobTitle.findFirst({ where: { companyId: s.tenantId, title } });
     if (existing) return { ok: false, error: "Job title already exists" };
     const jt = await db.jobTitle.create({
@@ -153,7 +162,19 @@ export async function updateJobTitleAction(jobTitleId: string, data: Record<stri
     if (!await hasPermission(s, "MANAGE_JOB_TITLES")) return { ok: false, error: "Permission denied" };
     const jt = await db.jobTitle.findFirst({ where: { id: jobTitleId, companyId: s.tenantId } });
     if (!jt) return { ok: false, error: "Job title not found" };
-    await db.jobTitle.update({ where: { id: jobTitleId }, data });
+    // Allowlist: callers must never be able to set companyId, id or other columns.
+    const jtData: { title?: string; description?: string | null; grade?: string | null; active?: boolean; departmentId?: string | null } = {};
+    if (typeof data.title === "string" && data.title.trim()) jtData.title = data.title.trim();
+    if (typeof data.description === "string" || data.description === null) jtData.description = data.description;
+    if (typeof data.grade === "string" || data.grade === null) jtData.grade = data.grade;
+    if (typeof data.active === "boolean") jtData.active = data.active;
+    if (data.departmentId === null) jtData.departmentId = null;
+    else if (typeof data.departmentId === "string") {
+      const dept = await db.department.findFirst({ where: { id: data.departmentId, companyId: s.tenantId }, select: { id: true } });
+      if (!dept) return { ok: false, error: "Department not found" };
+      jtData.departmentId = dept.id;
+    }
+    await db.jobTitle.update({ where: { id: jobTitleId }, data: jtData });
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "JOB_TITLE_UPDATED", entityType: "JobTitle", entityId: jobTitleId });
     revalidatePath("/hr/job-titles");
     return { ok: true };
@@ -1754,6 +1775,16 @@ export async function updatePayrollProfileAction(profileId: string, data: Record
     const profile = await db.payrollProfile.findFirst({ where: { id: profileId, companyId: s.tenantId } });
     if (!profile) return { ok: false, error: "Payroll profile not found" };
 
+    // Money fields must be finite, non-negative numbers (multiplier at least 1).
+    const moneyFields = ["baseSalary", "dailyRate", "hourlyRate"] as const;
+    for (const f of moneyFields) {
+      if (data[f] !== undefined && data[f] !== null && !(typeof data[f] === "number" && Number.isFinite(data[f]) && data[f] >= 0)) {
+        return { ok: false, error: `Invalid ${f}` };
+      }
+    }
+    if (data.overtimeRateMultiplier !== undefined && !(typeof data.overtimeRateMultiplier === "number" && Number.isFinite(data.overtimeRateMultiplier) && data.overtimeRateMultiplier >= 1 && data.overtimeRateMultiplier <= 10)) {
+      return { ok: false, error: "Invalid overtimeRateMultiplier" };
+    }
     const updateData: Record<string, any> = {};
     if (data.baseSalary !== undefined) updateData.baseSalary = data.baseSalary;
     if (data.salaryType) updateData.salaryType = data.salaryType;

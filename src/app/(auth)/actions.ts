@@ -7,6 +7,7 @@
  * via @/lib/auth/session. Audit: @/lib/auth/audit.
  */
 
+import { safeRedirectPath } from "@/lib/auth/safe-redirect";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -121,7 +122,7 @@ export async function loginAction(prev: LoginState, formData: FormData): Promise
       if (platform.forcePasswordChange) {
         return { ok: true, forcePasswordChange: true };
       }
-      redirect(next && next.startsWith("/") ? next : "/admin");
+      redirect(safeRedirectPath(next, "/admin"));
     }
     // Failed login — increment attempts
     const newAttempts = platform.failedLoginAttempts + 1;
@@ -180,7 +181,7 @@ export async function loginAction(prev: LoginState, formData: FormData): Promise
       if (tenantUser.forcePasswordChange) {
         return { ok: true, forcePasswordChange: true };
       }
-      redirect(next && next.startsWith("/") ? next : "/dashboard");
+      redirect(safeRedirectPath(next, "/dashboard"));
     }
     // Failed login — increment attempts
     const newAttempts = tenantUser.failedLoginAttempts + 1;

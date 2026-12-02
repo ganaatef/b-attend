@@ -99,6 +99,22 @@ async function readVerifiedCookie(): Promise<SessionTokenPayload | null> {
 
 type LiveIdentity = { role: string; name: string; email: string };
 
+/**
+ * A token issued before the user's last password change must stop working, so
+ * a stolen cookie or mobile token dies when the password is reset or changed.
+ * JWT iat has one-second resolution, hence the small tolerance.
+ */
+const PASSWORD_CHANGE_TOLERANCE_MS = 2000;
+
+export function sessionPredatesPasswordChange(
+  issuedAtSeconds: number | undefined,
+  lastPasswordChangeAt: Date | null | undefined,
+): boolean {
+  if (!lastPasswordChangeAt) return false;
+  if (typeof issuedAtSeconds !== "number") return true;
+  return issuedAtSeconds * 1000 + PASSWORD_CHANGE_TOLERANCE_MS < lastPasswordChangeAt.getTime();
+}
+
 async function loadActiveTenantIdentity(session: SessionTokenPayload): Promise<LiveIdentity | null> {
   if (session.kind !== "tenant" || !session.tenantId) return null;
   const user = await db.user.findFirst({
@@ -108,9 +124,10 @@ async function loadActiveTenantIdentity(session: SessionTokenPayload): Promise<L
       status: "ACTIVE",
       deletedAt: null,
     },
-    select: { role: true, name: true, email: true },
+    select: { role: true, name: true, email: true, lastPasswordChangeAt: true },
   });
-  return user ? { role: user.role, name: user.name, email: user.email } : null;
+  if (!user || sessionPredatesPasswordChange(session.iat, user.lastPasswordChangeAt)) return null;
+  return { role: user.role, name: user.name, email: user.email };
 }
 
 async function loadActivePlatformIdentity(session: SessionTokenPayload): Promise<LiveIdentity | null> {
@@ -121,9 +138,10 @@ async function loadActivePlatformIdentity(session: SessionTokenPayload): Promise
       status: "ACTIVE",
       deletedAt: null,
     },
-    select: { role: true, name: true, email: true },
+    select: { role: true, name: true, email: true, lastPasswordChangeAt: true },
   });
-  return user ? { role: user.role, name: user.name, email: user.email } : null;
+  if (!user || sessionPredatesPasswordChange(session.iat, user.lastPasswordChangeAt)) return null;
+  return { role: user.role, name: user.name, email: user.email };
 }
 
 function refreshIdentity(session: SessionTokenPayload, identity: LiveIdentity): SessionTokenPayload {

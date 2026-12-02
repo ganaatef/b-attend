@@ -11,10 +11,19 @@ export interface CsvRow {
   [key: string]: string | number | null | undefined;
 }
 
+/**
+ * Spreadsheet apps run a cell as a formula when text starts with = + - @ or a
+ * tab/CR. Names and free text in exports come from users, so such text gets a
+ * leading apostrophe. Real numbers are left alone.
+ */
+export function neutralizeFormula(value: string): string {
+  return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+}
+
 export function toCsv(rows: CsvRow[], columns: CsvColumn[]): string {
   const escape = (val: string | number | null | undefined): string => {
     if (val === null || val === undefined) return "";
-    const s = String(val);
+    const s = typeof val === "number" ? String(val) : neutralizeFormula(String(val));
     if (s.includes(",") || s.includes('"') || s.includes("\n") || s.includes("\r")) {
       return `"${s.replace(/"/g, '""')}"`;
     }

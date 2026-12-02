@@ -93,15 +93,15 @@ Visit the preview URL and test all 9 roles:
 
 | # | Role | Email | Password | Expected |
 |---|------|-------|----------|----------|
-| 1 | SUPER_ADMIN | superadmin@b-attend.app | Super!2026#Pilot | /admin dashboard |
-| 2 | SALES_ADMIN | sales@b-attend.app | Sales!2026#Pilot | /admin leads |
-| 3 | COMPANY_OWNER | owner@soufraadyan.com | Owner!2026#Pilot | /dashboard full access |
-| 4 | HR_ADMIN | hr@soufraadyan.com | HR!2026#Pilot | /hr full HR access |
-| 5 | BRANCH_MANAGER | manager@soufraadyan.com | Manager!2026#Pilot | /dashboard limited |
-| 6 | EMPLOYEE | emp1@soufraadyan.com | Emp1!2026#Pilot | /today self-service |
-| 7 | BILLING_ADMIN | billing@b-attend.app | Billing!2026#Pilot | /admin billing |
-| 8 | SUPPORT_AGENT | support@b-attend.app | Support!2026#Pilot | /admin support |
-| 9 | PLATFORM_OWNER | platform@b-attend.app | Platform!2026#Pilot | /admin all |
+| 1 | SUPER_ADMIN | superadmin@b-attend.app | <set via DEMO_SEED_PASSWORD> | /admin dashboard |
+| 2 | SALES_ADMIN | sales@b-attend.app | <set via DEMO_SEED_PASSWORD> | /admin leads |
+| 3 | COMPANY_OWNER | owner@soufraadyan.com | <set via DEMO_SEED_PASSWORD> | /dashboard full access |
+| 4 | HR_ADMIN | hr@soufraadyan.com | <set via DEMO_SEED_PASSWORD> | /hr full HR access |
+| 5 | BRANCH_MANAGER | manager@soufraadyan.com | <set via DEMO_SEED_PASSWORD> | /dashboard limited |
+| 6 | EMPLOYEE | emp1@soufraadyan.com | <set via DEMO_SEED_PASSWORD> | /today self-service |
+| 7 | BILLING_ADMIN | billing@b-attend.app | <set via DEMO_SEED_PASSWORD> | /admin billing |
+| 8 | SUPPORT_AGENT | support@b-attend.app | <set via DEMO_SEED_PASSWORD> | /admin support |
+| 9 | PLATFORM_OWNER | platform@b-attend.app | <set via DEMO_SEED_PASSWORD> | /admin all |
 
 For each role, verify:
 - [ ] Login succeeds with correct password

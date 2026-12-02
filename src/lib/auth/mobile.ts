@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { requireActiveSubscription } from "./tenant";
-import { verifyMobileSessionToken } from "./session";
+import { sessionPredatesPasswordChange, verifyMobileSessionToken } from "./session";
 
 export type MobileEmployeeContext = {
   user: { id: string; email: string; name: string; companyId: string };
@@ -52,6 +52,7 @@ export async function requireMobileEmployee(request: NextRequest): Promise<Mobil
     requireActiveSubscription(session.tenantId),
   ]);
 
+  if (user && sessionPredatesPasswordChange(session.iat, user.lastPasswordChangeAt)) return null;
   if (!operational || !user?.employee || user.employee.status !== "ACTIVE" || user.employee.deletedAt) return null;
 
   return {

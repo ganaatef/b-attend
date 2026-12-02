@@ -19,21 +19,29 @@
 
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { randomBytes } from "crypto";
 
 const db = new PrismaClient();
 
-// IMPORTANT: These are demo-only passwords. Real users must set their own.
-const DEMO_PASSWORDS: Record<string, string> = {
-  "super@b-attend.app": "Super!2026#Pilot",
-  "sales@b-attend.app": "Sales!2026#Pilot",
-  "support@b-attend.app": "Support!2026#Pilot",
-  "billing@b-attend.app": "Billing!2026#Pilot",
-  "owner@b-attend.app": "Owner!2026#Pilot",
-  "hr@b-attend.app": "HR!2026#Pilot",
-  "manager@b-attend.app": "Manager!2026#Pilot",
-  "manager2@b-attend.app": "Manager2!2026#Pilot",
-  "employee@b-attend.app": "Employee!2026#Pilot",
-};
+// Demo passwords are NEVER stored in the repository (it is public). Set
+// DEMO_SEED_PASSWORD (12+ chars) or a random one is generated and printed once.
+const demoPasswordFromEnv = process.env.DEMO_SEED_PASSWORD;
+if (demoPasswordFromEnv !== undefined && demoPasswordFromEnv.length < 12) {
+  throw new Error("DEMO_SEED_PASSWORD must be at least 12 characters.");
+}
+const DEMO_PASSWORD = demoPasswordFromEnv ?? `Demo-${randomBytes(9).toString("base64url")}!9a`;
+const DEMO_EMAILS = [
+  "super@b-attend.app",
+  "sales@b-attend.app",
+  "support@b-attend.app",
+  "billing@b-attend.app",
+  "owner@b-attend.app",
+  "hr@b-attend.app",
+  "manager@b-attend.app",
+  "manager2@b-attend.app",
+  "employee@b-attend.app",
+];
+const DEMO_PASSWORDS: Record<string, string> = Object.fromEntries(DEMO_EMAILS.map((e) => [e, DEMO_PASSWORD]));
 
 async function main() {
   // ── Safety guard ─────────────────────────────────────────────
