@@ -2184,3 +2184,22 @@ model UserInvitationRole {
   @@unique([invitationId, roleId, scopeType, scopeKey])
   @@index([companyId])
 }
+
+/// Effective-dated Egyptian payroll rules (insurance, tax, fund). Global, not per tenant.
+/// A rule applies to a payroll month when effectiveFrom <= month start and
+/// (effectiveTo is null or effectiveTo > month start). Rows seeded from
+/// src/lib/hr/payroll-rules.ts stay unverified until the accountant signs off.
+model PayrollRuleSet {
+  id                   String    @id @default(cuid())
+  key                  String
+  effectiveFrom        DateTime
+  effectiveTo          DateTime?
+  valueJson            String
+  source               String
+  verifiedByAccountant Boolean   @default(false)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@unique([key, effectiveFrom])
+  @@index([key])
+}
