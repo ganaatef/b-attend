@@ -11,7 +11,7 @@
 import { db } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
 import { loadRuleForMonth } from "./payroll-rules";
-import { computeStatutory } from "./payroll-statutory";
+import { calcOvertime, classifyOvertimeDay, computeStatutory, sumOvertime, type OvertimeDayInput } from "./payroll-statutory";
 
 // ─────────────────────────────────────────────
 // Types
@@ -28,6 +28,8 @@ export interface AttendanceSummary {
   overtimeHours: number;
   lateMinutes: number;
   earlyLeaveMinutes: number;
+  /** Days with overtime, for tiered overtime pay. */
+  overtimeDays?: OvertimeDayInput[];
 }
 
 export interface PayrollCalcResult {
@@ -88,6 +90,7 @@ export async function summarizeAttendanceForPayroll(
   let totalOvertimeMinutes = 0;
   let totalLateMinutes = 0;
   let totalEarlyLeaveMinutes = 0;
+  const overtimeDays: OvertimeDayInput[] = [];
 
   for (const ad of attendanceDays) {
     switch (ad.status) {
@@ -112,6 +115,9 @@ export async function summarizeAttendanceForPayroll(
     }
     totalWorkedMinutes += ad.workedMinutes;
     totalOvertimeMinutes += ad.overtimeMinutes;
+    if (ad.overtimeMinutes > 0) {
+      overtimeDays.push({ date: ad.date, status: ad.status, workedMinutes: ad.workedMinutes, overtimeMinutes: ad.overtimeMinutes, scheduledEnd: ad.scheduledEnd, actualClockOut: ad.actualClockOut });
+    }
     totalLateMinutes += ad.lateMinutes;
     totalEarlyLeaveMinutes += ad.earlyLeaveMinutes;
   }
@@ -127,6 +133,7 @@ export async function summarizeAttendanceForPayroll(
     overtimeHours: Math.round((totalOvertimeMinutes / 60) * 100) / 100,
     lateMinutes: totalLateMinutes,
     earlyLeaveMinutes: totalEarlyLeaveMinutes,
+    overtimeDays,
   };
 }
 
@@ -192,6 +199,15 @@ export function calculateOvertimePay(
   const pay = Math.round(overtimeHours * hourlyRate * profile.overtimeRateMultiplier);
   notes.push(`Overtime = ${overtimeHours}h × ${round2(hourlyRate)} rate × ${profile.overtimeRateMultiplier}x multiplier`);
   return pay;
+}
+
+/** Monthly wage basis for the overtime hourly rate, or null when the salary type has no basis. */
+export function overtimeMonthlyWage(profile: { salaryType: string; baseSalary: number; dailyRate?: number | null; hourlyRate?: number | null }): number {
+  switch (profile.salaryType) {
+    case "DAILY": return (profile.dailyRate ?? profile.baseSalary / 30) * 30;
+    case "HOURLY": return (profile.hourlyRate ?? profile.baseSalary / 30 / 8) * 30 * 8;
+    default: return profile.baseSalary;
+  }
 }
 
 export function calculateAbsenceDeduction(
@@ -300,7 +316,20 @@ export async function calculatePayrollLine(
   notes.push(`Salary type: ${profile.salaryType}`);
 
   const basePay = calculateBasePay(profile, summary, notes);
-  const overtimePay = calculateOvertimePay(profile, summary.overtimeHours, notes);
+  let overtimePay: number;
+  let overtimeFlag = false;
+  const otRule = summary.overtimeHours > 0 && summary.overtimeDays?.length ? await loadRuleForMonth("overtime", year, month) : null;
+  if (otRule) {
+    const tiers = sumOvertime(summary.overtimeDays!.map((d) => classifyOvertimeDay(d, otRule.value)));
+    overtimePay = Math.round(calcOvertime(overtimeMonthlyWage(profile), tiers, otRule.value).pay);
+    notes.push(`Overtime = day ${tiers.day}h x${otRule.value.dayMultiplier}, night ${tiers.night}h x${otRule.value.nightMultiplier}, rest-day ${tiers.restDay}h x${otRule.value.restDayMultiplier} = ${overtimePay}`);
+    if (tiers.excessHours > 0) notes.push(`WARNING: ${tiers.excessHours}h exceed the ${otRule.value.maxHoursPerDay}h daily cap and are unpaid`);
+    for (const a of tiers.assumptions) notes.push(`Overtime assumption: ${a}`);
+    overtimeFlag = !otRule.verifiedByAccountant;
+    if (overtimeFlag) notes.push("NEEDS ACCOUNTANT: overtime tiers/night window not accountant-verified");
+  } else {
+    overtimePay = calculateOvertimePay(profile, summary.overtimeHours, notes);
+  }
   const absenceDeduction = calculateAbsenceDeduction(profile, summary.absentDays, notes);
   const lateDeduction = calculateLateDeduction(profile, summary.lateMinutes, notes);
 
@@ -321,7 +350,7 @@ export async function calculatePayrollLine(
   let insuranceEmployer = 0;
   let incomeTax = 0;
   let martyrsFund = 0;
-  let needsAccountant = false;
+  let needsAccountant = overtimeFlag;
   const grossEarnings = basePay + overtimePay + grossAdditions - absenceDeduction - lateDeduction;
   const p = profile as typeof profile & { statutoryEnabled?: boolean; insuranceEnrolled?: boolean; insurableWage?: number | null };
   if (p.statutoryEnabled) {
@@ -336,7 +365,8 @@ export async function calculatePayrollLine(
         tax: { value: taxR.value, verified: taxR.verifiedByAccountant },
         martyrs: { value: mfR.value, verified: mfR.verifiedByAccountant },
       });
-      ({ insuranceEmployee, insuranceEmployer, incomeTax, martyrsFund, needsAccountant } = st);
+      ({ insuranceEmployee, insuranceEmployer, incomeTax, martyrsFund } = st);
+      needsAccountant = needsAccountant || st.needsAccountant;
       notes.push(`Statutory: insurance ${insuranceEmployee} (employer ${insuranceEmployer}), tax ${incomeTax}, martyrs fund ${martyrsFund}`);
       if (st.reasons.length) notes.push(`NEEDS ACCOUNTANT: ${st.reasons.join(", ")}`);
     } else {

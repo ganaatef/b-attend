@@ -49,6 +49,11 @@ export interface OvertimeRule {
   maxHoursPerDay: number;
   dailyHours: number;
   weeklyHours: number;
+  /** Local (Cairo) hour the night window starts/ends. UNVERIFIED defaults 19 -> 4. Optional so older rows still load. */
+  nightStartHour?: number;
+  nightEndHour?: number;
+  /** Weekly rest weekday, 0=Sunday ... 5=Friday. */
+  restWeekday?: number;
 }
 
 export interface RuleValueMap {
@@ -110,7 +115,7 @@ export const DEFAULT_RULES: RuleRow[] = [
   {
     key: "overtime",
     effectiveFrom: d("2026-01-01"),
-    value: { dayMultiplier: 1.35, nightMultiplier: 1.7, restDayMultiplier: 2, maxHoursPerDay: 12, dailyHours: 8, weeklyHours: 48 },
+    value: { dayMultiplier: 1.35, nightMultiplier: 1.7, restDayMultiplier: 2, maxHoursPerDay: 12, dailyHours: 8, weeklyHours: 48, nightStartHour: 19, nightEndHour: 4, restWeekday: 5 },
     source: "Labor Law 14/2025 art. 117 and 121, https://eta.gov.eg/sites/default/files/2026-03/law.no_.14.of_.2025.pdf",
     verifiedByAccountant: false,
   },
@@ -140,7 +145,12 @@ export async function loadRuleForMonth<K extends RuleKey>(
   month: number
 ): Promise<RuleRow<K> | null> {
   const at = payrollMonthStart(year, month);
-  const dbRows = await db.payrollRuleSet.findMany({ where: { key } });
+  let dbRows: Array<{ key: string; effectiveFrom: Date; effectiveTo: Date | null; valueJson: string; source: string; verifiedByAccountant: boolean }> = [];
+  try {
+    dbRows = await db.payrollRuleSet.findMany({ where: { key } });
+  } catch {
+    dbRows = []; // table unavailable (e.g. migration not applied): fall back to code defaults
+  }
   const rows: RuleRow[] = dbRows.map((r) => ({
     key: r.key as RuleKey,
     effectiveFrom: r.effectiveFrom,

@@ -111,3 +111,70 @@ export function computeStatutory(
     reasons,
   };
 }
+
+export interface OvertimeDayInput {
+  date: Date;
+  status: string;
+  workedMinutes: number;
+  overtimeMinutes: number;
+  scheduledEnd?: Date | null;
+  actualClockOut?: Date | null;
+}
+
+export interface OvertimeClassification extends OvertimeHours {
+  excessHours: number; // above the daily cap, unpaid
+  assumptions: string[];
+}
+
+const CAIRO = "Africa/Cairo";
+
+function cairoParts(d: Date): { weekday: number; minuteOfDay: number } {
+  const f = new Intl.DateTimeFormat("en-US", { timeZone: CAIRO, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const parts = Object.fromEntries(f.formatToParts(d).map((p) => [p.type, p.value]));
+  const map: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  return { weekday: map[parts.weekday], minuteOfDay: Number(parts.hour) * 60 + Number(parts.minute) };
+}
+
+/**
+ * Split one day's overtime into day / night / rest-day hours and apply the daily cap.
+ * Rest day = the rule's weekly rest weekday (Friday) or an OFF-status day: all hours there are rest-day tier.
+ * Night = overtime minutes falling inside [nightStartHour, nightEndHour) Cairo time.
+ * Cap: regular + overtime hours may not exceed maxHoursPerDay; the rest is unpaid and reported as excess.
+ */
+export function classifyOvertimeDay(day: OvertimeDayInput, rule: OvertimeRule): OvertimeClassification {
+  const assumptions: string[] = [];
+  const out: OvertimeClassification = { day: 0, night: 0, restDay: 0, excessHours: 0, assumptions };
+  if (day.overtimeMinutes <= 0) return out;
+  const restWeekday = rule.restWeekday ?? 5;
+  const isRest = day.status === "OFF" || cairoParts(day.date).weekday === restWeekday;
+  const regularMin = Math.max(0, day.workedMinutes - day.overtimeMinutes);
+  const capMin = rule.maxHoursPerDay * 60;
+  const paidMin = Math.max(0, Math.min(day.overtimeMinutes, capMin - (isRest ? 0 : regularMin)));
+  out.excessHours = r2((day.overtimeMinutes - paidMin) / 60);
+  if (paidMin <= 0) return out;
+  if (isRest) { out.restDay = r2(paidMin / 60); return out; }
+
+  const end = day.scheduledEnd ?? day.actualClockOut ?? null;
+  if (!end) { out.day = r2(paidMin / 60); assumptions.push("no shift end time: overtime treated as day tier"); return out; }
+  const ns = (rule.nightStartHour ?? 19) * 60;
+  const ne = (rule.nightEndHour ?? 4) * 60;
+  const m = cairoParts(end).minuteOfDay;
+  let night = 0;
+  for (let i = 0; i < paidMin; i++) {
+    const t = (m + i) % 1440;
+    if (ns > ne ? t >= ns || t < ne : t >= ns && t < ne) night++;
+  }
+  out.night = r2(night / 60);
+  out.day = r2((paidMin - night) / 60);
+  return out;
+}
+
+export function sumOvertime(classes: OvertimeClassification[]): OvertimeClassification {
+  const t: OvertimeClassification = { day: 0, night: 0, restDay: 0, excessHours: 0, assumptions: [] };
+  for (const c of classes) {
+    t.day += c.day; t.night += c.night; t.restDay += c.restDay; t.excessHours += c.excessHours;
+    for (const a of c.assumptions) if (!t.assumptions.includes(a)) t.assumptions.push(a);
+  }
+  t.day = r2(t.day); t.night = r2(t.night); t.restDay = r2(t.restDay); t.excessHours = r2(t.excessHours);
+  return t;
+}

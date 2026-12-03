@@ -33,3 +33,28 @@ describe("statutory calculators", () => {
     expect(r.pay).toBe(25 * (2 * 1.35 + 1.7 + 2));
   });
 });
+
+import { classifyOvertimeDay, sumOvertime } from "@/lib/hr/payroll-statutory";
+describe("overtime classification", () => {
+  const mk = (iso: string, over: number, worked: number, end?: string, status = "OVERTIME") => ({
+    date: new Date(iso), status, workedMinutes: worked, overtimeMinutes: over, scheduledEnd: end ? new Date(end) : null,
+  });
+  it("weekday overtime before 19:00 Cairo is day tier", () => {
+    // Mon 2026-06-01, shift ends 17:00 Cairo (UTC+3 in June = 14:00Z), 2h OT -> 17-19 day
+    const r = classifyOvertimeDay(mk("2026-06-01T00:00:00+03:00", 120, 600, "2026-06-01T14:00:00Z"), ot);
+    expect(r).toMatchObject({ day: 2, night: 0, restDay: 0 });
+  });
+  it("overtime crossing 19:00 splits day/night", () => {
+    const r = classifyOvertimeDay(mk("2026-06-01T00:00:00+03:00", 180, 660, "2026-06-01T15:00:00Z"), ot); // ends 18:00 local, 18-21
+    expect(r.day).toBe(1); expect(r.night).toBe(2);
+  });
+  it("Friday is rest day", () => {
+    const r = classifyOvertimeDay(mk("2026-06-05T00:00:00+03:00", 240, 240), ot);
+    expect(r.restDay).toBe(4);
+  });
+  it("cap: 8h regular + 5h OT -> 4h paid, 1h excess", () => {
+    const r = classifyOvertimeDay(mk("2026-06-01T00:00:00+03:00", 300, 780, "2026-06-01T14:00:00Z"), ot);
+    expect(r.excessHours).toBe(1); expect(r.day + r.night).toBe(4);
+    expect(sumOvertime([r]).excessHours).toBe(1);
+  });
+});
