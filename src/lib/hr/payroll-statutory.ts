@@ -66,3 +66,48 @@ export function calcOvertime(monthlyWage: number, hours: OvertimeHours, rule: Ov
     totalHours: total,
   };
 }
+
+export interface StatutoryRules {
+  insurance: { value: SocialInsuranceRule; verified: boolean };
+  tax: { value: IncomeTaxRule; verified: boolean };
+  martyrs: { value: MartyrsFundRule; verified: boolean };
+}
+
+export interface StatutoryResult {
+  insuranceEmployee: number;
+  insuranceEmployer: number;
+  incomeTax: number;
+  martyrsFund: number;
+  needsAccountant: boolean;
+  reasons: string[];
+}
+
+/**
+ * Statutory deductions on one month. `grossEarnings` = base + overtime + additions - absence - late.
+ * Order (UNVERIFIED): insurance first, tax on (gross - employee insurance), martyrs fund on gross.
+ * Whole EGP (Int money): each figure rounded to the nearest pound.
+ */
+export function computeStatutory(
+  grossEarnings: number,
+  insurableWage: number,
+  enrolled: boolean,
+  rules: StatutoryRules
+): StatutoryResult {
+  const reasons: string[] = [];
+  const ins = calcSocialInsurance(insurableWage, enrolled, rules.insurance.value);
+  if (!rules.insurance.verified) reasons.push("insurance rates not accountant-verified");
+  if (ins.clamped) reasons.push(`insurable wage clamped to ${ins.clamped}`);
+  const tax = calcIncomeTax(Math.max(0, grossEarnings - ins.employee), rules.tax.value);
+  if (!rules.tax.verified) reasons.push("tax rules not accountant-verified");
+  if (tax.needsAccountant) reasons.push("tax taper above 600k not implemented");
+  const mf = calcMartyrsFund(Math.max(0, grossEarnings), rules.martyrs.value);
+  if (!rules.martyrs.verified || rules.martyrs.value.base === "UNKNOWN") reasons.push("martyrs fund base/order unverified");
+  return {
+    insuranceEmployee: Math.round(ins.employee),
+    insuranceEmployer: Math.round(ins.employer),
+    incomeTax: Math.round(tax.monthlyTax),
+    martyrsFund: Math.round(mf),
+    needsAccountant: reasons.length > 0,
+    reasons,
+  };
+}

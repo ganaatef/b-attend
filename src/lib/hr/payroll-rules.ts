@@ -9,6 +9,8 @@
  * Nothing here is wired into net pay yet (that is step 3).
  */
 
+import { db } from "@/lib/db";
+
 export type RuleKey =
   | "social_insurance"
   | "income_tax"
@@ -138,7 +140,6 @@ export async function loadRuleForMonth<K extends RuleKey>(
   month: number
 ): Promise<RuleRow<K> | null> {
   const at = payrollMonthStart(year, month);
-  const { db } = await import("@/lib/db");
   const dbRows = await db.payrollRuleSet.findMany({ where: { key } });
   const rows: RuleRow[] = dbRows.map((r) => ({
     key: r.key as RuleKey,

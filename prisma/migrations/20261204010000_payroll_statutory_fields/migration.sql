@@ -1,0 +1,9 @@
+ALTER TABLE "PayrollProfile" ADD COLUMN "statutoryEnabled" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "PayrollProfile" ADD COLUMN "insuranceEnrolled" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "PayrollProfile" ADD COLUMN "insurableWage" INTEGER;
+ALTER TABLE "PayrollProfile" ADD COLUMN "hireDate" TIMESTAMP(3);
+ALTER TABLE "PayrollRunLine" ADD COLUMN "insuranceEmployee" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "PayrollRunLine" ADD COLUMN "insuranceEmployer" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "PayrollRunLine" ADD COLUMN "incomeTax" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "PayrollRunLine" ADD COLUMN "martyrsFund" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "PayrollRunLine" ADD COLUMN "needsAccountant" BOOLEAN NOT NULL DEFAULT false;

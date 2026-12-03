@@ -371,7 +371,13 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
                       <td className="py-2 pr-4 text-right tabular-nums text-destructive">
                         {line.grossDeductions > 0 ? formatCurrency(line.grossDeductions) : "—"}
                       </td>
-                      <td className="py-2 text-right tabular-nums font-medium">{formatCurrency(line.netAmount)}</td>
+                      <td
+                        className="py-2 text-right tabular-nums font-medium"
+                        title={`Insurance ${line.insuranceEmployee} · Tax ${line.incomeTax} · Martyrs fund ${line.martyrsFund} · Employer insurance ${line.insuranceEmployer}`}
+                      >
+                        {formatCurrency(line.netAmount)}
+                        {line.needsAccountant ? <span className="ms-1 text-amber-600" title="Needs accountant sign-off">⚠</span> : null}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

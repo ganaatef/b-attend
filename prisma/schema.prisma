@@ -1935,6 +1935,12 @@ model PayrollProfile {
   overtimeRateMultiplier Float      @default(1.5)
   lateDeductionRule      String?
   absenceDeductionRule   String?
+  /// Opt-in: apply statutory deductions (insurance, tax, martyrs fund) to net pay.
+  statutoryEnabled       Boolean    @default(false)
+  insuranceEnrolled      Boolean    @default(false)
+  /// Insurable wage; falls back to baseSalary when null.
+  insurableWage          Int?
+  hireDate               DateTime?
   active                 Boolean    @default(true)
   createdAt              DateTime   @default(now())
   updatedAt              DateTime   @updatedAt
@@ -1989,6 +1995,11 @@ model PayrollRunLine {
   overtimePay       Int                  @default(0)
   absenceDeduction  Int                  @default(0)
   lateDeduction     Int                  @default(0)
+  insuranceEmployee Int                  @default(0)
+  insuranceEmployer Int                  @default(0)
+  incomeTax         Int                  @default(0)
+  martyrsFund       Int                  @default(0)
+  needsAccountant   Boolean              @default(false)
   grossAdditions    Int                  @default(0)
   grossDeductions   Int                  @default(0)
   netAmount         Int                  @default(0)

@@ -10,6 +10,8 @@
 
 import { db } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
+import { loadRuleForMonth } from "./payroll-rules";
+import { computeStatutory } from "./payroll-statutory";
 
 // ─────────────────────────────────────────────
 // Types
@@ -36,6 +38,11 @@ export interface PayrollCalcResult {
   grossDeductions: number;
   absenceDeduction: number;
   lateDeduction: number;
+  insuranceEmployee: number;
+  insuranceEmployer: number;
+  incomeTax: number;
+  martyrsFund: number;
+  needsAccountant: boolean;
   netAmount: number;
   notes: string;
   summary: AttendanceSummary;
@@ -279,6 +286,11 @@ export async function calculatePayrollLine(
       grossDeductions: 0,
       absenceDeduction: 0,
       lateDeduction: 0,
+      insuranceEmployee: 0,
+      insuranceEmployer: 0,
+      incomeTax: 0,
+      martyrsFund: 0,
+      needsAccountant: false,
       netAmount: 0,
       notes: notes.join("; "),
       summary,
@@ -305,9 +317,37 @@ export async function calculatePayrollLine(
     notes.push(`Adjustments: +${grossAdditions} / -${grossDeductions}`);
   }
 
-  notes.push("NOTE: Tax and social insurance are NOT calculated in this MVP.");
+  let insuranceEmployee = 0;
+  let insuranceEmployer = 0;
+  let incomeTax = 0;
+  let martyrsFund = 0;
+  let needsAccountant = false;
+  const grossEarnings = basePay + overtimePay + grossAdditions - absenceDeduction - lateDeduction;
+  const p = profile as typeof profile & { statutoryEnabled?: boolean; insuranceEnrolled?: boolean; insurableWage?: number | null };
+  if (p.statutoryEnabled) {
+    const [insR, taxR, mfR] = await Promise.all([
+      loadRuleForMonth("social_insurance", year, month),
+      loadRuleForMonth("income_tax", year, month),
+      loadRuleForMonth("martyrs_fund", year, month),
+    ]);
+    if (insR && taxR && mfR) {
+      const st = computeStatutory(grossEarnings, p.insurableWage ?? profile.baseSalary, !!p.insuranceEnrolled, {
+        insurance: { value: insR.value, verified: insR.verifiedByAccountant },
+        tax: { value: taxR.value, verified: taxR.verifiedByAccountant },
+        martyrs: { value: mfR.value, verified: mfR.verifiedByAccountant },
+      });
+      ({ insuranceEmployee, insuranceEmployer, incomeTax, martyrsFund, needsAccountant } = st);
+      notes.push(`Statutory: insurance ${insuranceEmployee} (employer ${insuranceEmployer}), tax ${incomeTax}, martyrs fund ${martyrsFund}`);
+      if (st.reasons.length) notes.push(`NEEDS ACCOUNTANT: ${st.reasons.join(", ")}`);
+    } else {
+      needsAccountant = true;
+      notes.push("NEEDS ACCOUNTANT: statutory rules missing for this month; no statutory deductions applied.");
+    }
+  } else {
+    notes.push("NOTE: Statutory deductions (insurance, tax, martyrs fund) are not enabled for this profile.");
+  }
 
-  let netAmount = basePay + overtimePay + grossAdditions - grossDeductions - absenceDeduction - lateDeduction;
+  let netAmount = grossEarnings - grossDeductions - insuranceEmployee - incomeTax - martyrsFund;
   if (netAmount < 0) {
     notes.push(`WARNING: deductions exceed pay by ${-netAmount}; net amount clamped to 0 for accountant review.`);
     netAmount = 0;
@@ -321,6 +361,11 @@ export async function calculatePayrollLine(
     grossDeductions,
     absenceDeduction,
     lateDeduction,
+    insuranceEmployee,
+    insuranceEmployer,
+    incomeTax,
+    martyrsFund,
+    needsAccountant,
     netAmount,
     notes: notes.join("; "),
     summary,
@@ -398,6 +443,11 @@ export async function generatePayrollRun(options: GenerateRunOptions): Promise<G
     overtimePay: number;
     absenceDeduction: number;
     lateDeduction: number;
+    insuranceEmployee: number;
+    insuranceEmployer: number;
+    incomeTax: number;
+    martyrsFund: number;
+    needsAccountant: boolean;
     grossAdditions: number;
     grossDeductions: number;
     netAmount: number;
@@ -431,6 +481,11 @@ export async function generatePayrollRun(options: GenerateRunOptions): Promise<G
       overtimePay: calc.overtimePay,
       absenceDeduction: calc.absenceDeduction,
       lateDeduction: calc.lateDeduction,
+      insuranceEmployee: calc.insuranceEmployee,
+      insuranceEmployer: calc.insuranceEmployer,
+      incomeTax: calc.incomeTax,
+      martyrsFund: calc.martyrsFund,
+      needsAccountant: calc.needsAccountant,
       grossAdditions: calc.grossAdditions,
       grossDeductions: calc.grossDeductions,
       netAmount: calc.netAmount,
@@ -483,6 +538,11 @@ export async function recalculateSingleLine(
       overtimePay: calc.overtimePay,
       absenceDeduction: calc.absenceDeduction,
       lateDeduction: calc.lateDeduction,
+      insuranceEmployee: calc.insuranceEmployee,
+      insuranceEmployer: calc.insuranceEmployer,
+      incomeTax: calc.incomeTax,
+      martyrsFund: calc.martyrsFund,
+      needsAccountant: calc.needsAccountant,
       grossAdditions: calc.grossAdditions,
       grossDeductions: calc.grossDeductions,
       netAmount: calc.netAmount,
