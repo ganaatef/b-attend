@@ -37,3 +37,21 @@ describe("statutory deductions in net pay", () => {
     expect(r.needsAccountant).toBe(true);
   });
 });
+
+describe("overtime tiers follow the same switch", () => {
+  const day = { date: new Date("2026-06-01T00:00:00+03:00"), status: "OVERTIME", workedMinutes: 600, overtimeMinutes: 120, lateMinutes: 0, earlyLeaveMinutes: 0, scheduledEnd: new Date("2026-06-01T14:00:00Z"), actualClockOut: null };
+  beforeEach(() => {
+    mocks.attendance.mockResolvedValue([day]);
+    mocks.schedule.mockResolvedValue([]);
+    mocks.adjustments.mockResolvedValue([]);
+    mocks.rules.mockResolvedValue([]);
+  });
+  it("flag off: legacy multiplier (6000/30/8=25 x2h x1.5 = 75)", async () => {
+    mocks.profile.mockResolvedValue({ salaryType: "MONTHLY", baseSalary: 6000, overtimeRateMultiplier: 1.5 });
+    expect((await calculatePayrollLine("e", "c", 2026, 6, "run")).overtimePay).toBe(75);
+  });
+  it("flag on: tiers (25 x2h x1.35 = 68 rounded)", async () => {
+    mocks.profile.mockResolvedValue({ salaryType: "MONTHLY", baseSalary: 6000, overtimeRateMultiplier: 1.5, statutoryEnabled: true });
+    expect((await calculatePayrollLine("e", "c", 2026, 6, "run")).overtimePay).toBe(68);
+  });
+});

@@ -318,7 +318,8 @@ export async function calculatePayrollLine(
   const basePay = calculateBasePay(profile, summary, notes);
   let overtimePay: number;
   let overtimeFlag = false;
-  const otRule = summary.overtimeHours > 0 && summary.overtimeDays?.length ? await loadRuleForMonth("overtime", year, month) : null;
+  const statutoryOn = !!(profile as { statutoryEnabled?: boolean }).statutoryEnabled;
+  const otRule = statutoryOn && summary.overtimeHours > 0 && summary.overtimeDays?.length ? await loadRuleForMonth("overtime", year, month) : null;
   if (otRule) {
     const tiers = sumOvertime(summary.overtimeDays!.map((d) => classifyOvertimeDay(d, otRule.value)));
     overtimePay = Math.round(calcOvertime(overtimeMonthlyWage(profile), tiers, otRule.value).pay);
