@@ -259,7 +259,8 @@ export async function calculatePayrollLine(
   employeeId: string,
   companyId: string,
   year: number,
-  month: number
+  month: number,
+  payrollRunId?: string
 ): Promise<PayrollCalcResult> {
   const profile = await db.payrollProfile.findFirst({
     where: { employeeId, companyId, active: true },
@@ -291,9 +292,22 @@ export async function calculatePayrollLine(
   const absenceDeduction = calculateAbsenceDeduction(profile, summary.absentDays, notes);
   const lateDeduction = calculateLateDeduction(profile, summary.lateMinutes, notes);
 
+  // Only approved adjustments explicitly linked to this run count. Adjustments
+  // with no run are not applied, so they cannot leak into every month.
+  const adjustmentRows = payrollRunId
+    ? await db.payrollAdjustment.findMany({
+        where: { employeeId, companyId, payrollRunId, status: "APPROVED" },
+        select: { type: true, amount: true, status: true },
+      })
+    : [];
+  const { additions: grossAdditions, deductions: grossDeductions } = aggregateAdjustments(adjustmentRows);
+  if (grossAdditions || grossDeductions) {
+    notes.push(`Adjustments: +${grossAdditions} / -${grossDeductions}`);
+  }
+
   notes.push("NOTE: Tax and social insurance are NOT calculated in this MVP.");
 
-  let netAmount = basePay + overtimePay - absenceDeduction - lateDeduction;
+  let netAmount = basePay + overtimePay + grossAdditions - grossDeductions - absenceDeduction - lateDeduction;
   if (netAmount < 0) {
     notes.push(`WARNING: deductions exceed pay by ${-netAmount}; net amount clamped to 0 for accountant review.`);
     netAmount = 0;
@@ -303,8 +317,8 @@ export async function calculatePayrollLine(
     employeeId,
     basePay,
     overtimePay,
-    grossAdditions: 0,
-    grossDeductions: 0,
+    grossAdditions,
+    grossDeductions,
     absenceDeduction,
     lateDeduction,
     netAmount,
@@ -381,6 +395,9 @@ export async function generatePayrollRun(options: GenerateRunOptions): Promise<G
     lateMinutes: number;
     earlyLeaveMinutes: number;
     baseSalary: number;
+    overtimePay: number;
+    absenceDeduction: number;
+    lateDeduction: number;
     grossAdditions: number;
     grossDeductions: number;
     netAmount: number;
@@ -389,10 +406,10 @@ export async function generatePayrollRun(options: GenerateRunOptions): Promise<G
   }> = [];
 
   for (const emp of activeEmployees) {
-    const calc = await calculatePayrollLine(emp.id, companyId, year, month);
+    const calc = await calculatePayrollLine(emp.id, companyId, year, month, run.id);
     const summary = calc.summary;
 
-    if (!calc.notes.includes("WARNING: No active payroll profile")) {
+    if (calc.notes.includes("WARNING: No active payroll profile")) {
       missingProfileEmployeeIds.push(emp.id);
       warnings.push(`${emp.fullName} (${emp.employeeCode}): No active payroll profile — line created with zero amounts.`);
     }
@@ -411,6 +428,9 @@ export async function generatePayrollRun(options: GenerateRunOptions): Promise<G
       lateMinutes: summary.lateMinutes,
       earlyLeaveMinutes: summary.earlyLeaveMinutes,
       baseSalary: calc.basePay,
+      overtimePay: calc.overtimePay,
+      absenceDeduction: calc.absenceDeduction,
+      lateDeduction: calc.lateDeduction,
       grossAdditions: calc.grossAdditions,
       grossDeductions: calc.grossDeductions,
       netAmount: calc.netAmount,
@@ -445,12 +465,24 @@ export async function recalculateSingleLine(
   if (!line) return { ok: false, error: "Line not found" };
   if (line.payrollRun.status === "LOCKED") return { ok: false, error: "Cannot recalculate a locked payroll run" };
 
-  const calc = await calculatePayrollLine(line.employeeId, companyId, line.payrollRun.year, line.payrollRun.month);
+  const calc = await calculatePayrollLine(line.employeeId, companyId, line.payrollRun.year, line.payrollRun.month, line.payrollRunId);
 
   await db.payrollRunLine.update({
     where: { id: lineId },
     data: {
+      scheduledDays: calc.summary.scheduledDays,
+      presentDays: calc.summary.presentDays,
+      absentDays: calc.summary.absentDays,
+      leaveDays: calc.summary.leaveDays,
+      offDays: calc.summary.offDays,
+      workedHours: calc.summary.workedHours,
+      overtimeHours: calc.summary.overtimeHours,
+      lateMinutes: calc.summary.lateMinutes,
+      earlyLeaveMinutes: calc.summary.earlyLeaveMinutes,
       baseSalary: calc.basePay,
+      overtimePay: calc.overtimePay,
+      absenceDeduction: calc.absenceDeduction,
+      lateDeduction: calc.lateDeduction,
       grossAdditions: calc.grossAdditions,
       grossDeductions: calc.grossDeductions,
       netAmount: calc.netAmount,
