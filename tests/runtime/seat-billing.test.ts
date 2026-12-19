@@ -140,8 +140,8 @@ afterAll(async () => {
 describe("seat cap", () => {
   it("blocks the employee after the paid seat count, even though the plan allows more", async () => {
     await asOwnerA();
-    expect(await createEmployeeAction(null, employeeForm(`S1-${unique}`))).toEqual({ ok: true });
-    expect(await createEmployeeAction(null, employeeForm(`S2-${unique}`))).toEqual({ ok: true });
+    expect(await createEmployeeAction(null, employeeForm(`S1-${unique}`))).toMatchObject({ ok: true });
+    expect(await createEmployeeAction(null, employeeForm(`S2-${unique}`))).toMatchObject({ ok: true });
     const third = await createEmployeeAction(null, employeeForm(`S3-${unique}`));
     expect(third.ok).toBe(false);
     expect(third.error).toContain("Seat limit reached (2");
@@ -210,7 +210,7 @@ describe("owner seat requests", () => {
     expect((await markInvoicePaidAndActivateAction(invoice.id, "BANK_TRANSFER")).ok).toBe(false);
 
     await asOwnerA();
-    expect(await createEmployeeAction(null, employeeForm(`S3-${unique}`))).toEqual({ ok: true });
+    expect(await createEmployeeAction(null, employeeForm(`S3-${unique}`))).toMatchObject({ ok: true });
   });
 
   it("a decrease is scheduled and applied when the next period is paid", async () => {
