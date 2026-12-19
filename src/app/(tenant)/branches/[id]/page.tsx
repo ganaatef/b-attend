@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { Building2, Users, CalendarClock } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { hasPermission } from "@/lib/auth/authorization";
+import { BranchLocationForm } from "./BranchLocationForm";
 
 export const dynamic = "force-dynamic";
 
@@ -18,9 +20,10 @@ export default async function BranchDetailPage({ params }: { params: Promise<{ i
   const branch = await db.branch.findFirst({ where: { id, companyId: session.tenantId, deletedAt: null } });
   if (!branch) notFound();
 
-  const [employees, schedulesToday] = await Promise.all([
+  const [employees, schedulesToday, canManageBranch] = await Promise.all([
     db.employee.findMany({ where: { branchId: id, deletedAt: null }, include: { department: true } }),
     db.schedule.findMany({ where: { branchId: id, date: { gte: new Date(new Date().setHours(0, 0, 0, 0)), lt: new Date(new Date().setHours(24, 0, 0, 0)) } }, include: { employee: true } }),
+    hasPermission("branches.manage", { branchId: id }),
   ]);
 
   return (
@@ -35,6 +38,17 @@ export default async function BranchDetailPage({ params }: { params: Promise<{ i
         <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">{t("employeesLabel")}</p><p className="text-lg font-bold text-foreground">{employees.length}</p></CardContent></Card>
         <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">{t("scheduledToday")}</p><p className="text-lg font-bold text-foreground">{schedulesToday.length}</p></CardContent></Card>
       </div>
+      {canManageBranch && (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-semibold text-foreground">{t("locationTitle")}</CardTitle>
+            <p className="text-xs text-muted-foreground">{t("locationHelp")}</p>
+          </CardHeader>
+          <CardContent>
+            <BranchLocationForm branchId={branch.id} latitude={branch.latitude} longitude={branch.longitude} geofenceRadius={branch.geofenceRadius} />
+          </CardContent>
+        </Card>
+      )}
       <Card>
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("employeesAtBranch")}</CardTitle></CardHeader>
         <CardContent>

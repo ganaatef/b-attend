@@ -227,6 +227,49 @@ export async function updateBranchAction(branchId: string, data: Record<string, 
   }
 }
 
+const BranchLocationSchema = z.object({
+  latitude: z.coerce.number().min(-90).max(90),
+  longitude: z.coerce.number().min(-180).max(180),
+  geofenceRadius: z.coerce.number().int().min(50).max(2000).default(150),
+});
+
+export async function updateBranchLocationAction(
+  prev: { ok: boolean; error?: string },
+  formData: FormData,
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const branchId = String(formData.get("branchId") ?? "");
+    if (!branchId) return { ok: false, error: "Branch not found" };
+    const { session: s } = await requirePermission("branches.manage", { branchId });
+    const parsed = BranchLocationSchema.safeParse({
+      latitude: formData.get("latitude") || undefined,
+      longitude: formData.get("longitude") || undefined,
+      geofenceRadius: formData.get("geofenceRadius") || undefined,
+    });
+    if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message };
+    const branch = await db.branch.findFirst({ where: { id: branchId, companyId: s.tenantId!, deletedAt: null } });
+    if (!branch) return { ok: false, error: "Branch not found" };
+    await db.branch.update({ where: { id: branchId, companyId: s.tenantId! }, data: parsed.data });
+    await logTenantEvent({
+      companyId: s.tenantId!,
+      actorId: s.sub,
+      actorEmail: s.email,
+      action: "BRANCH_EDITED",
+      entityType: "Branch",
+      entityId: branchId,
+      beforeData: { latitude: branch.latitude, longitude: branch.longitude, geofenceRadius: branch.geofenceRadius },
+      afterData: parsed.data,
+    });
+    revalidatePath("/branches");
+    revalidatePath(`/branches/${branchId}`);
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof Error && e.message.startsWith("PERMISSION_DENIED")) return { ok: false, error: "You do not have permission to edit this branch." };
+    console.error("[actions] updateBranchLocationAction failed:", e);
+    return { ok: false, error: "An unexpected error occurred. Please try again." };
+  }
+}
+
 export async function deleteBranchAction(branchId: string) {
   try {
     const { session: s } = await requirePermission("branches.manage", { branchId });
