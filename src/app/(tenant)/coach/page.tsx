@@ -31,6 +31,7 @@ import { canUseAiFeature } from "@/lib/ai/feature-gates";
 import { getTranslations, getLocale } from "next-intl/server";
 import { displayCoachTheme, displayScoreLevel } from "@/lib/locale-display";
 import { getProviderDisplayName } from "@/lib/ai/provider";
+import { defaultCoachTips } from "@/lib/coach/default-tips";
 
 export const dynamic = "force-dynamic";
 
@@ -193,11 +194,13 @@ export default async function CoachPage() {
   }
 
   // Fetch a few coaching tips for the Development Tip card
-  const tips = await db.coachTip.findMany({
-    where: { OR: [{ companyId: session.tenantId }, { isSystemDefault: true }], active: true, language: "EN" },
+  const storedTips = await db.coachTip.findMany({
+    where: { OR: [{ companyId: session.tenantId }, { isSystemDefault: true }], active: true, language: locale === "ar" ? "AR" : "EN" },
     orderBy: [{ isSystemDefault: "asc" }, { createdAt: "desc" }],
     take: 6,
   });
+  // With no tips stored in the reader's language, fall back to the built-in library.
+  const tips = storedTips.length > 0 ? storedTips : defaultCoachTips(locale).slice(0, 6);
 
   const levelColor: Record<string, string> = {
     EXCELLENT: "bg-brand-success text-white",

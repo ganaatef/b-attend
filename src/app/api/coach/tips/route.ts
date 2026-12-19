@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { canUseAiFeature } from "@/lib/ai/feature-gates";
+import { defaultCoachTips } from "@/lib/coach/default-tips";
 
 export async function GET(req: NextRequest) {
   try {
@@ -37,6 +38,12 @@ export async function GET(req: NextRequest) {
     if (audience) where.roleTarget = audience;
 
     const tips = await db.coachTip.findMany({ where, orderBy: [{ isSystemDefault: "desc" }, { createdAt: "desc" }], take: 50 });
+    if (tips.length === 0) {
+      // Nothing stored yet: serve the built-in tips (same filters) instead of an empty list.
+      const builtIn = defaultCoachTips(language === "AR" ? "ar" : "en")
+        .filter((tip) => (!theme || tip.theme === theme) && (!audience || tip.roleTarget === audience));
+      return NextResponse.json({ ok: true, tips: builtIn });
+    }
     return NextResponse.json({ ok: true, tips });
   } catch (error) {
     console.error(error);

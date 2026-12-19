@@ -13,6 +13,7 @@ import { BookOpen, Lock } from "lucide-react";
 import { TipForm } from "./TipForm";
 import { toggleTipAction, deleteTipAction } from "./actions";
 import { canUseAiFeature } from "@/lib/ai/feature-gates";
+import { defaultCoachTips } from "@/lib/coach/default-tips";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,9 @@ export default async function CoachLibraryPage() {
   });
 
   const customTips = tips.filter((tip) => !tip.isSystemDefault);
-  const systemTips = tips.filter((tip) => tip.isSystemDefault);
+  const storedSystemTips = tips.filter((tip) => tip.isSystemDefault);
+  // Until the platform adds its own system tips, show the built-in library.
+  const systemTips = storedSystemTips.length > 0 ? storedSystemTips : defaultCoachTips(locale);
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">

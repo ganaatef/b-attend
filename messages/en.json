@@ -2915,7 +2915,9 @@
     "inactive": "Inactive",
     "activate": "Activate",
     "deactivate": "Deactivate",
-    "delete": "Delete"
+    "delete": "Delete",
+    "builtInNote": "Companies currently see the built-in tips below. Add your own system tips to replace them.",
+    "builtIn": "Built-in"
   },
   "adminSystem": {
     "title": "System",

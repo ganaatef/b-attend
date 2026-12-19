@@ -11,6 +11,7 @@ import { SystemTipForm } from "./SystemTipForm";
 import { toggleSystemTipAction, deleteSystemTipAction } from "./actions";
 import { displayCoachTheme, displayCoachAudience } from "@/lib/locale-display";
 import { adminPageMetadata } from "@/lib/admin-metadata";
+import { defaultCoachTips } from "@/lib/coach/default-tips";
 
 export async function generateMetadata() {
   return adminPageMetadata("adminCoachLibrary");
@@ -41,7 +42,24 @@ export default async function AdminCoachLibraryPage() {
       <Card>
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("allTips")}</CardTitle></CardHeader>
         <CardContent>
-          {tips.length === 0 ? <EmptyState title={t("noTips")} description={t("noTipsDesc")} icon={BookOpen} /> : (
+          {tips.length === 0 ? (
+            <div className="space-y-3">
+              <EmptyState title={t("noTips")} description={t("builtInNote")} icon={BookOpen} />
+              <div className="grid gap-2 sm:grid-cols-2">
+                {defaultCoachTips(locale).map((tip) => (
+                  <div key={tip.id} className="rounded-md border border-dashed border-border bg-card/50 p-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="outline" className="text-xs">{displayCoachTheme(tip.theme, locale)}</Badge>
+                      <Badge variant="outline" className="text-xs">{displayCoachAudience(tip.roleTarget, locale)}</Badge>
+                      <Badge variant="secondary" className="text-xs">{t("builtIn")}</Badge>
+                    </div>
+                    <p className="mt-1 text-sm font-medium text-foreground">{tip.title}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{tip.body}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
             <div className="space-y-2">
               {tips.map((tip) => (
                 <div key={tip.id} className="rounded-md border border-border bg-card p-3">
