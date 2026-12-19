@@ -1,0 +1,373 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'B-Attend Staff';
+
+  @override
+  String get switchLanguage => 'العربية';
+
+  @override
+  String get loginTitle => 'Sign in';
+
+  @override
+  String get loginSubtitle =>
+      'Use the email and password your company gave you.';
+
+  @override
+  String get email => 'Email';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get workspaceCode => 'Company workspace code';
+
+  @override
+  String get workspaceHint => 'Ask HR for your company code';
+
+  @override
+  String get haveWorkspaceCode => 'I have a company workspace code';
+
+  @override
+  String get signIn => 'Sign in';
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String get signOutConfirm => 'Sign out of B-Attend Staff?';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get ok => 'OK';
+
+  @override
+  String get retry => 'Try again';
+
+  @override
+  String get fieldRequired => 'Required';
+
+  @override
+  String get invalidEmail => 'Enter a valid email';
+
+  @override
+  String get errInvalidCredentials => 'Wrong email or password.';
+
+  @override
+  String get errWorkspaceRequired =>
+      'This email belongs to more than one company. Enter your company workspace code.';
+
+  @override
+  String get errSubscriptionInactive =>
+      'Your company\'s B-Attend subscription is not active. Please contact HR.';
+
+  @override
+  String get errSessionExpired => 'Your session ended. Please sign in again.';
+
+  @override
+  String get errNetwork =>
+      'No connection to the server. Check your internet and try again.';
+
+  @override
+  String errUnknown(String code) {
+    return 'Something went wrong ($code). Please try again.';
+  }
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navHistory => 'History';
+
+  @override
+  String get navRequests => 'Requests';
+
+  @override
+  String hello(String name) {
+    return 'Hello, $name';
+  }
+
+  @override
+  String get todayShift => 'Today\'s shift';
+
+  @override
+  String get noShiftToday => 'No shift scheduled today';
+
+  @override
+  String shiftTime(String start, String end) {
+    return '$start – $end';
+  }
+
+  @override
+  String get upcomingShifts => 'Upcoming shifts';
+
+  @override
+  String get noUpcomingShifts => 'No upcoming shifts';
+
+  @override
+  String get scheduleOff => 'Day off';
+
+  @override
+  String get scheduleLeave => 'On leave';
+
+  @override
+  String get statusClockedIn => 'You are clocked in';
+
+  @override
+  String get statusClockedOut => 'You are not clocked in';
+
+  @override
+  String lastPunchAt(String time) {
+    return 'Last punch: $time';
+  }
+
+  @override
+  String get clockIn => 'Clock in';
+
+  @override
+  String get clockOut => 'Clock out';
+
+  @override
+  String get mobileClockDisabledBanner =>
+      'Your company has turned off clocking in from the app.';
+
+  @override
+  String get stageLocating => 'Getting your precise location…';
+
+  @override
+  String get stageVerifying => 'Verifying this device…';
+
+  @override
+  String get stageSending => 'Recording your attendance…';
+
+  @override
+  String get locServiceOff =>
+      'Location is turned off. Turn on location (GPS) and try again.';
+
+  @override
+  String get locPermissionDenied =>
+      'B-Attend needs location permission to record attendance.';
+
+  @override
+  String get locPermissionDeniedForever =>
+      'Location permission is blocked. Allow it from the app settings.';
+
+  @override
+  String get locReducedAccuracy =>
+      'Precise location is off. Allow precise location for B-Attend in settings.';
+
+  @override
+  String get locTimeout =>
+      'Couldn\'t get a GPS fix. Move near a window or outdoors and try again.';
+
+  @override
+  String get openSettings => 'Open settings';
+
+  @override
+  String get mockLocationTitle => 'Fake location detected';
+
+  @override
+  String get mockLocationBody =>
+      'Your phone is reporting a fake (mock) location. Turn off any fake-GPS app and developer mock location, then try again. Attendance was not recorded.';
+
+  @override
+  String get resultAcceptedTitle => 'Attendance recorded';
+
+  @override
+  String get resultReviewTitle => 'Sent to your manager for review';
+
+  @override
+  String get resultRejectedTitle => 'Attendance rejected';
+
+  @override
+  String resultClockIn(String time) {
+    return 'Clock in at $time';
+  }
+
+  @override
+  String resultClockOut(String time) {
+    return 'Clock out at $time';
+  }
+
+  @override
+  String resultDistance(int meters) {
+    return 'Distance from your branch: $meters m';
+  }
+
+  @override
+  String get resultOutsideGeofence => 'You are outside your branch area.';
+
+  @override
+  String get resultReasons => 'Why';
+
+  @override
+  String get reasonOutsideGeofence => 'Location is outside your branch area';
+
+  @override
+  String get reasonMockLocation => 'A fake (mock) location was detected';
+
+  @override
+  String get reasonWeakGps => 'GPS accuracy was weak';
+
+  @override
+  String get reasonDeviceIntegrityFailed => 'Device verification failed';
+
+  @override
+  String get reasonDeviceIntegrityRequired =>
+      'Device verification is required but was not completed';
+
+  @override
+  String get errAlreadyClockedIn => 'You are already clocked in.';
+
+  @override
+  String get errClockInRequired => 'You need to clock in first.';
+
+  @override
+  String get errNoSchedule =>
+      'You have no shift today. Ask your manager to add one.';
+
+  @override
+  String get errMobileClockDisabled =>
+      'Clocking in from the app is turned off for you.';
+
+  @override
+  String get errVerificationRequired =>
+      'Your company requires device verification for every punch.';
+
+  @override
+  String get errVerificationUnavailable =>
+      'Attendance verification is temporarily unavailable. Please try again later or contact HR.';
+
+  @override
+  String get errVerificationFailed =>
+      'Device verification could not be completed. Please try again.';
+
+  @override
+  String get errChallengeExpired =>
+      'The verification took too long. Please try again.';
+
+  @override
+  String get errIntegrityUnavailable =>
+      'This phone could not be verified with Google Play. Install the app from Google Play and keep Google Play services up to date.';
+
+  @override
+  String get errInvalidRequest =>
+      'The app sent an invalid request. Please update the app.';
+
+  @override
+  String get historyTitle => 'Recent punches';
+
+  @override
+  String get noPunches => 'No punches yet';
+
+  @override
+  String get punchClockIn => 'Clock in';
+
+  @override
+  String get punchClockOut => 'Clock out';
+
+  @override
+  String get statusAccepted => 'Accepted';
+
+  @override
+  String get statusNeedsApproval => 'Pending review';
+
+  @override
+  String get statusRejected => 'Rejected';
+
+  @override
+  String get balancesTitle => 'Leave balances';
+
+  @override
+  String balanceRemaining(String remaining, String total) {
+    return '$remaining of $total days left';
+  }
+
+  @override
+  String get myRequests => 'My leave requests';
+
+  @override
+  String get noRequests => 'No leave requests yet';
+
+  @override
+  String get newLeaveRequest => 'New leave request';
+
+  @override
+  String get leaveType => 'Leave type';
+
+  @override
+  String get leaveDates => 'Dates';
+
+  @override
+  String get pickDates => 'Choose dates';
+
+  @override
+  String get leaveReason => 'Reason (optional)';
+
+  @override
+  String get submit => 'Submit';
+
+  @override
+  String daysCount(num count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString days',
+      two: '2 days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get leavePending => 'Pending';
+
+  @override
+  String get leaveApproved => 'Approved';
+
+  @override
+  String get leaveRejected => 'Rejected';
+
+  @override
+  String get leaveCancelled => 'Cancelled';
+
+  @override
+  String get requestSubmitted => 'Leave request sent';
+
+  @override
+  String get noLeaveTypes => 'Your company hasn\'t set up leave types yet.';
+
+  @override
+  String get errInsufficientBalance =>
+      'You don\'t have enough leave balance for these days.';
+
+  @override
+  String get errOverlappingLeave =>
+      'You already have a leave request on these days.';
+
+  @override
+  String get errLeaveUnavailable =>
+      'Leave requests are not enabled for your company.';
+
+  @override
+  String get errLeaveTypeNotFound => 'This leave type is no longer available.';
+
+  @override
+  String get errInvalidDateRange =>
+      'Check the dates: the end date must be on or after the start date.';
+}

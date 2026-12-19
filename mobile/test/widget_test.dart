@@ -1,0 +1,282 @@
+import 'package:battend_staff/src/api/models.dart';
+import 'package:battend_staff/src/auth/auth_controller.dart';
+import 'package:battend_staff/src/auth/session_store.dart';
+import 'package:battend_staff/src/clock/clock_service.dart';
+import 'package:battend_staff/src/locale_controller.dart';
+import 'package:battend_staff/src/ui/app.dart';
+import 'package:battend_staff/src/ui/login_screen.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/fakes.dart';
+
+Map<String, dynamic> dashboardJson({String nextAction = 'CLOCK_IN'}) => {
+  'employee': {
+    'id': 'e1',
+    'name': 'Mona Adel',
+    'arabicName': 'منى عادل',
+    'jobTitle': 'Cashier',
+    'branch': {'id': 'b1', 'name': 'Nasr City'},
+  },
+  'mobileClockEnabled': true,
+  'todaySchedule': {
+    'id': 's1',
+    'expectedStart': '2026-12-19T07:00:00.000Z',
+    'expectedEnd': '2026-12-19T15:00:00.000Z',
+    'branch': {'id': 'b1', 'name': 'Nasr City'},
+    'shiftName': 'Morning',
+    'allowsMobileClockIn': true,
+  },
+  'nextAction': nextAction,
+  'lastPunch': null,
+  'recentPunches': <Object>[],
+};
+
+class Harness {
+  Harness(this.server, {StoredSession? session})
+    : store = MemorySessionStore(session),
+      location = FakeLocationService(genuineFix),
+      integrity = FakeIntegrityService(),
+      locale = LocaleController() {
+    final api = server.api();
+    auth = AuthController(store: store, login: api.login);
+    // Same 401 wiring as main.dart.
+    api.client.onUnauthorized = auth.handleUnauthorized;
+    clock = ClockService(
+      api: api,
+      location: location,
+      integrity: integrity,
+      delay: (_) async {},
+    );
+    app = BAttendApp(api: api, auth: auth, clock: clock, locale: locale);
+  }
+
+  final FakeServer server;
+  final MemorySessionStore store;
+  final FakeLocationService location;
+  final FakeIntegrityService integrity;
+  final LocaleController locale;
+  late final AuthController auth;
+  late final ClockService clock;
+  late final BAttendApp app;
+
+  Future<void> pump(WidgetTester tester) async {
+    await auth.restore();
+    await tester.pumpWidget(app);
+    await tester.pumpAndSettle();
+  }
+}
+
+StoredSession validSession() => StoredSession(
+  token: 'test-token',
+  expiresAt: DateTime.now().add(const Duration(days: 3)),
+  workspace: 'acme',
+  employeeName: 'Mona Adel',
+);
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  group('login', () {
+    testWidgets('starts in Arabic, right-to-left, and switches to English', (
+      tester,
+    ) async {
+      final harness = Harness(FakeServer({}));
+      await harness.pump(tester);
+
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(find.text('دخول'), findsOneWidget);
+      expect(
+        Directionality.of(tester.element(find.byType(LoginScreen))),
+        TextDirection.rtl,
+      );
+
+      await tester.tap(find.byKey(const Key('language.toggle')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sign in'), findsWidgets);
+      expect(
+        Directionality.of(tester.element(find.byType(LoginScreen))),
+        TextDirection.ltr,
+      );
+    });
+
+    testWidgets('asks for the workspace code when the server requires it', (
+      tester,
+    ) async {
+      final server = FakeServer({
+        'POST /api/mobile/auth/login': (request) =>
+            request.body!['workspace'] == null
+            ? json({'error': 'WORKSPACE_REQUIRED'}, 409)
+            : json({
+                'token': 'jwt',
+                'expiresInSeconds': 604800,
+                'workspace': 'acme',
+                'employee': {'id': 'e1', 'name': 'Mona Adel'},
+              }),
+        'GET /api/mobile/dashboard': (_) => json(dashboardJson()),
+        'GET /api/mobile/schedule': (_) => json({'schedules': <Object>[]}),
+        'GET /api/mobile/requests': (_) => json({
+          'leaveTypes': <Object>[],
+          'balances': <Object>[],
+          'requests': <Object>[],
+        }),
+      });
+      final harness = Harness(server);
+      await harness.pump(tester);
+
+      expect(find.byKey(const Key('login.workspace')), findsNothing);
+      await tester.enterText(
+        find.byKey(const Key('login.email')),
+        'mona@acme.com',
+      );
+      await tester.enterText(find.byKey(const Key('login.password')), 'pw');
+      await tester.tap(find.byKey(const Key('login.submit')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('login.workspace')), findsOneWidget);
+      expect(
+        find.text('هذا البريد مسجل في أكثر من شركة. اكتب كود الشركة.'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(find.byKey(const Key('login.workspace')), 'acme');
+      await tester.tap(find.byKey(const Key('login.submit')));
+      await tester.pumpAndSettle();
+
+      expect(harness.auth.status, AuthStatus.signedIn);
+      expect(
+        server.to('/api/mobile/auth/login').last.body!['workspace'],
+        'acme',
+      );
+      expect(find.byKey(const Key('clock.button')), findsOneWidget);
+    });
+
+    testWidgets('explains an inactive subscription', (tester) async {
+      final harness = Harness(
+        FakeServer({
+          'POST /api/mobile/auth/login': (_) =>
+              json({'error': 'SUBSCRIPTION_INACTIVE'}, 403),
+        }),
+      );
+      await harness.pump(tester);
+      await tester.enterText(find.byKey(const Key('login.email')), 'a@b.co');
+      await tester.enterText(find.byKey(const Key('login.password')), 'pw');
+      await tester.tap(find.byKey(const Key('login.submit')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'اشتراك شركتك في B-Attend غير مفعّل. تواصل مع الموارد البشرية.',
+        ),
+        findsOneWidget,
+      );
+      expect(harness.auth.status, AuthStatus.signedOut);
+    });
+  });
+
+  group('home', () {
+    Map<String, Responder> routes({String nextAction = 'CLOCK_IN'}) => {
+      'GET /api/mobile/dashboard': (_) =>
+          json(dashboardJson(nextAction: nextAction)),
+      'GET /api/mobile/schedule': (_) => json({'schedules': <Object>[]}),
+      'GET /api/mobile/requests': (_) => json({
+        'leaveTypes': <Object>[],
+        'balances': <Object>[],
+        'requests': <Object>[],
+      }),
+      'POST /api/mobile/clock/challenge': (_) => json({
+        'verificationRequired': false,
+        'provider': 'none',
+        'capabilities': <String>[],
+        'challenge': null,
+      }),
+      'POST /api/mobile/clock': (_) => json(acceptedPunch(), 201),
+    };
+
+    testWidgets('shows the shift and a big clock-in button', (tester) async {
+      final harness = Harness(FakeServer(routes()), session: validSession());
+      await harness.pump(tester);
+
+      expect(find.text('أهلًا، منى عادل'), findsOneWidget);
+      expect(find.text('تسجيل الحضور'), findsOneWidget);
+      final size = tester.getSize(find.byKey(const Key('clock.button')));
+      expect(size.height, greaterThanOrEqualTo(96));
+    });
+
+    testWidgets('refuses to clock with a mocked location', (tester) async {
+      final harness = Harness(FakeServer(routes()), session: validSession());
+      harness.location.fix = mockedFix;
+      await harness.pump(tester);
+
+      await tester.tap(find.byKey(const Key('clock.button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('clock.mockLocationDialog')), findsOneWidget);
+      expect(find.text('تم اكتشاف موقع مزيّف'), findsOneWidget);
+      expect(harness.server.to('/api/mobile/clock/challenge'), isEmpty);
+      expect(harness.server.to('/api/mobile/clock'), isEmpty);
+    });
+
+    testWidgets('shows the accepted verdict after clocking in', (tester) async {
+      final harness = Harness(FakeServer(routes()), session: validSession());
+      await harness.pump(tester);
+
+      await tester.tap(find.byKey(const Key('clock.button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('clock.result.ACCEPTED')), findsOneWidget);
+      expect(find.text('تم تسجيل البصمة'), findsOneWidget);
+      final body = harness.server.to('/api/mobile/clock').single.body!;
+      expect(body['type'], PunchType.clockIn);
+      expect(body['locationSignals'], {'isMocked': false});
+    });
+
+    testWidgets('shows review reasons in Arabic', (tester) async {
+      final server = FakeServer({
+        ...routes(),
+        'POST /api/mobile/clock': (_) => json({
+          ...acceptedPunch(),
+          'status': 'NEEDS_APPROVAL',
+          'insideGeofence': false,
+          'distanceMeters': 420,
+          'trust': {
+            'score': 60,
+            'riskLevel': 'MEDIUM',
+            'decision': 'REVIEW',
+            'reasons': ['Location is outside the configured geofence'],
+          },
+        }, 201),
+      });
+      final harness = Harness(server, session: validSession());
+      await harness.pump(tester);
+
+      await tester.tap(find.byKey(const Key('clock.button')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('clock.result.NEEDS_APPROVAL')),
+        findsOneWidget,
+      );
+      expect(find.text('• الموقع خارج نطاق الفرع'), findsOneWidget);
+      expect(find.text('المسافة من الفرع: 420 متر'), findsOneWidget);
+    });
+
+    testWidgets('a 401 sends the employee back to login', (tester) async {
+      final harness = Harness(
+        FakeServer({
+          ...routes(),
+          'GET /api/mobile/dashboard': (_) =>
+              json({'error': 'UNAUTHORIZED'}, 401),
+        }),
+        session: validSession(),
+      );
+      await harness.pump(tester);
+
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(find.text('انتهت الجلسة. سجّل الدخول مرة أخرى.'), findsOneWidget);
+      expect(await harness.store.read(), isNull);
+    });
+  });
+}

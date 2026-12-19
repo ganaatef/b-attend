@@ -1,0 +1,369 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Arabic (`ar`).
+class AppLocalizationsAr extends AppLocalizations {
+  AppLocalizationsAr([String locale = 'ar']) : super(locale);
+
+  @override
+  String get appTitle => 'B-Attend للموظفين';
+
+  @override
+  String get switchLanguage => 'English';
+
+  @override
+  String get loginTitle => 'تسجيل الدخول';
+
+  @override
+  String get loginSubtitle =>
+      'استخدم البريد الإلكتروني وكلمة المرور التي حصلت عليهما من شركتك.';
+
+  @override
+  String get email => 'البريد الإلكتروني';
+
+  @override
+  String get password => 'كلمة المرور';
+
+  @override
+  String get workspaceCode => 'كود الشركة';
+
+  @override
+  String get workspaceHint => 'اطلب كود الشركة من الموارد البشرية';
+
+  @override
+  String get haveWorkspaceCode => 'لدي كود الشركة';
+
+  @override
+  String get signIn => 'دخول';
+
+  @override
+  String get signOut => 'تسجيل الخروج';
+
+  @override
+  String get signOutConfirm => 'تسجيل الخروج من B-Attend؟';
+
+  @override
+  String get cancel => 'إلغاء';
+
+  @override
+  String get ok => 'حسنًا';
+
+  @override
+  String get retry => 'حاول مرة أخرى';
+
+  @override
+  String get fieldRequired => 'مطلوب';
+
+  @override
+  String get invalidEmail => 'اكتب بريدًا إلكترونيًا صحيحًا';
+
+  @override
+  String get errInvalidCredentials =>
+      'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+
+  @override
+  String get errWorkspaceRequired =>
+      'هذا البريد مسجل في أكثر من شركة. اكتب كود الشركة.';
+
+  @override
+  String get errSubscriptionInactive =>
+      'اشتراك شركتك في B-Attend غير مفعّل. تواصل مع الموارد البشرية.';
+
+  @override
+  String get errSessionExpired => 'انتهت الجلسة. سجّل الدخول مرة أخرى.';
+
+  @override
+  String get errNetwork =>
+      'لا يوجد اتصال بالخادم. تأكد من الإنترنت وحاول مرة أخرى.';
+
+  @override
+  String errUnknown(String code) {
+    return 'حدث خطأ ($code). حاول مرة أخرى.';
+  }
+
+  @override
+  String get navHome => 'الرئيسية';
+
+  @override
+  String get navHistory => 'السجل';
+
+  @override
+  String get navRequests => 'الطلبات';
+
+  @override
+  String hello(String name) {
+    return 'أهلًا، $name';
+  }
+
+  @override
+  String get todayShift => 'وردية اليوم';
+
+  @override
+  String get noShiftToday => 'لا توجد وردية اليوم';
+
+  @override
+  String shiftTime(String start, String end) {
+    return '$start – $end';
+  }
+
+  @override
+  String get upcomingShifts => 'الورديات القادمة';
+
+  @override
+  String get noUpcomingShifts => 'لا توجد ورديات قادمة';
+
+  @override
+  String get scheduleOff => 'يوم راحة';
+
+  @override
+  String get scheduleLeave => 'إجازة';
+
+  @override
+  String get statusClockedIn => 'أنت مسجّل حضور الآن';
+
+  @override
+  String get statusClockedOut => 'لم تسجّل حضورك بعد';
+
+  @override
+  String lastPunchAt(String time) {
+    return 'آخر بصمة: $time';
+  }
+
+  @override
+  String get clockIn => 'تسجيل الحضور';
+
+  @override
+  String get clockOut => 'تسجيل الانصراف';
+
+  @override
+  String get mobileClockDisabledBanner =>
+      'شركتك أوقفت تسجيل الحضور من التطبيق.';
+
+  @override
+  String get stageLocating => 'جارٍ تحديد موقعك بدقة…';
+
+  @override
+  String get stageVerifying => 'جارٍ التحقق من الجهاز…';
+
+  @override
+  String get stageSending => 'جارٍ تسجيل البصمة…';
+
+  @override
+  String get locServiceOff =>
+      'خدمة الموقع مغلقة. شغّل الموقع (GPS) وحاول مرة أخرى.';
+
+  @override
+  String get locPermissionDenied => 'يحتاج B-Attend إذن الموقع لتسجيل الحضور.';
+
+  @override
+  String get locPermissionDeniedForever =>
+      'إذن الموقع مرفوض. اسمح به من إعدادات التطبيق.';
+
+  @override
+  String get locReducedAccuracy =>
+      'الموقع الدقيق مغلق. اسمح لـ B-Attend بالموقع الدقيق من الإعدادات.';
+
+  @override
+  String get locTimeout =>
+      'تعذّر تحديد موقعك. اقترب من نافذة أو اخرج إلى مكان مفتوح وحاول مرة أخرى.';
+
+  @override
+  String get openSettings => 'فتح الإعدادات';
+
+  @override
+  String get mockLocationTitle => 'تم اكتشاف موقع مزيّف';
+
+  @override
+  String get mockLocationBody =>
+      'هاتفك يُبلغ عن موقع مزيّف. أغلق أي تطبيق لتزييف الموقع وخيار الموقع الوهمي في إعدادات المطوّر، ثم حاول مرة أخرى. لم يتم تسجيل البصمة.';
+
+  @override
+  String get resultAcceptedTitle => 'تم تسجيل البصمة';
+
+  @override
+  String get resultReviewTitle => 'أُرسلت البصمة لمديرك للمراجعة';
+
+  @override
+  String get resultRejectedTitle => 'تم رفض البصمة';
+
+  @override
+  String resultClockIn(String time) {
+    return 'حضور الساعة $time';
+  }
+
+  @override
+  String resultClockOut(String time) {
+    return 'انصراف الساعة $time';
+  }
+
+  @override
+  String resultDistance(int meters) {
+    return 'المسافة من الفرع: $meters متر';
+  }
+
+  @override
+  String get resultOutsideGeofence => 'أنت خارج نطاق الفرع.';
+
+  @override
+  String get resultReasons => 'الأسباب';
+
+  @override
+  String get reasonOutsideGeofence => 'الموقع خارج نطاق الفرع';
+
+  @override
+  String get reasonMockLocation => 'تم اكتشاف موقع مزيّف';
+
+  @override
+  String get reasonWeakGps => 'دقة الـ GPS ضعيفة';
+
+  @override
+  String get reasonDeviceIntegrityFailed => 'فشل التحقق من الجهاز';
+
+  @override
+  String get reasonDeviceIntegrityRequired =>
+      'التحقق من الجهاز مطلوب ولم يكتمل';
+
+  @override
+  String get errAlreadyClockedIn => 'أنت مسجّل حضور بالفعل.';
+
+  @override
+  String get errClockInRequired => 'يجب تسجيل الحضور أولًا.';
+
+  @override
+  String get errNoSchedule => 'لا توجد لك وردية اليوم. اطلب من مديرك إضافتها.';
+
+  @override
+  String get errMobileClockDisabled => 'تسجيل الحضور من التطبيق موقوف لك.';
+
+  @override
+  String get errVerificationRequired =>
+      'شركتك تشترط التحقق من الجهاز في كل بصمة.';
+
+  @override
+  String get errVerificationUnavailable =>
+      'التحقق من الحضور غير متاح مؤقتًا. حاول لاحقًا أو تواصل مع الموارد البشرية.';
+
+  @override
+  String get errVerificationFailed =>
+      'تعذّر إكمال التحقق من الجهاز. حاول مرة أخرى.';
+
+  @override
+  String get errChallengeExpired =>
+      'استغرق التحقق وقتًا طويلًا. حاول مرة أخرى.';
+
+  @override
+  String get errIntegrityUnavailable =>
+      'تعذّر التحقق من هذا الهاتف عبر Google Play. ثبّت التطبيق من Google Play وحدّث خدمات Google Play.';
+
+  @override
+  String get errInvalidRequest => 'أرسل التطبيق طلبًا غير صحيح. حدّث التطبيق.';
+
+  @override
+  String get historyTitle => 'آخر البصمات';
+
+  @override
+  String get noPunches => 'لا توجد بصمات بعد';
+
+  @override
+  String get punchClockIn => 'حضور';
+
+  @override
+  String get punchClockOut => 'انصراف';
+
+  @override
+  String get statusAccepted => 'مقبولة';
+
+  @override
+  String get statusNeedsApproval => 'قيد المراجعة';
+
+  @override
+  String get statusRejected => 'مرفوضة';
+
+  @override
+  String get balancesTitle => 'رصيد الإجازات';
+
+  @override
+  String balanceRemaining(String remaining, String total) {
+    return 'متبقٍ $remaining من $total يوم';
+  }
+
+  @override
+  String get myRequests => 'طلبات الإجازة';
+
+  @override
+  String get noRequests => 'لا توجد طلبات إجازة بعد';
+
+  @override
+  String get newLeaveRequest => 'طلب إجازة جديد';
+
+  @override
+  String get leaveType => 'نوع الإجازة';
+
+  @override
+  String get leaveDates => 'التواريخ';
+
+  @override
+  String get pickDates => 'اختر التواريخ';
+
+  @override
+  String get leaveReason => 'السبب (اختياري)';
+
+  @override
+  String get submit => 'إرسال';
+
+  @override
+  String daysCount(num count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString يوم',
+      many: '$countString يومًا',
+      few: '$countString أيام',
+      two: 'يومان',
+      one: 'يوم واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get leavePending => 'قيد المراجعة';
+
+  @override
+  String get leaveApproved => 'مقبولة';
+
+  @override
+  String get leaveRejected => 'مرفوضة';
+
+  @override
+  String get leaveCancelled => 'ملغاة';
+
+  @override
+  String get requestSubmitted => 'تم إرسال طلب الإجازة';
+
+  @override
+  String get noLeaveTypes => 'شركتك لم تُضف أنواع الإجازات بعد.';
+
+  @override
+  String get errInsufficientBalance => 'رصيد إجازاتك لا يكفي لهذه الأيام.';
+
+  @override
+  String get errOverlappingLeave => 'لديك طلب إجازة بالفعل في هذه الأيام.';
+
+  @override
+  String get errLeaveUnavailable => 'طلبات الإجازة غير مفعّلة لشركتك.';
+
+  @override
+  String get errLeaveTypeNotFound => 'نوع الإجازة هذا لم يعد متاحًا.';
+
+  @override
+  String get errInvalidDateRange =>
+      'راجع التواريخ: يجب أن يكون تاريخ النهاية في يوم البداية أو بعده.';
+}
