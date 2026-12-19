@@ -88,6 +88,12 @@ async function main() {
       reportsLevel: "BASIC" as const, auditRetentionDays: 30, supportLevel: "SELF_SERVICE" as const,
       isTrial: true, isCustom: false, sortOrder: 1,
       features: { mobile_clock: true, kiosk: true, csv_export: true, approvals: true, audit_log: true, notifications: true, support_tickets: true, leave_requests: false, permission_requests: true, bulk_schedules: false, multi_branch: false, advanced_reports: false, advanced_geofence: false, api_access: false } },
+    // Per-employee pricing: the price is computed per seat in src/lib/billing/seat-pricing.ts.
+    { slug: "per-employee", name: "Per employee", nameAr: "بالموظف", description: "Pay per active employee per month. All attendance and HR features included.",
+      priceMonthly: 0, priceAnnual: 0, maxBranches: 100, maxEmployees: 10000, maxManagers: 500, maxKiosks: 200,
+      reportsLevel: "ADVANCED" as const, auditRetentionDays: 365, supportLevel: "STANDARD" as const,
+      isTrial: false, isCustom: false, sortOrder: 2,
+      features: { mobile_clock: true, kiosk: true, csv_export: true, approvals: true, audit_log: true, notifications: true, support_tickets: true, leave_requests: true, permission_requests: true, bulk_schedules: true, multi_branch: true, advanced_reports: true, advanced_geofence: true, api_access: true } },
     { slug: "starter", name: "Starter", nameAr: "ستارتر", description: "Single branch getting started with digital attendance.",
       priceMonthly: 999, priceAnnual: 9990, maxBranches: 1, maxEmployees: 25, maxManagers: 2, maxKiosks: 1,
       reportsLevel: "BASIC" as const, auditRetentionDays: 90, supportLevel: "STANDARD" as const,

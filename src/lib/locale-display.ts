@@ -337,6 +337,10 @@ export const auditActionLabelsAr: Record<string, string> = {
   REJECT: "رفض",
   EXPORT: "تصدير",
   IMPORT: "استيراد",
+  SEAT_CHANGE_REQUESTED: "طلب تغيير عدد الموظفين",
+  SEATS_CHANGED: "تغيير عدد الموظفين المدفوعين",
+  SEAT_DECREASE_SCHEDULED: "جدولة تقليل عدد الموظفين",
+  SEAT_DECREASE_CANCELLED: "إلغاء تقليل عدد الموظفين",
 };
 
 export const auditActionLabelsEn: Record<string, string> = {
@@ -349,6 +353,10 @@ export const auditActionLabelsEn: Record<string, string> = {
   REJECT: "Reject",
   EXPORT: "Export",
   IMPORT: "Import",
+  SEAT_CHANGE_REQUESTED: "Seat change requested",
+  SEATS_CHANGED: "Paid seats changed",
+  SEAT_DECREASE_SCHEDULED: "Seat decrease scheduled",
+  SEAT_DECREASE_CANCELLED: "Seat decrease cancelled",
 };
 
 export function displayAuditAction(action: string, locale?: string): string {

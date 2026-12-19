@@ -10,9 +10,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getSession, createSession, type SessionKind } from "@/lib/auth/session";
 import { logPlatformEvent } from "@/lib/auth/audit";
+import { MAX_SEATS, MIN_SEATS, SEAT_PLAN_SLUG, monthlySeatPrice } from "@/lib/billing/seat-pricing";
+import { countActiveEmployees } from "@/lib/billing/seat-subscription";
 
 async function requirePlatform(...roles: string[]) {
   const s = await getSession();
@@ -126,23 +129,98 @@ export async function changePlanAction(prev: unknown, formData: FormData) {
   const { tenantId, planId, billingCycle } = parsed.data;
   const plan = await db.plan.findUnique({ where: { id: planId } });
   if (!plan) return { ok: false, error: "Plan not found" };
-  const sub = await db.subscription.findUnique({ where: { tenantId } });
+  const sub = await db.subscription.findUnique({ where: { tenantId }, include: { plan: { select: { slug: true } } } });
   if (!sub) return { ok: false, error: "Subscription not found" };
-  const before = { planId: sub.planId, billingCycle: sub.billingCycle };
-  await db.subscription.update({
-    where: { tenantId },
-    data: {
-      planId,
+  const before = { planId: sub.planId, billingCycle: sub.billingCycle, seats: sub.seats, monthlyAmount: sub.monthlyAmount };
+
+  let data: Prisma.SubscriptionUpdateInput;
+  if (plan.slug === SEAT_PLAN_SLUG) {
+    // Per-employee pricing is monthly and priced from the seat count.
+    if (billingCycle !== "MONTHLY") return { ok: false, error: "Per-employee pricing is billed monthly." };
+    const seats = sub.seats ?? Math.max(MIN_SEATS, await countActiveEmployees(db, tenantId));
+    data = {
+      plan: { connect: { id: plan.id } },
       billingCycle,
+      seats,
+      monthlyAmount: monthlySeatPrice(seats),
+      annualAmount: 0,
+      currency: plan.currency,
+    };
+  } else {
+    // Leaving per-employee pricing: the fixed-price plan's own employee limit
+    // applies again. A seat cap an admin set on a fixed-price plan is kept.
+    const leavingSeatPlan = sub.plan.slug === SEAT_PLAN_SLUG;
+    data = {
+      plan: { connect: { id: plan.id } },
+      billingCycle,
+      ...(leavingSeatPlan ? { seats: null, pendingSeats: null } : {}),
       monthlyAmount: plan.priceMonthly,
       annualAmount: plan.priceAnnual,
       currency: plan.currency,
-    },
-  });
-  await logPlatformEvent({ actorId: s.sub, actorEmail: s.email, action: "PLAN_CHANGED", entityType: "Subscription", entityId: sub.id, reason: `Plan changed by admin`, beforeData: before, afterData: { planId, billingCycle } });
+    };
+  }
+  const updated = await db.subscription.update({ where: { tenantId }, data });
+  await logPlatformEvent({ actorId: s.sub, actorEmail: s.email, action: "PLAN_CHANGED", entityType: "Subscription", entityId: sub.id, reason: `Plan changed by admin`, beforeData: before, afterData: { planId, billingCycle, seats: updated.seats, monthlyAmount: updated.monthlyAmount } });
   revalidatePath(`/admin/tenants/${tenantId}`);
   revalidatePath("/admin/subscriptions");
   return { ok: true };
+}
+
+const SetSeatsSchema = z.object({
+  tenantId: z.string().min(1),
+  seats: z.coerce.number().int().min(MIN_SEATS).max(MAX_SEATS),
+  reason: z.string().trim().max(500).optional(),
+});
+
+/**
+ * Platform admin sets a tenant's paid seat count directly (no invoice).
+ * On the per-employee plan the monthly price follows the seat count; on a
+ * fixed-price plan only the employee cap changes. Clears a scheduled decrease.
+ */
+export async function setTenantSeatsAction(_prev: unknown, formData: FormData) {
+  const s = await requirePlatform("SUPER_ADMIN", "BILLING_ADMIN");
+  const parsed = SetSeatsSchema.safeParse({
+    tenantId: formData.get("tenantId"),
+    seats: formData.get("seats"),
+    reason: formData.get("reason") || undefined,
+  });
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
+  const { tenantId, seats, reason } = parsed.data;
+
+  const sub = await db.subscription.findUnique({ where: { tenantId }, include: { plan: true } });
+  if (!sub) return { ok: false, error: "Subscription not found" };
+  const isSeatPlan = sub.plan.slug === SEAT_PLAN_SLUG;
+  const activeEmployees = await countActiveEmployees(db, tenantId);
+
+  const before = { seats: sub.seats, pendingSeats: sub.pendingSeats, monthlyAmount: sub.monthlyAmount };
+  const updated = await db.subscription.update({
+    where: { tenantId },
+    data: {
+      seats,
+      pendingSeats: null,
+      ...(isSeatPlan ? { monthlyAmount: monthlySeatPrice(seats) } : {}),
+    },
+  });
+  await db.billingEvent.create({
+    data: { tenantId, eventType: "SEATS_CHANGED", payload: JSON.stringify({ fromSeats: sub.seats, toSeats: seats, by: "platform_admin" }) },
+  });
+  await logPlatformEvent({
+    actorId: s.sub,
+    actorEmail: s.email,
+    action: "SEATS_CHANGED",
+    entityType: "Subscription",
+    entityId: sub.id,
+    reason: reason || `Seats set to ${seats} by admin`,
+    beforeData: before,
+    afterData: { seats: updated.seats, pendingSeats: null, monthlyAmount: updated.monthlyAmount, activeEmployees },
+  });
+  revalidatePath(`/admin/tenants/${tenantId}`);
+  revalidatePath("/admin/subscriptions");
+  revalidatePath("/admin/tenants");
+  return {
+    ok: true,
+    warning: seats < activeEmployees ? `The company already has ${activeEmployees} employees; no new employees can be added until seats exceed that.` : undefined,
+  };
 }
 
 export async function extendTrialAction(tenantId: string, days: number) {
@@ -221,6 +299,7 @@ export async function markInvoicePaidAction(invoiceId: string, paymentMethod: st
   const s = await requirePlatform("SUPER_ADMIN", "BILLING_ADMIN");
   const inv = await db.invoice.findUnique({ where: { id: invoiceId } });
   if (!inv) return { ok: false, error: "Invoice not found" };
+  if (inv.seatAction) return { ok: false, error: "Seat invoices must be marked paid from the invoices page so the seats are applied." };
   await db.invoice.update({ where: { id: invoiceId }, data: { status: "PAID", paidAt: new Date(), paymentMethod } });
   await db.payment.create({ data: { tenantId: inv.tenantId, invoiceId, amount: inv.total, currency: inv.currency, provider: "MANUAL", reference: `MANUAL-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, status: "CONFIRMED", paidAt: new Date(), createdById: s.sub } });
   await logPlatformEvent({ actorId: s.sub, actorEmail: s.email, action: "PAYMENT_RECORDED", entityType: "Invoice", entityId: invoiceId, reason: `Marked paid via ${paymentMethod}`, afterData: { status: "PAID" } });

@@ -43,7 +43,10 @@ export default async function SubscriptionsPage() {
                       <Link href={`/admin/tenants/${s.tenantId}`} className="font-medium text-foreground hover:text-brand-accent">{s.tenant.name}</Link>
                       <p className="text-xs text-muted-foreground"><TenantStatusBadge status={s.tenant.status} /></p>
                     </td>
-                    <td className="px-4 py-3"><PlanBadge name={s.plan.name} isTrial={s.plan.isTrial} isCustom={s.plan.isCustom} /></td>
+                    <td className="px-4 py-3">
+                      <PlanBadge name={s.plan.name} isTrial={s.plan.isTrial} isCustom={s.plan.isCustom} />
+                      {s.seats !== null ? <p className="mt-0.5 text-xs text-muted-foreground">{t("seatsCount", { seats: s.seats })}</p> : null}
+                    </td>
                     <td className="px-4 py-3 text-muted-foreground">{s.billingCycle.toLowerCase()}</td>
                     <td className="px-4 py-3 text-muted-foreground">{s.billingCycle === "MONTHLY" ? s.monthlyAmount : s.annualAmount} {s.currency}</td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">

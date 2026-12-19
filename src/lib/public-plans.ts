@@ -47,6 +47,15 @@ const planDefinitions = [
     enabled: ["mobile_clock", "kiosk", "csv_export", "approvals", "audit_log", "notifications", "support_tickets", "permission_requests"],
   },
   {
+    // Price comes from src/lib/billing/seat-pricing.ts, not from priceMonthly.
+    slug: "per-employee", name: "Per employee", nameAr: "بالموظف",
+    description: "Pay per active employee per month. All attendance and HR features included.",
+    priceMonthly: 0, priceAnnual: 0, maxBranches: 100, maxEmployees: 10000, maxManagers: 500, maxKiosks: 200,
+    reportsLevel: "ADVANCED" as const, auditRetentionDays: 365, supportLevel: "STANDARD" as const,
+    isTrial: false, isCustom: false, sortOrder: 2,
+    enabled: [...featureKeys],
+  },
+  {
     slug: "starter", name: "Starter", nameAr: "ستارتر",
     description: "Single branch getting started with digital attendance.",
     priceMonthly: 999, priceAnnual: 9990, maxBranches: 1, maxEmployees: 25, maxManagers: 2, maxKiosks: 1,
@@ -134,4 +143,14 @@ export async function getPublicPlans(): Promise<PublicPlan[]> {
     console.warn("[PublicPlans] Database unavailable; using fallback plans.", error);
   }
   return fallbackPlans();
+}
+
+/** Free-trial length shown on public pages; falls back to 14 days. */
+export async function getPublicTrialDays(): Promise<number> {
+  try {
+    const settings = await db.systemSetting.findUnique({ where: { isMain: true }, select: { defaultTrialDays: true } });
+    return Math.max(1, settings?.defaultTrialDays ?? 14);
+  } catch {
+    return 14;
+  }
 }

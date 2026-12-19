@@ -7,6 +7,7 @@ import { Prisma, type PrismaClient } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireTenantSession } from "./session";
 import { isTenantOperationalState } from "./subscription-state";
+import { employeeCap } from "@/lib/billing/seat-pricing";
 
 export async function getTenantId(): Promise<string> {
   const session = await requireTenantSession();
@@ -57,10 +58,12 @@ async function countPlanResource(
 
 function planLimitForResource(
   plan: { maxBranches: number; maxEmployees: number; maxManagers: number; maxKiosks: number },
+  subscription: { seats: number | null },
   resource: "branches" | "employees" | "managers" | "kiosks",
 ) {
   if (resource === "branches") return plan.maxBranches;
-  if (resource === "employees") return plan.maxEmployees;
+  // Per-employee subscriptions are capped by the paid seat count.
+  if (resource === "employees") return employeeCap(subscription, plan);
   if (resource === "managers") return plan.maxManagers;
   return plan.maxKiosks;
 }
@@ -73,7 +76,7 @@ export async function checkPlanLimit(
   const plan = tenant?.subscription?.plan;
   if (!tenant || !plan || !isTenantOperationalState(tenant)) return { allowed: false, used: 0, limit: 0 };
   const used = await countPlanResource(db, tenantId, resource);
-  const limit = planLimitForResource(plan, resource);
+  const limit = planLimitForResource(plan, tenant.subscription!, resource);
   return { allowed: used < limit, used, limit };
 }
 
@@ -93,7 +96,7 @@ export async function withPlanLimit<T>(
     }
 
     const used = await countPlanResource(tx, tenantId, resource);
-    const limit = planLimitForResource(plan, resource);
+    const limit = planLimitForResource(plan, tenant.subscription!, resource);
     if (used >= limit) return { ok: false, error: `Plan limit reached (${limit} ${resource}).` } as const;
 
     const value = await action(tx);

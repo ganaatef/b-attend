@@ -21,6 +21,7 @@ import {
   isUniqueViolation,
   readDepartmentCodeForm,
 } from "@/lib/employee-codes-server";
+import { employeeCap } from "@/lib/billing/seat-pricing";
 
 async function requireTenant() {
   const s = await getSession();
@@ -400,8 +401,17 @@ export async function createEmployeeAction(prev: any, formData: FormData): Promi
     // Plan limit
     const tenant = await db.tenant.findUnique({ where: { id: companyId }, include: { subscription: { include: { plan: true } } } });
     if (tenant?.subscription?.plan) {
+      // Paid seats replace the plan's employee limit for per-employee subscriptions.
+      const cap = employeeCap(tenant.subscription, tenant.subscription.plan);
       const count = await db.employee.count({ where: { companyId, deletedAt: null } });
-      if (count >= tenant.subscription.plan.maxEmployees) return { ok: false, error: `Plan limit reached (${tenant.subscription.plan.maxEmployees} employees).` };
+      if (count >= cap) {
+        return {
+          ok: false,
+          error: tenant.subscription.seats !== null
+            ? `Seat limit reached (${cap} paid employees). The company owner can add seats from Billing.`
+            : `Plan limit reached (${cap} employees).`,
+        };
+      }
     }
     // Validate branch belongs to tenant
     const branch = await db.branch.findFirst({ where: { id: d.branchId, companyId, deletedAt: null } });

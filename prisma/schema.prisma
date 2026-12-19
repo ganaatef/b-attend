@@ -482,6 +482,11 @@ model Subscription {
   bcoachAddOnEnabled Boolean            @default(false)
   bcoachAddOnTier    String? // "TIER_25" | "TIER_75" | "CUSTOM"
   bcoachAddOnPrice   Int                @default(0)
+  // Per-employee billing: paid employee count. When set, it replaces
+  // plan.maxEmployees as the employee cap. pendingSeats is a decrease that
+  // takes effect when the next period starts.
+  seats              Int?
+  pendingSeats       Int?
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
 
@@ -605,6 +610,11 @@ model Invoice {
   paymentMethod      String?
   notes              String?
   pdfUrl             String?
+  // Per-employee billing: the seat count this invoice pays for, and what
+  // paying it does: "START" (new monthly period) or "INCREASE" (prorated,
+  // same period). Null for ordinary invoices.
+  seats              Int?
+  seatAction         String?
   createdById        String?
   createdBy          PlatformUser? @relation("InvoiceCreatedBy", fields: [createdById], references: [id])
   createdAt          DateTime      @default(now())

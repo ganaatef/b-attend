@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { createInvoiceAction } from "@/app/admin/actions";
 import { Loader2 } from "lucide-react";
 
-export function CreateInvoiceForm({ tenantId, defaultPlanId, defaultCurrency }: { tenantId: string; defaultPlanId?: string; defaultCurrency: string }) {
+export function CreateInvoiceForm({ tenantId, defaultPlanId, defaultCurrency, defaultAmount }: { tenantId: string; defaultPlanId?: string; defaultCurrency: string; defaultAmount?: number }) {
   const [state, formAction] = useActionState(createInvoiceAction, { ok: false });
   const { pending } = useFormStatus();
 
@@ -18,7 +18,7 @@ export function CreateInvoiceForm({ tenantId, defaultPlanId, defaultCurrency }: 
       {defaultPlanId && <input type="hidden" name="planId" value={defaultPlanId} />}
       <div>
         <Label htmlFor="subtotal">Subtotal (EGP)</Label>
-        <Input id="subtotal" name="subtotal" type="number" min={0} defaultValue={2499} required />
+        <Input id="subtotal" name="subtotal" type="number" min={0} defaultValue={defaultAmount ?? 0} required />
       </div>
       <div>
         <Label htmlFor="discount">Discount</Label>
@@ -30,7 +30,7 @@ export function CreateInvoiceForm({ tenantId, defaultPlanId, defaultCurrency }: 
       </div>
       <div>
         <Label htmlFor="total">Total (EGP)</Label>
-        <Input id="total" name="total" type="number" min={0} defaultValue={2499} required />
+        <Input id="total" name="total" type="number" min={0} defaultValue={defaultAmount ?? 0} required />
       </div>
       <div>
         <Label htmlFor="dueDate">Due date</Label>

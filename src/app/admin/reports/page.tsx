@@ -5,6 +5,7 @@ import { TenantStatusBadge, PlanBadge } from "@/components/badges/StatusBadges";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { FileBarChart } from "lucide-react";
 import { formatNumber } from "@/lib/utils";
+import { employeeCap } from "@/lib/billing/seat-pricing";
 import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
@@ -50,7 +51,7 @@ export default async function AdminReportsPage() {
                       <td className="px-4 py-3 font-medium text-foreground">{t.name}</td>
                       <td className="px-4 py-3">{plan ? <PlanBadge name={plan.name} isTrial={plan.isTrial} isCustom={plan.isCustom} /> : "—"}</td>
                       <td className="px-4 py-3"><TenantStatusBadge status={t.status} /></td>
-                      <td className="px-4 py-3 text-muted-foreground">{t._count.employees} / {plan?.maxEmployees ?? "—"}</td>
+                      <td className="px-4 py-3 text-muted-foreground">{t._count.employees} / {t.subscription?.plan ? employeeCap(t.subscription, t.subscription.plan) : (plan?.maxEmployees ?? "—")}</td>
                       <td className="px-4 py-3 text-muted-foreground">{t._count.branches} / {plan?.maxBranches ?? "—"}</td>
                       <td className="px-4 py-3 text-muted-foreground">{t._count.punches}</td>
                       <td className="px-4 py-3 text-muted-foreground">{formatNumber(mrr)} EGP</td>
