@@ -10,6 +10,11 @@ import { MessageSquare } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
 import { getTranslations, getLocale } from "next-intl/server";
 import { displayTicketStatus, displayAuthorRole } from "@/lib/locale-display";
+import { adminPageMetadata } from "@/lib/admin-metadata";
+
+export async function generateMetadata() {
+  return adminPageMetadata("adminSupport");
+}
 
 export const dynamic = "force-dynamic";
 

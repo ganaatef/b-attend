@@ -137,7 +137,11 @@
     "myWarnings": "إنذاراتي",
     "myProfile": "ملفي الشخصي",
     "mySchedule": "جدولي",
-    "privacy": "طلب خصوصية"
+    "privacy": "طلب خصوصية",
+    "payments": "المدفوعات",
+    "usageReport": "تقرير الاستخدام",
+    "platformUsers": "المستخدمون",
+    "system": "النظام"
   },
   "header": {
     "superAdminCenter": "مركز التحكم العام",
@@ -2477,7 +2481,8 @@
     "leadsAction": "العملاء المحتملون",
     "leadsActionDesc": "طلبات العروض والتواصل",
     "plansFeatures": "الباقات والميزات",
-    "plansFeaturesDesc": "{count} باقة نشطة"
+    "plansFeaturesDesc": "{count} باقة نشطة",
+    "consoleName": "لوحة الإدارة"
   },
   "adminTenants": {
     "title": "الشركات",
@@ -2733,7 +2738,9 @@
     "confirmed": "مؤكد",
     "failed": "فشل",
     "refunded": "مسترد",
-    "noPayments": "لا توجد مدفوعات بعد"
+    "noPayments": "لا توجد مدفوعات بعد",
+    "summary": "{count} دفعة · {total} مؤكدة",
+    "invoice": "الفاتورة"
   },
   "adminSupport": {
     "title": "الدعم الفني",
@@ -2802,13 +2809,13 @@
     "globalAiSettings": "إعدادات الذكاء الاصطناعي العامة",
     "perTenantAiStatus": "حالة الذكاء الاصطناعي لكل شركة",
     "aiEnabled": "الذكاء الاصطناعي مفعّل",
-    "aiProvider": "مزود الذكاء الاصطناعي",
+    "aiProvider": "مزود الذكاء الاصطناعي الافتراضي",
     "mockProvider": "مزود المحاكاة",
     "openaiProvider": "مزود OpenAI",
-    "maxGenerations": "الحد الأقصى للإنشاء لكل شركة شهرياً",
+    "maxGenerations": "الحد الأقصى لعمليات التوليد لكل شركة شهريًا",
     "defaultLanguage": "لغة الذكاء الاصطناعي الافتراضية",
-    "privacyMode": "وضع الخصوصية",
-    "saveSettings": "حفظ الإعدادات",
+    "privacyMode": "تفعيل وضع الخصوصية",
+    "saveSettings": "حفظ إعدادات الذكاء الاصطناعي",
     "enabled": "مفعّل",
     "disabled": "معطّل",
     "enable": "تفعيل",
@@ -2824,7 +2831,23 @@
     "noUsageData": "لا توجد بيانات استخدام بعد.",
     "systemSettingsNotInit": "إعدادات النظام غير مهيأة.",
     "tenant": "الشركة",
-    "plan": "الباقة"
+    "plan": "الباقة",
+    "moduleEnabled": "تفعيل وحدة الذكاء الاصطناعي لجميع الشركات",
+    "providerTemplates": "قوالب مدمجة (بدون ذكاء اصطناعي خارجي)",
+    "providerOpenAi": "OpenAI",
+    "providerOpenAiNotConfigured": "OpenAI (غير مُعدّ)",
+    "openAiConfiguredHelp": "تم إعداد OpenAI على الخادم.",
+    "openAiNotConfiguredHelp": "لم يتم إعداد OpenAI (لا يوجد مفتاح API على الخادم)، لذلك تُستخدم القوالب المدمجة.",
+    "dailyCoachEnabled": "تفعيل المدرب اليومي",
+    "employeeInsightsEnabled": "تفعيل رؤى الموظفين",
+    "managerInsightsEnabled": "تفعيل رؤى المديرين",
+    "allowOpenAi": "السماح باستخدام OpenAI",
+    "templatesEnabled": "تفعيل القوالب المدمجة",
+    "languageEnglish": "الإنجليزية",
+    "languageArabic": "العربية",
+    "saving": "جاري الحفظ...",
+    "settingsSaved": "تم حفظ الإعدادات.",
+    "action": "الإجراء"
   },
   "adminCoachLibrary": {
     "title": "نصائح التدريب",
@@ -2834,14 +2857,25 @@
     "theme": "الموضوع",
     "audience": "الجمهور",
     "language": "اللغة",
-    "noTips": "لا توجد نصائح بعد"
+    "noTips": "لا توجد نصائح تدريب من النظام بعد",
+    "summary": "{count} نصيحة من النظام متاحة لكل الشركات.",
+    "allTips": "كل نصائح النظام",
+    "noTipsDesc": "تظهر هذه النصائح للشركات في B-Coach بجانب نصائحها الخاصة. أضف أول نصيحة من النموذج أعلاه.",
+    "inactive": "غير نشطة",
+    "activate": "تفعيل",
+    "deactivate": "إيقاف",
+    "delete": "حذف"
   },
   "adminSystem": {
     "title": "النظام",
     "database": "قاعدة البيانات",
     "migrations": "الترحيلات",
     "healthy": "سليم",
-    "notHealthy": "غير سليم"
+    "notHealthy": "غير سليم",
+    "healthTitle": "حالة النظام",
+    "healthSubtitle": "الحالة المباشرة للبنية التحتية للمنصة.",
+    "recordCounts": "أعداد السجلات",
+    "environment": "البيئة"
   },
   "adminReports": {
     "title": "تقرير استخدام الاشتراكات",

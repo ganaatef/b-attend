@@ -7,6 +7,11 @@ import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { LifeBuoy } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { displayTicketStatus } from "@/lib/locale-display";
+import { adminPageMetadata } from "@/lib/admin-metadata";
+
+export async function generateMetadata() {
+  return adminPageMetadata("adminSupport");
+}
 
 export const dynamic = "force-dynamic";
 

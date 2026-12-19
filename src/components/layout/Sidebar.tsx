@@ -34,10 +34,14 @@ import {
   AlertTriangle,
   FolderTree,
   Award,
+  PieChart,
+  Server,
+  UserCog,
   Shield,
 } from "lucide-react";
 import { Logo } from "./Logo";
 import { cn } from "@/lib/utils";
+import { PLATFORM_PAGE_ROLES } from "@/lib/auth/platform-pages";
 
 export interface SidebarUser {
   name: string;
@@ -52,6 +56,8 @@ interface NavItem {
   labelKey: string;
   icon: React.ComponentType<{ className?: string }>;
   permission?: string;
+  /** Platform items: roles that see the item (all platform roles when omitted). */
+  roles?: readonly string[];
   badge?: string;
 }
 
@@ -61,11 +67,15 @@ const platformNavKeys: NavItem[] = [
   { href: "/admin/subscriptions", labelKey: "subscriptions", icon: CreditCard },
   { href: "/admin/plans", labelKey: "plans", icon: ShieldCheck },
   { href: "/admin/invoices", labelKey: "invoices", icon: FileBarChart },
+  { href: "/admin/payments", labelKey: "payments", icon: Wallet, roles: PLATFORM_PAGE_ROLES.payments },
+  { href: "/admin/reports", labelKey: "usageReport", icon: PieChart, roles: PLATFORM_PAGE_ROLES.reports },
   { href: "/admin/leads", labelKey: "leads", icon: Users },
   { href: "/admin/support", labelKey: "support", icon: LifeBuoy },
+  { href: "/admin/users", labelKey: "platformUsers", icon: UserCog, roles: PLATFORM_PAGE_ROLES.users },
   { href: "/admin/audit", labelKey: "platformAudit", icon: ScrollText },
   { href: "/admin/ai", labelKey: "aiControls", icon: Brain },
   { href: "/admin/coach-library", labelKey: "coachTips", icon: BookOpen },
+  { href: "/admin/system", labelKey: "system", icon: Server, roles: PLATFORM_PAGE_ROLES.system },
   { href: "/admin/settings", labelKey: "adminSettings", icon: Settings },
 ];
 
@@ -151,12 +161,14 @@ export function Sidebar({ user }: { user: SidebarUser }) {
     EMPLOYEE: locale === "ar" ? "موظف" : "Employee",
     SUPER_ADMIN: locale === "ar" ? "مدير المنصة" : "Super Admin",
     SALES_ADMIN: locale === "ar" ? "مدير المبيعات" : "Sales Admin",
+    BILLING_ADMIN: locale === "ar" ? "مسؤول الفوترة" : "Billing Admin",
+    SUPPORT_AGENT: locale === "ar" ? "موظف الدعم" : "Support Agent",
   };
 
   const permissions = user.permissions ?? [];
   const hasManagementAccess = permissions.some((permission) => MANAGEMENT_PERMISSIONS.has(permission));
   const items = user.kind === "platform"
-    ? platformNavKeys
+    ? platformNavKeys.filter((item) => !item.roles || item.roles.includes(user.role))
     : hasManagementAccess || user.role !== "EMPLOYEE"
       ? filterByPermission(tenantManagementNavKeys, user.permissions)
       : filterByPermission(tenantEmployeeNavKeys, user.permissions);

@@ -7,6 +7,11 @@ import { SubscriptionBadge, PlanBadge, TenantStatusBadge } from "@/components/ba
 import Link from "next/link";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { CreditCard } from "lucide-react";
+import { adminPageMetadata } from "@/lib/admin-metadata";
+
+export async function generateMetadata() {
+  return adminPageMetadata("adminSubscriptions");
+}
 
 export const dynamic = "force-dynamic";
 

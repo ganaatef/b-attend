@@ -9,6 +9,11 @@ import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { CreditCard } from "lucide-react";
 import { formatMoney } from "@/lib/money";
 import { OUTSTANDING_INVOICE_STATUSES, effectiveInvoiceStatus, invoiceStatusFilterWhere } from "@/lib/billing/invoice-status";
+import { adminPageMetadata } from "@/lib/admin-metadata";
+
+export async function generateMetadata() {
+  return adminPageMetadata("adminInvoices");
+}
 
 export const dynamic = "force-dynamic";
 

@@ -7,10 +7,17 @@ import { Users } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
+import { adminPageMetadata } from "@/lib/admin-metadata";
+import { requirePlatformPage } from "@/lib/auth/platform-page-guard";
+
+export async function generateMetadata() {
+  return adminPageMetadata("adminUsers");
+}
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminUsersPage() {
+  await requirePlatformPage("users");
   const t = await getTranslations("adminUsers");
   const locale = await getLocale();
   const [platformUsers, tenantUsers] = await Promise.all([

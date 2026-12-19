@@ -4,6 +4,11 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PlanEditor } from "./PlanEditor";
+import { adminPageMetadata } from "@/lib/admin-metadata";
+
+export async function generateMetadata() {
+  return adminPageMetadata("adminPlans");
+}
 
 export const dynamic = "force-dynamic";
 

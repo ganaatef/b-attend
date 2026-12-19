@@ -4,10 +4,19 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, Server, Database, Cpu, HardDrive } from "lucide-react";
 import { formatNumber } from "@/lib/utils";
+import { adminPageMetadata } from "@/lib/admin-metadata";
+import { getTranslations } from "next-intl/server";
+import { requirePlatformPage } from "@/lib/auth/platform-page-guard";
+
+export async function generateMetadata() {
+  return adminPageMetadata("adminSystem");
+}
 
 export const dynamic = "force-dynamic";
 
 export default async function SystemPage() {
+  await requirePlatformPage("system");
+  const t = await getTranslations("adminSystem");
   let dbOk = false;
   let dbLatency = 0;
   try {
@@ -39,8 +48,8 @@ export default async function SystemPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div>
-        <h1 className="text-lg font-bold text-foreground">System health</h1>
-        <p className="text-sm text-muted-foreground">Live status of platform infrastructure.</p>
+        <h1 className="text-lg font-bold text-foreground">{t("healthTitle")}</h1>
+        <p className="text-sm text-muted-foreground">{t("healthSubtitle")}</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -69,7 +78,7 @@ export default async function SystemPage() {
       </div>
 
       <Card>
-        <CardHeader><CardTitle className="text-sm font-semibold text-foreground">Record counts</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-sm font-semibold text-foreground">{t("recordCounts")}</CardTitle></CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             {counts.map((c) => (
@@ -83,7 +92,7 @@ export default async function SystemPage() {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="text-sm font-semibold text-foreground">Environment</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-sm font-semibold text-foreground">{t("environment")}</CardTitle></CardHeader>
         <CardContent className="space-y-1.5 text-xs">
           <p><span className="text-muted-foreground">DATABASE_URL:</span> <code className="rounded bg-muted px-1.5 py-0.5">{process.env.DATABASE_URL?.replace(/file:.*\//, "file:…/")}</code></p>
           <p><span className="text-muted-foreground">APP_URL:</span> <code className="rounded bg-muted px-1.5 py-0.5">{process.env.APP_URL}</code></p>

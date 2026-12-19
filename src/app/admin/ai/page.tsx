@@ -13,6 +13,11 @@ import { toggleTenantAiAction } from "./actions";
 import { formatDateTime } from "@/lib/utils";
 import { displayAiFeature } from "@/lib/locale-display";
 import { getStatusLabel } from "@/lib/status-labels";
+import { adminPageMetadata } from "@/lib/admin-metadata";
+
+export async function generateMetadata() {
+  return adminPageMetadata("adminAi");
+}
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +50,7 @@ export default async function AdminAiPage() {
         <CardHeader className="pb-3">
           <div className="flex items-center gap-2"><Brain className="h-4 w-4 text-brand-accent" /><CardTitle className="text-sm font-semibold text-foreground">{t("globalAiSettings")}</CardTitle></div>
         </CardHeader>
-        <CardContent><AiSettingsForm settings={settings} /></CardContent>
+        <CardContent><AiSettingsForm settings={settings} openAiConfigured={Boolean(process.env.OPENAI_API_KEY)} /></CardContent>
       </Card>
 
       <Card>
@@ -57,10 +62,10 @@ export default async function AdminAiPage() {
             <table className="w-full text-sm">
               <thead className="border-b border-border text-xs text-muted-foreground">
                 <tr>
-                  <th className="px-3 py-2 text-left font-medium">Tenant</th>
-                  <th className="px-3 py-2 text-left font-medium">Plan</th>
-                  <th className="px-3 py-2 text-left font-medium">AI enabled</th>
-                  <th className="px-3 py-2 text-left font-medium">Action</th>
+                  <th className="px-3 py-2 text-start font-medium">{t("tenant")}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t("plan")}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t("aiEnabled")}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t("action")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -120,7 +125,7 @@ export default async function AdminAiPage() {
                       <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap">{formatDateTime(l.createdAt)}</td>
                       <td className="px-3 py-2 text-xs text-foreground">{l.tenant?.name ?? "—"}</td>
                       <td className="px-3 py-2"><Badge variant="outline" className="text-xs">{displayAiFeature(l.feature, locale)}</Badge></td>
-                      <td className="px-3 py-2 text-xs text-muted-foreground">{l.provider}</td>
+                      <td className="px-3 py-2 text-xs text-muted-foreground">{l.provider === "OPENAI_PLACEHOLDER" ? t("providerOpenAi") : l.provider === "MOCK" ? t("providerTemplates") : l.provider}</td>
                       <td className="px-3 py-2"><Badge variant={l.status === "SUCCESS" ? "default" : l.status === "FAILED" ? "destructive" : "secondary"} className={l.status === "SUCCESS" ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>{l.status}</Badge></td>
                     </tr>
                   ))}

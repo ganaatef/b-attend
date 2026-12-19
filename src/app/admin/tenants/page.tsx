@@ -9,6 +9,11 @@ import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { Building2 } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
+import { adminPageMetadata } from "@/lib/admin-metadata";
+
+export async function generateMetadata() {
+  return adminPageMetadata("adminTenants");
+}
 
 export const dynamic = "force-dynamic";
 

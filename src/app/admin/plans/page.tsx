@@ -7,6 +7,11 @@ import { Check, X } from "lucide-react";
 import { formatMoney } from "@/lib/money";
 import { getTranslations, getLocale } from "next-intl/server";
 import { displaySupportLevel } from "@/lib/locale-display";
+import { adminPageMetadata } from "@/lib/admin-metadata";
+
+export async function generateMetadata() {
+  return adminPageMetadata("adminPlans");
+}
 
 export const dynamic = "force-dynamic";
 

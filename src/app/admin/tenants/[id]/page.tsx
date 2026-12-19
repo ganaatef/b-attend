@@ -1,7 +1,9 @@
 /**
  * /admin/tenants/[id] — tenant detail with usage, subscription, invoices, audit, actions.
  */
+import type { Metadata } from "next";
 import Link from "next/link";
+import { adminPageMetadata } from "@/lib/admin-metadata";
 import { notFound } from "next/navigation";
 import { getTranslations, getLocale } from "next-intl/server";
 import { db } from "@/lib/db";
@@ -20,6 +22,14 @@ import { effectiveInvoiceStatus } from "@/lib/billing/invoice-status";
 import { displayBusinessType, displayAuditAction } from "@/lib/locale-display";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const tenant = await db.tenant.findUnique({ where: { id }, select: { name: true } });
+  if (!tenant) return adminPageMetadata("adminTenants");
+  const tAdmin = await getTranslations("admin");
+  return { title: `${tenant.name} · ${tAdmin("consoleName")}` };
+}
 
 /** Default amount for the next manual invoice: next period's seat price, else the subscription amount. */
 function seatRenewalAmount(sub: { seats: number | null; pendingSeats: number | null; billingCycle: string; monthlyAmount: number; annualAmount: number }) {

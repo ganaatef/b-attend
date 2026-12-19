@@ -3,6 +3,11 @@ import { db } from "@/lib/db";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SettingsForm } from "./SettingsForm";
 import { getTranslations } from "next-intl/server";
+import { adminPageMetadata } from "@/lib/admin-metadata";
+
+export async function generateMetadata() {
+  return adminPageMetadata("adminSettings");
+}
 
 export const dynamic = "force-dynamic";
 

@@ -8,10 +8,17 @@ import { formatMoney } from "@/lib/money";
 import { subscriptionMrr, totalMrr } from "@/lib/billing/mrr";
 import { employeeCap } from "@/lib/billing/seat-pricing";
 import { getLocale, getTranslations } from "next-intl/server";
+import { adminPageMetadata } from "@/lib/admin-metadata";
+import { requirePlatformPage } from "@/lib/auth/platform-page-guard";
+
+export async function generateMetadata() {
+  return adminPageMetadata("adminReports");
+}
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminReportsPage() {
+  await requirePlatformPage("reports");
   const t = await getTranslations("adminReports");
   const locale = await getLocale();
   const tenants = await db.tenant.findMany({

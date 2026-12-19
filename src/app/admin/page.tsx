@@ -13,6 +13,11 @@ import { getStatusLabel } from "@/lib/status-labels";
 import { formatMoney } from "@/lib/money";
 import { MRR_SUBSCRIPTION_STATUSES, totalMrr } from "@/lib/billing/mrr";
 import { effectiveInvoiceStatus, invoiceStatusFilterWhere, overdueInvoiceWhere } from "@/lib/billing/invoice-status";
+import { adminPageMetadata } from "@/lib/admin-metadata";
+
+export async function generateMetadata() {
+  return adminPageMetadata("nav", "dashboard");
+}
 
 export const dynamic = "force-dynamic";
 

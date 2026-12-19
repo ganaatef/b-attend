@@ -11,6 +11,11 @@ import { getSession } from "@/lib/auth/session";
 import { getPublicTrialDays } from "@/lib/public-plans";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { Users } from "lucide-react";
+import { adminPageMetadata } from "@/lib/admin-metadata";
+
+export async function generateMetadata() {
+  return adminPageMetadata("adminLeads");
+}
 
 export const dynamic = "force-dynamic";
 

@@ -137,7 +137,11 @@
     "myWarnings": "My Warnings",
     "myProfile": "My Profile",
     "mySchedule": "My Schedule",
-    "privacy": "Privacy Request"
+    "privacy": "Privacy Request",
+    "payments": "Payments",
+    "usageReport": "Usage report",
+    "platformUsers": "Users",
+    "system": "System"
   },
   "header": {
     "superAdminCenter": "Super Admin Control Center",
@@ -2477,7 +2481,8 @@
     "leadsAction": "Leads",
     "leadsActionDesc": "Demo requests & contacts",
     "plansFeatures": "Plans & features",
-    "plansFeaturesDesc": "{count} plans active"
+    "plansFeaturesDesc": "{count} plans active",
+    "consoleName": "Admin"
   },
   "adminTenants": {
     "title": "Companies",
@@ -2723,7 +2728,7 @@
   },
   "adminPayments": {
     "title": "Payments",
-    "tenant": "Tenant",
+    "tenant": "Company",
     "amount": "Amount",
     "provider": "Provider",
     "status": "Status",
@@ -2733,7 +2738,9 @@
     "confirmed": "Confirmed",
     "failed": "Failed",
     "refunded": "Refunded",
-    "noPayments": "No payments yet"
+    "noPayments": "No payments yet",
+    "summary": "{count} payments · {total} confirmed",
+    "invoice": "Invoice"
   },
   "adminSupport": {
     "title": "Support",
@@ -2801,14 +2808,14 @@
     "subtitle": "Manage the B-Coach AI module globally and per tenant.",
     "globalAiSettings": "Global AI settings",
     "perTenantAiStatus": "Per-tenant AI status",
-    "aiEnabled": "AI Enabled",
-    "aiProvider": "AI Provider",
+    "aiEnabled": "AI enabled",
+    "aiProvider": "Default AI provider",
     "mockProvider": "Mock Provider",
     "openaiProvider": "Open AI Provider",
-    "maxGenerations": "Max Generations Per Tenant Per Month",
-    "defaultLanguage": "Default AI Language",
-    "privacyMode": "Privacy Mode",
-    "saveSettings": "Save Settings",
+    "maxGenerations": "Max AI generations per company per month",
+    "defaultLanguage": "Default AI language",
+    "privacyMode": "Privacy mode enabled",
+    "saveSettings": "Save AI settings",
     "enabled": "Enabled",
     "disabled": "Disabled",
     "enable": "Enable",
@@ -2824,7 +2831,23 @@
     "noUsageData": "No usage data yet.",
     "systemSettingsNotInit": "System settings not initialized.",
     "tenant": "Company",
-    "plan": "Plan"
+    "plan": "Plan",
+    "moduleEnabled": "AI module enabled for all companies",
+    "providerTemplates": "Built-in templates (no external AI)",
+    "providerOpenAi": "OpenAI",
+    "providerOpenAiNotConfigured": "OpenAI (not configured)",
+    "openAiConfiguredHelp": "OpenAI is configured on the server.",
+    "openAiNotConfiguredHelp": "OpenAI is not configured (no API key on the server). The built-in templates are used.",
+    "dailyCoachEnabled": "Daily coach enabled",
+    "employeeInsightsEnabled": "Employee insights enabled",
+    "managerInsightsEnabled": "Manager insights enabled",
+    "allowOpenAi": "Allow OpenAI",
+    "templatesEnabled": "Built-in templates enabled",
+    "languageEnglish": "English",
+    "languageArabic": "Arabic",
+    "saving": "Saving...",
+    "settingsSaved": "Settings saved.",
+    "action": "Action"
   },
   "adminCoachLibrary": {
     "title": "Coach Tips",
@@ -2834,14 +2857,25 @@
     "theme": "Theme",
     "audience": "Audience",
     "language": "Language",
-    "noTips": "No coach tips yet"
+    "noTips": "No system coach tips yet",
+    "summary": "{count} system tips are available to every company.",
+    "allTips": "All system tips",
+    "noTipsDesc": "Companies see these tips in B-Coach next to their own. Add the first one with the form above.",
+    "inactive": "Inactive",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "delete": "Delete"
   },
   "adminSystem": {
     "title": "System",
     "database": "Database",
     "migrations": "Migrations",
     "healthy": "Healthy",
-    "notHealthy": "Not Healthy"
+    "notHealthy": "Not Healthy",
+    "healthTitle": "System health",
+    "healthSubtitle": "Live status of the platform infrastructure.",
+    "recordCounts": "Record counts",
+    "environment": "Environment"
   },
   "adminReports": {
     "title": "Subscription Usage Report",
