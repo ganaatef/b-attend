@@ -1,7 +1,6 @@
 /**
  * /admin — Real Super Admin dashboard with DB-backed metrics.
  */
-import { formatNumber } from "@/lib/utils";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,16 +10,17 @@ import { TenantStatusBadge, LeadBadge, InvoiceBadge } from "@/components/badges/
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
+import { formatMoney } from "@/lib/money";
+import { MRR_SUBSCRIPTION_STATUSES, totalMrr } from "@/lib/billing/mrr";
+import { effectiveInvoiceStatus, invoiceStatusFilterWhere, overdueInvoiceWhere } from "@/lib/billing/invoice-status";
 
 export const dynamic = "force-dynamic";
-
-function money(amount: number, currency = "EGP") {
-  return `${formatNumber(amount)} ${currency}`;
-}
 
 export default async function AdminDashboard() {
   const t = await getTranslations("admin");
   const locale = await getLocale();
+  const money = (amount: number, currency?: string) => formatMoney(amount, currency, locale);
+  const now = new Date();
   const [
     totalTenants, activeTenants, trialTenants, pendingTenants, suspendedTenants,
     totalEmployees, totalBranches, pendingInvoices, overdueInvoices, openTickets,
@@ -33,8 +33,9 @@ export default async function AdminDashboard() {
     db.tenant.count({ where: { status: "SUSPENDED" } }),
     db.employee.count({ where: { status: "ACTIVE" } }),
     db.branch.count({ where: { status: "ACTIVE" } }),
-    db.invoice.count({ where: { status: "PENDING_PAYMENT" } }),
-    db.invoice.count({ where: { status: "OVERDUE" } }),
+    // Unpaid and not past the due day yet; past-due ones are counted as overdue.
+    db.invoice.count({ where: { OR: [invoiceStatusFilterWhere("ISSUED", now)!, invoiceStatusFilterWhere("PENDING_PAYMENT", now)!] } }),
+    db.invoice.count({ where: overdueInvoiceWhere(now) }),
     db.supportTicket.count({ where: { status: { in: ["OPEN", "IN_PROGRESS", "WAITING_CUSTOMER"] } } }),
     db.lead.count(),
     db.lead.count({ where: { status: "NEW" } }),
@@ -47,8 +48,8 @@ export default async function AdminDashboard() {
   ]);
 
   // MRR / ARR
-  const activeSubs = await db.subscription.findMany({ where: { status: "ACTIVE" }, include: { plan: true } });
-  const mrr = activeSubs.reduce((sum, s) => sum + (s.billingCycle === "MONTHLY" ? s.monthlyAmount : Math.floor(s.annualAmount / 12)), 0);
+  const activeSubs = await db.subscription.findMany({ where: { status: { in: [...MRR_SUBSCRIPTION_STATUSES] } } });
+  const mrr = totalMrr(activeSubs);
   const arr = mrr * 12;
 
   const stats = [
@@ -162,7 +163,7 @@ export default async function AdminDashboard() {
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-muted-foreground">{money(inv.total, inv.currency)}</span>
-                      <InvoiceBadge status={inv.status} />
+                      <InvoiceBadge status={effectiveInvoiceStatus(inv, now)} />
                     </div>
                   </div>
                 ))}

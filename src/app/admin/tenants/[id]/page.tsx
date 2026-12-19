@@ -14,12 +14,12 @@ import { SetSeatsForm } from "./SetSeatsForm";
 import { SEAT_PLAN_SLUG, employeeCap, monthlySeatPrice } from "@/lib/billing/seat-pricing";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { Building2, Users, Clock, FileBarChart, ScrollText } from "lucide-react";
-import { formatNumber, formatDateTime } from "@/lib/utils";
+import { formatDateTime } from "@/lib/utils";
+import { formatMoney } from "@/lib/money";
+import { effectiveInvoiceStatus } from "@/lib/billing/invoice-status";
 import { displayBusinessType, displayAuditAction } from "@/lib/locale-display";
 
 export const dynamic = "force-dynamic";
-
-function money(amount: number, currency = "EGP") { return `${formatNumber(amount)} ${currency}`; }
 
 /** Default amount for the next manual invoice: next period's seat price, else the subscription amount. */
 function seatRenewalAmount(sub: { seats: number | null; pendingSeats: number | null; billingCycle: string; monthlyAmount: number; annualAmount: number }) {
@@ -35,6 +35,8 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
   const ti = await getTranslations("adminInvoices");
   const ta = await getTranslations("adminAudit");
   const locale = await getLocale();
+  const money = (amount: number, currency?: string) => formatMoney(amount, currency, locale);
+  const now = new Date();
 
   const tenant = await db.tenant.findUnique({
     where: { id },
@@ -195,7 +197,7 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-muted-foreground">{money(inv.total, inv.currency)}</span>
-                      <InvoiceBadge status={inv.status} />
+                      <InvoiceBadge status={effectiveInvoiceStatus(inv, now)} />
                     </div>
                   </div>
                 ))}

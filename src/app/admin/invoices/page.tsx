@@ -1,27 +1,31 @@
 /** /admin/invoices */
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { db } from "@/lib/db";
 import { Card } from "@/components/ui/card";
 import { InvoiceBadge } from "@/components/badges/StatusBadges";
 import { InvoiceActions } from "./InvoiceActions";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { CreditCard } from "lucide-react";
-import { formatNumber } from "@/lib/utils";
+import { formatMoney } from "@/lib/money";
+import { OUTSTANDING_INVOICE_STATUSES, effectiveInvoiceStatus, invoiceStatusFilterWhere } from "@/lib/billing/invoice-status";
 
 export const dynamic = "force-dynamic";
 
-function money(amount: number, currency = "EGP") { return `${formatNumber(amount)} ${currency}`; }
-
 export default async function InvoicesPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const t = await getTranslations("adminInvoices");
+  const locale = await getLocale();
+  const money = (amount: number, currency?: string) => formatMoney(amount, currency, locale);
   const params = await searchParams;
-  const where: any = params.status ? { status: params.status } : {};
-  const invoices = await db.invoice.findMany({
+  const now = new Date();
+  // Filter on the status the admin sees: unpaid invoices past their due day count as OVERDUE.
+  const where = invoiceStatusFilterWhere(params.status, now) ?? {};
+  const rows = await db.invoice.findMany({
     where,
     include: { tenant: true, plan: true },
     orderBy: { createdAt: "desc" },
   });
+  const invoices = rows.map((inv) => ({ ...inv, displayStatus: effectiveInvoiceStatus(inv, now) }));
 
   const statusFilters = ["ALL", "DRAFT", "ISSUED", "PENDING_PAYMENT", "PAID", "OVERDUE", "VOID", "REFUNDED"] as const;
   const statusLabels: Record<string, string> = {
@@ -34,8 +38,9 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
     VOID: t("void"),
     REFUNDED: t("refunded"),
   };
-  const totalPaid = invoices.filter((i) => i.status === "PAID").reduce((s, i) => s + i.total, 0);
-  const totalOutstanding = invoices.filter((i) => i.status === "PENDING_PAYMENT" || i.status === "OVERDUE").reduce((s, i) => s + i.total, 0);
+  const outstanding = new Set<string>(OUTSTANDING_INVOICE_STATUSES);
+  const totalPaid = invoices.filter((i) => i.displayStatus === "PAID").reduce((s, i) => s + i.total, 0);
+  const totalOutstanding = invoices.filter((i) => outstanding.has(i.displayStatus)).reduce((s, i) => s + i.total, 0);
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
@@ -81,9 +86,9 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{money(inv.total, inv.currency)}</td>
                     <td className="hidden px-4 py-3 text-xs text-muted-foreground sm:table-cell">{inv.dueDate ? new Date(inv.dueDate).toLocaleDateString() : "—"}</td>
-                    <td className="px-4 py-3"><InvoiceBadge status={inv.status} /></td>
+                    <td className="px-4 py-3"><InvoiceBadge status={inv.displayStatus} /></td>
                     <td className="px-4 py-3">
-                      {(inv.status === "PENDING_PAYMENT" || inv.status === "OVERDUE" || inv.status === "ISSUED") && <InvoiceActions invoiceId={inv.id} />}
+                      {outstanding.has(inv.displayStatus) && <InvoiceActions invoiceId={inv.id} />}
                     </td>
                   </tr>
                 ))}

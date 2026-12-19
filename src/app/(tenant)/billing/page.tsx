@@ -7,21 +7,23 @@ import { Badge } from "@/components/ui/badge";
 import { SubscriptionBadge, PlanBadge, InvoiceBadge } from "@/components/badges/StatusBadges";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { CreditCard, FileBarChart } from "lucide-react";
-import { formatNumber } from "@/lib/utils";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { formatMoney } from "@/lib/money";
+import { effectiveInvoiceStatus } from "@/lib/billing/invoice-status";
 import { SEAT_PLAN_SLUG, employeeCap } from "@/lib/billing/seat-pricing";
 import { findOpenSeatInvoice } from "@/lib/billing/seat-subscription";
 import { SeatPanel } from "./SeatPanel";
 
 export const dynamic = "force-dynamic";
 
-function money(amount: number, currency = "EGP") { return `${formatNumber(amount)} ${currency}`; }
-
 export default async function BillingPage() {
   const session = await getSessionAllowInactive();
   if (!session?.tenantId || session.kind !== "tenant") return null;
   if (session.role !== "COMPANY_OWNER") return null;
   const t = await getTranslations("billing");
+  const locale = await getLocale();
+  const money = (amount: number, currency?: string) => formatMoney(amount, currency, locale);
+  const now = new Date();
   const [tenant, subscription, invoices, planUsage, openSeatInvoice] = await Promise.all([
     db.tenant.findUnique({ where: { id: session.tenantId } }),
     db.subscription.findUnique({ where: { tenantId: session.tenantId }, include: { plan: { include: { features: true } } } }),
@@ -153,7 +155,7 @@ export default async function BillingPage() {
                       <td className="px-3 py-2 font-medium text-foreground">{inv.number}</td>
                       <td className="px-3 py-2 text-muted-foreground">{money(inv.total, inv.currency)}</td>
                       <td className="hidden px-3 py-2 text-xs text-muted-foreground sm:table-cell">{inv.dueDate ? new Date(inv.dueDate).toLocaleDateString() : "—"}</td>
-                      <td className="px-3 py-2"><InvoiceBadge status={inv.status} /></td>
+                      <td className="px-3 py-2"><InvoiceBadge status={effectiveInvoiceStatus(inv, now)} /></td>
                     </tr>
                   ))}
                 </tbody>

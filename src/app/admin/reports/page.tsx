@@ -4,14 +4,16 @@ import { Card } from "@/components/ui/card";
 import { TenantStatusBadge, PlanBadge } from "@/components/badges/StatusBadges";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { FileBarChart } from "lucide-react";
-import { formatNumber } from "@/lib/utils";
+import { formatMoney } from "@/lib/money";
+import { subscriptionMrr, totalMrr } from "@/lib/billing/mrr";
 import { employeeCap } from "@/lib/billing/seat-pricing";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminReportsPage() {
   const t = await getTranslations("adminReports");
+  const locale = await getLocale();
   const tenants = await db.tenant.findMany({
     include: { preferredPlan: true, subscription: { include: { plan: true } }, _count: { select: { employees: true, branches: true, punches: true } } },
     orderBy: { createdAt: "desc" },
@@ -45,7 +47,8 @@ export default async function AdminReportsPage() {
               <tbody>
                 {tenants.map((t) => {
                   const plan = t.subscription?.plan ?? t.preferredPlan;
-                  const mrr = t.subscription ? (t.subscription.billingCycle === "MONTHLY" ? t.subscription.monthlyAmount : Math.floor(t.subscription.annualAmount / 12)) : 0;
+                  // Same MRR rule as the admin dashboard: only active subscriptions count.
+                  const mrr = subscriptionMrr(t.subscription);
                   return (
                     <tr key={t.id} className="border-b border-border/60 last:border-0 hover:bg-muted/30">
                       <td className="px-4 py-3 font-medium text-foreground">{t.name}</td>
@@ -54,7 +57,7 @@ export default async function AdminReportsPage() {
                       <td className="px-4 py-3 text-muted-foreground">{t._count.employees} / {t.subscription?.plan ? employeeCap(t.subscription, t.subscription.plan) : (plan?.maxEmployees ?? "—")}</td>
                       <td className="px-4 py-3 text-muted-foreground">{t._count.branches} / {plan?.maxBranches ?? "—"}</td>
                       <td className="px-4 py-3 text-muted-foreground">{t._count.punches}</td>
-                      <td className="px-4 py-3 text-muted-foreground">{formatNumber(mrr)} EGP</td>
+                      <td className="px-4 py-3 text-muted-foreground">{formatMoney(mrr, t.subscription?.currency, locale)}</td>
                     </tr>
                   );
                 })}
@@ -65,7 +68,7 @@ export default async function AdminReportsPage() {
                   <td className="px-4 py-3 text-foreground">{totalEmployees}</td>
                   <td className="px-4 py-3 text-foreground">{totalBranches}</td>
                   <td className="px-4 py-3 text-foreground">{totalPunches}</td>
-                  <td className="px-4 py-3 text-foreground">{formatNumber(tenants.reduce((s, t) => s + (t.subscription ? (t.subscription.billingCycle === "MONTHLY" ? t.subscription.monthlyAmount : Math.floor(t.subscription.annualAmount / 12)) : 0), 0))} EGP</td>
+                  <td className="px-4 py-3 text-foreground">{formatMoney(totalMrr(tenants.map((tenant) => tenant.subscription)), "EGP", locale)}</td>
                 </tr>
               </tfoot>
             </table>
