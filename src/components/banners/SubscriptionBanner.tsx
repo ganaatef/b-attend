@@ -1,10 +1,14 @@
+"use client";
+
 /**
  * Subscription banner — shown at top of authenticated pages.
+ * A client component: it is rendered inside the client AppShell, so it must
+ * not call server-only APIs such as getTranslations from next-intl/server.
  */
 import Link from "next/link";
 import { AlertTriangle, Clock, CreditCard, PauseCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getTranslations } from "next-intl/server";
+import { useTranslations } from "next-intl";
 
 interface SubscriptionBannerProps {
   status: string;
@@ -12,10 +16,9 @@ interface SubscriptionBannerProps {
   className?: string;
 }
 
-export async function SubscriptionBanner({ status, trialEndsAt, className }: SubscriptionBannerProps) {
+export function SubscriptionBanner({ status, trialEndsAt, className }: SubscriptionBannerProps) {
+  const t = useTranslations("subscription");
   if (!status || status === "ACTIVE") return null;
-
-  const t = await getTranslations("subscription");
 
   let icon = <Clock className="h-4 w-4" />;
   let message = "";
