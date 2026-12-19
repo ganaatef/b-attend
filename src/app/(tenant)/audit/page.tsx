@@ -9,6 +9,7 @@ import { ScrollText } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
 import { displayAuditAction } from "@/lib/locale-display";
 import { getLocaleCode } from "@/lib/locale";
+import { getTenantTimeZone } from "@/lib/auth/tenant";
 
 export const dynamic = "force-dynamic";
 
@@ -21,9 +22,10 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   const params = await searchParams;
   const where: any = { companyId: session.tenantId };
   if (params.action) where.action = params.action;
-  const [logs, actions] = await Promise.all([
+  const [logs, actions, timeZone] = await Promise.all([
     db.auditLog.findMany({ where, orderBy: { createdAt: "desc" }, take: 200 }),
     db.auditLog.findMany({ where: { companyId: session.tenantId }, distinct: ["action"], select: { action: true } }),
+    getTenantTimeZone(session.tenantId),
   ]);
 
   return (
@@ -39,17 +41,17 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
             <table className="w-full text-sm">
               <thead className="sticky top-0 border-b border-border bg-card text-xs text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3 text-left font-medium">{t("time")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("actor")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("action")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("entity")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("details")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("time")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("actor")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("action")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("entity")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("details")}</th>
                 </tr>
               </thead>
               <tbody>
                 {logs.map((l) => (
                   <tr key={l.id} className="border-b border-border/60 last:border-0">
-                    <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">{formatDateTime(l.createdAt)}</td>
+                    <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">{formatDateTime(l.createdAt, "en-US", timeZone)}</td>
                     <td className="px-4 py-2.5 text-xs text-foreground">{l.actorEmail}</td>
                     <td className="px-4 py-2.5"><Badge variant="outline" className="text-xs">{displayAuditAction(l.action, locale)}</Badge></td>
                     <td className="px-4 py-2.5 text-xs text-muted-foreground">{l.entityType ?? "—"} {l.entityId ? `· ${l.entityId.slice(0, 8)}` : ""}</td>

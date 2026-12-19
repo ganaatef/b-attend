@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { ScrollText } from "lucide-react";
-import { formatDateTime } from "@/lib/utils";
+import { DEFAULT_TIME_ZONE, formatDateTime } from "@/lib/utils";
 import { getTranslations, getLocale } from "next-intl/server";
 import { displayAuditAction } from "@/lib/locale-display";
 import { adminPageMetadata } from "@/lib/admin-metadata";
@@ -41,17 +41,17 @@ export default async function AdminAuditPage({ searchParams }: { searchParams: P
             <table className="w-full text-sm">
               <thead className="sticky top-0 border-b border-border bg-card text-xs text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3 text-left font-medium">{t("when")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("actor")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("action")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("entity")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("reason")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("when")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("actor")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("action")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("entity")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("reason")}</th>
                 </tr>
               </thead>
               <tbody>
                 {logs.map((l) => (
                   <tr key={l.id} className="border-b border-border/60 last:border-0">
-                    <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">{formatDateTime(l.createdAt)}</td>
+                    <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">{formatDateTime(l.createdAt, "en-US", DEFAULT_TIME_ZONE)}</td>
                     <td className="px-4 py-2.5 text-xs text-foreground">{l.actorEmail}</td>
                     <td className="px-4 py-2.5"><Badge variant="outline" className="text-xs">{displayAuditAction(l.action, locale)}</Badge></td>
                     <td className="px-4 py-2.5 text-xs text-muted-foreground">{l.entityType ?? "—"} {l.entityId ? `· ${l.entityId.slice(0, 8)}` : ""}</td>

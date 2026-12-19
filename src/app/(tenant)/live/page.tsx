@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { Activity } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
+import { getTenantTimeZone } from "@/lib/auth/tenant";
 import { getTranslations, getLocale } from "next-intl/server";
 import { employeeDisplayName } from "@/lib/employee-display";
 import { displayPunchType } from "@/lib/locale-display";
@@ -57,6 +58,7 @@ export default async function LivePage() {
   const isArabic = locale === "ar";
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return null;
+  const timeZone = await getTenantTimeZone(session.tenantId);
 
   // Resolve the exact dataset scopes for this permission. This supports custom
   // roles and Branch/Department/Self IAM assignments without ever loading the
@@ -108,7 +110,7 @@ export default async function LivePage() {
           <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-brand-success"></span>
         </span>
         <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-        <span className="text-xs text-muted-foreground">{formatDateTime(new Date())}</span>
+        <span className="text-xs text-muted-foreground">{formatDateTime(new Date(), "en-US", timeZone)}</span>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">

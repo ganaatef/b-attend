@@ -62,11 +62,26 @@ export function formatNumber(value: number, locale = "en-US"): string {
   }
 }
 
+export const DEFAULT_TIME_ZONE = "Africa/Cairo";
+
+/** A valid IANA time zone, or the Egyptian default when the value is empty or unknown. */
+export function safeTimeZone(timeZone: string | null | undefined): string {
+  if (!timeZone) return DEFAULT_TIME_ZONE;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone });
+    return timeZone;
+  } catch {
+    return DEFAULT_TIME_ZONE;
+  }
+}
+
 /**
  * Format a Date as a locale-independent string using Western digits (en-US).
  * Prevents Arabic-numeral dates when the viewer's browser is set to Arabic.
+ * Server-rendered pages should pass the tenant's time zone: the server itself
+ * runs in UTC, so without it Cairo users would see times two hours behind.
  */
-export function formatDateTime(value: Date | string | number, locale = "en-US"): string {
+export function formatDateTime(value: Date | string | number, locale = "en-US", timeZone?: string | null): string {
   try {
     const d = value instanceof Date ? value : new Date(value);
     return d.toLocaleString(locale, {
@@ -75,6 +90,7 @@ export function formatDateTime(value: Date | string | number, locale = "en-US"):
       day: "numeric",
       hour: "2-digit",
       minute: "2-digit",
+      ...(timeZone !== undefined ? { timeZone: safeTimeZone(timeZone) } : {}),
     });
   } catch {
     return String(value);

@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { User as UserIcon } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
+import { getTenantTimeZone } from "@/lib/auth/tenant";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { displayEmploymentType } from "@/lib/locale-display";
@@ -16,6 +17,7 @@ export default async function ProfilePage() {
   const locale = await getLocale();
   const session = await getSession();
   if (!session?.tenantId) return null;
+  const timeZone = await getTenantTimeZone(session.tenantId);
   const user = await db.user.findUnique({ where: { id: session.sub }, include: { employee: { include: { branch: true, department: true } } } });
   if (!user) return null;
   const tenant = await db.tenant.findUnique({ where: { id: session.tenantId } });
@@ -31,7 +33,7 @@ export default async function ProfilePage() {
           <div><span className="text-muted-foreground">{t("role")}:</span> <Badge variant="outline" className="text-xs">{getStatusLabel(user.role, locale)}</Badge></div>
           <div><span className="text-muted-foreground">{t("status")}:</span> <Badge variant={user.status === "ACTIVE" ? "default" : "destructive"} className={user.status === "ACTIVE" ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>{getStatusLabel(user.status, locale)}</Badge></div>
           <div><span className="text-muted-foreground">{t("company")}:</span> <span className="font-medium text-foreground">{locale === "ar" ? (tenant?.nameAr || tenant?.name) : tenant?.name}</span></div>
-          <div><span className="text-muted-foreground">{t("lastLogin")}:</span> <span className="text-foreground">{user.lastLoginAt ? formatDateTime(user.lastLoginAt) : "—"}</span></div>
+          <div><span className="text-muted-foreground">{t("lastLogin")}:</span> <span className="text-foreground">{user.lastLoginAt ? formatDateTime(user.lastLoginAt, "en-US", timeZone) : "—"}</span></div>
         </CardContent>
       </Card>
       {user.employee && (

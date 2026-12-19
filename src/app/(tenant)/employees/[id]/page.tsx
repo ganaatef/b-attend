@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { formatNumber, formatDateTime } from "@/lib/utils";
+import { getTenantTimeZone } from "@/lib/auth/tenant";
 import { getRolePermissions, getManagedBranchIds, type HrPermission } from "@/lib/hr/permissions";
 import { approveLeaveRequestAction, rejectLeaveRequestAction } from "@/app/(tenant)/hr/actions";
 import {
@@ -36,6 +37,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
   if (session.role === "EMPLOYEE") return null;
   const { id } = await params;
   const tid = session.tenantId;
+  const timeZone = await getTenantTimeZone(session.tenantId);
   const role = session.role;
 
   const employee = await db.employee.findFirst({
@@ -195,7 +197,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                 <div className="max-h-72 space-y-1.5 overflow-y-auto battend-scroll">
                   {punches.map((p) => (
                     <div key={p.id} className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
-                       <div><p className="font-medium text-foreground">{displayPunchType(p.type, locale)}</p><p className="text-muted-foreground">{formatDateTime(p.timestamp)}</p></div>
+                       <div><p className="font-medium text-foreground">{displayPunchType(p.type, locale)}</p><p className="text-muted-foreground">{formatDateTime(p.timestamp, "en-US", timeZone)}</p></div>
                       <div className="text-right"><p className="text-muted-foreground">{p.source}</p><p className="text-muted-foreground">{p.insideGeofence ? t("inGeofence") : t("outsideGeofence")}</p></div>
                     </div>
                   ))}
@@ -521,7 +523,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                     <div key={al.id} className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
                       <div>
                          <p className="font-medium text-foreground">{displayAuditAction(al.action, locale)}</p>
-                        <p className="text-muted-foreground">{al.actorEmail} · {formatDateTime(al.createdAt)}</p>
+                        <p className="text-muted-foreground">{al.actorEmail} · {formatDateTime(al.createdAt, "en-US", timeZone)}</p>
                       </div>
                       {al.reason && <span className="text-muted-foreground truncate max-w-[200px]">{al.reason}</span>}
                     </div>

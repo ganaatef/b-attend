@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { DecideForm } from "./DecideForm";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { formatDateTime } from "@/lib/utils";
+import { getTenantTimeZone } from "@/lib/auth/tenant";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { displayApprovalType, displayPunchType } from "@/lib/locale-display";
@@ -19,6 +20,7 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
   const locale = await getLocale();
   const session = await getSession();
   if (!session?.tenantId) return null;
+  const timeZone = await getTenantTimeZone(session.tenantId);
   const { id } = await params;
   const req = await db.approvalRequest.findFirst({
     where: { id, companyId: session.tenantId },
@@ -52,7 +54,7 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
           <div><span className="text-muted-foreground">{t("reasonLabel")}</span> <span className="text-foreground">{req.reason}</span></div>
           {req.requestedData && <div><span className="text-muted-foreground">{t("requestedLabel")}</span> <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{req.requestedData}</code></div>}
           <div><span className="text-muted-foreground">{t("requestedByLabel")}</span> <span className="text-foreground">{req.requestedById ?? "—"}</span></div>
-          <div><span className="text-muted-foreground">{t("createdLabel")}</span> <span className="text-foreground">{formatDateTime(req.createdAt)}</span></div>
+          <div><span className="text-muted-foreground">{t("createdLabel")}</span> <span className="text-foreground">{formatDateTime(req.createdAt, "en-US", timeZone)}</span></div>
           {req.managerNotes && <div><span className="text-muted-foreground">{t("managerNotesLabel")}</span> <span className="text-foreground">{req.managerNotes}</span></div>}
         </CardContent>
       </Card>
