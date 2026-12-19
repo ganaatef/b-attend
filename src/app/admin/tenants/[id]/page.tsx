@@ -68,7 +68,7 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
     db.plan.findMany({
       where: tenant.subscription ? { OR: [{ isActive: true }, { id: tenant.subscription.planId }] } : { isActive: true },
       orderBy: { sortOrder: "asc" },
-      select: { id: true, name: true, nameAr: true, priceMonthly: true, currency: true },
+      select: { id: true, slug: true, name: true, nameAr: true, priceMonthly: true, currency: true },
     }),
   ]);
 

@@ -2571,7 +2571,8 @@
     "planPricePerMonth": "{price}/month",
     "billingCycle": "Billing cycle",
     "cycleMonthly": "Monthly",
-    "cycleAnnual": "Annual"
+    "cycleAnnual": "Annual",
+    "planPricedPerEmployee": "priced per employee"
   },
   "adminLeads": {
     "title": "Leads",

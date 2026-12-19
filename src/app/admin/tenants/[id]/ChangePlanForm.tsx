@@ -8,10 +8,12 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { changePlanAction } from "@/app/admin/actions";
 import { formatMoney } from "@/lib/money";
+import { SEAT_PLAN_SLUG } from "@/lib/billing/seat-pricing";
 import { Loader2 } from "lucide-react";
 
 export type ChangePlanOption = {
   id: string;
+  slug: string;
   name: string;
   nameAr: string | null;
   priceMonthly: number;
@@ -51,7 +53,7 @@ export function ChangePlanForm({ tenantId, currentPlanId, currentCycle, plans }:
         >
           {plans.map((p) => (
             <option key={p.id} value={p.id}>
-              {(locale === "ar" && p.nameAr) ? p.nameAr : p.name} — {t("planPricePerMonth", { price: formatMoney(p.priceMonthly, p.currency, locale) })}
+              {(locale === "ar" && p.nameAr) ? p.nameAr : p.name} — {p.slug === SEAT_PLAN_SLUG ? t("planPricedPerEmployee") : t("planPricePerMonth", { price: formatMoney(p.priceMonthly, p.currency, locale) })}
               {p.id === currentPlanId ? ` (${t("currentPlan")})` : ""}
             </option>
           ))}
