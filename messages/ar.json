@@ -1608,7 +1608,17 @@
     "shiftPoliciesLabel": "سياسات الورديات",
     "employeesTitle": "الموظفون",
     "setupProgress": "تقدم الإعداد:",
-    "goToDashboard": "الذهاب للوحة التحكم ←"
+    "goToDashboard": "الذهاب للوحة التحكم ←",
+    "welcome": "مرحبًا، {name}",
+    "intro": "لنُعدّ {company} معًا. يمكنك إكمال هذه الخطوات بأي ترتيب.",
+    "stepProfile": "ملف الشركة",
+    "stepBranch": "الفرع الأول",
+    "stepDepartments": "الأقسام",
+    "stepPolicies": "سياسات الورديات",
+    "stepEmployees": "الموظفون",
+    "stepSchedules": "الجداول الأولى",
+    "stepReview": "المراجعة",
+    "stepDone": "تم"
   },
   "hr": {
     "dashboard": "لوحة الموارد البشرية",

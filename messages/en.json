@@ -1608,7 +1608,17 @@
     "shiftPoliciesLabel": "Shift policies",
     "employeesTitle": "Employees",
     "setupProgress": "Your setup progress:",
-    "goToDashboard": "Go to dashboard →"
+    "goToDashboard": "Go to dashboard →",
+    "welcome": "Welcome, {name}",
+    "intro": "Let's set up {company}. You can complete these steps in any order.",
+    "stepProfile": "Company profile",
+    "stepBranch": "First branch",
+    "stepDepartments": "Departments",
+    "stepPolicies": "Shift policies",
+    "stepEmployees": "Employees",
+    "stepSchedules": "First schedules",
+    "stepReview": "Review",
+    "stepDone": "Done"
   },
   "hr": {
     "dashboard": "HR Dashboard",
