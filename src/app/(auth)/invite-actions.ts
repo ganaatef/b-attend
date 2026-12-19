@@ -5,23 +5,27 @@ import { db } from "@/lib/db";
 import { hashPassword } from "@/lib/auth/password";
 import { hashInvitationToken } from "@/lib/auth/invitation-token";
 import { isTenantOperationalState } from "@/lib/auth/subscription-state";
+import { newPasswordSchema } from "@/lib/auth/password-policy";
+import {
+  AUTH_NOTICE_MESSAGES_EN,
+  authFailure,
+  issueCode,
+  type AuthErrorCode,
+  type AuthNoticeCode,
+} from "@/lib/auth/auth-errors";
 
 const AcceptInviteSchema = z.object({
-  token: z.string().min(20).max(256),
-  password: z.string()
-    .min(12, "Password must be at least 12 characters")
-    .max(128, "Password is too long")
-    .regex(/[A-Za-z\u0600-\u06FF]/, "Password must include at least one letter")
-    .regex(/[0-9]/, "Password must include at least one number"),
+  token: z.string().min(20, "INVITE_INVALID").max(256, "INVITE_INVALID"),
+  password: newPasswordSchema,
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
   path: ["confirmPassword"],
-  message: "Passwords do not match",
+  message: "PASSWORDS_DO_NOT_MATCH",
 });
 
 export type AcceptInviteState =
-  | { ok: false; error?: string }
-  | { ok: true; message: string };
+  | { ok: false; error?: string; errorCode?: AuthErrorCode }
+  | { ok: true; message: string; noticeCode?: AuthNoticeCode; next?: string };
 
 function deriveLegacyRole(roleCodes: string[]) {
   if (roleCodes.includes("OWNER")) return null;
@@ -39,7 +43,7 @@ export async function acceptInviteAction(
     password: formData.get("password"),
     confirmPassword: formData.get("confirmPassword"),
   });
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message || "Invalid invitation" };
+  if (!parsed.success) return authFailure(issueCode(parsed.error.issues[0]?.message, "INVITE_INVALID"));
 
   const tokenHash = hashInvitationToken(parsed.data.token);
   const invitation = await db.userInvitation.findUnique({
@@ -58,26 +62,26 @@ export async function acceptInviteAction(
   });
 
   if (!invitation || invitation.status !== "PENDING" || invitation.revokedAt) {
-    return { ok: false, error: "This invitation is invalid or has already been used." };
+    return authFailure("INVITE_INVALID");
   }
   if (invitation.expiresAt <= new Date()) {
     await db.userInvitation.updateMany({
       where: { id: invitation.id, status: "PENDING" },
       data: { status: "EXPIRED" },
     });
-    return { ok: false, error: "This invitation has expired. Ask your company administrator for a new invitation." };
+    return authFailure("INVITE_EXPIRED");
   }
   if (!isTenantOperationalState(invitation.tenant)) {
-    return { ok: false, error: "This company workspace is not currently active. Contact your company administrator." };
+    return authFailure("INVITE_WORKSPACE_INACTIVE");
   }
   if (invitation.roles.length === 0) {
-    return { ok: false, error: "This invitation has no access role. Ask your company administrator to resend it." };
+    return authFailure("INVITE_NO_ROLE");
   }
 
   const roleCodes = invitation.roles.map((item) => item.role.code);
   const legacyRole = deriveLegacyRole(roleCodes);
   if (!legacyRole) {
-    return { ok: false, error: "Owner access must be transferred through the protected ownership flow." };
+    return authFailure("INVITE_OWNER_TRANSFER");
   }
 
   const [existingUser, existingEmployeeAccount] = await Promise.all([
@@ -89,10 +93,10 @@ export async function acceptInviteAction(
       ? db.user.findFirst({ where: { companyId: invitation.companyId, employeeId: invitation.employeeId, deletedAt: null }, select: { id: true } })
       : Promise.resolve(null),
   ]);
-  if (existingUser) return { ok: false, error: "An account with this email already exists in this company." };
-  if (existingEmployeeAccount) return { ok: false, error: "This employee already has an app account." };
+  if (existingUser) return authFailure("INVITE_EMAIL_EXISTS");
+  if (existingEmployeeAccount) return authFailure("INVITE_EMPLOYEE_HAS_ACCOUNT");
   if (invitation.employee && (invitation.employee.deletedAt || invitation.employee.companyId !== invitation.companyId)) {
-    return { ok: false, error: "The linked employee record is no longer available." };
+    return authFailure("INVITE_EMPLOYEE_UNAVAILABLE");
   }
 
   const passwordHash = await hashPassword(parsed.data.password);
@@ -166,14 +170,14 @@ export async function acceptInviteAction(
     });
   } catch (error) {
     if (String(error).includes("INVITATION_CLOSED")) {
-      return { ok: false, error: "This invitation is no longer available." };
+      return authFailure("INVITE_CLOSED");
     }
     if (String(error).includes("Unique constraint")) {
-      return { ok: false, error: "This account was already created. Sign in instead." };
+      return authFailure("INVITE_ALREADY_ACCEPTED");
     }
     console.error("[invite] acceptInviteAction failed", error);
-    return { ok: false, error: "Could not activate the account. Please try again." };
+    return authFailure("INVITE_FAILED");
   }
 
-  return { ok: true, message: "Your B-Attend account is ready. You can sign in now." };
+  return { ok: true, message: AUTH_NOTICE_MESSAGES_EN.INVITE_ACCEPTED, noticeCode: "INVITE_ACCEPTED" };
 }

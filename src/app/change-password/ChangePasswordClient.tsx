@@ -13,33 +13,34 @@ import { KeyRound } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
 import { useEffect } from "react";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/auth/password-policy";
 
 export function ChangePasswordClient() {
   const t = useTranslations("auth");
+  const tErr = useTranslations("auth.errors");
   const router = useRouter();
 
   const [state, formAction, pending] = useActionState<ChangePasswordState, FormData>(
     changePasswordAction,
     { ok: false },
   );
+  const errorText = state && !state.ok ? (state.errorCode ? tErr(state.errorCode) : state.error) : undefined;
+  const fieldError = (field: "currentPassword" | "newPassword" | "confirmPassword") => {
+    const code = state && !state.ok ? state.fieldErrors?.[field] : undefined;
+    return code ? tErr(code) : undefined;
+  };
 
   useEffect(() => {
     if (state && state.ok) {
       toast.success(t("passwordChangedSuccess"));
       router.push("/login?reason=loggedout");
-    } else if (state && !state.ok && state.error) {
-      toast.error(state.error);
+    } else if (errorText) {
+      toast.error(errorText);
     }
-  }, [state, router, t]);
+  }, [state, router, t, errorText]);
 
   return (
     <form action={formAction} className="space-y-5">
-      {state && !state.ok && state.error && state.error !== "New passwords do not match" ? (
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>{state.error}</AlertDescription>
-        </Alert>
-      ) : null}
 
       <div>
         <label htmlFor="currentPassword" className="block text-sm font-medium text-foreground mb-1.5">
@@ -53,8 +54,8 @@ export function ChangePasswordClient() {
           autoComplete="current-password"
           className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         />
-        {state && !state.ok && state.fieldErrors?.currentPassword ? (
-          <p className="mt-1 text-sm text-destructive">{state.fieldErrors.currentPassword}</p>
+        {fieldError("currentPassword") ? (
+          <p className="mt-1 text-sm text-destructive">{fieldError("currentPassword")}</p>
         ) : null}
       </div>
 
@@ -66,12 +67,15 @@ export function ChangePasswordClient() {
           id="newPassword"
           name="newPassword"
           type="password"
+          minLength={PASSWORD_MIN_LENGTH}
+          maxLength={PASSWORD_MAX_LENGTH}
           required
           autoComplete="new-password"
           className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         />
-        {state && !state.ok && state.fieldErrors?.newPassword ? (
-          <p className="mt-1 text-sm text-destructive">{state.fieldErrors.newPassword}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{t("passwordRule")}</p>
+        {fieldError("newPassword") ? (
+          <p className="mt-1 text-sm text-destructive">{fieldError("newPassword")}</p>
         ) : null}
       </div>
 
@@ -87,15 +91,15 @@ export function ChangePasswordClient() {
           autoComplete="new-password"
           className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         />
-        {state && !state.ok && state.fieldErrors?.confirmPassword ? (
-          <p className="mt-1 text-sm text-destructive">{state.fieldErrors.confirmPassword}</p>
+        {fieldError("confirmPassword") ? (
+          <p className="mt-1 text-sm text-destructive">{fieldError("confirmPassword")}</p>
         ) : null}
       </div>
 
-      {state && !state.ok && state.error ? (
+      {errorText ? (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
-          <AlertDescription>{state.error}</AlertDescription>
+          <AlertDescription>{errorText}</AlertDescription>
         </Alert>
       ) : null}
 

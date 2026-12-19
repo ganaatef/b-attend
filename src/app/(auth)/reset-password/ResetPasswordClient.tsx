@@ -12,6 +12,7 @@ import {
   type ResetPasswordState,
 } from "@/app/(auth)/actions";
 import { AlertCircle, CheckCircle, Lock } from "lucide-react";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/auth/password-policy";
 
 export function ResetPasswordClient({
   token,
@@ -25,6 +26,10 @@ export function ResetPasswordClient({
     ResetPasswordState,
     FormData
   >(resetPasswordAction, { ok: true, message: "" });
+  const tErr = useTranslations("auth.errors");
+  const tNotice = useTranslations("auth.notices");
+  const errorText = state && !state.ok ? (state.errorCode ? tErr(state.errorCode) : state.error) : undefined;
+  const noticeText = state && state.ok ? (state.noticeCode ? tNotice(state.noticeCode) : state.message) : undefined;
 
   return (
     <form action={formAction} className="space-y-5">
@@ -37,10 +42,13 @@ export function ResetPasswordClient({
           id="newPassword"
           name="newPassword"
           type="password"
-          placeholder="••••••••"
+          placeholder="••••••••••"
+          minLength={PASSWORD_MIN_LENGTH}
+          maxLength={PASSWORD_MAX_LENGTH}
           required
           autoComplete="new-password"
         />
+        <p className="text-xs text-muted-foreground">{t("passwordRule")}</p>
       </div>
 
       <div className="space-y-2">
@@ -55,18 +63,18 @@ export function ResetPasswordClient({
         />
       </div>
 
-      {state && !state.ok && state.error && (
+      {errorText && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
-          <AlertDescription>{state.error}</AlertDescription>
+          <AlertDescription>{errorText}</AlertDescription>
         </Alert>
       )}
 
-      {state && state.ok && state.message && (
+      {noticeText && (
         <Alert>
           <CheckCircle className="h-4 w-4" />
           <AlertDescription>
-            {state.message}{" "}
+            {noticeText}{" "}
             <Link href="/login" className="font-medium text-primary hover:underline">
               {t("login")}
             </Link>

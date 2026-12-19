@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { useTranslations } from "next-intl";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/auth/password-policy";
 import { acceptInviteAction, type AcceptInviteState } from "@/app/(auth)/invite-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +13,10 @@ import { AlertCircle, CheckCircle2, KeyRound } from "lucide-react";
 
 export function AcceptInviteClient({ token, isArabic }: { token: string; isArabic: boolean }) {
   const [state, formAction, pending] = useActionState<AcceptInviteState, FormData>(acceptInviteAction, { ok: false });
+  const t = useTranslations("auth");
+  const tErr = useTranslations("auth.errors");
+  const tNotice = useTranslations("auth.notices");
+  const errorText = !state.ok ? (state.errorCode ? tErr(state.errorCode) : state.error) : undefined;
 
   return (
     <form action={formAction} className="space-y-5">
@@ -22,15 +28,13 @@ export function AcceptInviteClient({ token, isArabic }: { token: string; isArabi
           id="password"
           name="password"
           type="password"
-          minLength={12}
-          maxLength={128}
+          minLength={PASSWORD_MIN_LENGTH}
+          maxLength={PASSWORD_MAX_LENGTH}
           required
           autoComplete="new-password"
-          placeholder="••••••••••••"
+          placeholder="••••••••••"
         />
-        <p className="text-xs text-muted-foreground">
-          {isArabic ? "12 حرفًا على الأقل، وتحتوي على حرف ورقم" : "At least 12 characters, including a letter and a number"}
-        </p>
+        <p className="text-xs text-muted-foreground">{t("passwordRule")}</p>
       </div>
 
       <div className="space-y-2">
@@ -39,18 +43,18 @@ export function AcceptInviteClient({ token, isArabic }: { token: string; isArabi
           id="confirmPassword"
           name="confirmPassword"
           type="password"
-          minLength={12}
-          maxLength={128}
+          minLength={PASSWORD_MIN_LENGTH}
+          maxLength={PASSWORD_MAX_LENGTH}
           required
           autoComplete="new-password"
-          placeholder="••••••••••••"
+          placeholder="••••••••••"
         />
       </div>
 
-      {!state.ok && state.error ? (
+      {errorText ? (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
-          <AlertDescription>{state.error}</AlertDescription>
+          <AlertDescription>{errorText}</AlertDescription>
         </Alert>
       ) : null}
 
@@ -58,8 +62,8 @@ export function AcceptInviteClient({ token, isArabic }: { token: string; isArabi
         <Alert>
           <CheckCircle2 className="h-4 w-4" />
           <AlertDescription className="space-y-2">
-            <p>{isArabic ? "تم إنشاء حسابك بنجاح" : state.message}</p>
-            <Link href="/login" className="inline-block font-semibold text-primary hover:underline">
+            <p>{state.noticeCode ? tNotice(state.noticeCode) : state.message}</p>
+            <Link href={state.next ? `/login?next=${encodeURIComponent(state.next)}` : "/login"} className="inline-block font-semibold text-primary hover:underline">
               {isArabic ? "تسجيل الدخول" : "Sign in"}
             </Link>
           </AlertDescription>

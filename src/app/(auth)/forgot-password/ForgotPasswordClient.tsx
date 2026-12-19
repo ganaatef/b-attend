@@ -19,6 +19,10 @@ export function ForgotPasswordClient() {
     ForgotPasswordState,
     FormData
   >(forgotPasswordAction, { ok: true, message: "" });
+  const tErr = useTranslations("auth.errors");
+  const tNotice = useTranslations("auth.notices");
+  const errorText = state && !state.ok ? (state.errorCode ? tErr(state.errorCode) : state.error) : undefined;
+  const noticeText = state && state.ok ? (state.noticeCode ? tNotice(state.noticeCode) : state.message) : undefined;
 
   return (
     <form action={formAction} className="space-y-5">
@@ -34,17 +38,17 @@ export function ForgotPasswordClient() {
         />
       </div>
 
-      {state && !state.ok && state.error && (
+      {errorText && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
-          <AlertDescription>{state.error}</AlertDescription>
+          <AlertDescription>{errorText}</AlertDescription>
         </Alert>
       )}
 
-      {state && state.ok && state.message && (
+      {noticeText && (
         <Alert>
           <CheckCircle className="h-4 w-4" />
-          <AlertDescription>{state.message}</AlertDescription>
+          <AlertDescription>{noticeText}</AlertDescription>
         </Alert>
       )}
 

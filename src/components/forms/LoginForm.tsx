@@ -20,6 +20,7 @@ export function LoginForm() {
   const reason = sp.get("reason");
   const next = sp.get("next");
   const t = useTranslations("auth");
+  const tErr = useTranslations("auth.errors");
 
   const [state, formAction, pending] = useActionState<LaunchLoginState, FormData>(
     launchLoginAction,
@@ -40,13 +41,14 @@ export function LoginForm() {
     }
   }, [state, router]);
 
+  // Server errors arrive as codes so they can be shown in the user's language.
+  const errorText = state && !state.ok
+    ? (state.errorCode ? tErr(state.errorCode) : state.error)
+    : undefined;
+
   useEffect(() => {
-    if (state && !state.ok) {
-      if (state.error && state.error !== "Please fix the highlighted fields.") {
-        toast.error(state.error);
-      }
-    }
-  }, [state, form]);
+    if (errorText) toast.error(errorText);
+  }, [state, errorText]);
 
   const reasonBanner =
     reason === "unauthenticated"
@@ -94,14 +96,14 @@ export function LoginForm() {
             href="/forgot-password"
             className="text-sm text-primary hover:underline"
           >
-            Forgot Password?
+            {t("forgotPassword")}
           </Link>
         </div>
 
-        {state && !state.ok && state.error && state.error !== "Please fix the highlighted fields." ? (
+        {errorText ? (
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
-            <AlertDescription>{state.error}</AlertDescription>
+            <AlertDescription>{errorText}</AlertDescription>
           </Alert>
         ) : null}
 
@@ -111,7 +113,7 @@ export function LoginForm() {
           className="w-full bg-brand-navy hover:bg-brand-navy/90"
           size="lg"
         >
-          <LogIn className="mr-2 h-4 w-4" />
+          <LogIn className="me-2 h-4 w-4 rtl:rotate-180" />
           {pending ? t("signingIn") : t("signInButton")}
         </Button>
       </form>

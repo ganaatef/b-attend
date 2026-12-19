@@ -29,6 +29,15 @@ import {
   markTokenUsed,
   markPlatformTokenUsed,
 } from "@/lib/auth/password-reset";
+import { newPasswordSchema } from "@/lib/auth/password-policy";
+import {
+  AUTH_NOTICE_MESSAGES_EN,
+  authFailure,
+  issueCode,
+  type AuthErrorCode,
+  type AuthNoticeCode,
+} from "@/lib/auth/auth-errors";
+import { sendTransactionalEmail } from "@/lib/email/transactional";
 
 // ─────────────────────────────────────────────
 // Helpers
@@ -56,143 +65,6 @@ function getHeaders(): { userAgent?: string; ipAddress?: string } {
   // Server Actions can read headers via next/headers, but to keep this self-contained
   // we omit them in Phase 1 — Phase 2 can extend audit with real IP/UA.
   return {};
-}
-
-// ─────────────────────────────────────────────
-// LOGIN
-// ─────────────────────────────────────────────
-
-const LoginSchema = z.object({
-  email: z.string().email("Enter a valid email"),
-  password: z.string().min(1, "Password is required"),
-  next: z.string().optional(),
-});
-
-export type LoginState =
-  | { ok: false; error?: string }
-  | { ok: true; next?: string; forcePasswordChange?: false }
-  | { ok: true; forcePasswordChange: true };
-
-export async function loginAction(prev: LoginState, formData: FormData): Promise<LoginState> {
-  const parsed = LoginSchema.safeParse({
-    email: formData.get("email"),
-    password: formData.get("password"),
-    next: formData.get("next") || undefined,
-  });
-  if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
-  }
-  const { email, password, next } = parsed.data;
-
-  // 1. Try platform user
-  const platform = await db.platformUser.findUnique({
-    where: { email: email.toLowerCase() },
-  });
-  if (platform && platform.status === "ACTIVE") {
-    // Check account lock
-    if (platform.lockedUntil && platform.lockedUntil > new Date()) {
-      return { ok: false, error: "Account temporarily locked. Try again later." };
-    }
-    const ok = await verifyPassword(password, platform.passwordHash);
-    if (ok) {
-      await db.platformUser.update({
-        where: { id: platform.id },
-        data: {
-          lastLoginAt: new Date(),
-          failedLoginAttempts: 0,
-          lockedUntil: null,
-          lastPasswordChangeAt: platform.lastPasswordChangeAt ?? new Date(),
-        },
-      });
-      await createSession({
-        sub: platform.id,
-        kind: "platform" as SessionKind,
-        role: platform.role,
-        name: platform.name,
-        email: platform.email,
-      });
-      await logPlatformEvent({
-        actorId: platform.id,
-        actorEmail: platform.email,
-        action: "LOGIN",
-        entityType: "PlatformUser",
-        entityId: platform.id,
-      });
-      revalidatePath("/");
-      if (platform.forcePasswordChange) {
-        return { ok: true, forcePasswordChange: true };
-      }
-      redirect(safeRedirectPath(next, "/admin"));
-    }
-    // Failed login — increment attempts
-    const newAttempts = platform.failedLoginAttempts + 1;
-    const updateData: Record<string, unknown> = { failedLoginAttempts: newAttempts };
-    if (newAttempts >= 5) {
-      updateData.lockedUntil = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
-    }
-    await db.platformUser.update({ where: { id: platform.id }, data: updateData });
-  }
-
-  // 2. Try tenant user (Phase 1: only if seeded in Phase 3+)
-  const tenantUser = await db.user.findFirst({
-    where: { email: email.toLowerCase() },
-    include: { tenant: true },
-  });
-  if (tenantUser && tenantUser.status === "ACTIVE" && tenantUser.tenant) {
-    // Check account lock
-    if (tenantUser.lockedUntil && tenantUser.lockedUntil > new Date()) {
-      return { ok: false, error: "Account temporarily locked. Try again later." };
-    }
-    const ok = await verifyPassword(password, tenantUser.passwordHash);
-    if (ok) {
-      await db.user.update({
-        where: { id: tenantUser.id },
-        data: {
-          lastLoginAt: new Date(),
-          failedLoginAttempts: 0,
-          lockedUntil: null,
-          lastPasswordChangeAt: tenantUser.lastPasswordChangeAt ?? new Date(),
-        },
-      });
-      await createSession({
-        sub: tenantUser.id,
-        kind: "tenant" as SessionKind,
-        role: tenantUser.role,
-        name: tenantUser.name,
-        email: tenantUser.email,
-        tenantId: tenantUser.companyId,
-      });
-      // Tenant audit
-      try {
-        await db.auditLog.create({
-          data: {
-            companyId: tenantUser.companyId,
-            actorId: tenantUser.id,
-            actorEmail: tenantUser.email,
-            action: "LOGIN",
-            entityType: "User",
-            entityId: tenantUser.id,
-          },
-        });
-      } catch (e) {
-        console.error("[audit] tenant LOGIN failed:", e);
-      }
-      revalidatePath("/");
-      if (tenantUser.forcePasswordChange) {
-        return { ok: true, forcePasswordChange: true };
-      }
-      redirect(safeRedirectPath(next, "/dashboard"));
-    }
-    // Failed login — increment attempts
-    const newAttempts = tenantUser.failedLoginAttempts + 1;
-    const updateData: Record<string, unknown> = { failedLoginAttempts: newAttempts };
-    if (newAttempts >= 5) {
-      updateData.lockedUntil = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
-    }
-    await db.user.update({ where: { id: tenantUser.id }, data: updateData });
-  }
-
-  return { ok: false, error: "Invalid email or password" };
 }
 
 // ─────────────────────────────────────────────
@@ -468,17 +340,38 @@ export async function demoRequestAction(prev: DemoState, formData: FormData): Pr
 
 // ─────────────────────────────────────────────
 // FORGOT PASSWORD
-// NOTE: Error/success messages in this action are in English.
-// They should use translation keys in Phase 6.
+// Results carry codes (auth.errors.* / auth.notices.*) so the page shows
+// them in the user's language.
 // ─────────────────────────────────────────────
 
 const ForgotPasswordSchema = z.object({
-  email: z.string().email("Enter a valid email"),
+  email: z.string().email("INVALID_EMAIL"),
 });
 
 export type ForgotPasswordState =
-  | { ok: false; error?: string }
-  | { ok: true; message: string };
+  | { ok: false; error?: string; errorCode?: AuthErrorCode }
+  | { ok: true; message: string; noticeCode?: AuthNoticeCode };
+
+const RESET_LINK_SENT = { ok: true as const, message: AUTH_NOTICE_MESSAGES_EN.RESET_LINK_SENT, noticeCode: "RESET_LINK_SENT" as const };
+
+/**
+ * Sends the reset link by email when a provider is configured. The link is a
+ * credential: it is never logged in production. Outside production it is
+ * printed so a developer without email can still test the flow.
+ */
+async function deliverResetLink(email: string, url: string, kind: "platform" | "tenant") {
+  const delivery = await sendTransactionalEmail({
+    to: email,
+    subject: "Reset your B-Attend password",
+    text: `A password reset was requested for your B-Attend account.\nSet a new password using this link (it expires soon):\n${url}\n\nIf you did not request this, ignore this message.`,
+    html: `<p>A password reset was requested for your <strong>B-Attend</strong> account.</p><p><a href="${url}">Set a new password</a></p><p>If you did not request this, ignore this message.</p>`,
+  });
+  if (process.env.NODE_ENV !== "production") {
+    console.log(`[DEV] ${kind} password reset URL: ${url}`);
+  } else {
+    console.info(`[forgot-password] reset requested for a ${kind} account; email sent: ${delivery.sent}`);
+  }
+}
 
 export async function forgotPasswordAction(
   prev: ForgotPasswordState,
@@ -487,15 +380,10 @@ export async function forgotPasswordAction(
   const parsed = ForgotPasswordSchema.safeParse({
     email: formData.get("email"),
   });
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid input",
-    };
-  }
+  if (!parsed.success) return authFailure(issueCode(parsed.error.issues[0]?.message));
 
   const email = parsed.data.email.toLowerCase();
-  const resetUrlBase = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const resetUrlBase = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
 
   // 1. Check platform users
   const platformUser = await db.platformUser.findUnique({
@@ -505,67 +393,53 @@ export async function forgotPasswordAction(
     try {
       const token = await generatePlatformResetToken(platformUser.id);
       const url = `${resetUrlBase}/reset-password?token=${token}&userId=${platformUser.id}`;
-      console.log(`[DEV] Platform reset URL: ${url}`);
+      await deliverResetLink(platformUser.email, url, "platform");
     } catch (e) {
       console.error("[forgot-password] Platform token error:", e);
     }
-    return {
-      ok: true,
-      message:
-        "If an account exists with this email, a reset link has been sent.",
-    };
+    return RESET_LINK_SENT;
   }
 
   // 2. Check tenant users
   const tenantUser = await db.user.findFirst({
-    where: { email },
+    where: { email, deletedAt: null },
   });
   if (tenantUser) {
     try {
       const token = await generateResetToken(tenantUser.id);
       const url = `${resetUrlBase}/reset-password?token=${token}&userId=${tenantUser.id}`;
-      console.log(`[DEV] Tenant reset URL: ${url}`);
+      await deliverResetLink(tenantUser.email, url, "tenant");
     } catch (e) {
       console.error("[forgot-password] Tenant token error:", e);
     }
-    return {
-      ok: true,
-      message:
-        "If an account exists with this email, a reset link has been sent.",
-    };
+    return RESET_LINK_SENT;
   }
 
-  // 3. No user found — return same message (no enumeration)
-  return {
-    ok: true,
-    message:
-      "If an account exists with this email, a reset link has been sent.",
-  };
+  // 3. No user found — same answer (no account enumeration)
+  return RESET_LINK_SENT;
 }
 
 // ─────────────────────────────────────────────
 // RESET PASSWORD
-// NOTE: Error/success messages in this action are in English.
-// They should use translation keys in Phase 6.
 // ─────────────────────────────────────────────
 
 const ResetPasswordSchema = z
   .object({
-    token: z.string().min(1, "Token is required"),
-    userId: z.string().min(1, "User ID is required"),
-    newPassword: z
-      .string()
-      .min(8, "Password must be at least 8 characters"),
-    confirmPassword: z.string().min(1, "Please confirm your password"),
+    token: z.string().min(1, "RESET_LINK_INVALID"),
+    userId: z.string().min(1, "RESET_LINK_INVALID"),
+    newPassword: newPasswordSchema,
+    confirmPassword: z.string(),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
-    message: "Passwords do not match",
+    message: "PASSWORDS_DO_NOT_MATCH",
     path: ["confirmPassword"],
   });
 
 export type ResetPasswordState =
-  | { ok: false; error?: string }
-  | { ok: true; message: string };
+  | { ok: false; error?: string; errorCode?: AuthErrorCode }
+  | { ok: true; message: string; noticeCode?: AuthNoticeCode };
+
+const PASSWORD_RESET_DONE = { ok: true as const, message: AUTH_NOTICE_MESSAGES_EN.PASSWORD_RESET_DONE, noticeCode: "PASSWORD_RESET_DONE" as const };
 
 export async function resetPasswordAction(
   prev: ResetPasswordState,
@@ -577,12 +451,7 @@ export async function resetPasswordAction(
     newPassword: formData.get("newPassword"),
     confirmPassword: formData.get("confirmPassword"),
   });
-  if (!parsed.success) {
-    return {
-      ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid input",
-    };
-  }
+  if (!parsed.success) return authFailure(issueCode(parsed.error.issues[0]?.message));
 
   const { token, userId, newPassword } = parsed.data;
 
@@ -592,9 +461,7 @@ export async function resetPasswordAction(
   });
   if (platformUser) {
     const result = await verifyPlatformResetToken(token, userId);
-    if (!result.valid) {
-      return { ok: false, error: result.error ?? "Invalid token" };
-    }
+    if (!result.valid) return authFailure("RESET_LINK_INVALID");
 
     const passwordHash = await hashPassword(newPassword);
     await db.platformUser.update({
@@ -618,7 +485,7 @@ export async function resetPasswordAction(
       entityId: platformUser.id,
     });
 
-    return { ok: true, message: "Password reset successful. You can now log in." };
+    return PASSWORD_RESET_DONE;
   }
 
   // 2. Try tenant user
@@ -627,9 +494,7 @@ export async function resetPasswordAction(
   });
   if (tenantUser) {
     const result = await verifyResetToken(token, userId);
-    if (!result.valid) {
-      return { ok: false, error: result.error ?? "Invalid token" };
-    }
+    if (!result.valid) return authFailure("RESET_LINK_INVALID");
 
     const passwordHash = await hashPassword(newPassword);
     await db.user.update({
@@ -661,10 +526,10 @@ export async function resetPasswordAction(
       console.error("[audit] tenant PASSWORD_RESET failed:", e);
     }
 
-    return { ok: true, message: "Password reset successful. You can now log in." };
+    return PASSWORD_RESET_DONE;
   }
 
-  return { ok: false, error: "Invalid user" };
+  return authFailure("RESET_LINK_INVALID");
 }
 
 // ─────────────────────────────────────────────
@@ -672,13 +537,13 @@ export async function resetPasswordAction(
 // ─────────────────────────────────────────────
 
 const ChangePasswordSchema = z.object({
-  currentPassword: z.string().min(1, "Current password is required"),
-  newPassword: z.string().min(8, "Password must be at least 8 characters"),
-  confirmPassword: z.string().min(1, "Please confirm your password"),
+  currentPassword: z.string().min(1, "CURRENT_PASSWORD_REQUIRED"),
+  newPassword: newPasswordSchema,
+  confirmPassword: z.string(),
 });
 
 export type ChangePasswordState =
-  | { ok: false; error?: string; fieldErrors?: Record<string, string> }
+  | { ok: false; error?: string; errorCode?: AuthErrorCode; fieldErrors?: Partial<Record<"currentPassword" | "newPassword" | "confirmPassword", AuthErrorCode>> }
   | { ok: true };
 
 export async function changePasswordAction(
@@ -691,33 +556,29 @@ export async function changePasswordAction(
     confirmPassword: formData.get("confirmPassword"),
   });
   if (!parsed.success) {
-    const fieldErrors: Record<string, string> = {};
+    const fieldErrors: Partial<Record<"currentPassword" | "newPassword" | "confirmPassword", AuthErrorCode>> = {};
     for (const issue of parsed.error.issues) {
-      const key = String(issue.path[0] ?? "form");
-      if (!fieldErrors[key]) fieldErrors[key] = issue.message;
+      const key = String(issue.path[0] ?? "");
+      if ((key === "currentPassword" || key === "newPassword" || key === "confirmPassword") && !fieldErrors[key]) {
+        fieldErrors[key] = issueCode(issue.message);
+      }
     }
     return { ok: false, fieldErrors };
   }
   const { currentPassword, newPassword, confirmPassword } = parsed.data;
 
   if (newPassword !== confirmPassword) {
-    return { ok: false, error: "New passwords do not match" };
+    return { ok: false, fieldErrors: { confirmPassword: "PASSWORDS_DO_NOT_MATCH" } };
   }
 
   const session = await getSession();
-  if (!session) {
-    return { ok: false, error: "You must be logged in to change your password" };
-  }
+  if (!session) return authFailure("NOT_SIGNED_IN");
 
   if (session.kind === "platform") {
     const platform = await db.platformUser.findUnique({ where: { id: session.sub } });
-    if (!platform) {
-      return { ok: false, error: "User not found" };
-    }
+    if (!platform) return authFailure("USER_NOT_FOUND");
     const valid = await verifyPassword(currentPassword, platform.passwordHash);
-    if (!valid) {
-      return { ok: false, error: "Current password is incorrect" };
-    }
+    if (!valid) return authFailure("CURRENT_PASSWORD_INCORRECT");
     const passwordHash = await hashPassword(newPassword);
     await db.platformUser.update({
       where: { id: platform.id },
@@ -729,13 +590,9 @@ export async function changePasswordAction(
     });
   } else {
     const tenantUser = await db.user.findUnique({ where: { id: session.sub } });
-    if (!tenantUser) {
-      return { ok: false, error: "User not found" };
-    }
+    if (!tenantUser) return authFailure("USER_NOT_FOUND");
     const valid = await verifyPassword(currentPassword, tenantUser.passwordHash);
-    if (!valid) {
-      return { ok: false, error: "Current password is incorrect" };
-    }
+    if (!valid) return authFailure("CURRENT_PASSWORD_INCORRECT");
     const passwordHash = await hashPassword(newPassword);
     await db.user.update({
       where: { id: tenantUser.id },

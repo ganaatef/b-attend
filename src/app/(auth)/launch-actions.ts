@@ -10,6 +10,7 @@ import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { createSession, type SessionKind } from "@/lib/auth/session";
 import { logPlatformEvent } from "@/lib/auth/audit";
 import { MAX_SEATS, MIN_SEATS, SEAT_PLAN_SLUG, monthlySeatPrice } from "@/lib/billing/seat-pricing";
+import { authFailure, issueCode, type AuthErrorCode } from "@/lib/auth/auth-errors";
 
 function slugify(value: string): string {
   return value
@@ -37,13 +38,13 @@ function isLiveSubscription(input: {
 }
 
 const LoginSchema = z.object({
-  email: z.string().email("Enter a valid email"),
-  password: z.string().min(1, "Password is required"),
+  email: z.string().email("INVALID_EMAIL"),
+  password: z.string().min(1, "PASSWORD_REQUIRED"),
   next: z.string().optional(),
 });
 
 export type LaunchLoginState =
-  | { ok: false; error?: string }
+  | { ok: false; error?: string; errorCode?: AuthErrorCode }
   | { ok: true; next?: string; forcePasswordChange?: false }
   | { ok: true; forcePasswordChange: true };
 
@@ -56,7 +57,7 @@ export async function launchLoginAction(
     password: formData.get("password"),
     next: formData.get("next") || undefined,
   });
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
+  if (!parsed.success) return authFailure(issueCode(parsed.error.issues[0]?.message));
 
   const { email, password, next } = parsed.data;
   const normalizedEmail = email.toLowerCase();
@@ -64,7 +65,7 @@ export async function launchLoginAction(
   const platform = await db.platformUser.findUnique({ where: { email: normalizedEmail } });
   if (platform && platform.status === "ACTIVE") {
     if (platform.lockedUntil && platform.lockedUntil > new Date()) {
-      return { ok: false, error: "Account temporarily locked. Try again later." };
+      return authFailure("ACCOUNT_LOCKED");
     }
     const passwordOk = await verifyPassword(password, platform.passwordHash);
     if (passwordOk) {
@@ -99,7 +100,7 @@ export async function launchLoginAction(
         lockedUntil: attempts >= 5 ? new Date(Date.now() + 15 * 60 * 1000) : platform.lockedUntil,
       },
     });
-    return { ok: false, error: "Invalid email or password" };
+    return authFailure("INVALID_CREDENTIALS");
   }
 
   const tenantUser = await db.user.findFirst({
@@ -108,10 +109,10 @@ export async function launchLoginAction(
   });
 
   if (!tenantUser || tenantUser.status !== "ACTIVE" || !tenantUser.tenant) {
-    return { ok: false, error: "Invalid email or password" };
+    return authFailure("INVALID_CREDENTIALS");
   }
   if (tenantUser.lockedUntil && tenantUser.lockedUntil > new Date()) {
-    return { ok: false, error: "Account temporarily locked. Try again later." };
+    return authFailure("ACCOUNT_LOCKED");
   }
 
   const passwordOk = await verifyPassword(password, tenantUser.passwordHash);
@@ -124,7 +125,7 @@ export async function launchLoginAction(
         lockedUntil: attempts >= 5 ? new Date(Date.now() + 15 * 60 * 1000) : tenantUser.lockedUntil,
       },
     });
-    return { ok: false, error: "Invalid email or password" };
+    return authFailure("INVALID_CREDENTIALS");
   }
 
   const subscription = tenantUser.tenant.subscription;
@@ -140,10 +141,7 @@ export async function launchLoginAction(
   // signed session. getSession() will reject it for normal product operations,
   // while /billing and /support intentionally use getSessionAllowInactive().
   if (!live && tenantUser.role !== "COMPANY_OWNER") {
-    return {
-      ok: false,
-      error: "Your company's subscription is not active. Ask the company owner to complete billing activation.",
-    };
+    return authFailure("SUBSCRIPTION_INACTIVE");
   }
 
   await db.user.update({
