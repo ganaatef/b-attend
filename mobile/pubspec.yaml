@@ -1,0 +1,30 @@
+name: battend_staff
+description: "B-Attend Staff: employee attendance and HR self-service app."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  crypto: ^3.0.8
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_secure_storage: ^11.2.0
+  geolocator: ^14.2.0
+  http: ^1.7.0
+  intl: ^0.20.3
+  material_ui: ^1.14.0
+  shared_preferences: ^2.5.6
+  uuid: ^4.7.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  generate: true
