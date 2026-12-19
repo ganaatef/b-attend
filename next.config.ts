@@ -34,6 +34,10 @@ const isVercel = process.env.VERCEL === "1" || process.env.VERCEL === "true";
 
 const nextConfig: NextConfig = {
   ...(isVercel ? {} : { output: "standalone" as const }),
+  // exceljs pulls in unzipper, whose S3 reader lazily requires @aws-sdk/client-s3.
+  // Loading exceljs with Node's require keeps the bundler from failing on that
+  // optional import; the app only writes workbooks and never uses the S3 reader.
+  serverExternalPackages: ["exceljs"],
   reactStrictMode: true,
   typescript: {
     ignoreBuildErrors: false,
