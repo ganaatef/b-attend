@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -15,6 +15,9 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { getStatusLabel } from "@/lib/status-labels";
+import { SeatQuoteBreakdown, clampSeats } from "@/components/billing/SeatPricing";
+import { MAX_SEATS, MIN_SEATS, SEAT_PLAN_SLUG, SEAT_PRICING } from "@/lib/billing/seat-pricing";
+import { formatNumber } from "@/lib/utils";
 
 const initialState: LaunchSignupState = { ok: false };
 
@@ -35,12 +38,24 @@ export function SignupForm({ plans }: { plans: Plan[] }) {
   const locale = useLocale();
   const searchParams = useSearchParams();
 
-  const selectablePlans = plans.filter((plan) => !plan.isCustom && plan.isActive);
+  // New signups choose the free trial or per-employee pricing; older
+  // fixed-price plans are kept only for existing customers.
+  const selectablePlans = plans.filter(
+    (plan) => !plan.isCustom && plan.isActive && (plan.isTrial || plan.slug === SEAT_PLAN_SLUG),
+  );
   const requestedPlan = searchParams.get("plan");
   const defaultPlanSlug = selectablePlans.some((plan) => plan.slug === requestedPlan)
     ? requestedPlan!
     : selectablePlans.find((plan) => plan.isTrial)?.slug ?? selectablePlans[0]?.slug;
   const defaultCycle = searchParams.get("cycle") === "ANNUAL" ? "ANNUAL" : "MONTHLY";
+  const requestedEmployees = Number(searchParams.get("employees"));
+  const [planSlug, setPlanSlug] = useState<string | undefined>(defaultPlanSlug);
+  const [employeesRaw, setEmployeesRaw] = useState(
+    Number.isInteger(requestedEmployees) && requestedEmployees > 0 ? String(clampSeats(requestedEmployees)) : "",
+  );
+  const isSeatPlan = planSlug === SEAT_PLAN_SLUG;
+  const employeesNumber = Number(employeesRaw);
+  const hasEmployees = employeesRaw !== "" && Number.isInteger(employeesNumber) && employeesNumber >= MIN_SEATS;
 
   const businessTypes = [
     "RESTAURANT", "CAFE", "CLOUD_KITCHEN", "CENTRAL_KITCHEN", "RETAIL_CHAIN", "GYM",
@@ -111,20 +126,35 @@ export function SignupForm({ plans }: { plans: Plan[] }) {
             <Select name="businessType"><SelectTrigger id="businessType"><SelectValue placeholder={t("select")} /></SelectTrigger><SelectContent>{businessTypes.map((business) => <SelectItem key={business} value={business}>{tBusiness(business)}</SelectItem>)}</SelectContent></Select>
             {fe.businessType ? <p className="mt-1 text-xs text-destructive">{fe.businessType}</p> : null}
           </div>
-          <div><Label htmlFor="employeesCount">{t("employeesCount")}</Label><Input id="employeesCount" name="employeesCount" type="number" min={0} required placeholder="30" />{fe.employeesCount ? <p className="mt-1 text-xs text-destructive">{fe.employeesCount}</p> : null}</div>
+          <div><Label htmlFor="employeesCount">{t("employeesCount")}</Label><Input id="employeesCount" name="employeesCount" type="number" min={isSeatPlan ? MIN_SEATS : 0} max={isSeatPlan ? MAX_SEATS : undefined} required placeholder="30" value={employeesRaw} onChange={(event) => setEmployeesRaw(event.target.value)} />{fe.employeesCount ? <p className="mt-1 text-xs text-destructive">{fe.employeesCount}</p> : null}</div>
           <div><Label htmlFor="branchesCount">{t("branchesCount")}</Label><Input id="branchesCount" name="branchesCount" type="number" min={0} required placeholder="3" />{fe.branchesCount ? <p className="mt-1 text-xs text-destructive">{fe.branchesCount}</p> : null}</div>
           <div><Label htmlFor="city">{t("city")}</Label><Input id="city" name="city" placeholder="Cairo" autoComplete="address-level2" /></div>
           <div>
             <Label htmlFor="preferredPlanSlug">{t("preferredPlan")}</Label>
-            <Select name="preferredPlanSlug" defaultValue={defaultPlanSlug}><SelectTrigger id="preferredPlanSlug"><SelectValue placeholder={t("selectPlan")} /></SelectTrigger><SelectContent>{selectablePlans.map((plan) => <SelectItem key={plan.id} value={plan.slug}>{(locale === "ar" && plan.nameAr) ? plan.nameAr : plan.name} — {plan.isTrial ? t("freeTrial") : t("pricePerMonth", { price: plan.priceMonthly })}</SelectItem>)}</SelectContent></Select>
+            <Select name="preferredPlanSlug" value={planSlug} onValueChange={setPlanSlug}><SelectTrigger id="preferredPlanSlug"><SelectValue placeholder={t("selectPlan")} /></SelectTrigger><SelectContent>{selectablePlans.map((plan) => <SelectItem key={plan.id} value={plan.slug}>{(locale === "ar" && plan.nameAr) ? plan.nameAr : plan.name} — {plan.isTrial ? t("freeTrial") : t("perEmployeeFrom", { price: formatNumber(SEAT_PRICING.minimumMonthly) })}</SelectItem>)}</SelectContent></Select>
             {fe.preferredPlanSlug ? <p className="mt-1 text-xs text-destructive">{fe.preferredPlanSlug}</p> : null}
           </div>
-          <div>
-            <Label htmlFor="billingCycle">{t("billingCycle")}</Label>
-            <Select name="billingCycle" defaultValue={defaultCycle}><SelectTrigger id="billingCycle"><SelectValue placeholder={t("select")} /></SelectTrigger><SelectContent><SelectItem value="MONTHLY">{t("monthly")}</SelectItem><SelectItem value="ANNUAL">{t("annualSave")}</SelectItem></SelectContent></Select>
-            {fe.billingCycle ? <p className="mt-1 text-xs text-destructive">{fe.billingCycle}</p> : null}
-          </div>
+          {isSeatPlan ? (
+            <div>
+              <Label>{t("billingCycle")}</Label>
+              <input type="hidden" name="billingCycle" value="MONTHLY" />
+              <p className="mt-2 text-sm text-foreground">{t("billedMonthly")}</p>
+            </div>
+          ) : (
+            <div>
+              <Label htmlFor="billingCycle">{t("billingCycle")}</Label>
+              <Select name="billingCycle" defaultValue={defaultCycle}><SelectTrigger id="billingCycle"><SelectValue placeholder={t("select")} /></SelectTrigger><SelectContent><SelectItem value="MONTHLY">{t("monthly")}</SelectItem><SelectItem value="ANNUAL">{t("annualSave")}</SelectItem></SelectContent></Select>
+              {fe.billingCycle ? <p className="mt-1 text-xs text-destructive">{fe.billingCycle}</p> : null}
+            </div>
+          )}
         </div>
+        {isSeatPlan ? (
+          <div className="mt-4 rounded-md border border-border bg-background p-3">
+            <p className="mb-2 text-xs font-semibold text-muted-foreground">{t("yourMonthlyPrice")}</p>
+            {hasEmployees ? <SeatQuoteBreakdown seats={employeesNumber} /> : <p className="text-xs text-muted-foreground">{t("enterEmployeesForPrice")}</p>}
+            <p className="mt-2 text-xs text-muted-foreground">{t("seatSignupNote")}</p>
+          </div>
+        ) : null}
         <div className="mt-3"><Label htmlFor="message">{t("messageOptional")}</Label><Textarea id="message" name="message" rows={3} placeholder={t("messagePlaceholder")} /></div>
       </div>
 

@@ -6,6 +6,7 @@
  * - Starter: hr_core + basic documents + basic leave
  * - Growth: hr_core + documents + leave + training + assets + excel_export
  * - Pro: all HR features + payroll + advanced Excel
+ * - Per employee: all HR features + payroll + advanced Excel
  * - Enterprise: all features + custom HR workflows placeholder
  */
 
@@ -27,6 +28,8 @@ const PLAN_HR_FEATURES: Record<string, HrFeatureKey[]> = {
   starter: ["hr_core", "hr_documents", "hr_leave"],
   growth: ["hr_core", "hr_documents", "hr_leave", "hr_training", "hr_assets", "excel_export", "hr_excel_export"],
   pro: ["hr_core", "hr_documents", "hr_leave", "hr_training", "hr_assets", "hr_payroll", "excel_export", "hr_excel_export"],
+  // Per-employee pricing (src/lib/billing/seat-pricing.ts) includes every HR feature.
+  "per-employee": ["hr_core", "hr_documents", "hr_leave", "hr_training", "hr_assets", "hr_payroll", "excel_export", "hr_excel_export"],
   enterprise: ["hr_core", "hr_documents", "hr_leave", "hr_training", "hr_assets", "hr_payroll", "excel_export", "hr_excel_export"],
 };
 

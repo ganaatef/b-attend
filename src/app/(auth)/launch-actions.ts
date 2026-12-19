@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { createSession, type SessionKind } from "@/lib/auth/session";
 import { logPlatformEvent } from "@/lib/auth/audit";
+import { MAX_SEATS, MIN_SEATS, SEAT_PLAN_SLUG, monthlySeatPrice } from "@/lib/billing/seat-pricing";
 
 function slugify(value: string): string {
   return value
@@ -246,14 +247,26 @@ export async function launchSignupAction(
   if (!plan || !plan.isActive) return { ok: false, error: "Selected plan is not available." };
   if (plan.isCustom) return { ok: false, error: "Enterprise plans require a sales-assisted setup. Please contact sales." };
 
-  const selectedAmount = input.billingCycle === "ANNUAL" ? plan.priceAnnual : plan.priceMonthly;
-  if (!plan.isTrial && selectedAmount <= 0) return { ok: false, error: "Selected paid plan has an invalid price." };
+  // New paid signups use per-employee pricing; older fixed-price plans stay
+  // only for existing customers.
+  const isSeatPlan = plan.slug === SEAT_PLAN_SLUG;
+  if (!plan.isTrial && !isSeatPlan) {
+    return { ok: false, error: "This plan is no longer offered. Choose the free trial or per-employee pricing." };
+  }
 
-  if (!plan.isTrial && (input.employeesCount > plan.maxEmployees || input.branchesCount > plan.maxBranches)) {
-    return {
-      ok: false,
-      error: `Selected plan supports up to ${plan.maxEmployees} employees and ${plan.maxBranches} branches. Choose a larger plan.`,
-    };
+  let seats: number | null = null;
+  let billingCycle = input.billingCycle;
+  let selectedAmount = billingCycle === "ANNUAL" ? plan.priceAnnual : plan.priceMonthly;
+  if (isSeatPlan) {
+    if (input.employeesCount < MIN_SEATS || input.employeesCount > MAX_SEATS) {
+      return { ok: false, fieldErrors: { employeesCount: `Enter between ${MIN_SEATS} and ${MAX_SEATS} employees.` } };
+    }
+    seats = input.employeesCount;
+    billingCycle = "MONTHLY";
+    selectedAmount = monthlySeatPrice(seats);
+    if (input.branchesCount > plan.maxBranches) {
+      return { ok: false, error: `Per-employee pricing covers up to ${plan.maxBranches} branches. Please contact sales.` };
+    }
   }
 
   const [existingTenant, existingUser, existingPlatformUser] = await Promise.all([
@@ -293,7 +306,7 @@ export async function launchSignupAction(
         city: input.city || null,
         status: plan.isTrial ? "TRIAL_ACTIVE" : "PENDING_ACTIVATION",
         preferredPlanId: plan.id,
-        billingCycle: input.billingCycle,
+        billingCycle,
         message: input.message || null,
         activatedAt: plan.isTrial ? now : null,
       },
@@ -304,13 +317,14 @@ export async function launchSignupAction(
         tenantId: tenant.id,
         planId: plan.id,
         status: plan.isTrial ? "TRIALING" : "PENDING_PAYMENT",
-        billingCycle: input.billingCycle,
+        billingCycle,
         trialEndsAt,
         currentPeriodStart: plan.isTrial ? now : null,
         currentPeriodEnd: plan.isTrial ? trialEndsAt : null,
-        monthlyAmount: plan.priceMonthly,
-        annualAmount: plan.priceAnnual,
+        monthlyAmount: isSeatPlan ? selectedAmount : plan.priceMonthly,
+        annualAmount: isSeatPlan ? 0 : plan.priceAnnual,
         currency: plan.currency,
+        seats,
       },
     });
 
@@ -359,7 +373,11 @@ export async function launchSignupAction(
           currency: plan.currency,
           status: "PENDING_PAYMENT",
           dueDate: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000),
-          notes: "Created automatically from public signup.",
+          notes: seats !== null
+            ? `Created automatically from public signup: ${seats} employees, first month.`
+            : "Created automatically from public signup.",
+          seats,
+          seatAction: seats !== null ? "START" : null,
         },
       });
     }
@@ -372,7 +390,7 @@ export async function launchSignupAction(
     action: "SIGNUP_REQUEST",
     entityType: "Tenant",
     entityId: result.tenant.id,
-    reason: `Plan: ${plan.slug}, cycle: ${input.billingCycle}`,
+    reason: `Plan: ${plan.slug}, cycle: ${billingCycle}${seats !== null ? `, seats: ${seats}` : ""}`,
     afterData: {
       tenantId: result.tenant.id,
       slug,
@@ -380,6 +398,8 @@ export async function launchSignupAction(
       ownerUserId: result.owner.id,
       invoiceNumber: result.invoiceNumber ?? null,
       selfActivatedTrial: plan.isTrial,
+      seats,
+      monthlyAmount: isSeatPlan ? selectedAmount : null,
     },
   });
 

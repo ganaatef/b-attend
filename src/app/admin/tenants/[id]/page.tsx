@@ -10,6 +10,8 @@ import { TenantStatusBadge, SubscriptionBadge, PlanBadge, InvoiceBadge } from "@
 import { TenantActions } from "../TenantActions";
 import { ChangePlanForm } from "./ChangePlanForm";
 import { CreateInvoiceForm } from "./CreateInvoiceForm";
+import { SetSeatsForm } from "./SetSeatsForm";
+import { SEAT_PLAN_SLUG, employeeCap, monthlySeatPrice } from "@/lib/billing/seat-pricing";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { Building2, Users, Clock, FileBarChart, ScrollText } from "lucide-react";
 import { formatNumber, formatDateTime } from "@/lib/utils";
@@ -18,6 +20,13 @@ import { displayBusinessType, displayAuditAction } from "@/lib/locale-display";
 export const dynamic = "force-dynamic";
 
 function money(amount: number, currency = "EGP") { return `${formatNumber(amount)} ${currency}`; }
+
+/** Default amount for the next manual invoice: next period's seat price, else the subscription amount. */
+function seatRenewalAmount(sub: { seats: number | null; pendingSeats: number | null; billingCycle: string; monthlyAmount: number; annualAmount: number }) {
+  const seats = sub.pendingSeats ?? sub.seats;
+  if (seats !== null) return monthlySeatPrice(seats);
+  return sub.billingCycle === "ANNUAL" ? sub.annualAmount : sub.monthlyAmount;
+}
 
 export default async function TenantDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -47,7 +56,7 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
   const plan = tenant.subscription?.plan;
   const usage = [
     { label: tn("branches"), used: branches.length, limit: plan?.maxBranches ?? 0 },
-    { label: tn("employees"), used: tenant._count.employees, limit: plan?.maxEmployees ?? 0 },
+    { label: tn("employees"), used: tenant._count.employees, limit: plan ? employeeCap(tenant.subscription, plan) : 0 },
     { label: tn("users"), used: tenant._count.users, limit: plan?.maxManagers ?? 0 },
     { label: tn("schedules"), used: tenant._count.schedules, limit: 0 },
     { label: tn("punches"), used: tenant._count.punches, limit: 0 },
@@ -91,6 +100,14 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
                 </p>
                 {tenant.subscription.trialEndsAt && (
                   <p className="mt-1 text-xs text-amber-700">{tn("trialEndsLabel")} {new Date(tenant.subscription.trialEndsAt).toLocaleDateString()}</p>
+                )}
+                {tenant.subscription.seats !== null && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {tn("seatsSummary", { seats: tenant.subscription.seats, amount: money(tenant.subscription.monthlyAmount, tenant.subscription.currency) })}
+                  </p>
+                )}
+                {tenant.subscription.pendingSeats !== null && (
+                  <p className="mt-1 text-xs text-amber-700">{tn("seatsPendingDecrease", { seats: tenant.subscription.pendingSeats })}</p>
                 )}
               </>
             ) : <p className="text-sm text-muted-foreground">{tn("noSubscription")}</p>}
@@ -190,12 +207,28 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
         </Card>
       </div>
 
+      {tenant.subscription ? (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-semibold text-foreground">{tn("seatsTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <SetSeatsForm tenantId={tenant.id} currentSeats={tenant.subscription.seats} isSeatPlan={plan?.slug === SEAT_PLAN_SLUG} />
+          </CardContent>
+        </Card>
+      ) : null}
+
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-sm font-semibold text-foreground">{tn("createManualInvoice")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <CreateInvoiceForm tenantId={tenant.id} defaultPlanId={plan?.id} defaultCurrency={tenant.subscription?.currency ?? "EGP"} />
+          <CreateInvoiceForm
+            tenantId={tenant.id}
+            defaultPlanId={plan?.id}
+            defaultCurrency={tenant.subscription?.currency ?? "EGP"}
+            defaultAmount={tenant.subscription ? seatRenewalAmount(tenant.subscription) : undefined}
+          />
         </CardContent>
       </Card>
 

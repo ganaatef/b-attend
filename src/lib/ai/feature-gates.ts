@@ -35,6 +35,9 @@ const PLAN_FEATURES: Record<string, AiFeatureKey[]> = {
   trial: ["daily_motivation"],
   starter: ["daily_motivation", "employee_coach_summary"],
   growth: ["daily_motivation", "employee_coach_summary", "manager_ai_insights", "coach_library"],
+  // Per-employee pricing includes the Growth-level B-Coach features; the paid
+  // B-Coach add-on unlocks the rest.
+  "per-employee": ["daily_motivation", "employee_coach_summary", "manager_ai_insights", "coach_library"],
   pro: ["daily_motivation", "employee_coach_summary", "manager_ai_insights", "coach_library", "daily_briefing", "ai_usage_logs", "ai_coach"],
   enterprise: ["daily_motivation", "employee_coach_summary", "manager_ai_insights", "coach_library", "daily_briefing", "ai_usage_logs", "ai_coach", "custom_coach_templates"],
 };

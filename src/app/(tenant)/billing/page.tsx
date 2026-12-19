@@ -9,6 +9,9 @@ import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { CreditCard, FileBarChart } from "lucide-react";
 import { formatNumber } from "@/lib/utils";
 import { getTranslations } from "next-intl/server";
+import { SEAT_PLAN_SLUG, employeeCap } from "@/lib/billing/seat-pricing";
+import { findOpenSeatInvoice } from "@/lib/billing/seat-subscription";
+import { SeatPanel } from "./SeatPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +22,7 @@ export default async function BillingPage() {
   if (!session?.tenantId || session.kind !== "tenant") return null;
   if (session.role !== "COMPANY_OWNER") return null;
   const t = await getTranslations("billing");
-  const [tenant, subscription, invoices, planUsage] = await Promise.all([
+  const [tenant, subscription, invoices, planUsage, openSeatInvoice] = await Promise.all([
     db.tenant.findUnique({ where: { id: session.tenantId } }),
     db.subscription.findUnique({ where: { tenantId: session.tenantId }, include: { plan: { include: { features: true } } } }),
     db.invoice.findMany({ where: { tenantId: session.tenantId }, include: { plan: true }, orderBy: { createdAt: "desc" } }),
@@ -29,9 +32,11 @@ export default async function BillingPage() {
       db.user.count({ where: { companyId: session.tenantId } }),
       db.kioskDevice.count({ where: { companyId: session.tenantId, status: "ACTIVE" } }),
     ]).then(([b, e, m, k]) => ({ branches: b, employees: e, managers: m, kiosks: k })),
+    findOpenSeatInvoice(db, session.tenantId),
   ]);
 
   const plan = subscription?.plan;
+  const isSeatPlan = plan?.slug === SEAT_PLAN_SLUG;
   const inactive = tenant && !new Set(["ACTIVE", "TRIAL_ACTIVE"]).has(tenant.status);
 
   return (
@@ -71,12 +76,44 @@ export default async function BillingPage() {
         </CardContent>
       </Card>
 
+      {tenant ? (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-semibold text-foreground">{t("seatTitle")}</CardTitle>
+            <p className="text-xs text-muted-foreground">{t("seatSubtitle")}</p>
+          </CardHeader>
+          <CardContent>
+            <SeatPanel
+              tenantStatus={tenant.deletedAt ? "CANCELLED" : tenant.status}
+              subscription={subscription && plan ? {
+                status: subscription.status,
+                seats: subscription.seats,
+                pendingSeats: subscription.pendingSeats,
+                currentPeriodStart: subscription.currentPeriodStart?.toISOString() ?? null,
+                currentPeriodEnd: subscription.currentPeriodEnd?.toISOString() ?? null,
+                isSeatPlan,
+                isTrialPlan: plan.isTrial,
+                monthlyAmount: subscription.monthlyAmount,
+                currency: subscription.currency,
+              } : null}
+              activeEmployees={planUsage.employees}
+              openInvoice={openSeatInvoice ? {
+                number: openSeatInvoice.number,
+                total: openSeatInvoice.total,
+                currency: openSeatInvoice.currency,
+                seats: openSeatInvoice.seats,
+              } : null}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
+
       <Card>
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("planUsage")}</CardTitle></CardHeader>
         <CardContent>
           <div className="grid gap-3 sm:grid-cols-4">
             <Usage label={t("branchesLabel")} used={planUsage.branches} limit={plan?.maxBranches} />
-            <Usage label={t("employeesLabel")} used={planUsage.employees} limit={plan?.maxEmployees} />
+            <Usage label={t("employeesLabel")} used={planUsage.employees} limit={plan ? employeeCap(subscription, plan) : undefined} />
             <Usage label={t("managersLabel")} used={planUsage.managers} limit={plan?.maxManagers} />
             <Usage label={t("kiosksLabel")} used={planUsage.kiosks} limit={plan?.maxKiosks} />
           </div>

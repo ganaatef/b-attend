@@ -14,6 +14,7 @@ import { getSession } from "@/lib/auth/session";
 import { evaluatePermission, requirePermission } from "@/lib/auth/authorization";
 import { logTenantEvent } from "@/lib/auth/audit";
 import { hashPassword } from "@/lib/auth/password";
+import { employeeCap } from "@/lib/billing/seat-pricing";
 
 async function requireTenant() {
   const s = await getSession();
@@ -316,8 +317,17 @@ export async function createEmployeeAction(prev: any, formData: FormData) {
     // Plan limit
     const tenant = await db.tenant.findUnique({ where: { id: s.tenantId! }, include: { subscription: { include: { plan: true } } } });
     if (tenant?.subscription?.plan) {
+      // Paid seats replace the plan's employee limit for per-employee subscriptions.
+      const cap = employeeCap(tenant.subscription, tenant.subscription.plan);
       const count = await db.employee.count({ where: { companyId: s.tenantId!, deletedAt: null } });
-      if (count >= tenant.subscription.plan.maxEmployees) return { ok: false, error: `Plan limit reached (${tenant.subscription.plan.maxEmployees} employees).` };
+      if (count >= cap) {
+        return {
+          ok: false,
+          error: tenant.subscription.seats !== null
+            ? `Seat limit reached (${cap} paid employees). The company owner can add seats from Billing.`
+            : `Plan limit reached (${cap} employees).`,
+        };
+      }
     }
     // Unique employee code
     const existing = await db.employee.findUnique({ where: { companyId_employeeCode: { companyId: s.tenantId!, employeeCode: d.employeeCode } } });

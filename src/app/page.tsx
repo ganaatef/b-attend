@@ -4,7 +4,6 @@
 import Link from "next/link";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { Logo } from "@/components/layout/Logo";
-import { db } from "@/lib/db";
 import {
   MapPin,
   Clock,
@@ -20,25 +19,15 @@ import {
   ArrowRight,
   Check,
 } from "lucide-react";
-import { formatNumber } from "@/lib/utils";
 import { getTranslations } from "next-intl/server";
+import { SeatPricingTiers } from "@/components/billing/SeatPricing";
 
 export const dynamic = "force-dynamic";
-
-async function getActivePlans() {
-  return db.plan.findMany({
-    where: { isActive: true },
-    orderBy: { sortOrder: "asc" },
-    include: { features: true },
-  });
-}
 
 export default async function HomePage() {
   const t = await getTranslations("landing");
   const tPub = await getTranslations("public");
   const tPricing = await getTranslations("pricing");
-  const plans = await getActivePlans();
-  const previewPlans = plans.filter((p) => !p.isCustom).slice(0, 4);
 
   return (
     <PublicLayout>
@@ -176,23 +165,13 @@ export default async function HomePage() {
               {t("pricingDesc")}
             </p>
           </div>
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {previewPlans.map((p) => (
-              <div key={p.id} className="flex flex-col rounded-lg border border-border bg-background p-5">
-                <h3 className="text-sm font-semibold text-foreground">{p.name}</h3>
-                <p className="mt-1 text-xs text-muted-foreground line-clamp-2 min-h-[2rem]">{p.description}</p>
-                <div className="mt-3">
-                  {p.isTrial ? (
-                    <p className="text-2xl font-bold text-foreground">{tPricing("free")}</p>
-                  ) : (
-                    <p className="text-2xl font-bold text-foreground">
-                      {formatNumber(p.priceMonthly)}{" "}
-                      <span className="text-sm font-normal text-muted-foreground">EGP{tPricing("perMonth")}</span>
-                    </p>
-                  )}
-                </div>
-              </div>
-            ))}
+          <div className="mx-auto mt-10 max-w-4xl">
+            <SeatPricingTiers />
+            <div className="mt-6 text-center">
+              <Link href="/pricing" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-accent hover:underline">
+                {tPricing("seePricingCalculator")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+              </Link>
+            </div>
           </div>
         </div>
       </section>
