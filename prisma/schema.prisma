@@ -753,16 +753,24 @@ model Branch {
 }
 
 model Department {
-  id        String     @id @default(cuid())
-  companyId String
-  tenant    Tenant     @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  name      String
-  code      String?
-  active    Boolean    @default(true)
-  employees Employee[]
-  jobTitles JobTitle[]
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
+  id                 String     @id @default(cuid())
+  companyId          String
+  tenant             Tenant     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name               String
+  /// Short department code. Also the employee code prefix when a range is set
+  /// (see src/lib/employee-codes.ts), e.g. "DRV" -> "DRV-500".
+  code               String?
+  /// First employee number of this department's range (e.g. 500). null = no range.
+  employeeCodeStart  Int?
+  /// Optional last employee number of the range (inclusive).
+  employeeCodeEnd    Int?
+  /// Next number to try when auto-allocating a code in this department.
+  nextEmployeeNumber Int?
+  active             Boolean    @default(true)
+  employees          Employee[]
+  jobTitles          JobTitle[]
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
 
   @@unique([companyId, name])
   @@index([companyId])

@@ -18,6 +18,8 @@ import { evaluatePermission, type AuthorizationScope } from "@/lib/auth/authoriz
 import { logTenantEvent } from "@/lib/auth/audit";
 import { HR_PERMISSION_IAM_MAP, getManagedBranchIds, type HrPermission } from "@/lib/hr/permissions";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
+import { isValidCodePrefix, normalizeCodePrefix } from "@/lib/employee-codes";
+import { departmentRangeSelect, readDepartmentCodeForm } from "@/lib/employee-codes-server";
 
 async function requireHrSession(): Promise<{ tenantId: string; userId: string; role: string; email: string }> {
   const s = await getSession();
@@ -57,11 +59,14 @@ export async function createHrDepartmentAction(prev: any, formData: FormData) {
     const name = parsed.data.name.trim();
     const existing = await db.department.findFirst({ where: { companyId: s.tenantId, name } });
     if (existing) return { ok: false, error: "Department already exists" };
+    const codes = await readDepartmentCodeForm(s.tenantId, formData, null);
+    if (!codes.ok) return codes;
     const dept = await db.department.create({
-      data: { companyId: s.tenantId, name, code: name.slice(0, 3).toUpperCase() },
+      data: { companyId: s.tenantId, name, ...codes.data },
     });
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "DEPARTMENT_CREATED", entityType: "Department", entityId: dept.id });
     revalidatePath("/hr/departments");
+    revalidatePath("/departments");
     return { ok: true };
   } catch (e: any) {
     console.error("[actions] createHrDepartmentAction failed:", e);
@@ -76,9 +81,15 @@ export async function updateHrDepartmentAction(departmentId: string, data: Recor
     const dept = await db.department.findFirst({ where: { id: departmentId, companyId: s.tenantId } });
     if (!dept) return { ok: false, error: "Department not found" };
     // Allowlist: callers must never be able to set companyId, id or other columns.
-    const deptData: { name?: string; code?: string | null; active?: boolean } = {};
+    const deptData: { name?: string; code?: string | null; active?: boolean; nextEmployeeNumber?: null } = {};
     if (typeof data.name === "string" && data.name.trim()) deptData.name = data.name.trim();
-    if (typeof data.code === "string" || data.code === null) deptData.code = data.code;
+    if (typeof data.code === "string" || data.code === null) {
+      // The code is also the employee code prefix: same rules as the form.
+      const code = normalizeCodePrefix(data.code);
+      if (!isValidCodePrefix(code)) return { ok: false, error: "The code prefix may only contain English letters and digits (up to 8)." };
+      deptData.code = code;
+      if (code !== normalizeCodePrefix(dept.code)) deptData.nextEmployeeNumber = null;
+    }
     if (typeof data.active === "boolean") deptData.active = data.active;
     await db.department.update({ where: { id: departmentId }, data: deptData });
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "DEPARTMENT_UPDATED", entityType: "Department", entityId: departmentId });
@@ -86,6 +97,26 @@ export async function updateHrDepartmentAction(departmentId: string, data: Recor
     return { ok: true };
   } catch (e: any) {
     console.error("[actions] updateHrDepartmentAction failed:", e);
+    return { ok: false, error: "An unexpected error occurred. Please try again." };
+  }
+}
+
+/** Sets a department's code prefix and employee number range. */
+export async function updateHrDepartmentCodesAction(departmentId: string, prev: any, formData: FormData) {
+  try {
+    const s = await requireHrSession();
+    if (!await hasPermission(s, "MANAGE_DEPARTMENTS")) return { ok: false, error: "Permission denied" };
+    const dept = await db.department.findFirst({ where: { id: departmentId, companyId: s.tenantId }, select: departmentRangeSelect });
+    if (!dept) return { ok: false, error: "Department not found" };
+    const codes = await readDepartmentCodeForm(s.tenantId, formData, dept);
+    if (!codes.ok) return codes;
+    await db.department.updateMany({ where: { id: departmentId, companyId: s.tenantId }, data: codes.data });
+    await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "DEPARTMENT_UPDATED", entityType: "Department", entityId: departmentId, reason: "Employee code numbering", beforeData: dept, afterData: codes.data });
+    revalidatePath("/hr/departments");
+    revalidatePath("/departments");
+    return { ok: true };
+  } catch (e: any) {
+    console.error("[actions] updateHrDepartmentCodesAction failed:", e);
     return { ok: false, error: "An unexpected error occurred. Please try again." };
   }
 }
