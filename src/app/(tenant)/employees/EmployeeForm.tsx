@@ -1,23 +1,66 @@
 "use client";
 
-import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
+import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { createEmployeeAction } from "../actions";
+import { createEmployeeAction, type CreateEmployeeState } from "../actions";
 import type { Branch, Department, ShiftPolicy } from "@prisma/client";
 import { Loader2 } from "lucide-react";
 
-export function EmployeeForm({ branches, departments, policies }: { branches: Branch[]; departments: Department[]; policies: ShiftPolicy[] }) {
-  const [state, formAction] = useActionState(createEmployeeAction, { ok: false });
-  const { pending } = useFormStatus();
+export function EmployeeForm({
+  branches,
+  departments,
+  policies,
+  nextCodes = {},
+}: {
+  branches: Branch[];
+  departments: Department[];
+  policies: ShiftPolicy[];
+  /** Next code per numbered department (null = range full); see suggestEmployeeCodes. */
+  nextCodes?: Record<string, string | null>;
+}) {
   const t = useTranslations("employees");
+  const [departmentId, setDepartmentId] = useState("");
+  // null = follow the department's suggested code; a string = typed by hand.
+  const [typedCode, setTypedCode] = useState<string | null>(null);
+  const [state, formAction, pending] = useActionState(async (prev: CreateEmployeeState, formData: FormData) => {
+    const result = await createEmployeeAction(prev, formData);
+    if (result.ok) setTypedCode(null);
+    return result;
+  }, { ok: false });
+
+  const numbered = departmentId !== "" && departmentId in nextCodes;
+  const suggestion = numbered ? nextCodes[departmentId] : null;
+  const codeValue = typedCode ?? suggestion ?? "";
+
+  const errorText = (() => {
+    switch (state.errorCode) {
+      case "CODE_REQUIRED": return t("errorCodeRequired");
+      case "CODE_TAKEN": return t("errorCodeTaken");
+      case "CODE_RANGE_FULL": return t("errorCodeRangeFull");
+      default: return state.error;
+    }
+  })();
+
   return (
     <form action={formAction} className="grid gap-3 sm:grid-cols-3">
-      <div><Label htmlFor="employeeCode">{t("codeRequired")}</Label><Input id="employeeCode" name="employeeCode" required placeholder="EMP001" /></div>
+      <div>
+        <Label htmlFor="employeeCode">{t("codeRequired")}</Label>
+        <Input
+          id="employeeCode"
+          name="employeeCode"
+          dir="ltr"
+          required={!numbered}
+          placeholder={numbered ? t("codeAutoPlaceholder") : "EMP001"}
+          value={codeValue}
+          onChange={(e) => setTypedCode(e.target.value)}
+        />
+        <input type="hidden" name="autoCode" value={suggestion ?? ""} />
+        {numbered && <p className="mt-1 text-xs text-muted-foreground">{suggestion ? t("codeAutoHint") : t("codeRangeFullHint")}</p>}
+      </div>
       <div className="sm:col-span-2"><Label htmlFor="fullName">{t("fullNameRequired")}</Label><Input id="fullName" name="fullName" required placeholder="Ahmed Mansour" /></div>
       <div><Label htmlFor="phone">{t("phoneLabel")}</Label><Input id="phone" name="phone" placeholder="+20 100 123 4567" /></div>
       <div><Label htmlFor="email">{t("emailLabel")}</Label><Input id="email" name="email" type="email" placeholder="ahmed@example.com" /></div>
@@ -28,7 +71,7 @@ export function EmployeeForm({ branches, departments, policies }: { branches: Br
       </div>
       <div>
         <Label htmlFor="departmentId">{t("departmentLabel")}</Label>
-        <Select name="departmentId"><SelectTrigger id="departmentId"><SelectValue placeholder="—" /></SelectTrigger><SelectContent>{departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select>
+        <Select name="departmentId" value={departmentId} onValueChange={(v) => { setDepartmentId(v); if (typedCode === "") setTypedCode(null); }}><SelectTrigger id="departmentId"><SelectValue placeholder="—" /></SelectTrigger><SelectContent>{departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select>
       </div>
       <div>
         <Label htmlFor="employmentType">{t("employmentTypeLabel")}</Label>
@@ -46,8 +89,8 @@ export function EmployeeForm({ branches, departments, policies }: { branches: Br
       </div>
       <div><Label htmlFor="pinCode">{t("pinLabel")}</Label><Input id="pinCode" name="pinCode" placeholder="0000" /></div>
       <div className="sm:col-span-3 flex items-center gap-3">
-        {state.error && <p className="text-xs text-destructive">{state.error}</p>}
-        {state.ok && <p className="text-xs text-brand-success">{t("employeeAdded")}</p>}
+        {!state.ok && errorText && <p className="text-xs text-destructive">{errorText}</p>}
+        {state.ok && <p className="text-xs text-brand-success">{state.employeeCode ? t("employeeAddedWithCode", { code: state.employeeCode }) : t("employeeAdded")}</p>}
         <Button type="submit" size="sm" disabled={pending} className="ml-auto">{pending ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> {t("saving")}</> : t("addEmployeeBtn")}</Button>
       </div>
     </form>

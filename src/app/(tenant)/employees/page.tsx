@@ -1,6 +1,7 @@
 /** /employees */
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { suggestEmployeeCodes } from "@/lib/employee-codes-server";
 import { getSession } from "@/lib/auth/session";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -19,7 +20,7 @@ export default async function EmployeesPage() {
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return null;
   if (session.role === "EMPLOYEE") return null;
-  const [employees, branches, departments, policies] = await Promise.all([
+  const [employees, branches, departments, policies, nextCodes] = await Promise.all([
     db.employee.findMany({
       where: { companyId: session.tenantId, deletedAt: null },
       include: { branch: true, department: true },
@@ -28,6 +29,7 @@ export default async function EmployeesPage() {
     db.branch.findMany({ where: { companyId: session.tenantId, deletedAt: null } }),
     db.department.findMany({ where: { companyId: session.tenantId } }),
     db.shiftPolicy.findMany({ where: { companyId: session.tenantId } }),
+    suggestEmployeeCodes(session.tenantId),
   ]);
 
   return (
@@ -38,7 +40,7 @@ export default async function EmployeesPage() {
       </div>
       <Card className="border-border p-4">
         <h2 className="mb-3 text-sm font-semibold text-foreground">{t("quickAdd")}</h2>
-        <EmployeeForm branches={branches} departments={departments} policies={policies} />
+        <EmployeeForm branches={branches} departments={departments} policies={policies} nextCodes={nextCodes} />
       </Card>
       <Card className="border-border">
         {employees.length === 0 ? <EmptyState title={t("noEmployees")} icon={Users} /> : (

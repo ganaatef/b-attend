@@ -14,6 +14,13 @@ import { getSession } from "@/lib/auth/session";
 import { evaluatePermission, requirePermission } from "@/lib/auth/authorization";
 import { logTenantEvent } from "@/lib/auth/audit";
 import { hashPassword } from "@/lib/auth/password";
+import {
+  EmployeeCodeRangeFullError,
+  allocateEmployeeCode,
+  departmentRangeSelect,
+  isUniqueViolation,
+  readDepartmentCodeForm,
+} from "@/lib/employee-codes-server";
 
 async function requireTenant() {
   const s = await getSession();
@@ -296,12 +303,34 @@ export async function createDepartmentAction(prev: any, formData: FormData) {
     if (!name) return { ok: false, error: "Name is required" };
     const existing = await db.department.findFirst({ where: { companyId: s.tenantId!, name } });
     if (existing) return { ok: false, error: "Department already exists" };
-    await db.department.create({ data: { companyId: s.tenantId!, name, code: name.slice(0, 3).toUpperCase() } });
-    await logTenantEvent({ companyId: s.tenantId!, actorId: s.sub, actorEmail: s.email, action: "DEPARTMENT_CREATED", entityType: "Department" });
+    const codes = await readDepartmentCodeForm(s.tenantId!, formData, null);
+    if (!codes.ok) return codes;
+    const dept = await db.department.create({ data: { companyId: s.tenantId!, name, ...codes.data } });
+    await logTenantEvent({ companyId: s.tenantId!, actorId: s.sub, actorEmail: s.email, action: "DEPARTMENT_CREATED", entityType: "Department", entityId: dept.id });
     revalidatePath("/departments");
+    revalidatePath("/hr/departments");
     return { ok: true };
   } catch (e) {
     console.error("[actions] createDepartmentAction failed:", e);
+    return { ok: false, error: "An unexpected error occurred. Please try again." };
+  }
+}
+
+/** Sets a department's code prefix and employee number range. */
+export async function updateDepartmentCodesAction(departmentId: string, prev: any, formData: FormData) {
+  try {
+    const { session: s } = await requirePermission("departments.manage", { departmentId });
+    const dept = await db.department.findFirst({ where: { id: departmentId, companyId: s.tenantId! }, select: departmentRangeSelect });
+    if (!dept) return { ok: false, error: "Department not found" };
+    const codes = await readDepartmentCodeForm(s.tenantId!, formData, dept);
+    if (!codes.ok) return codes;
+    await db.department.updateMany({ where: { id: departmentId, companyId: s.tenantId! }, data: codes.data });
+    await logTenantEvent({ companyId: s.tenantId!, actorId: s.sub, actorEmail: s.email, action: "DEPARTMENT_UPDATED", entityType: "Department", entityId: departmentId, reason: "Employee code numbering", beforeData: dept, afterData: codes.data });
+    revalidatePath("/departments");
+    revalidatePath("/hr/departments");
+    return { ok: true };
+  } catch (e) {
+    console.error("[actions] updateDepartmentCodesAction failed:", e);
     return { ok: false, error: "An unexpected error occurred. Please try again." };
   }
 }
@@ -324,7 +353,10 @@ export async function deleteDepartmentAction(departmentId: string) {
 // ─────────────────────────────────────────────
 
 const EmployeeSchema = z.object({
-  employeeCode: z.string().min(1),
+  // Optional: when the department has a number range, an empty code (or the
+  // untouched suggestion) means "allocate the next code of the department".
+  employeeCode: z.string().trim().max(64).optional(),
+  autoCode: z.string().trim().max(64).optional(),
   fullName: z.string().min(2),
   phone: z.string().optional(),
   email: z.string().email().optional().or(z.literal("")),
@@ -336,10 +368,18 @@ const EmployeeSchema = z.object({
   pinCode: z.string().optional(),
 });
 
-export async function createEmployeeAction(prev: any, formData: FormData) {
+export type CreateEmployeeState = {
+  ok: boolean;
+  error?: string;
+  errorCode?: "CODE_REQUIRED" | "CODE_TAKEN" | "CODE_RANGE_FULL";
+  employeeCode?: string;
+};
+
+export async function createEmployeeAction(prev: any, formData: FormData): Promise<CreateEmployeeState> {
   try {
     const parsed = EmployeeSchema.safeParse({
-      employeeCode: formData.get("employeeCode"),
+      employeeCode: formData.get("employeeCode") || undefined,
+      autoCode: formData.get("autoCode") || undefined,
       fullName: formData.get("fullName"),
       phone: formData.get("phone") || undefined,
       email: formData.get("email") || "",
@@ -356,51 +396,93 @@ export async function createEmployeeAction(prev: any, formData: FormData) {
       branchId: d.branchId,
       departmentId: d.departmentId || null,
     });
+    const companyId = s.tenantId!;
     // Plan limit
-    const tenant = await db.tenant.findUnique({ where: { id: s.tenantId! }, include: { subscription: { include: { plan: true } } } });
+    const tenant = await db.tenant.findUnique({ where: { id: companyId }, include: { subscription: { include: { plan: true } } } });
     if (tenant?.subscription?.plan) {
-      const count = await db.employee.count({ where: { companyId: s.tenantId!, deletedAt: null } });
+      const count = await db.employee.count({ where: { companyId, deletedAt: null } });
       if (count >= tenant.subscription.plan.maxEmployees) return { ok: false, error: `Plan limit reached (${tenant.subscription.plan.maxEmployees} employees).` };
     }
-    // Unique employee code
-    const existing = await db.employee.findUnique({ where: { companyId_employeeCode: { companyId: s.tenantId!, employeeCode: d.employeeCode } } });
-    if (existing) return { ok: false, error: "Employee code already exists" };
     // Validate branch belongs to tenant
-    const branch = await db.branch.findFirst({ where: { id: d.branchId, companyId: s.tenantId!, deletedAt: null } });
+    const branch = await db.branch.findFirst({ where: { id: d.branchId, companyId, deletedAt: null } });
     if (!branch) return { ok: false, error: "Branch not found or does not belong to your company" };
     // Validate department if provided
-    if (d.departmentId) {
-      const dept = await db.department.findFirst({ where: { id: d.departmentId, companyId: s.tenantId! } });
-      if (!dept) return { ok: false, error: "Department not found or does not belong to your company" };
-    }
+    const dept = d.departmentId
+      ? await db.department.findFirst({ where: { id: d.departmentId, companyId }, select: { id: true, employeeCodeStart: true } })
+      : null;
+    if (d.departmentId && !dept) return { ok: false, error: "Department not found or does not belong to your company" };
     // Validate shift policy if provided
     if (d.defaultShiftPolicyId) {
-      const policy = await db.shiftPolicy.findFirst({ where: { id: d.defaultShiftPolicyId, companyId: s.tenantId! } });
+      const policy = await db.shiftPolicy.findFirst({ where: { id: d.defaultShiftPolicyId, companyId } });
       if (!policy) return { ok: false, error: "Shift policy not found or does not belong to your company" };
     }
+
+    // Employee code: typed by hand, or allocated from the department's range
+    // when the department has one and the field was left empty or untouched.
+    const typedCode = d.employeeCode ?? "";
+    const useDepartmentNumbering = !!dept && dept.employeeCodeStart !== null
+      && (typedCode === "" || typedCode === (d.autoCode ?? ""));
+    if (!useDepartmentNumbering) {
+      if (!typedCode) return { ok: false, errorCode: "CODE_REQUIRED", error: "Employee code is required" };
+      const existing = await db.employee.findUnique({ where: { companyId_employeeCode: { companyId, employeeCode: typedCode } } });
+      if (existing) return { ok: false, errorCode: "CODE_TAKEN", error: "Employee code already exists" };
+    }
+
     // Employees never store a plaintext PIN. New PINs are bcrypt-hashed into
     // pinHash for constant-time kiosk verification.
     const pinHash = d.pinCode ? await hashPassword(d.pinCode) : null;
-    const emp = await db.employee.create({
-      data: {
-        companyId: s.tenantId!,
-        employeeCode: d.employeeCode,
-        fullName: d.fullName,
-        phone: d.phone || null,
-        email: d.email || null,
-        jobTitle: d.jobTitle || null,
-        branchId: d.branchId,
-        departmentId: d.departmentId || null,
-        employmentType: d.employmentType,
-        defaultShiftPolicyId: d.defaultShiftPolicyId || null,
-        pinHash,
-        status: "ACTIVE",
-        startDate: new Date(),
-      },
-    });
-    await logTenantEvent({ companyId: s.tenantId!, actorId: s.sub, actorEmail: s.email, action: "EMPLOYEE_CREATED", entityType: "Employee", entityId: emp.id });
+    const data = {
+      companyId,
+      fullName: d.fullName,
+      phone: d.phone || null,
+      email: d.email || null,
+      jobTitle: d.jobTitle || null,
+      branchId: d.branchId,
+      departmentId: d.departmentId || null,
+      employmentType: d.employmentType,
+      defaultShiftPolicyId: d.defaultShiftPolicyId || null,
+      pinHash,
+      status: "ACTIVE" as const,
+      startDate: new Date(),
+    };
+
+    let emp: { id: string; employeeCode: string };
+    if (useDepartmentNumbering) {
+      // The department row is locked while its next code is chosen, so two
+      // employees saved together get different codes. If a hand-typed code
+      // in another department wins the race, the unique index rejects the
+      // insert and we allocate once more.
+      for (let attempt = 0; ; attempt++) {
+        try {
+          emp = await db.$transaction(async (tx) => {
+            const next = await allocateEmployeeCode(tx, companyId, dept!.id);
+            if (!next) throw new Error("EMPLOYEE_CODE_NOT_ALLOCATED");
+            return tx.employee.create({ data: { ...data, employeeCode: next.code }, select: { id: true, employeeCode: true } });
+          });
+          break;
+        } catch (e) {
+          if (e instanceof EmployeeCodeRangeFullError) {
+            return { ok: false, errorCode: "CODE_RANGE_FULL", error: "This department's employee number range is full." };
+          }
+          if (isUniqueViolation(e) && attempt === 0) continue;
+          throw e;
+        }
+      }
+    } else {
+      try {
+        emp = await db.employee.create({ data: { ...data, employeeCode: typedCode }, select: { id: true, employeeCode: true } });
+      } catch (e) {
+        if (isUniqueViolation(e)) return { ok: false, errorCode: "CODE_TAKEN", error: "Employee code already exists" };
+        throw e;
+      }
+    }
+    await logTenantEvent({ companyId, actorId: s.sub, actorEmail: s.email, action: "EMPLOYEE_CREATED", entityType: "Employee", entityId: emp.id });
     revalidatePath("/employees");
-    return { ok: true };
+    if (useDepartmentNumbering) {
+      revalidatePath("/departments");
+      revalidatePath("/hr/departments");
+    }
+    return { ok: true, employeeCode: emp.employeeCode };
   } catch (e) {
     console.error("[actions] createEmployeeAction failed:", e);
     return { ok: false, error: "An unexpected error occurred. Please try again." };
