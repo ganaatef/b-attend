@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import {
   LayoutDashboard,
@@ -38,6 +39,7 @@ import {
   Server,
   UserCog,
   Shield,
+  ChevronDown,
 } from "lucide-react";
 import { Logo } from "./Logo";
 import { cn } from "@/lib/utils";
@@ -59,6 +61,28 @@ interface NavItem {
   /** Platform items: roles that see the item (all platform roles when omitted). */
   roles?: readonly string[];
   badge?: string;
+  /** Collapsible section the item sits in; ungrouped items stay at the top. */
+  group?: NavGroupKey;
+}
+
+type NavGroupKey = "company" | "attendance" | "hr" | "payroll" | "insights" | "account";
+
+const NAV_GROUP_ORDER: NavGroupKey[] = ["company", "attendance", "hr", "payroll", "insights", "account"];
+
+function isActivePath(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(href + "/");
+}
+
+/**
+ * The longest matching href wins, so /hr/leaves highlights "Leave management"
+ * and not the HR dashboard (/hr) as well.
+ */
+function activeHref(pathname: string, items: NavItem[]) {
+  let best: string | null = null;
+  for (const item of items) {
+    if (isActivePath(pathname, item.href) && (!best || item.href.length > best.length)) best = item.href;
+  }
+  return best;
 }
 
 const platformNavKeys: NavItem[] = [
@@ -87,35 +111,35 @@ const platformNavKeys: NavItem[] = [
 const tenantManagementNavKeys: NavItem[] = [
   { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard, permission: "company.view" },
   { href: "/live", labelKey: "liveAttendance", icon: TabletSmartphone, permission: "attendance.team.view" },
-  { href: "/branches", labelKey: "branches", icon: Building2, permission: "branches.view" },
-  { href: "/employees", labelKey: "employees", icon: Users, permission: "employees.view" },
-  { href: "/access", labelKey: "users", icon: ShieldCheck, permission: "users.view" },
-  { href: "/policies", labelKey: "shiftPolicies", icon: Clock, permission: "schedules.manage" },
-  { href: "/schedules", labelKey: "schedules", icon: CalendarDays, permission: "schedules.team.view" },
-  { href: "/kiosk", labelKey: "kiosk", icon: TabletSmartphone, permission: "kiosk.manage" },
-  { href: "/approvals", labelKey: "approvals", icon: CheckSquare, permission: "attendance.approve" },
-  { href: "/reports", labelKey: "reports", icon: FileBarChart, permission: "reports.view" },
-  { href: "/hr", labelKey: "hrDashboard", icon: Briefcase, permission: "employees.view" },
-  { href: "/hr/departments", labelKey: "departments", icon: FolderTree, permission: "employees.view" },
-  { href: "/hr/job-titles", labelKey: "jobTitles", icon: Award, permission: "employees.view" },
-  { href: "/hr/contracts", labelKey: "contracts", icon: FileText, permission: "documents.manage" },
-  { href: "/hr/documents", labelKey: "documents", icon: ClipboardList, permission: "documents.manage" },
-  { href: "/hr/leaves", labelKey: "leaveManagement", icon: CalendarDays, permission: "leave.team.view" },
-  { href: "/hr/warnings", labelKey: "warnings", icon: AlertTriangle, permission: "employees.edit" },
-  { href: "/hr/training", labelKey: "training", icon: GraduationCap, permission: "training.manage" },
-  { href: "/hr/assets", labelKey: "assets", icon: Package, permission: "assets.manage" },
-  { href: "/hr/payroll-profiles", labelKey: "payrollProfiles", icon: Wallet, permission: "payroll.view" },
-  { href: "/hr/payroll-runs", labelKey: "payrollRuns", icon: CreditCard, permission: "payroll.view" },
-  { href: "/hr/onboarding", labelKey: "onboarding", icon: UserPlus, permission: "employees.create" },
-  { href: "/hr/offboarding", labelKey: "offboarding", icon: UserMinus, permission: "employees.deactivate" },
-  { href: "/hr/reports", labelKey: "hrReports", icon: FileBarChart, permission: "reports.view" },
-  { href: "/team-coach", labelKey: "teamCoachAI", icon: Brain, permission: "ai.use" },
-  { href: "/daily-briefing", labelKey: "dailyBriefing", icon: Sunrise, permission: "reports.view" },
-  { href: "/coach-library", labelKey: "coachLibrary", icon: BookOpen, permission: "ai.use" },
-  { href: "/audit", labelKey: "auditLog", icon: ScrollText, permission: "audit.view" },
-  { href: "/billing", labelKey: "billing", icon: CreditCard, permission: "billing.view" },
-  { href: "/settings", labelKey: "settings", icon: Settings, permission: "company.settings.manage" },
-  { href: "/support", labelKey: "support", icon: LifeBuoy, permission: "support.use" },
+  { href: "/branches", labelKey: "branches", icon: Building2, permission: "branches.view", group: "company" },
+  { href: "/employees", labelKey: "employees", icon: Users, permission: "employees.view", group: "company" },
+  { href: "/hr/departments", labelKey: "departments", icon: FolderTree, permission: "employees.view", group: "company" },
+  { href: "/hr/job-titles", labelKey: "jobTitles", icon: Award, permission: "employees.view", group: "company" },
+  { href: "/access", labelKey: "users", icon: ShieldCheck, permission: "users.view", group: "company" },
+  { href: "/policies", labelKey: "shiftPolicies", icon: Clock, permission: "schedules.manage", group: "attendance" },
+  { href: "/schedules", labelKey: "schedules", icon: CalendarDays, permission: "schedules.team.view", group: "attendance" },
+  { href: "/approvals", labelKey: "approvals", icon: CheckSquare, permission: "attendance.approve", group: "attendance" },
+  { href: "/kiosk", labelKey: "kiosk", icon: TabletSmartphone, permission: "kiosk.manage", group: "attendance" },
+  { href: "/hr", labelKey: "hrDashboard", icon: Briefcase, permission: "employees.view", group: "hr" },
+  { href: "/hr/leaves", labelKey: "leaveManagement", icon: CalendarDays, permission: "leave.team.view", group: "hr" },
+  { href: "/hr/contracts", labelKey: "contracts", icon: FileText, permission: "documents.manage", group: "hr" },
+  { href: "/hr/documents", labelKey: "documents", icon: ClipboardList, permission: "documents.manage", group: "hr" },
+  { href: "/hr/warnings", labelKey: "warnings", icon: AlertTriangle, permission: "employees.edit", group: "hr" },
+  { href: "/hr/training", labelKey: "training", icon: GraduationCap, permission: "training.manage", group: "hr" },
+  { href: "/hr/assets", labelKey: "assets", icon: Package, permission: "assets.manage", group: "hr" },
+  { href: "/hr/onboarding", labelKey: "onboarding", icon: UserPlus, permission: "employees.create", group: "hr" },
+  { href: "/hr/offboarding", labelKey: "offboarding", icon: UserMinus, permission: "employees.deactivate", group: "hr" },
+  { href: "/hr/payroll-profiles", labelKey: "payrollProfiles", icon: Wallet, permission: "payroll.view", group: "payroll" },
+  { href: "/hr/payroll-runs", labelKey: "payrollRuns", icon: CreditCard, permission: "payroll.view", group: "payroll" },
+  { href: "/reports", labelKey: "reports", icon: FileBarChart, permission: "reports.view", group: "insights" },
+  { href: "/hr/reports", labelKey: "hrReports", icon: FileBarChart, permission: "reports.view", group: "insights" },
+  { href: "/daily-briefing", labelKey: "dailyBriefing", icon: Sunrise, permission: "reports.view", group: "insights" },
+  { href: "/team-coach", labelKey: "teamCoachAI", icon: Brain, permission: "ai.use", group: "insights" },
+  { href: "/coach-library", labelKey: "coachLibrary", icon: BookOpen, permission: "ai.use", group: "insights" },
+  { href: "/billing", labelKey: "billing", icon: CreditCard, permission: "billing.view", group: "account" },
+  { href: "/settings", labelKey: "settings", icon: Settings, permission: "company.settings.manage", group: "account" },
+  { href: "/audit", labelKey: "auditLog", icon: ScrollText, permission: "audit.view", group: "account" },
+  { href: "/support", labelKey: "support", icon: LifeBuoy, permission: "support.use", group: "account" },
 ];
 
 const tenantEmployeeNavKeys: NavItem[] = [
@@ -153,6 +177,7 @@ function filterByPermission(items: NavItem[], permissions?: string[]) {
 export function Sidebar({ user }: { user: SidebarUser }) {
   const pathname = usePathname();
   const t = useTranslations("nav");
+  const tGroups = useTranslations("navGroups");
   const locale = useLocale();
   const roleLabels: Record<string, string> = {
     COMPANY_OWNER: locale === "ar" ? "مالك الشركة" : "Company Owner",
@@ -172,41 +197,74 @@ export function Sidebar({ user }: { user: SidebarUser }) {
     : hasManagementAccess || user.role !== "EMPLOYEE"
       ? filterByPermission(tenantManagementNavKeys, user.permissions)
       : filterByPermission(tenantEmployeeNavKeys, user.permissions);
+  const currentHref = activeHref(pathname, items);
+  const ungrouped = items.filter((item) => !item.group);
+  const groups = NAV_GROUP_ORDER
+    .map((key) => ({ key, items: items.filter((item) => item.group === key) }))
+    .filter((group) => group.items.length > 0);
+  // Explicit open/closed choices; a section without one is open only while it holds the current page.
+  const [openGroups, setOpenGroups] = useState<Partial<Record<NavGroupKey, boolean>>>({});
+
+  function renderLink(item: NavItem) {
+    const Icon = item.icon;
+    const active = item.href === currentHref;
+    return (
+      <Link
+        href={item.href}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "group flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+          active
+            ? "bg-sidebar-accent text-sidebar-accent-foreground"
+            : "text-sidebar-foreground/80 hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground",
+        )}
+      >
+        <Icon className="h-4 w-4 shrink-0" />
+        <span className="flex-1">{t(item.labelKey as any)}</span>
+        {item.badge ? (
+          <span className="rounded bg-sidebar-foreground/10 px-1.5 py-0.5 text-xs font-medium uppercase tracking-wider text-sidebar-foreground/60">
+            {item.badge}
+          </span>
+        ) : null}
+      </Link>
+    );
+  }
 
   return (
-    <aside className="hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:flex">
+    <aside className="hidden h-screen w-64 shrink-0 flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground md:flex">
       <div className="flex h-16 items-center gap-2 border-b border-sidebar-border px-5">
         <Logo className="h-7 w-7" />
         <span className="text-base font-semibold text-sidebar-foreground">B-Attend</span>
       </div>
       <nav className="battend-scroll flex-1 overflow-y-auto px-3 py-4">
         <ul className="space-y-1">
-          {items.map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href || pathname.startsWith(item.href + "/");
-            return (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className={cn(
-                    "group flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                    active
-                      ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                      : "text-sidebar-foreground/80 hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground",
-                  )}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span className="flex-1">{t(item.labelKey as any)}</span>
-                  {item.badge ? (
-                    <span className="rounded bg-sidebar-foreground/10 px-1.5 py-0.5 text-xs font-medium uppercase tracking-wider text-sidebar-foreground/60">
-                      {item.badge}
-                    </span>
-                  ) : null}
-                </Link>
-              </li>
-            );
-          })}
+          {ungrouped.map((item) => (
+            <li key={item.href}>{renderLink(item)}</li>
+          ))}
         </ul>
+        {groups.map(({ key, items: groupItems }) => {
+          const open = openGroups[key] ?? groupItems.some((item) => item.href === currentHref);
+          return (
+            <div key={key} className="mt-3">
+              <button
+                type="button"
+                onClick={() => setOpenGroups((current) => ({ ...current, [key]: !open }))}
+                aria-expanded={open}
+                className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/60 hover:text-sidebar-foreground"
+              >
+                <span className="flex-1 text-start">{tGroups(key)}</span>
+                <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open ? "rotate-0" : "-rotate-90 rtl:rotate-90")} />
+              </button>
+              {open ? (
+                <ul className="mt-1 space-y-1">
+                  {groupItems.map((item) => (
+                    <li key={item.href}>{renderLink(item)}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          );
+        })}
       </nav>
       <div className="border-t border-sidebar-border px-4 py-3">
         <div className="flex items-center gap-3">

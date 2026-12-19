@@ -141,7 +141,16 @@
     "payments": "المدفوعات",
     "usageReport": "تقرير الاستخدام",
     "platformUsers": "المستخدمون",
-    "system": "النظام"
+    "system": "النظام",
+    "users": "المستخدمون والصلاحيات"
+  },
+  "navGroups": {
+    "company": "الشركة",
+    "attendance": "الحضور والورديات",
+    "hr": "الموارد البشرية",
+    "payroll": "الرواتب",
+    "insights": "التقارير والذكاء الاصطناعي",
+    "account": "الحساب"
   },
   "header": {
     "superAdminCenter": "مركز التحكم العام",

@@ -141,7 +141,16 @@
     "payments": "Payments",
     "usageReport": "Usage report",
     "platformUsers": "Users",
-    "system": "System"
+    "system": "System",
+    "users": "Users & Access"
+  },
+  "navGroups": {
+    "company": "Company",
+    "attendance": "Attendance & shifts",
+    "hr": "HR",
+    "payroll": "Payroll",
+    "insights": "Reports & AI",
+    "account": "Account"
   },
   "header": {
     "superAdminCenter": "Super Admin Control Center",
