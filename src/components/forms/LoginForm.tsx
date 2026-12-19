@@ -2,7 +2,7 @@
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useActionState, useEffect } from "react";
+import { startTransition, useActionState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -47,8 +47,20 @@ export function LoginForm() {
     : undefined;
 
   useEffect(() => {
-    if (errorText) toast.error(errorText);
-  }, [state, errorText]);
+    if (errorText) {
+      toast.error(errorText);
+      // Keep the email the user typed; only the password has to be retyped.
+      form.setValue("password", "");
+    }
+  }, [state, errorText, form]);
+
+  // Submitting through onSubmit (not the form's action prop) stops React from
+  // resetting the form after a failed sign-in, which used to wipe the email.
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => formAction(formData));
+  }
 
   const reasonBanner =
     reason === "unauthenticated"
@@ -61,7 +73,7 @@ export function LoginForm() {
 
   return (
     <Form {...form}>
-      <form action={formAction} className="space-y-5">
+      <form action={formAction} onSubmit={handleSubmit} className="space-y-5">
         {reasonBanner ? (
           <Alert>
             <AlertCircle className="h-4 w-4" />
