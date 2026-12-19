@@ -622,7 +622,18 @@
     "locationTitle": "موقع الفرع",
     "locationHelp": "قف داخل الفرع واستخدم موقعك الحالي، أو الصق رابط الفرع على خرائط جوجل.",
     "saveLocation": "حفظ الموقع",
-    "locationSaved": "تم حفظ الموقع."
+    "locationSaved": "تم حفظ الموقع.",
+    "detailsTitle": "بيانات الفرع",
+    "saveDetails": "حفظ البيانات",
+    "detailsSaved": "تم حفظ بيانات الفرع.",
+    "geofenceMeters": "{radius} م",
+    "detailsErrors": {
+      "NAME_REQUIRED": "اكتب اسم الفرع.",
+      "CODE_TAKEN": "هذا الكود مستخدم لفرع آخر.",
+      "NOT_FOUND": "الفرع غير موجود.",
+      "FORBIDDEN": "ليس لديك صلاحية تعديل هذا الفرع.",
+      "FAILED": "تعذر حفظ الفرع. حاول مرة أخرى."
+    }
   },
   "departments": {
     "title": "الأقسام",

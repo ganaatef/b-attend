@@ -9,6 +9,7 @@ import { Building2, Users, CalendarClock } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { hasPermission } from "@/lib/auth/authorization";
 import { BranchLocationForm } from "./BranchLocationForm";
+import { BranchDetailsForm } from "./BranchDetailsForm";
 
 export const dynamic = "force-dynamic";
 
@@ -29,15 +30,25 @@ export default async function BranchDetailPage({ params }: { params: Promise<{ i
   return (
     <div className="mx-auto max-w-5xl space-y-4">
       <div>
-        <Link href="/branches" className="text-xs text-muted-foreground hover:text-foreground">← Branches</Link>
+        <Link href="/branches" className="text-xs text-muted-foreground hover:text-foreground"><span className="rtl:hidden">←</span><span className="ltr:hidden">→</span> {t("title")}</Link>
         <h1 className="mt-1 text-lg font-bold text-foreground">{branch.name}</h1>
-        <p className="text-sm text-muted-foreground">{branch.code} · {branch.address ?? branch.city ?? "No address"}</p>
+        <p className="text-sm text-muted-foreground">{branch.code} · {branch.address ?? branch.city ?? t("noAddress")}</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
-        <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">{t("geofenceRadius")}</p><p className="text-lg font-bold text-foreground">{branch.geofenceRadius}m</p></CardContent></Card>
+        <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">{t("geofenceRadius")}</p><p className="text-lg font-bold text-foreground">{t("geofenceMeters", { radius: branch.geofenceRadius })}</p></CardContent></Card>
         <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">{t("employeesLabel")}</p><p className="text-lg font-bold text-foreground">{employees.length}</p></CardContent></Card>
         <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">{t("scheduledToday")}</p><p className="text-lg font-bold text-foreground">{schedulesToday.length}</p></CardContent></Card>
       </div>
+      {canManageBranch && (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-semibold text-foreground">{t("detailsTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <BranchDetailsForm branchId={branch.id} name={branch.name} code={branch.code} address={branch.address} city={branch.city} area={branch.area} />
+          </CardContent>
+        </Card>
+      )}
       {canManageBranch && (
         <Card>
           <CardHeader className="pb-3">

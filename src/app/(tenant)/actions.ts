@@ -236,6 +236,65 @@ export async function updateBranchAction(branchId: string, data: Record<string, 
   }
 }
 
+const BranchDetailsSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  code: z.string().trim().max(32).optional(),
+  address: z.string().trim().max(300).optional(),
+  city: z.string().trim().max(120).optional(),
+  area: z.string().trim().max(120).optional(),
+});
+
+export type BranchDetailsState = { ok: boolean; errorCode?: "NAME_REQUIRED" | "CODE_TAKEN" | "NOT_FOUND" | "FORBIDDEN" | "FAILED" };
+
+/** Edits a branch's name, code and address from the branch page. */
+export async function updateBranchDetailsAction(prev: BranchDetailsState, formData: FormData): Promise<BranchDetailsState> {
+  try {
+    const branchId = String(formData.get("branchId") ?? "");
+    if (!branchId) return { ok: false, errorCode: "NOT_FOUND" };
+    const { session: s } = await requirePermission("branches.manage", { branchId });
+    const parsed = BranchDetailsSchema.safeParse({
+      name: formData.get("name") ?? "",
+      code: formData.get("code") || undefined,
+      address: formData.get("address") || undefined,
+      city: formData.get("city") || undefined,
+      area: formData.get("area") || undefined,
+    });
+    if (!parsed.success) return { ok: false, errorCode: "NAME_REQUIRED" };
+    const branch = await db.branch.findFirst({ where: { id: branchId, companyId: s.tenantId!, deletedAt: null } });
+    if (!branch) return { ok: false, errorCode: "NOT_FOUND" };
+    const data = {
+      name: parsed.data.name,
+      code: parsed.data.code || null,
+      address: parsed.data.address || null,
+      city: parsed.data.city || null,
+      area: parsed.data.area || null,
+    };
+    try {
+      await db.branch.update({ where: { id: branchId, companyId: s.tenantId! }, data });
+    } catch (e) {
+      if (isUniqueViolation(e)) return { ok: false, errorCode: "CODE_TAKEN" };
+      throw e;
+    }
+    await logTenantEvent({
+      companyId: s.tenantId!,
+      actorId: s.sub,
+      actorEmail: s.email,
+      action: "BRANCH_EDITED",
+      entityType: "Branch",
+      entityId: branchId,
+      beforeData: { name: branch.name, code: branch.code, address: branch.address, city: branch.city, area: branch.area },
+      afterData: data,
+    });
+    revalidatePath("/branches");
+    revalidatePath(`/branches/${branchId}`);
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof Error && e.message.startsWith("PERMISSION_DENIED")) return { ok: false, errorCode: "FORBIDDEN" };
+    console.error("[actions] updateBranchDetailsAction failed:", e);
+    return { ok: false, errorCode: "FAILED" };
+  }
+}
+
 const BranchLocationSchema = z.object({
   latitude: z.coerce.number().min(-90).max(90),
   longitude: z.coerce.number().min(-180).max(180),
