@@ -24,3 +24,11 @@ describe("translated messages", () => {
     expect(t("branches.count", { count: 1 })).toBe("1 branch.");
   });
 });
+
+describe("size lines", () => {
+  it("reads employees and branches naturally in Arabic", () => {
+    const t = createTranslator({ locale: "ar", messages: ar });
+    expect(t("adminLeads.sizeLine", { employees: 25, branches: 1 })).toBe("25 موظفًا · فرع واحد");
+    expect(t("dashboard.branchCountShort", { count: 3 })).toBe("3 فروع");
+  });
+});

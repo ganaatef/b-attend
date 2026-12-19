@@ -406,7 +406,10 @@
     "plan": "الباقة",
     "setupTitle": "أكمل إعداد شركتك",
     "setupProgress": "تم {done} من {total} خطوات. أضف الفروع والورديات والموظفين لتبدأ تسجيل الحضور.",
-    "setupCta": "أكمل الإعداد"
+    "setupCta": "أكمل الإعداد",
+    "branchCountShort": "{count, plural, =0 {لا توجد فروع} one {فرع واحد} two {فرعان} few {# فروع} many {# فرعًا} other {# فرع}}",
+    "departmentCountShort": "{count, plural, =0 {لا توجد أقسام} one {قسم واحد} two {قسمان} few {# أقسام} many {# قسمًا} other {# قسم}}",
+    "policyCountShort": "{count, plural, =0 {لا توجد سياسات ورديات} one {سياسة واحدة} two {سياستان} few {# سياسات} many {# سياسة} other {# سياسة}}"
   },
   "subscription": {
     "trialActive": "{days, plural, =0 {التجربة نشطة — تنتهي اليوم.} one {التجربة نشطة — متبقٍ يوم واحد.} two {التجربة نشطة — متبقٍ يومان.} few {التجربة نشطة — متبقٍ # أيام.} many {التجربة نشطة — متبقٍ # يومًا.} other {التجربة نشطة — متبقٍ # يوم.}}",
@@ -2614,7 +2617,8 @@
     "billingCycle": "دورة الفوترة",
     "cycleMonthly": "شهري",
     "cycleAnnual": "سنوي",
-    "planPricedPerEmployee": "السعر حسب عدد الموظفين"
+    "planPricedPerEmployee": "السعر حسب عدد الموظفين",
+    "sizeLine": "{employees, plural, =0 {0 موظف} one {موظف واحد} two {موظفان} few {# موظفين} many {# موظفًا} other {# موظف}} · {branches, plural, =0 {0 فرع} one {فرع واحد} two {فرعان} few {# فروع} many {# فرعًا} other {# فرع}}"
   },
   "adminLeads": {
     "title": "العملاء المحتملون",
@@ -2689,7 +2693,8 @@
     "nextStepsTitle": "الخطوات التالية",
     "openCompanyNamed": "فتح {name}",
     "historyTitle": "السجل",
-    "noHistory": "لا توجد تغييرات مسجلة بعد."
+    "noHistory": "لا توجد تغييرات مسجلة بعد.",
+    "sizeLine": "{employees, plural, =0 {0 موظف} one {موظف واحد} two {موظفان} few {# موظفين} many {# موظفًا} other {# موظف}} · {branches, plural, =0 {0 فرع} one {فرع واحد} two {فرعان} few {# فروع} many {# فرعًا} other {# فرع}}"
   },
   "adminPlans": {
     "title": "الباقات",

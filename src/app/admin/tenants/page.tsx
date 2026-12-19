@@ -93,7 +93,7 @@ export default async function TenantsPage({ searchParams }: { searchParams: Prom
                       {t_item.subscription?.plan ? <PlanBadge name={t_item.subscription.plan.name} isTrial={t_item.subscription.plan.isTrial} isCustom={t_item.subscription.plan.isCustom} /> : <span className="text-xs text-muted-foreground">—</span>}
                     </td>
                     <td className="hidden px-4 py-3 text-xs text-muted-foreground sm:table-cell">
-                      {t_item._count.employees} {t("emp")} · {t_item._count.branches} {t("br")}
+                      {t("sizeLine", { employees: t_item._count.employees, branches: t_item._count.branches })}
                     </td>
                     <td className="px-4 py-3"><TenantStatusBadge status={t_item.status} /></td>
                     <td className="hidden px-4 py-3 text-xs text-muted-foreground sm:table-cell">{new Date(t_item.createdAt).toLocaleDateString()}</td>

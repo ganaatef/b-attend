@@ -120,8 +120,8 @@ export default async function DashboardPage() {
   const displayName = locale === "ar" ? (currentUser?.name || session.name) : session.name;
 
   const cards = [
-    { label: t("activeEmployees"), value: employees, icon: Users, sub: `${branches} ${t("branches")} · ${departments} ${t("depts")}` },
-    { label: t("scheduledToday"), value: schedulesToday, icon: CalendarClock, sub: `${policies} ${t("shiftPolicies")}` },
+    { label: t("activeEmployees"), value: employees, icon: Users, sub: `${t("branchCountShort", { count: branches })} · ${t("departmentCountShort", { count: departments })}` },
+    { label: t("scheduledToday"), value: schedulesToday, icon: CalendarClock, sub: t("policyCountShort", { count: policies }) },
     { label: t("clockActionsToday"), value: punchesToday, icon: Clock, sub: t("punchesRecorded") },
     { label: t("pendingApprovals"), value: pendingApprovals, icon: AlertCircle, sub: t("awaitingReview"), highlight: pendingApprovals > 0 },
   ];

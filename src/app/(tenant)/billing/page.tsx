@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { CreditCard, FileBarChart } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { formatMoney } from "@/lib/money";
+import { formatInvoiceDate } from "@/lib/billing/invoice-view";
 import { effectiveInvoiceStatus } from "@/lib/billing/invoice-status";
 import { SEAT_PLAN_SLUG, employeeCap } from "@/lib/billing/seat-pricing";
 import { findOpenSeatInvoice } from "@/lib/billing/seat-subscription";
@@ -154,7 +155,7 @@ export default async function BillingPage() {
                     <tr key={inv.id} className="border-b border-border/60 last:border-0">
                       <td className="px-3 py-2 font-medium text-foreground"><Link href={`/billing/invoices/${inv.id}`} className="hover:text-brand-accent hover:underline" dir="ltr">{inv.number}</Link></td>
                       <td className="px-3 py-2 text-muted-foreground">{money(inv.total, inv.currency)}</td>
-                      <td className="hidden px-3 py-2 text-xs text-muted-foreground sm:table-cell">{inv.dueDate ? new Date(inv.dueDate).toLocaleDateString() : "—"}</td>
+                      <td className="hidden px-3 py-2 text-xs text-muted-foreground sm:table-cell">{formatInvoiceDate(inv.dueDate, locale)}</td>
                       <td className="px-3 py-2"><InvoiceBadge status={effectiveInvoiceStatus(inv, now)} /></td>
                     </tr>
                   ))}

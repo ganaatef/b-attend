@@ -8,6 +8,7 @@ import { InvoiceActions } from "./InvoiceActions";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { CreditCard } from "lucide-react";
 import { formatMoney } from "@/lib/money";
+import { formatInvoiceDate } from "@/lib/billing/invoice-view";
 import { OUTSTANDING_INVOICE_STATUSES, effectiveInvoiceStatus, invoiceStatusFilterWhere } from "@/lib/billing/invoice-status";
 import { adminPageMetadata } from "@/lib/admin-metadata";
 
@@ -90,7 +91,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
                       <Link href={`/admin/tenants/${inv.tenantId}`} className="text-foreground hover:text-brand-accent">{inv.tenant.name}</Link>
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{money(inv.total, inv.currency)}</td>
-                    <td className="hidden px-4 py-3 text-xs text-muted-foreground sm:table-cell">{inv.dueDate ? new Date(inv.dueDate).toLocaleDateString() : "—"}</td>
+                    <td className="hidden px-4 py-3 text-xs text-muted-foreground sm:table-cell">{formatInvoiceDate(inv.dueDate, locale)}</td>
                     <td className="px-4 py-3"><InvoiceBadge status={inv.displayStatus} /></td>
                     <td className="px-4 py-3">
                       {outstanding.has(inv.displayStatus) && <InvoiceActions invoiceId={inv.id} />}

@@ -78,7 +78,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{l.company ?? "—"}</td>
                     <td className="hidden px-4 py-3 text-xs text-muted-foreground sm:table-cell">{displayLeadSource(l.sourcePage, locale)}</td>
-                    <td className="hidden px-4 py-3 text-xs text-muted-foreground sm:table-cell">{l.employeesCount ?? "—"} {t("emp")} · {l.branchesCount ?? "—"} {t("br")}</td>
+                    <td className="hidden px-4 py-3 text-xs text-muted-foreground sm:table-cell">{l.employeesCount == null && l.branchesCount == null ? "—" : t("sizeLine", { employees: l.employeesCount ?? 0, branches: l.branchesCount ?? 0 })}</td>
                     <td className="px-4 py-3"><LeadBadge status={l.status} /></td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap items-center gap-2">

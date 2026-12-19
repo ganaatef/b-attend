@@ -406,7 +406,10 @@
     "plan": "plan",
     "setupTitle": "Finish setting up your company",
     "setupProgress": "{done} of {total} steps done. Add your branches, shifts and employees to start taking attendance.",
-    "setupCta": "Complete setup"
+    "setupCta": "Complete setup",
+    "branchCountShort": "{count, plural, one {# branch} other {# branches}}",
+    "departmentCountShort": "{count, plural, one {# department} other {# departments}}",
+    "policyCountShort": "{count, plural, one {# shift policy} other {# shift policies}}"
   },
   "subscription": {
     "trialActive": "{days, plural, =0 {Trial active — ends today.} one {Trial active — # day remaining.} other {Trial active — # days remaining.}}",
@@ -2614,7 +2617,8 @@
     "billingCycle": "Billing cycle",
     "cycleMonthly": "Monthly",
     "cycleAnnual": "Annual",
-    "planPricedPerEmployee": "priced per employee"
+    "planPricedPerEmployee": "priced per employee",
+    "sizeLine": "{employees, plural, one {# employee} other {# employees}} · {branches, plural, one {# branch} other {# branches}}"
   },
   "adminLeads": {
     "title": "Leads",
@@ -2689,7 +2693,8 @@
     "nextStepsTitle": "Next steps",
     "openCompanyNamed": "Open {name}",
     "historyTitle": "History",
-    "noHistory": "No changes recorded yet."
+    "noHistory": "No changes recorded yet.",
+    "sizeLine": "{employees, plural, one {# employee} other {# employees}} · {branches, plural, one {# branch} other {# branches}}"
   },
   "adminPlans": {
     "title": "Plans",
