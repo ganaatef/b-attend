@@ -360,7 +360,9 @@
     "manualReview": "Payment pending — please complete payment to avoid suspension.",
     "suspended": "Account suspended. Clock-in/out is disabled. Visit billing to reactivate.",
     "cancelled": "Account cancelled — read-only mode.",
-    "billing": "Billing"
+    "billing": "Billing",
+    "trialActiveNoDate": "You are on a free trial.",
+    "expired": "Your subscription has expired. Renew it from Billing to keep using B-Attend."
   },
   "tenant": {
     "accountReview": "Your account is being reviewed",

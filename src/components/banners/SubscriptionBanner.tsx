@@ -24,11 +24,15 @@ export function SubscriptionBanner({ status, trialEndsAt, className }: Subscript
   let message = "";
   let tone = "info" as "info" | "warning" | "danger";
 
-  if (status === "TRIALING" && trialEndsAt) {
-    const days = Math.max(0, Math.ceil((new Date(trialEndsAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24)));
+  if (status === "TRIALING") {
     icon = <Clock className="h-4 w-4" />;
-    message = t("trialActive", { days });
     tone = "info";
+    if (trialEndsAt) {
+      const days = Math.max(0, Math.ceil((new Date(trialEndsAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24)));
+      message = t("trialActive", { days });
+    } else {
+      message = t("trialActiveNoDate");
+    }
   } else if (status === "PENDING_ACTIVATION" || status === "PENDING_PAYMENT") {
     icon = <Clock className="h-4 w-4" />;
     message = t("pendingActivation");
@@ -40,6 +44,10 @@ export function SubscriptionBanner({ status, trialEndsAt, className }: Subscript
   } else if (status === "SUSPENDED") {
     icon = <PauseCircle className="h-4 w-4" />;
     message = t("suspended");
+    tone = "danger";
+  } else if (status === "EXPIRED") {
+    icon = <PauseCircle className="h-4 w-4" />;
+    message = t("expired");
     tone = "danger";
   } else if (status === "CANCELLED") {
     icon = <PauseCircle className="h-4 w-4" />;
@@ -61,7 +69,7 @@ export function SubscriptionBanner({ status, trialEndsAt, className }: Subscript
     >
       <span className="shrink-0">{icon}</span>
       <span className="flex-1">{message}</span>
-      {(status === "PAST_DUE" || status === "GRACE_PERIOD" || status === "SUSPENDED" || status === "PENDING_PAYMENT") && (
+      {(status === "PAST_DUE" || status === "GRACE_PERIOD" || status === "SUSPENDED" || status === "PENDING_PAYMENT" || status === "EXPIRED") && (
         <Link
           href="/billing"
           className="inline-flex items-center gap-1 rounded-md bg-card/70 px-2.5 py-1 text-xs font-semibold text-foreground hover:bg-card"

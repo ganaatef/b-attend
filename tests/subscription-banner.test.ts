@@ -30,11 +30,18 @@ describe("SubscriptionBanner", () => {
   });
 
   it("renders the other non-active states in both languages", () => {
-    for (const status of ["PENDING_ACTIVATION", "PENDING_PAYMENT", "PAST_DUE", "GRACE_PERIOD", "SUSPENDED", "CANCELLED"]) {
+    for (const status of ["PENDING_ACTIVATION", "PENDING_PAYMENT", "PAST_DUE", "GRACE_PERIOD", "SUSPENDED", "CANCELLED", "EXPIRED"]) {
       for (const locale of ["en", "ar"] as const) {
         const html = render(locale, status);
-        expect(html.length).toBeGreaterThan(0);
+        expect(html.length, `${status} ${locale}`).toBeGreaterThan(0);
       }
+    }
+  });
+
+  it("shows a message for a trial without an end date and for an expired subscription", () => {
+    for (const locale of ["en", "ar"] as const) {
+      expect(render(locale, "TRIALING", null)).not.toBe("");
+      expect(render(locale, "EXPIRED")).not.toBe("");
     }
   });
 
