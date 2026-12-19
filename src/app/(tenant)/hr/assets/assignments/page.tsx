@@ -81,7 +81,7 @@ export default async function AssetAssignmentsPage({ searchParams }: { searchPar
       <div className="grid gap-4 sm:grid-cols-5">
         <Card className="border-border p-4">
           <p className="text-2xl font-bold text-foreground">{totalCount}</p>
-          <p className="text-xs text-muted-foreground">{t("totalSummary")}</p>
+          <p className="text-xs text-muted-foreground">{t("totalLabel")}</p>
         </Card>
         <Card className="border-border p-4">
           <p className="text-2xl font-bold text-foreground">{activeCount}</p>

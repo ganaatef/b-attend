@@ -83,7 +83,7 @@ export default async function DailyBriefingPage() {
         <CardHeader className="pb-3">
           <div className="flex items-center gap-2">
             <ListChecks className="h-4 w-4 text-brand-accent" />
-            <CardTitle className="text-sm font-semibold text-foreground">{t("talkingPoints")}</CardTitle>
+            <CardTitle className="text-sm font-semibold text-foreground">{t("talkingPoints", { n: briefing.talkingPoints.length })}</CardTitle>
           </div>
         </CardHeader>
         <CardContent>

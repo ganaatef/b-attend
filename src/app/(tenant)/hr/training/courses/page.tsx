@@ -100,7 +100,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
                     <p className="text-xs text-muted-foreground">
                       {displayTrainingCategory(c.category, locale)}
                       {c.requiredForJobTitle ? ` · ${t("requiredFor")} ${c.requiredForJobTitle}` : ""}
-                      {c.validityMonths ? ` · ${c.validityMonths} ${t("monthsValidity")}` : ""}
+                      {c.validityMonths ? ` · ${t("monthsValidity", { n: c.validityMonths })}` : ""}
                     </p>
                   </div>
                 </div>

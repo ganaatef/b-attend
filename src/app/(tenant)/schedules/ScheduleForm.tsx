@@ -52,7 +52,7 @@ export function ScheduleForm({ branches, employees, policies }: { branches: Bran
     if (mins <= 0) mins += 24 * 60;
     const h = Math.floor(mins / 60);
     const m = mins % 60;
-    return m > 0 ? `${h}h ${m}m` : `${h}h`;
+    return { h, m };
   })() : null;
 
   return (
@@ -80,7 +80,7 @@ export function ScheduleForm({ branches, employees, policies }: { branches: Bran
         <Button type="button" variant={useCustomTimes ? "default" : "outline"} size="sm" onClick={toggleCustomTimes} className="text-xs">
           {useCustomTimes ? <><Sun className="mr-1 h-3 w-3" /> {t("customTimes")}</> : <><Moon className="mr-1 h-3 w-3" /> {t("usePolicyTimes")}</>}
         </Button>
-        {duration && <span className="text-xs text-muted-foreground">{t("durationLabel")} {duration}</span>}
+        {duration && <span className="text-xs text-muted-foreground">{t("durationLabel", duration)}</span>}
         {isOvernight && <span className="text-xs text-amber-600">{t("overnightShift")}</span>}
       </div>
       {useCustomTimes && (

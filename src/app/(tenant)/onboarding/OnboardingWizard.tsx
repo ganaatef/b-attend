@@ -200,7 +200,7 @@ function Step5Employees({ branches, departments, policies, employees }: { branch
   const t = useTranslations("onboarding");
   return (
     <div className="space-y-3">
-      {employees.length > 0 && <p className="text-sm text-muted-foreground">{t("employeesAdded").replace("{count}", String(employees.length))}</p>}
+      {employees.length > 0 && <p className="text-sm text-muted-foreground">{t("employeesAdded", { count: employees.length })}</p>}
       <form action={createEmployeeAction as any} className="grid gap-3 sm:grid-cols-2">
         <div><Label htmlFor="employeeCode">{t("employeeCodeLabel")}</Label><Input id="employeeCode" name="employeeCode" required placeholder={t("employeeCodePlaceholder")} /></div>
         <div><Label htmlFor="fullName">{t("fullNameLabel")}</Label><Input id="fullName" name="fullName" required placeholder={t("fullNamePlaceholder")} /></div>
@@ -283,7 +283,7 @@ function Step6Schedules({ branches, policies, employees }: { branches: Branch[];
         </div>
       </div>
       {state.error && <p className="text-xs text-destructive">{state.error}</p>}
-      {state.ok && <p className="text-xs text-brand-success">{t("createdSchedules").replace("{created}", String(state.created)).replace("{skipped}", String(state.skipped))}</p>}
+      {state.ok && <p className="text-xs text-brand-success">{t("createdSchedules", { created: state.created ?? 0, skipped: state.skipped ?? 0 })}</p>}
       <Button type="submit" size="sm" disabled={pending}>{pending ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null} {t("generateSchedules")}</Button>
     </form>
   );

@@ -59,7 +59,7 @@ export default async function AdminDashboard() {
     { label: t("mrr"), value: money(mrr), icon: TrendingUp, sub: `${t("arr")}: ${money(arr)}` },
     { label: t("pendingInvoices"), value: pendingInvoices, icon: CreditCard, sub: `${overdueInvoices} ${t("overdue")}`, highlight: overdueInvoices > 0 },
     { label: t("openTickets"), value: openTickets, icon: FileBarChart, sub: t("supportQueue") },
-    { label: t("activeEmployees"), value: totalEmployees, icon: Users, sub: `${totalBranches} ${t("branchesCount")}` },
+    { label: t("activeEmployees"), value: totalEmployees, icon: Users, sub: `${t("branchesCount", { count: totalBranches })}` },
     { label: t("clockActionsToday"), value: punchesToday, icon: Activity, sub: t("acrossAllTenants") },
   ];
 

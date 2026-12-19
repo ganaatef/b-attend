@@ -125,87 +125,165 @@ function walkDir(dir: string): string[] {
   return results;
 }
 
-// Match useTranslations("namespace") or getTranslations("namespace")
-const useTranslationsRegex = /(?:useTranslations|getTranslations)\(\s*["']([a-zA-Z][a-zA-Z0-9_.]*)["']\s*\)/g;
-// Match t("key") or t("key", ...) — key is a single identifier (may contain dots for flat keys)
-const tCallRegex = /\bt\(\s*["']([a-zA-Z][a-zA-Z0-9]*[a-zA-Z0-9_.]*)["']\s*(?:,|\))/g;
+// A translator is any variable bound to useTranslations("ns") / getTranslations("ns"):
+// `const t = ...`, `const tn = await ...`. Each call `tn("key", ...)` resolves
+// against the nearest preceding binding of that name in the same file.
+const translatorBindingRegex = /\b(?:const|let)\s+([a-zA-Z_$][\w$]*)\s*=\s*(?:await\s+)?(?:useTranslations|getTranslations)\(\s*["']([a-zA-Z][a-zA-Z0-9_.]*)["']\s*\)/g;
+
+type Binding = { name: string; ns: string; line: number };
+type Problem = { file: string; line: number; key: string; resolved: string; reason: string };
 
 const srcDir = resolve("src");
 const sourceFiles = walkDir(srcDir);
 
-const missingSourceKeys: { file: string; line: number; key: string; resolved: string }[] = [];
+const missingSourceKeys: Problem[] = [];
+const placeholderProblems: Problem[] = [];
 const scannedFiles = sourceFiles.length;
 let totalTcalls = 0;
-let namespacedTcalls = 0;
-let flatTcalls = 0;
+
+/** Top-level ICU argument names in a message: "{count} {count, plural, ...}" → count. */
+function placeholderNames(message: string): string[] {
+  const names = new Set<string>();
+  let depth = 0;
+  for (let i = 0; i < message.length; i++) {
+    const ch = message[i];
+    if (ch === "{") {
+      if (depth === 0) {
+        const m = /^\{\s*([a-zA-Z_][\w]*)\s*[,}]/.exec(message.slice(i));
+        if (m) names.add(m[1]);
+      }
+      depth++;
+    } else if (ch === "}") {
+      depth = Math.max(0, depth - 1);
+    }
+  }
+  return [...names];
+}
+
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 for (const file of sourceFiles) {
   const content = readFileSync(file, "utf8");
   const lines = content.split("\n");
 
-  // Extract all useTranslations("ns") namespaces from this file
-  const namespaces: string[] = [];
-  for (const line of lines) {
-    let nsMatch;
-    useTranslationsRegex.lastIndex = 0;
-    while ((nsMatch = useTranslationsRegex.exec(line)) !== null) {
-      namespaces.push(nsMatch[1]);
+  const bindings: Binding[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    translatorBindingRegex.lastIndex = 0;
+    let m;
+    while ((m = translatorBindingRegex.exec(lines[i])) !== null) {
+      bindings.push({ name: m[1], ns: m[2], line: i });
     }
   }
-
-  const primaryNs = namespaces[0] || null; // use the first namespace found
+  if (bindings.length === 0) continue;
+  const names = [...new Set(bindings.map((b) => b.name))];
+  const callRegex = new RegExp(`(?<![\\w$.])(${names.map(escapeRegExp).join("|")})\\(\\s*(["'\`])`, "g");
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (/^\s*\/\//.test(line)) continue;
-
-    tCallRegex.lastIndex = 0;
+    callRegex.lastIndex = 0;
     let match;
-    while ((match = tCallRegex.exec(line)) !== null) {
-      const key = match[1];
-      if (key.length < 3) continue;
-      if (key.includes("${")) continue;
+    while ((match = callRegex.exec(line)) !== null) {
+      const name = match[1];
+      const quote = match[2];
+      const binding = [...bindings].reverse().find((b) => b.name === name && b.line <= i)
+        ?? bindings.find((b) => b.name === name)!;
+      const rest = line.slice(match.index + match[0].length);
+      const close = rest.indexOf(quote);
+      if (close < 0) continue;
+      const rawKey = rest.slice(0, close);
+      const after = rest.slice(close + 1);
       totalTcalls++;
 
-      const hasDot = key.includes(".");
-      let resolvedKey = key;
-
-      if (primaryNs) {
-        // Always prefix with namespace — even dotted keys: t("validation.x") with ns "policies" → "policies.validation.x"
-        namespacedTcalls++;
-        resolvedKey = `${primaryNs}.${key}`;
-      } else {
-        // No namespace context — check as-is (might be global t())
-        flatTcalls++;
-        resolvedKey = key;
+      if (quote === "`") {
+        // Dynamic key: the static prefix must lead to at least one real key.
+        const dollar = rawKey.indexOf("${");
+        if (dollar < 0) continue;
+        const prefix = `${binding.ns}.${rawKey.slice(0, dollar)}`;
+        const hasAny = [...enKeys].some((k) => k.startsWith(prefix));
+        if (!hasAny) {
+          missingSourceKeys.push({ file: relative(process.cwd(), file), line: i + 1, key: rawKey, resolved: `${prefix}*`, reason: "no key matches this dynamic prefix" });
+        }
+        continue;
       }
 
-      // Check the resolved key, and also the bare key as fallback
-      const keyExists = enKeys.has(resolvedKey) || enKeys.has(key);
-      if (!keyExists) {
-        missingSourceKeys.push({
-          file: relative(process.cwd(), file),
-          line: i + 1,
-          key,
-          resolved: resolvedKey,
-        });
+      const key = rawKey;
+      if (!/^[a-zA-Z][\w.]*$/.test(key)) continue;
+      const resolvedKey = `${binding.ns}.${key}`;
+      if (!enKeys.has(resolvedKey)) {
+        // Namespace objects (t.raw / t.rich of a group) are not leaf strings.
+        const isGroup = [...enKeys].some((k) => k.startsWith(`${resolvedKey}.`));
+        if (!isGroup) missingSourceKeys.push({ file: relative(process.cwd(), file), line: i + 1, key, resolved: resolvedKey, reason: "missing" });
+        continue;
+      }
+
+      // Placeholder check: a message with {placeholders} needs a values argument.
+      for (const flat of [enFlat, arFlat]) {
+        const needed = placeholderNames(flat[resolvedKey] ?? "");
+        if (needed.length === 0) continue;
+        const hasValues = /^\s*,/.test(after);
+        if (!hasValues) {
+          placeholderProblems.push({ file: relative(process.cwd(), file), line: i + 1, key, resolved: resolvedKey, reason: `needs values for {${needed.join("}, {")}}` });
+          break;
+        }
+        // When the values object is written inline on this line, check its names.
+        const obj = /^\s*,\s*\{([^{}]*)\}/.exec(after);
+        if (obj) {
+          const given = new Set(
+            obj[1].split(",").map((part) => part.split(":")[0].trim()).filter(Boolean),
+          );
+          const missing = needed.filter((n) => !given.has(n));
+          if (missing.length > 0) {
+            placeholderProblems.push({ file: relative(process.cwd(), file), line: i + 1, key, resolved: resolvedKey, reason: `values missing {${missing.join("}, {")}}` });
+            break;
+          }
+        }
       }
     }
   }
 }
 
+// EN and AR must use the same placeholder names, or one language renders
+// a raw "{name}" (or fails to format) for values passed under the other name.
+const placeholderMismatches: string[] = [];
+for (const key of enKeys) {
+  if (!arKeys.has(key)) continue;
+  const enNames = placeholderNames(enFlat[key]).sort().join(",");
+  const arNames = placeholderNames(arFlat[key]).sort().join(",");
+  if (enNames !== arNames) placeholderMismatches.push(`${key}: en {${enNames}} vs ar {${arNames}}`);
+}
+if (placeholderMismatches.length > 0) {
+  console.log("\n❌ EN/AR placeholder names differ:");
+  placeholderMismatches.slice(0, 50).forEach((m) => console.log(`   ${m}`));
+  console.log();
+}
+
 console.log("=== Source File t() Key Audit ===\n");
 console.log(`Scanned: ${scannedFiles} source files`);
-console.log(`Total t() calls: ${totalTcalls} (namespaced: ${namespacedTcalls}, flat: ${flatTcalls})`);
+console.log(`Total translator calls: ${totalTcalls}`);
 console.log(`Keys missing from en.json: ${missingSourceKeys.length}`);
+console.log(`Calls missing placeholder values: ${placeholderProblems.length}`);
 
 if (missingSourceKeys.length > 0) {
-  console.log("\n❌ t() calls referencing keys NOT in messages/en.json:");
-  for (const { file, line, key, resolved } of missingSourceKeys.slice(0, 50)) {
-    console.log(`   ${file}:${line}  →  t("${key}") [resolved: ${resolved}]`);
+  console.log("\n❌ Translator calls referencing keys NOT in messages/en.json:");
+  for (const { file, line, key, resolved, reason } of missingSourceKeys.slice(0, 50)) {
+    console.log(`   ${file}:${line}  →  "${key}" [resolved: ${resolved}] (${reason})`);
   }
   if (missingSourceKeys.length > 50) {
     console.log(`   ... and ${missingSourceKeys.length - 50} more`);
+  }
+  console.log();
+}
+
+if (placeholderProblems.length > 0) {
+  console.log("\n❌ Translator calls that do not pass a message's placeholders:");
+  for (const { file, line, key, resolved, reason } of placeholderProblems.slice(0, 50)) {
+    console.log(`   ${file}:${line}  →  "${key}" [${resolved}] ${reason}`);
+  }
+  if (placeholderProblems.length > 50) {
+    console.log(`   ... and ${placeholderProblems.length - 50} more`);
   }
   console.log();
 }
@@ -217,8 +295,10 @@ console.log(`EN keys: ${enKeys.size}  |  AR keys: ${arKeys.size}`);
 console.log(`Missing in AR: ${missingInAr}  |  Missing in EN: ${missingInEn}`);
 console.log(`Chinese chars in AR: ${chineseCount}`);
 console.log(`Source keys missing from JSON: ${missingSourceKeys.length}`);
+console.log(`Calls missing placeholder values: ${placeholderProblems.length}`);
+console.log(`EN/AR placeholder mismatches: ${placeholderMismatches.length}`);
 
-if (missingInAr === 0 && missingInEn === 0 && chineseCount === 0 && missingSourceKeys.length === 0) {
+if (placeholderMismatches.length === 0 && missingInAr === 0 && missingInEn === 0 && chineseCount === 0 && missingSourceKeys.length === 0 && placeholderProblems.length === 0) {
   console.log("\n✅ All checks passed — Arabic and English are in parity, all source keys exist.");
   process.exit(0);
 } else {

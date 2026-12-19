@@ -82,7 +82,9 @@
     "typeToSearch": "Type to search...",
     "noResults": "No results found",
     "demoBanner": "Demo environment: this is a demonstration with sample data",
-    "dismissDemoBanner": "Dismiss demo banner"
+    "dismissDemoBanner": "Dismiss demo banner",
+    "approve": "Approve",
+    "reject": "Reject"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -1261,7 +1263,7 @@
     "notAvailable": "Daily Briefing is not available",
     "viewPlans": "View plans",
     "focusTheme": "Today's focus theme",
-    "talkingPoints": "3 talking points",
+    "talkingPoints": "Talking points ({n})",
     "operationalReminder": "Operational reminder",
     "motivationParagraph": "Motivation paragraph",
     "branchNote": "Branch note",
@@ -2055,7 +2057,8 @@
     "actions": "Actions",
     "employeeIdLabel": "Employee ID *",
     "employeeIdPlaceholder": "Employee ID",
-    "adding": "Adding..."
+    "adding": "Adding...",
+    "totalLabel": "Total assignments"
   },
   "hrPayrollProfiles": {
     "title": "Payroll Profiles",

@@ -5,6 +5,7 @@ import { cn, formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getTranslations } from "next-intl/server";
+import { getPublicTrialDays } from "@/lib/public-plans";
 
 export async function PricingCards({
   showAll = true,
@@ -14,6 +15,7 @@ export async function PricingCards({
   limit?: number;
 }) {
   const t = await getTranslations("pricing");
+  const trialDays = await getPublicTrialDays();
 
   let plans = await db.plan.findMany({
     where: { isActive: true },
@@ -62,7 +64,7 @@ export async function PricingCards({
               ) : isTrial ? (
                 <div className="flex items-baseline gap-1">
                   <span className="text-3xl font-bold text-foreground">{t("free")}</span>
-                  <span className="text-sm text-muted-foreground">{t("trialDays")}</span>
+                  <span className="text-sm text-muted-foreground">{t("trialDays", { days: trialDays })}</span>
                 </div>
               ) : (
                 <div className="flex items-baseline gap-1">

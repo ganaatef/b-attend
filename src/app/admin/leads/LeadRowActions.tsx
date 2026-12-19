@@ -20,7 +20,7 @@ export function LeadRowActions({ leadId, status, platformUsers }: { leadId: stri
       <Select value={s} onValueChange={async (v) => { setS(v); await updateLeadStatusAction(leadId, v); router.refresh(); }}>
         <SelectTrigger className="h-7 w-32 text-xs"><SelectValue /></SelectTrigger>
         <SelectContent>
-          {statuses.map((st) => <SelectItem key={st} value={st}>{t(`status.${st.toLowerCase()}`)}</SelectItem>)}
+          {statuses.map((st) => <SelectItem key={st} value={st}>{t(st.toLowerCase())}</SelectItem>)}
         </SelectContent>
       </Select>
       <Select value={assignee} onValueChange={async (v) => { setAssignee(v); await assignLeadAction(leadId, v); router.refresh(); }}>
