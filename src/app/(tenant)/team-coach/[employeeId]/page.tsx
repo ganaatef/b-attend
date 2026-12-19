@@ -97,7 +97,7 @@ export default async function EmployeeCoachDetailPage({ params }: { params: Prom
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div>
-        <Link href="/team-coach" className="text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="inline h-3 w-3" /> {t("backToTeamCoach")}</Link>
+        <Link href="/team-coach" className="text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="inline h-3 w-3 rtl:rotate-180" /> {t("backToTeamCoach")}</Link>
         <div className="mt-1 flex items-center gap-2">
           <Brain className="h-5 w-5 text-brand-accent" />
           <h1 className="text-lg font-bold text-foreground">{employee.fullName}</h1>

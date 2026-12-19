@@ -67,7 +67,7 @@ export default async function OffboardingDetailPage({ params }: { params: Promis
     <div className="mx-auto max-w-2xl space-y-4">
       <div>
         <Link href="/hr/offboarding" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="h-3 w-3" /> Offboarding
+          <ArrowLeft className="h-3 w-3 rtl:rotate-180" /> Offboarding
         </Link>
         <div className="mt-1 flex items-center justify-between">
           <div>

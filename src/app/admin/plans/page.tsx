@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { Card } from "@/components/ui/card";
 import { PlanBadge } from "@/components/badges/StatusBadges";
 import { Check, X } from "lucide-react";
-import { formatNumber } from "@/lib/utils";
+import { formatMoney } from "@/lib/money";
 import { getTranslations, getLocale } from "next-intl/server";
 import { displaySupportLevel } from "@/lib/locale-display";
 
@@ -33,7 +33,7 @@ export default async function PlansPage() {
               <span className="text-xs text-muted-foreground">{p._count.subscriptions} {t("subs")}</span>
             </div>
             <p className="mt-2 text-2xl font-bold text-foreground">
-              {p.isTrial ? t("free") : p.isCustom ? t("custom") : `${formatNumber(p.priceMonthly)} EGP${t("perMonth")}`}
+              {p.isTrial ? t("free") : p.isCustom ? t("custom") : `${formatMoney(p.priceMonthly, p.currency, locale)}${t("perMonth")}`}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">{p.description}</p>
             <div className="mt-3 space-y-0.5 text-xs text-muted-foreground">

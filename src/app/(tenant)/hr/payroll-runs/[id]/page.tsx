@@ -23,7 +23,8 @@ import {
   cancelPayrollAdjustmentAction,
   checkPayrollLockReadiness,
 } from "../../actions";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { formatMoney } from "@/lib/money";
 import { CreditCard, Lock, CheckCircle, Clock, XCircle, Eye, Download, Info } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -58,9 +59,6 @@ function hasPerm(role: string, perm: HrPermission): boolean {
   return getRolePermissions(role).includes(perm);
 }
 
-function formatCurrency(n: number) {
-  return formatNumber(n) + " EGP";
-}
 
 export default async function PayrollRunDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
@@ -70,6 +68,8 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
   const tid = session.tenantId;
 
   const t = await getTranslations("hrPayrollRuns");
+  const locale = await getLocale();
+  const formatCurrency = (n: number) => formatMoney(n, "EGP", locale);
 
   const canView = hasPerm(session.role, "VIEW_PAYROLL");
   if (!canView) return null;

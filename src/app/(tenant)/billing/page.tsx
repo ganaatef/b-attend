@@ -47,7 +47,7 @@ export default async function BillingPage() {
 
       {inactive ? (
         <div className="rounded-lg border border-amber-300 bg-amber-50/50 p-4 text-sm text-amber-900">
-          Operational access is paused until the subscription is active. You can still review invoices and contact billing support from this page.
+          {t("inactiveNotice")}
         </div>
       ) : null}
 

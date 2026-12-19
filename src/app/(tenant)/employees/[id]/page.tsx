@@ -1,5 +1,6 @@
 /** /employees/[id] — Enhanced employee profile with 10 permission-aware HR tabs */
 import Link from "next/link";
+import { formatMoney } from "@/lib/money";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
@@ -403,12 +404,12 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
               <CardContent>
                 {!payrollProfile ? <EmptyState title={t("noPayrollProfile")} icon={Wallet} /> : (
                   <div className="grid grid-cols-2 gap-3 text-sm">
-                    <div><span className="text-muted-foreground">{t("baseSalary")}</span> <span className="font-medium">{payrollProfile.baseSalary ? formatNumber(payrollProfile.baseSalary) : ""} {payrollProfile.currency}</span></div>
+                    <div><span className="text-muted-foreground">{t("baseSalary")}</span> <span className="font-medium">{payrollProfile.baseSalary ? formatMoney(payrollProfile.baseSalary, payrollProfile.currency, locale) : ""}</span></div>
                     <div><span className="text-muted-foreground">{t("salaryType")}</span> <span className="font-medium">{payrollProfile.salaryType}</span></div>
                      <div><span className="text-muted-foreground">{t("paymentMethod")}</span> <span className="font-medium">{payrollProfile.paymentMethod ? displayPaymentMethod(payrollProfile.paymentMethod, locale) : "—"}</span></div>
                     <div><span className="text-muted-foreground">{t("overtimeRate")}</span> <span className="font-medium">{payrollProfile.overtimeRateMultiplier}x</span></div>
-                    {payrollProfile.dailyRate && <div><span className="text-muted-foreground">{t("dailyRate")}</span> <span className="font-medium">{formatNumber(payrollProfile.dailyRate)} {payrollProfile.currency}</span></div>}
-                    {payrollProfile.hourlyRate && <div><span className="text-muted-foreground">{t("hourlyRate")}</span> <span className="font-medium">{formatNumber(payrollProfile.hourlyRate)} {payrollProfile.currency}</span></div>}
+                    {payrollProfile.dailyRate && <div><span className="text-muted-foreground">{t("dailyRate")}</span> <span className="font-medium">{formatMoney(payrollProfile.dailyRate, payrollProfile.currency, locale)}</span></div>}
+                    {payrollProfile.hourlyRate && <div><span className="text-muted-foreground">{t("hourlyRate")}</span> <span className="font-medium">{formatMoney(payrollProfile.hourlyRate, payrollProfile.currency, locale)}</span></div>}
                     <div><span className="text-muted-foreground">{t("statusLabel")}</span> <Badge variant={payrollProfile.active ? "default" : "outline"} className={payrollProfile.active ? "bg-brand-success text-white border-transparent" : ""}>{payrollProfile.active ? t("active") : t("inactive")}</Badge></div>
                   </div>
                 )}

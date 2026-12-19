@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatMoney } from "@/lib/money";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { getTranslations } from "next-intl/server";
@@ -220,7 +221,7 @@ export default async function PayrollProfilesListPage({
                       <td className="py-3 pr-4 text-xs">{p.employee.branch?.name ?? "—"}</td>
                       <td className="py-3 pr-4 text-xs">{p.employee.department?.name ?? "—"}</td>
                       <td className="py-3 pr-4">{salaryTypeBadge(p.salaryType)}</td>
-                      <td className="py-3 pr-4 text-xs font-medium">{formatNumber(p.baseSalary)} {p.currency}</td>
+                      <td className="py-3 pr-4 text-xs font-medium">{formatMoney(p.baseSalary, p.currency, locale)}</td>
                       <td className="py-3 pr-4 text-xs">{displayPaymentMethod(p.paymentMethod, locale)}</td>
                       <td className="py-3">
                         {p.active ? (

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatMoney } from "@/lib/money";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
@@ -91,7 +92,7 @@ export default async function PayrollProfileDetailPage({
         </Card>
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("baseSalaryLabel")}</p>
-          <p className="text-sm font-semibold text-foreground">{formatNumber(profile.baseSalary)} {profile.currency}</p>
+          <p className="text-sm font-semibold text-foreground">{formatMoney(profile.baseSalary, profile.currency, locale)}</p>
         </Card>
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("paymentMethodLabel")}</p>
@@ -131,13 +132,13 @@ export default async function PayrollProfileDetailPage({
         {profile.dailyRate != null && (
           <Card className="border-border p-4">
             <p className="text-xs text-muted-foreground">{t("dailyRateLabel")}</p>
-            <p className="text-sm font-semibold text-foreground">{formatNumber(profile.dailyRate)} {profile.currency}</p>
+            <p className="text-sm font-semibold text-foreground">{formatMoney(profile.dailyRate, profile.currency, locale)}</p>
           </Card>
         )}
         {profile.hourlyRate != null && (
           <Card className="border-border p-4">
             <p className="text-xs text-muted-foreground">{t("hourlyRateLabel")}</p>
-            <p className="text-sm font-semibold text-foreground">{formatNumber(profile.hourlyRate)} {profile.currency}</p>
+            <p className="text-sm font-semibold text-foreground">{formatMoney(profile.hourlyRate, profile.currency, locale)}</p>
           </Card>
         )}
         <Card className="border-border p-4">

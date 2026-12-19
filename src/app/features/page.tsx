@@ -105,7 +105,7 @@ export default async function FeaturesPage() {
                 href="/signup"
                 className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 sm:w-auto"
               >
-                {t("startTrial")} <ArrowRight className="h-4 w-4" />
+                {t("startTrial")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
               </Link>
               <Link
                 href="/request-demo"

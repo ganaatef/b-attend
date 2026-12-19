@@ -1,5 +1,6 @@
 /** /admin/subscriptions */
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { formatMoney } from "@/lib/money";
 import { db } from "@/lib/db";
 import { Card } from "@/components/ui/card";
 import { SubscriptionBadge, PlanBadge, TenantStatusBadge } from "@/components/badges/StatusBadges";
@@ -11,6 +12,7 @@ export const dynamic = "force-dynamic";
 
 export default async function SubscriptionsPage() {
   const t = await getTranslations("adminSubscriptions");
+  const locale = await getLocale();
   const subs = await db.subscription.findMany({
     include: { tenant: true, plan: true },
     orderBy: { createdAt: "desc" },
@@ -48,7 +50,7 @@ export default async function SubscriptionsPage() {
                       {s.seats !== null ? <p className="mt-0.5 text-xs text-muted-foreground">{t("seatsCount", { seats: s.seats })}</p> : null}
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{s.billingCycle.toLowerCase()}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{s.billingCycle === "MONTHLY" ? s.monthlyAmount : s.annualAmount} {s.currency}</td>
+                    <td className="px-4 py-3 text-muted-foreground">{formatMoney(s.billingCycle === "MONTHLY" ? s.monthlyAmount : s.annualAmount, s.currency, locale)}</td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">
                       {s.currentPeriodStart ? new Date(s.currentPeriodStart).toLocaleDateString() : "—"} → {s.currentPeriodEnd ? new Date(s.currentPeriodEnd).toLocaleDateString() : "—"}
                     </td>

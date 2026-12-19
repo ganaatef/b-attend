@@ -202,7 +202,43 @@
     "confirmNewPassword": "Confirm New Password",
     "updatePassword": "Update Password",
     "updating": "Updating...",
-    "passwordChangedSuccess": "Password changed. Please log in with your new password."
+    "passwordChangedSuccess": "Password changed. Please log in with your new password.",
+    "requestAccess": "Request access",
+    "passwordRule": "At least 10 characters, including a letter and a number.",
+    "errors": {
+      "INVALID_INPUT": "Please check the form and try again.",
+      "INVALID_EMAIL": "Enter a valid email address.",
+      "PASSWORD_REQUIRED": "Password is required.",
+      "INVALID_CREDENTIALS": "Invalid email or password.",
+      "ACCOUNT_LOCKED": "Account temporarily locked. Try again later.",
+      "SUBSCRIPTION_INACTIVE": "Your company's subscription is not active. Ask the company owner to complete billing activation.",
+      "PASSWORD_TOO_SHORT": "Password must be at least 10 characters.",
+      "PASSWORD_TOO_LONG": "Password is too long.",
+      "PASSWORD_NEEDS_LETTER": "Password must include at least one letter.",
+      "PASSWORD_NEEDS_DIGIT": "Password must include at least one number.",
+      "PASSWORDS_DO_NOT_MATCH": "Passwords do not match.",
+      "CURRENT_PASSWORD_REQUIRED": "Current password is required.",
+      "CURRENT_PASSWORD_INCORRECT": "Current password is incorrect.",
+      "NOT_SIGNED_IN": "You must be signed in to change your password.",
+      "USER_NOT_FOUND": "User not found.",
+      "RESET_LINK_INVALID": "This reset link is invalid or has expired. Request a new one.",
+      "INVITE_INVALID": "This invitation is invalid or has already been used.",
+      "INVITE_EXPIRED": "This invitation has expired. Ask your company administrator for a new invitation.",
+      "INVITE_WORKSPACE_INACTIVE": "This company workspace is not currently active. Contact your company administrator.",
+      "INVITE_NO_ROLE": "This invitation has no access role. Ask your company administrator to resend it.",
+      "INVITE_OWNER_TRANSFER": "Owner access must be transferred through the protected ownership flow.",
+      "INVITE_EMAIL_EXISTS": "An account with this email already exists in this company.",
+      "INVITE_EMPLOYEE_HAS_ACCOUNT": "This employee already has an app account.",
+      "INVITE_EMPLOYEE_UNAVAILABLE": "The linked employee record is no longer available.",
+      "INVITE_CLOSED": "This invitation is no longer available.",
+      "INVITE_ALREADY_ACCEPTED": "This account was already created. Sign in instead.",
+      "INVITE_FAILED": "Could not activate the account. Please try again."
+    },
+    "notices": {
+      "RESET_LINK_SENT": "If an account exists with this email, a reset link has been sent.",
+      "PASSWORD_RESET_DONE": "Password reset successful. You can now sign in.",
+      "INVITE_ACCEPTED": "Your B-Attend account is ready. You can sign in now."
+    }
   },
   "landing": {
     "heroTitle": "Stop losing money to uncontrolled attendance",
@@ -1008,7 +1044,8 @@
       "FORBIDDEN": "Only the company owner can change paid employees.",
       "NO_SEAT_PLAN": "Per-employee pricing is not available right now. Contact billing.",
       "FAILED": "Something went wrong. Please try again."
-    }
+    },
+    "inactiveNotice": "Operational access is paused until the subscription is active. You can still review invoices and contact billing support from this page."
   },
   "support": {
     "title": "Support",

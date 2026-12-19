@@ -18,6 +18,7 @@ import { SeatQuoteBreakdown } from "@/components/billing/SeatPricing";
 import { MAX_SEATS, MIN_SEATS } from "@/lib/billing/seat-pricing";
 import { getSeatChangeMode, planSeatChange, type SeatChangeContext } from "@/lib/billing/seat-change";
 import { formatNumber } from "@/lib/utils";
+import { formatMoney } from "@/lib/money";
 import { requestSeatChangeAction, type SeatRequestState } from "./actions";
 
 export type SeatPanelProps = {
@@ -58,7 +59,7 @@ export function SeatPanel(props: SeatPanelProps) {
   const [touched, setTouched] = useState(false);
 
   const formatDate = (iso: string) => new Date(iso).toLocaleDateString(locale);
-  const money = (amount: number) => `${formatNumber(amount)} ${t("currencyEgp")}`;
+  const money = (amount: number) => formatMoney(amount, "EGP", locale);
 
   const context: SeatChangeContext = {
     tenantStatus: props.tenantStatus,
@@ -148,7 +149,7 @@ export function SeatPanel(props: SeatPanelProps) {
           {t("seatOpenInvoice", {
             number: props.openInvoice.number,
             seats: props.openInvoice.seats ?? 0,
-            amount: `${formatNumber(props.openInvoice.total)} ${props.openInvoice.currency}`,
+            amount: formatMoney(props.openInvoice.total, props.openInvoice.currency, locale),
           })}
         </p>
       ) : null}
