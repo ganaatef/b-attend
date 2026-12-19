@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createElement } from "react";
+import { createElement, type ComponentProps } from "react";
 import { renderToString } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import fs from "node:fs";
@@ -10,13 +10,11 @@ import ar from "../messages/ar.json";
 
 function render(locale: "en" | "ar", status: string, trialEndsAt?: string | null) {
   const messages = locale === "en" ? en : ar;
+  // The provider's props type requires children; they are passed as the
+  // third createElement argument instead (react/no-children-prop).
+  const providerProps = { locale, messages, timeZone: "Africa/Cairo" } as unknown as ComponentProps<typeof NextIntlClientProvider>;
   return renderToString(
-    createElement(NextIntlClientProvider, {
-      locale,
-      messages,
-      timeZone: "Africa/Cairo",
-      children: createElement(SubscriptionBanner, { status, trialEndsAt }),
-    }),
+    createElement(NextIntlClientProvider, providerProps, createElement(SubscriptionBanner, { status, trialEndsAt })),
   );
 }
 
