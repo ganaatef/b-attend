@@ -2,11 +2,13 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
-import { getPermissionAccessScopes, type PermissionAccessScopes } from "@/lib/auth/authorization";
+import { getEffectivePermissions, getPermissionAccessScopes, type PermissionAccessScopes } from "@/lib/auth/authorization";
+import { onboardingProgress } from "@/lib/onboarding/progress";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SubscriptionBadge } from "@/components/badges/StatusBadges";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
-import { Users, Building2, CalendarClock, CheckCircle2, AlertCircle, Clock, FileBarChart } from "lucide-react";
+import { Users, Building2, CalendarClock, CheckCircle2, AlertCircle, Clock, FileBarChart, Rocket } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { employeeDisplayName } from "@/lib/employee-display";
 
@@ -90,6 +92,29 @@ export default async function DashboardPage() {
     db.user.findUnique({ where: { id: session.sub } }),
   ]);
 
+  // Owners and admins who can finish company setup see a shortcut to the wizard until it is done.
+  const permissions = await getEffectivePermissions({ companyId: tid, userId: session.sub, legacyRole: session.role });
+  let setup: ReturnType<typeof onboardingProgress> | null = null;
+  if (permissions.includes("company.settings.manage")) {
+    const [settingsCount, branchCount, departmentCount, policyCount, employeeCount, scheduleCount] = await Promise.all([
+      db.companySettings.count({ where: { companyId: tid } }),
+      db.branch.count({ where: { companyId: tid, deletedAt: null } }),
+      db.department.count({ where: { companyId: tid } }),
+      db.shiftPolicy.count({ where: { companyId: tid } }),
+      db.employee.count({ where: { companyId: tid, deletedAt: null } }),
+      db.schedule.count({ where: { companyId: tid } }),
+    ]);
+    const progress = onboardingProgress({
+      hasSettings: settingsCount > 0,
+      branches: branchCount,
+      departments: departmentCount,
+      policies: policyCount,
+      employees: employeeCount,
+      schedules: scheduleCount,
+    });
+    if (!progress.complete) setup = progress;
+  }
+
   const branches = new Set(visibleEmployees.map((employee) => employee.branchId).filter(Boolean)).size;
   const departments = new Set(visibleEmployees.map((employee) => employee.departmentId).filter(Boolean)).size;
   const displayName = locale === "ar" ? (currentUser?.name || session.name) : session.name;
@@ -107,6 +132,26 @@ export default async function DashboardPage() {
         <h1 className="text-lg font-bold text-foreground">{t("welcome", { name: displayName })}</h1>
         <p className="text-sm text-muted-foreground">{locale === "ar" ? (tenant?.nameAr || tenant?.name) : tenant?.name} · {locale === "ar" ? (subscription?.plan.nameAr || subscription?.plan.name) : subscription?.plan.name} {t("plan")} {subscription && <SubscriptionBadge status={subscription.status} />}</p>
       </div>
+
+      {setup ? (
+        <Card className="border-primary/40 bg-primary/5">
+          <CardContent className="flex flex-col gap-4 pt-6 sm:flex-row sm:items-center">
+            <div className="flex flex-1 items-start gap-3">
+              <div className="rounded-lg bg-primary/10 p-2 text-primary"><Rocket className="h-5 w-5" /></div>
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-foreground">{t("setupTitle")}</p>
+                <p className="mt-0.5 text-sm text-muted-foreground">{t("setupProgress", { done: setup.done, total: setup.total })}</p>
+                <div className="mt-2 h-1.5 w-full max-w-sm overflow-hidden rounded-full bg-muted">
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${Math.round((setup.done / setup.total) * 100)}%` }} />
+                </div>
+              </div>
+            </div>
+            <Button asChild>
+              <Link href="/onboarding">{t("setupCta")}</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((c) => {

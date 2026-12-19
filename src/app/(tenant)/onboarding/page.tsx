@@ -1,8 +1,9 @@
 /** /onboarding — 7-step wizard. */
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { OnboardingWizard } from "./OnboardingWizard";
+import { onboardingProgress } from "@/lib/onboarding/progress";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 
@@ -22,17 +23,28 @@ export default async function OnboardingPage() {
     db.department.findMany({ where: { companyId: session.tenantId } }),
     db.shiftPolicy.findMany({ where: { companyId: session.tenantId } }),
     db.employee.findMany({ where: { companyId: session.tenantId, deletedAt: null } }),
-    db.schedule.findMany({ where: { companyId: session.tenantId } }),
+    db.schedule.count({ where: { companyId: session.tenantId } }),
   ]);
 
+  const stepLabels = {
+    profile: t("stepProfile"),
+    branch: t("stepBranch"),
+    departments: t("stepDepartments"),
+    policies: t("stepPolicies"),
+    employees: t("stepEmployees"),
+    schedules: t("stepSchedules"),
+  };
+  const progress = onboardingProgress({
+    hasSettings: !!settings,
+    branches: branches.length,
+    departments: departments.length,
+    policies: policies.length,
+    employees: employees.length,
+    schedules: schedules,
+  });
   const steps = [
-    { key: "profile", label: t("stepProfile"), done: !!settings },
-    { key: "branch", label: t("stepBranch"), done: branches.length > 0 },
-    { key: "departments", label: t("stepDepartments"), done: departments.length > 0 },
-    { key: "policies", label: t("stepPolicies"), done: policies.length > 0 },
-    { key: "employees", label: t("stepEmployees"), done: employees.length > 0 },
-    { key: "schedules", label: t("stepSchedules"), done: schedules.length > 0 },
-    { key: "review", label: t("stepReview"), done: false },
+    ...progress.steps.map((step) => ({ key: step.key, label: stepLabels[step.key], done: step.done })),
+    { key: "review", label: t("stepReview"), done: progress.complete },
   ];
 
   return (

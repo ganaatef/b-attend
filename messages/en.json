@@ -403,7 +403,10 @@
     "employees": "Employees",
     "schedules": "Schedules",
     "reports": "Reports",
-    "plan": "plan"
+    "plan": "plan",
+    "setupTitle": "Finish setting up your company",
+    "setupProgress": "{done} of {total} steps done. Add your branches, shifts and employees to start taking attendance.",
+    "setupCta": "Complete setup"
   },
   "subscription": {
     "trialActive": "Trial active — {days} day(s) remaining.",
@@ -1533,7 +1536,7 @@
     "all": "ALL"
   },
   "onboarding": {
-    "title": "Onboarding Wizard",
+    "title": "Company setup",
     "profile": "Profile",
     "branch": "Branch",
     "department": "Department",
@@ -1599,18 +1602,18 @@
     "selectBranch": "Select",
     "departmentLabel": "Department",
     "shiftPolicyLabel": "Default shift policy",
-    "pinLabel": "PIN (for kiosk",
+    "pinLabel": "PIN (for the kiosk)",
     "pinPlaceholder": "0000",
     "addEmployee": "Add employee",
     "goToEmployeeList": "Go to employee list →",
-    "employeesAdded": "{count} employees added.",
-    "schedulesDesc": "Generate schedules for multiple employees across a date range. Weekends (Fri/Sat) are skipped by default.",
+    "employeesAdded": "{count, plural, one {# employee added.} other {# employees added.}}",
+    "schedulesDesc": "Generate schedules for several employees across a date range. The days off you pick below are skipped.",
     "shiftPolicyLabelFull": "Shift policy *",
     "dateFrom": "From *",
     "dateTo": "To *",
     "employeesLabel": "Employees *",
     "noEmployeesHint": "No employees. Add employees first.",
-    "selectEmployeesHint": "Select one or more employees. Employee IDs are submitted as a comma-joined string.",
+    "selectEmployeesHint": "Select one or more employees.",
     "createdSchedules": "Created {created} schedules. Skipped {skipped} duplicates.",
     "generateSchedules": "Generate schedules",
     "companyProfile": "Company profile",
@@ -1629,7 +1632,10 @@
     "stepEmployees": "Employees",
     "stepSchedules": "First schedules",
     "stepReview": "Review",
-    "stepDone": "Done"
+    "stepDone": "Done",
+    "languageArabic": "Arabic",
+    "languageEnglish": "English",
+    "weekendDaysLabel": "Weekly days off"
   },
   "hr": {
     "dashboard": "HR Dashboard",

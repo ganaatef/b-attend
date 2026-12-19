@@ -18,6 +18,8 @@ import {
 } from "../actions";
 import { Loader2, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
+import { WeekdayPicker } from "@/components/forms/WeekdayPicker";
+import { DEFAULT_WEEKEND_DAYS } from "@/lib/weekdays";
 import type { Branch, Department, Employee, ShiftPolicy, Tenant, CompanySettings } from "@prisma/client";
 
 export function OnboardingWizard({
@@ -102,18 +104,18 @@ function Step1Profile({ settings, tenant }: { settings: CompanySettings | null; 
         </div>
         <div>
           <Label htmlFor="defaultLanguage">{t("defaultLanguageLabel")}</Label>
-          <Select name="defaultLanguage" defaultValue={settings?.defaultLanguage ?? "en"}>
+          <Select name="defaultLanguage" defaultValue={settings?.defaultLanguage ?? "ar"}>
             <SelectTrigger id="defaultLanguage"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="en">English</SelectItem>
-              <SelectItem value="ar">Arabic</SelectItem>
+              <SelectItem value="ar">{t("languageArabic")}</SelectItem>
+              <SelectItem value="en">{t("languageEnglish")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
       </div>
       {state.error && <p className="text-xs text-destructive">{state.error}</p>}
       {state.ok && <p className="text-xs text-brand-success">{t("profileSaved")}</p>}
-      <Button type="submit" size="sm" disabled={pending}>{pending ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null} {t("saveProfile")}</Button>
+      <Button type="submit" size="sm" disabled={pending}>{pending ? <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> : null} {t("saveProfile")}</Button>
     </form>
   );
 }
@@ -229,7 +231,7 @@ function Step5Employees({ branches, departments, policies, employees }: { branch
           </Select>
         </div>
         <div><Label htmlFor="pinCode">{t("pinLabel")}</Label><Input id="pinCode" name="pinCode" placeholder={t("pinPlaceholder")} /></div>
-        <div className="sm:col-span-2"><Button type="submit" size="sm">{t("addEmployee")}</Button> <Link href="/employees" className="ml-2 text-xs text-brand-accent hover:underline">{t("goToEmployeeList")}</Link></div>
+        <div className="sm:col-span-2"><Button type="submit" size="sm">{t("addEmployee")}</Button> <Link href="/employees" className="ms-2 text-xs text-brand-accent hover:underline">{t("goToEmployeeList")}</Link></div>
       </form>
     </div>
   );
@@ -239,12 +241,16 @@ function Step6Schedules({ branches, policies, employees }: { branches: Branch[];
   const t = useTranslations("onboarding");
   const [state, setState] = useState<{ ok?: boolean; error?: string; created?: number; skipped?: number }>({});
   const [pending, setPending] = useState(false);
+  const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
+  const [weekendDays, setWeekendDays] = useState(DEFAULT_WEEKEND_DAYS);
+  const router = useRouter();
 
   async function onSubmit(fd: FormData) {
     setPending(true);
     const r = await bulkScheduleAction({}, fd);
     setState(r);
     setPending(false);
+    if (r.ok) router.refresh();
   }
 
   return (
@@ -259,8 +265,11 @@ function Step6Schedules({ branches, policies, employees }: { branches: Branch[];
           </Select>
         </div>
         <div>
-          <Label htmlFor="shiftPolicyId">{t("startTimeLabel")}</Label>
-          <Select name="shiftPolicyId" required>
+          <Label htmlFor="shiftPolicyId">{t("shiftPolicyLabelFull")}</Label>
+          <Select name="shiftPolicyId" required onValueChange={(policyId) => {
+            const policy = policies.find((p) => p.id === policyId);
+            if (policy) setWeekendDays(policy.weekendDays ?? DEFAULT_WEEKEND_DAYS);
+          }}>
             <SelectTrigger id="shiftPolicyId"><SelectValue placeholder={t("selectBranch")} /></SelectTrigger>
             <SelectContent>{policies.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
           </Select>
@@ -272,19 +281,29 @@ function Step6Schedules({ branches, policies, employees }: { branches: Branch[];
           <div className="max-h-40 overflow-y-auto rounded-md border border-border bg-card p-2 space-y-1 battend-scroll">
             {employees.length === 0 ? <p className="text-xs text-muted-foreground">{t("noEmployeesHint")}</p> : employees.map((e) => (
               <label key={e.id} className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="employeeIds" value={e.id} className="rounded" />
+                <input
+                  type="checkbox"
+                  value={e.id}
+                  className="rounded"
+                  checked={selectedEmployeeIds.includes(e.id)}
+                  onChange={(event) => setSelectedEmployeeIds((current) => event.target.checked ? [...current, e.id] : current.filter((id) => id !== e.id))}
+                />
                 <span className="text-foreground">{e.fullName}</span>
                 <span className="text-xs text-muted-foreground">{e.employeeCode}</span>
               </label>
             ))}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">{t("selectEmployeesHint")}</p>
-          <input type="hidden" name="employeeIds" value="" />
+          <input type="hidden" name="employeeIds" value={selectedEmployeeIds.join(",")} />
+        </div>
+        <div className="sm:col-span-2">
+          <Label>{t("weekendDaysLabel")}</Label>
+          <WeekdayPicker name="weekendDays" idPrefix="onboarding-weekend" value={weekendDays} onChange={setWeekendDays} />
         </div>
       </div>
       {state.error && <p className="text-xs text-destructive">{state.error}</p>}
       {state.ok && <p className="text-xs text-brand-success">{t("createdSchedules", { created: state.created ?? 0, skipped: state.skipped ?? 0 })}</p>}
-      <Button type="submit" size="sm" disabled={pending}>{pending ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : null} {t("generateSchedules")}</Button>
+      <Button type="submit" size="sm" disabled={pending}>{pending ? <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> : null} {t("generateSchedules")}</Button>
     </form>
   );
 }
