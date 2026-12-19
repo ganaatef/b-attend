@@ -1,10 +1,11 @@
 name: CI
 
+# Manual only for now: GitHub Actions is not used on this account, so automatic
+# runs fail before they start and show a false red X on every push and PR.
+# Run `npm run verify` locally instead (see docs/MANUAL_RELEASE_AR.md).
+# To turn automatic runs back on, restore the push/pull_request triggers.
 on:
-  push:
-    branches: [main, release/**, integration/**]
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

@@ -1,12 +1,7 @@
 name: Production Dependency Audit
 
+# Manual only for now (see ci.yml). Run `npm run verify` locally instead.
 on:
-  push:
-    branches: [integration/main-reconcile]
-    paths:
-      - .github/workflows/dependency-audit.yml
-      - package.json
-      - package-lock.json
   workflow_dispatch:
 
 permissions:

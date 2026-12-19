@@ -20,7 +20,8 @@
     "i18n:check": "tsx scripts/check-missing-translations.ts",
     "test": "vitest run",
     "test:runtime": "vitest run tests/runtime/",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "verify": "bash scripts/verify-local.sh"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
