@@ -17,7 +17,6 @@ import { createEmployeeAction } from "@/app/(tenant)/actions";
 import { requestSeatChangeAction } from "@/app/(tenant)/billing/actions";
 import { markInvoicePaidAndActivateAction } from "@/app/admin/launch-billing-actions";
 import { setTenantSeatsAction } from "@/app/admin/actions";
-import { launchSignupAction } from "@/app/(auth)/launch-actions";
 import { checkPlanLimit, withPlanLimit } from "@/lib/auth/tenant";
 import { SEAT_PLAN_SLUG, monthlySeatPrice } from "@/lib/billing/seat-pricing";
 
@@ -39,7 +38,6 @@ let billingAdmin: string;
 let supportAgent: string;
 let periodStart: Date;
 let periodEnd: Date;
-let signupTenantId: string | undefined;
 
 async function signSession(payload: Record<string, unknown>): Promise<string> {
   return new SignJWT(payload)
@@ -117,7 +115,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  const tenants = [tenantA, tenantB, signupTenantId].filter((id): id is string => !!id);
+  const tenants = [tenantA, tenantB];
   await db.lead.deleteMany({ where: { tenantId: { in: tenants } } });
   await db.payment.deleteMany({ where: { tenantId: { in: tenants } } });
   await db.invoice.deleteMany({ where: { tenantId: { in: tenants } } });
@@ -271,48 +269,5 @@ describe("admin seat override", () => {
     expect(sub.monthlyAmount).toBe(3_500);
     const audit = await db.platformAuditLog.findFirst({ where: { entityId: sub.id, action: "SEATS_CHANGED", actorId: billingAdmin }, orderBy: { createdAt: "desc" } });
     expect(audit?.reason).toBe("Contract signed");
-  });
-});
-
-describe("paid signup", () => {
-  it("prices the first invoice from the employee count and stores the seats", async () => {
-    const fd = new FormData();
-    fd.set("fullName", "Signup Owner");
-    fd.set("email", `signup-${unique}@seat.test`);
-    fd.set("phone", "+201000000103");
-    fd.set("password", "a-long-test-password");
-    fd.set("companyName", "Seat Signup Co");
-    fd.set("businessType", "RESTAURANT");
-    fd.set("employeesCount", "30");
-    fd.set("branchesCount", "2");
-    fd.set("preferredPlanSlug", SEAT_PLAN_SLUG);
-    fd.set("billingCycle", "ANNUAL"); // per-employee pricing is always monthly
-    const result = await launchSignupAction({ ok: false }, fd);
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    signupTenantId = result.tenantId;
-
-    const sub = await db.subscription.findUniqueOrThrow({ where: { tenantId: result.tenantId } });
-    expect(sub).toMatchObject({ planId: seatPlanId, seats: 30, monthlyAmount: 1_200, billingCycle: "MONTHLY", status: "PENDING_PAYMENT" });
-    const invoice = await db.invoice.findFirstOrThrow({ where: { tenantId: result.tenantId } });
-    expect(invoice).toMatchObject({ total: 1_200, seats: 30, seatAction: "START", status: "PENDING_PAYMENT" });
-  });
-
-  it("rejects a paid signup with no employees", async () => {
-    const fd = new FormData();
-    fd.set("fullName", "Zero Owner");
-    fd.set("email", `zero-${unique}@seat.test`);
-    fd.set("phone", "+201000000104");
-    fd.set("password", "a-long-test-password");
-    fd.set("companyName", "Zero Co");
-    fd.set("businessType", "CAFE");
-    fd.set("employeesCount", "0");
-    fd.set("branchesCount", "1");
-    fd.set("preferredPlanSlug", SEAT_PLAN_SLUG);
-    fd.set("billingCycle", "MONTHLY");
-    const result = await launchSignupAction({ ok: false }, fd);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.fieldErrors?.employeesCount).toBeDefined();
-    expect(await db.tenant.count({ where: { ownerEmail: `zero-${unique}@seat.test` } })).toBe(0);
   });
 });

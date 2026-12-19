@@ -1,25 +1,20 @@
 "use server";
 
 /**
- * B-Attend auth Server Actions — login, logout, signup, contact, demo request.
+ * B-Attend auth Server Actions — logout, signup request, contact, demo
+ * request, forgot/reset/change password. Sign-in lives in launch-actions.ts.
  *
  * Validation: zod. Password: bcrypt via @/lib/auth/password. Session: jose JWT
  * via @/lib/auth/session. Audit: @/lib/auth/audit.
  */
 
-import { safeRedirectPath } from "@/lib/auth/safe-redirect";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { db } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
-import {
-  createSession,
-  destroySession,
-  getSession,
-  type SessionKind,
-} from "@/lib/auth/session";
+import { destroySession, getSession } from "@/lib/auth/session";
 import { logPlatformEvent } from "@/lib/auth/audit";
 import {
   generateResetToken,
@@ -40,34 +35,6 @@ import {
 import { sendTransactionalEmail } from "@/lib/email/transactional";
 
 // ─────────────────────────────────────────────
-// Helpers
-// ─────────────────────────────────────────────
-
-function slugify(s: string): string {
-  return s
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\u0600-\u06FF]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60) || `tenant-${Date.now().toString(36)}`;
-}
-
-async function uniqueSlug(base: string): Promise<string> {
-  let candidate = base;
-  let i = 1;
-  while (await db.tenant.findUnique({ where: { slug: candidate } })) {
-    candidate = `${base}-${i++}`;
-  }
-  return candidate;
-}
-
-function getHeaders(): { userAgent?: string; ipAddress?: string } {
-  // Server Actions can read headers via next/headers, but to keep this self-contained
-  // we omit them in Phase 1 — Phase 2 can extend audit with real IP/UA.
-  return {};
-}
-
-// ─────────────────────────────────────────────
 // LOGOUT
 // ─────────────────────────────────────────────
 
@@ -78,134 +45,105 @@ export async function logoutAction(): Promise<void> {
 }
 
 // ─────────────────────────────────────────────
-// SIGNUP (Company owner request)
+// SIGNUP REQUEST (sales-led onboarding)
+// The public /signup form only records a lead. It never creates a company,
+// a user or a password: a platform admin creates the company from the lead
+// and sends the owner an invitation link.
 // ─────────────────────────────────────────────
 
-const SignupSchema = z.object({
-  fullName: z.string().min(2, "Enter your full name"),
-  email: z.string().email("Enter a valid email"),
-  phone: z.string().min(6, "Enter a valid phone"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-  companyName: z.string().min(2, "Enter your company name"),
-  businessType: z.string().min(1, "Select a business type"),
-  employeesCount: z.coerce.number().int().min(0).max(100000),
-  branchesCount: z.coerce.number().int().min(0).max(10000),
-  preferredPlanId: z.string().min(1, "Select a plan"),
-  billingCycle: z.enum(["MONTHLY", "ANNUAL"]),
-  city: z.string().optional(),
-  message: z.string().optional(),
+export type SignupRequestField =
+  | "companyName"
+  | "contactName"
+  | "phone"
+  | "email"
+  | "employeesCount"
+  | "branchesCount"
+  | "city"
+  | "message";
+
+export type SignupRequestErrorCode = "required" | "invalidEmail" | "invalidPhone" | "invalidNumber" | "tooLong";
+
+const optionalCount = (max: number) =>
+  z.preprocess(
+    (value) => (value === null || value === "" ? undefined : value),
+    z.coerce.number({ message: "invalidNumber" }).int("invalidNumber").min(0, "invalidNumber").max(max, "invalidNumber").optional(),
+  );
+
+const SignupRequestSchema = z.object({
+  companyName: z.string().trim().min(2, "required").max(120, "tooLong"),
+  contactName: z.string().trim().min(2, "required").max(120, "tooLong"),
+  phone: z.string().trim().min(6, "invalidPhone").max(32, "invalidPhone").regex(/^[+0-9\s()-]+$/, "invalidPhone"),
+  email: z.string().trim().max(254, "tooLong").email("invalidEmail"),
+  employeesCount: optionalCount(100_000),
+  branchesCount: optionalCount(10_000),
+  city: z.string().trim().max(80, "tooLong").optional(),
+  message: z.string().trim().max(2000, "tooLong").optional(),
 });
 
-export type SignupState =
-  | { ok: false; error?: string; fieldErrors?: Record<string, string> }
-  | { ok: true; tenantId: string; status: string };
+export type SignupRequestState =
+  | { ok: false; fieldErrors?: Partial<Record<SignupRequestField, SignupRequestErrorCode>>; formError?: "generic" }
+  | { ok: true };
 
-export async function signupAction(prev: SignupState, formData: FormData): Promise<SignupState> {
-  const parsed = SignupSchema.safeParse({
-    fullName: formData.get("fullName"),
-    email: formData.get("email"),
-    phone: formData.get("phone"),
-    password: formData.get("password"),
-    companyName: formData.get("companyName"),
-    businessType: formData.get("businessType"),
-    employeesCount: formData.get("employeesCount"),
-    branchesCount: formData.get("branchesCount"),
-    preferredPlanId: formData.get("preferredPlanId"),
-    billingCycle: formData.get("billingCycle"),
-    city: formData.get("city") || undefined,
-    message: formData.get("message") || undefined,
+const SIGNUP_ERROR_CODES = new Set<string>(["required", "invalidEmail", "invalidPhone", "invalidNumber", "tooLong"]);
+
+export async function signupRequestAction(_prev: SignupRequestState, formData: FormData): Promise<SignupRequestState> {
+  const text = (name: string) => {
+    const value = formData.get(name);
+    return typeof value === "string" ? value : "";
+  };
+  const parsed = SignupRequestSchema.safeParse({
+    companyName: text("companyName"),
+    contactName: text("contactName"),
+    phone: text("phone"),
+    email: text("email"),
+    employeesCount: text("employeesCount"),
+    branchesCount: text("branchesCount"),
+    city: text("city") || undefined,
+    message: text("message") || undefined,
   });
   if (!parsed.success) {
-    const fieldErrors: Record<string, string> = {};
+    const fieldErrors: Partial<Record<SignupRequestField, SignupRequestErrorCode>> = {};
     for (const issue of parsed.error.issues) {
-      const key = String(issue.path[0] ?? "form");
-      if (!fieldErrors[key]) fieldErrors[key] = issue.message;
+      const key = String(issue.path[0] ?? "") as SignupRequestField;
+      if (!fieldErrors[key]) {
+        fieldErrors[key] = (SIGNUP_ERROR_CODES.has(issue.message) ? issue.message : "required") as SignupRequestErrorCode;
+      }
     }
     return { ok: false, fieldErrors };
   }
   const d = parsed.data;
+  const email = d.email.toLowerCase();
 
-  // Reject if a tenant with that owner email already exists & is active
-  const existing = await db.tenant.findFirst({
-    where: { ownerEmail: d.email.toLowerCase(), status: { in: ["ACTIVE", "TRIAL_ACTIVE", "PENDING_ACTIVATION"] } },
-  });
-  if (existing) {
-    return { ok: false, error: "An account with this email is already pending or active. Contact support." };
+  try {
+    const lead = await db.lead.create({
+      data: {
+        name: d.contactName,
+        company: d.companyName,
+        phone: d.phone,
+        email,
+        employeesCount: d.employeesCount ?? null,
+        branchesCount: d.branchesCount ?? null,
+        city: d.city || null,
+        message: d.message || null,
+        sourcePage: "SIGNUP",
+        status: "NEW",
+      },
+    });
+
+    await logPlatformEvent({
+      actorEmail: email,
+      action: "LEAD_CREATED",
+      entityType: "Lead",
+      entityId: lead.id,
+      reason: "Signup request form submission",
+    });
+  } catch (error) {
+    console.error("[signup] could not save the request", error);
+    return { ok: false, formError: "generic" };
   }
 
-  const plan = await db.plan.findUnique({ where: { id: d.preferredPlanId } });
-  if (!plan) {
-    return { ok: false, error: "Selected plan was not found." };
-  }
-
-  const slug = await uniqueSlug(slugify(d.companyName));
-
-  const passwordHash = await hashPassword(d.password);
-
-  const tenant = await db.tenant.create({
-    data: {
-      name: d.companyName,
-      slug,
-      ownerEmail: d.email.toLowerCase(),
-      ownerName: d.fullName,
-      ownerPhone: d.phone,
-      businessType: d.businessType as any,
-      employeesCount: d.employeesCount,
-      branchesCount: d.branchesCount,
-      city: d.city || null,
-      status: "PENDING_ACTIVATION",
-      preferredPlanId: plan.id,
-      billingCycle: d.billingCycle,
-      message: d.message || null,
-    },
-  });
-
-  // Create subscription (TRIALING if Trial plan, else PENDING_PAYMENT)
-  const isTrial = plan.isTrial;
-  const trialEndsAt = isTrial ? new Date(Date.now() + 14 * 24 * 60 * 60 * 1000) : null;
-  await db.subscription.create({
-    data: {
-      tenantId: tenant.id,
-      planId: plan.id,
-      status: isTrial ? "TRIALING" : "PENDING_PAYMENT",
-      billingCycle: d.billingCycle,
-      trialEndsAt,
-      currentPeriodStart: isTrial ? new Date() : null,
-      currentPeriodEnd: isTrial ? trialEndsAt : null,
-      monthlyAmount: plan.priceMonthly,
-      annualAmount: plan.priceAnnual,
-      currency: plan.currency,
-    },
-  });
-
-  // Create lead so sales team can follow up
-  await db.lead.create({
-    data: {
-      name: d.fullName,
-      company: d.companyName,
-      phone: d.phone,
-      email: d.email.toLowerCase(),
-      businessType: d.businessType as any,
-      employeesCount: d.employeesCount,
-      branchesCount: d.branchesCount,
-      message: d.message || null,
-      sourcePage: "SIGNUP",
-      status: "NEW",
-      tenantId: tenant.id,
-    },
-  });
-
-  // Audit log
-  await logPlatformEvent({
-    actorEmail: d.email.toLowerCase(),
-    action: "SIGNUP_REQUEST",
-    entityType: "Tenant",
-    entityId: tenant.id,
-    reason: `Plan: ${plan.slug}, cycle: ${d.billingCycle}`,
-    afterData: { tenantId: tenant.id, slug, planId: plan.id },
-  });
-
-  return { ok: true, tenantId: tenant.id, status: tenant.status };
+  // Nothing internal (no ID, no status) goes back to the public page.
+  return { ok: true };
 }
 
 // ─────────────────────────────────────────────

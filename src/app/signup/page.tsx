@@ -1,17 +1,23 @@
 /**
- * /signup — public signup entry.
+ * /signup — public request form (sales-led onboarding).
+ * Submitting records a lead only; the team creates the company afterwards.
  */
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { SignupClient } from "./SignupClient";
 import { PublicLayout } from "@/components/layout/PublicLayout";
-import { getPublicPlans } from "@/lib/public-plans";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("signup");
+  return { title: t("metaTitle") };
+}
 
 export const dynamic = "force-dynamic";
 
-export default async function SignupPage() {
-  const plans = await getPublicPlans();
+export default function SignupPage() {
   return (
     <PublicLayout>
-      <SignupClient plans={plans} />
+      <SignupClient />
     </PublicLayout>
   );
 }
