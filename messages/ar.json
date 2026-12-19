@@ -2681,7 +2681,15 @@
       "TRIAL_PLAN_MISSING": "لا توجد باقة تجريبية نشطة.",
       "SEAT_PLAN_MISSING": "باقة الدفع بالموظف غير متاحة.",
       "INVALID_SEATS": "أدخل عددًا صحيحًا من الموظفين المدفوعين."
-    }
+    },
+    "updatedAt": "آخر تحديث",
+    "detailsTitle": "تفاصيل الطلب",
+    "messageLabel": "الرسالة",
+    "noMessage": "لم يترك العميل رسالة.",
+    "nextStepsTitle": "الخطوات التالية",
+    "openCompanyNamed": "فتح {name}",
+    "historyTitle": "السجل",
+    "noHistory": "لا توجد تغييرات مسجلة بعد."
   },
   "adminPlans": {
     "title": "الباقات",

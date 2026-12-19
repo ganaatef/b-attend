@@ -71,7 +71,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                 {leads.map((l) => (
                   <tr key={l.id} className="border-b border-border/60 last:border-0 hover:bg-muted/30">
                     <td className="px-4 py-3">
-                      <p className="font-medium text-foreground">{l.name}</p>
+                      <Link href={`/admin/leads/${l.id}`} className="font-medium text-foreground hover:text-brand-accent hover:underline">{l.name}</Link>
                       <p className="text-xs text-muted-foreground">{l.email ?? "—"} · <bdi dir="ltr">{l.phone ?? "—"}</bdi></p>
                       {l.city ? <p className="text-xs text-muted-foreground">{l.city}</p> : null}
                       {l.tenant && <Link href={`/admin/tenants/${l.tenantId}`} className="text-xs text-brand-accent hover:underline">{t("toTenant")}</Link>}

@@ -2681,7 +2681,15 @@
       "TRIAL_PLAN_MISSING": "There is no active trial plan.",
       "SEAT_PLAN_MISSING": "The per-employee plan is not available.",
       "INVALID_SEATS": "Enter a valid number of paid employees."
-    }
+    },
+    "updatedAt": "Last updated",
+    "detailsTitle": "Request details",
+    "messageLabel": "Message",
+    "noMessage": "No message was left.",
+    "nextStepsTitle": "Next steps",
+    "openCompanyNamed": "Open {name}",
+    "historyTitle": "History",
+    "noHistory": "No changes recorded yet."
   },
   "adminPlans": {
     "title": "Plans",
