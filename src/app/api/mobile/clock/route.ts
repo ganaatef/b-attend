@@ -21,6 +21,7 @@ import {
   validateAttendanceVerificationChallenge,
 } from "@/lib/attendance/verification-challenge";
 import { consumeBiometricVerificationSession } from "@/lib/attendance/biometric-identity";
+import { resolveMockLocationRisk } from "@/lib/attendance/location-signals";
 
 const VerificationSchema = z.object({
   challengeId: z.string().min(1),
@@ -33,6 +34,10 @@ const VerificationSchema = z.object({
   { message: "Verification evidence is required" },
 );
 
+const LocationSignalsSchema = z.object({
+  isMocked: z.boolean(),
+}).strict();
+
 const ClockSchema = z.object({
   type: z.enum(["CLOCK_IN", "CLOCK_OUT"]),
   latitude: z.number().min(-90).max(90),
@@ -40,6 +45,7 @@ const ClockSchema = z.object({
   accuracyMeters: z.number().min(0).max(10_000).optional(),
   idempotencyKey: z.string().uuid(),
   verification: VerificationSchema.optional(),
+  locationSignals: LocationSignalsSchema.optional(),
 }).strict();
 
 const replaySelect = {
@@ -230,13 +236,19 @@ export async function POST(request: NextRequest) {
     insideGeofence = isInsideGeofence(distanceMeters, context.employee.branch.geofenceRadius);
   }
 
+  const mockLocationRisk = resolveMockLocationRisk({
+    providerMockLocationRisk: verificationResult?.mockLocationRisk,
+    deviceTrusted: verificationResult?.deviceTrusted,
+    locationSignals: input.locationSignals,
+  });
+
   const trust = assessAttendanceTrust({
     source: "MOBILE_APP",
     insideGeofence,
     distanceMeters,
     accuracyMeters: input.accuracyMeters ?? null,
     deviceTrusted: verificationResult?.deviceTrusted ?? null,
-    mockLocationRisk: verificationResult?.mockLocationRisk ?? null,
+    mockLocationRisk,
     faceMatchScore: verificationResult?.faceMatchScore ?? null,
     livenessPassed: verificationResult?.livenessPassed ?? null,
   }, trustPolicy);
@@ -266,6 +278,7 @@ export async function POST(request: NextRequest) {
     platform: "MOBILE_APP",
     idempotencyKey: input.idempotencyKey,
     accuracyMeters: input.accuracyMeters ?? null,
+    locationSignals: input.locationSignals ?? null,
     verification: verificationAudit,
     trust: persistedTrust,
   });
