@@ -1,7 +1,8 @@
+import { getStatusLabel } from "@/lib/status-labels";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, getLocale } from "next-intl/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import { UserMinus, CheckCircle2, Clock, ArrowRightLeft, Lock } from "lucide-rea
 export const dynamic = "force-dynamic";
 
 export default async function OffboardingPage() {
+  const statusLocale = await getLocale();
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return null;
   if (session.role === "EMPLOYEE" || session.role === "BRANCH_MANAGER") return null;
@@ -165,7 +167,7 @@ export default async function OffboardingPage() {
                       <div>
                         <div className="flex items-center gap-2">
                           <p className="font-medium text-foreground">{emp.fullName} <span className="text-xs text-muted-foreground">({emp.employeeCode})</span></p>
-                          <Badge variant={emp.status === "LEFT" ? "default" : "outline"} className={`text-xs ${emp.status === "LEFT" ? "bg-brand-success text-white border-transparent" : ""}`}>{emp.status}</Badge>
+                          <Badge variant={emp.status === "LEFT" ? "default" : "outline"} className={`text-xs ${emp.status === "LEFT" ? "bg-brand-success text-white border-transparent" : ""}`}>{getStatusLabel(emp.status, statusLocale)}</Badge>
                         </div>
                         <p className="text-xs text-muted-foreground">{emp.branch?.name ?? "—"} &middot; {emp.department?.name ?? "—"}</p>
                       </div>

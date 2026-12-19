@@ -1,3 +1,4 @@
+import { getStatusLabel } from "@/lib/status-labels";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -8,7 +9,7 @@ import { getRolePermissions, type HrPermission } from "@/lib/hr/permissions";
 import { returnAssetAction, markAssetLostAction, markAssetDamagedAction, retireAssetAction } from "../../actions";
 import { Package, ArrowLeft, ArrowRightLeft } from "lucide-react";
 import { AssignAssetForm } from "./AssignAssetForm";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, getLocale } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,7 @@ function hasPerm(role: string, perm: HrPermission): boolean {
 }
 
 export default async function AssetDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const statusLocale = await getLocale();
   const t = await getTranslations("hrAssets");
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return null;
@@ -58,20 +60,20 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
         <div className="mt-1 flex items-center justify-between">
           <div>
             <h1 className="text-lg font-bold text-foreground">{asset.name}</h1>
-            <p className="text-sm text-muted-foreground">{asset.code ?? t("noCode")} · {asset.type}</p>
+            <p className="text-sm text-muted-foreground">{asset.code ?? t("noCode")} · {getStatusLabel(asset.type, statusLocale)}</p>
           </div>
-          <Badge variant={asset.status === "AVAILABLE" ? "default" : "outline"} className={`text-xs ${statusColor(asset.status)}`}>{asset.status}</Badge>
+          <Badge variant={asset.status === "AVAILABLE" ? "default" : "outline"} className={`text-xs ${statusColor(asset.status)}`}>{getStatusLabel(asset.status, statusLocale)}</Badge>
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("statusLabel")}</p>
-          <p className="text-sm font-semibold text-foreground">{asset.status}</p>
+          <p className="text-sm font-semibold text-foreground">{getStatusLabel(asset.status, statusLocale)}</p>
         </Card>
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("typeLabel")}</p>
-          <p className="text-sm font-semibold text-foreground">{asset.type}</p>
+          <p className="text-sm font-semibold text-foreground">{getStatusLabel(asset.type, statusLocale)}</p>
         </Card>
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("purchaseDate")}</p>
@@ -166,7 +168,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
                       </p>
                     </div>
                   </div>
-                  <Badge variant={aa.status === "ASSIGNED" ? "default" : "outline"} className={`text-xs ${statusColor(aa.status)}`}>{aa.status}</Badge>
+                  <Badge variant={aa.status === "ASSIGNED" ? "default" : "outline"} className={`text-xs ${statusColor(aa.status)}`}>{getStatusLabel(aa.status, statusLocale)}</Badge>
                 </div>
               ))}
             </div>

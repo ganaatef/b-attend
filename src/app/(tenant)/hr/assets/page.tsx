@@ -1,3 +1,4 @@
+import { getStatusLabel } from "@/lib/status-labels";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
@@ -8,11 +9,12 @@ import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { hasHrPermission, getManagedBranchIds } from "@/lib/hr/permissions";
 import { Package, Lock, Plus, Eye, ArrowRightLeft } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, getLocale } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function HrAssetsPage({ searchParams }: { searchParams: Promise<{ tab?: string; status?: string }> }) {
+  const statusLocale = await getLocale();
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return null;
   if (session.role === "EMPLOYEE") return null;
@@ -208,7 +210,7 @@ export default async function HrAssetsPage({ searchParams }: { searchParams: Pro
                           </p>
                         </div>
                       </div>
-                      <Badge variant={aa.status === "ASSIGNED" ? "default" : "outline"} className={`text-xs ${statusColor(aa.status)}`}>{aa.status}</Badge>
+                      <Badge variant={aa.status === "ASSIGNED" ? "default" : "outline"} className={`text-xs ${statusColor(aa.status)}`}>{getStatusLabel(aa.status, statusLocale)}</Badge>
                     </div>
                   ))}
                 </div>

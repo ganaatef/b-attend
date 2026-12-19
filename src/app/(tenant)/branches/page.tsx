@@ -1,4 +1,5 @@
 /** /branches */
+import { getStatusLabel } from "@/lib/status-labels";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
@@ -7,11 +8,12 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { Building2, Plus, MapPin } from "lucide-react";
 import { BranchForm } from "./BranchForm";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, getLocale } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function BranchesPage() {
+  const statusLocale = await getLocale();
   const t = await getTranslations("branches");
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return null;
@@ -44,7 +46,7 @@ export default async function BranchesPage() {
                 <Link href={`/branches/${b.id}`} className="font-medium text-foreground hover:text-brand-accent">{b.name}</Link>
                 <p className="text-xs text-muted-foreground">{b.code}</p>
               </div>
-              <Badge variant="outline" className="text-xs">{b.status}</Badge>
+              <Badge variant="outline" className="text-xs">{getStatusLabel(b.status, statusLocale)}</Badge>
             </div>
             <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
               <MapPin className="h-3 w-3" /> {b.address ?? b.city ?? t("noAddress")}

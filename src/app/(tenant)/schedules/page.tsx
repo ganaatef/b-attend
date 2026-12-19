@@ -1,4 +1,5 @@
 /** /schedules */
+import { getStatusLabel } from "@/lib/status-labels";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
@@ -9,13 +10,14 @@ import { CalendarClock, Plus, Trash2 } from "lucide-react";
 import { ScheduleForm } from "./ScheduleForm";
 import { deleteScheduleAction } from "../actions";
 import { DateNavigator } from "./DateNavigator";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, getLocale } from "next-intl/server";
 import { getManagedBranchIds } from "@/lib/hr/permissions";
 import { TimeRange } from "@/components/LtrValue";
 
 export const dynamic = "force-dynamic";
 
 export default async function SchedulesPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
+  const statusLocale = await getLocale();
   const t = await getTranslations("schedules");
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return null;
@@ -94,7 +96,7 @@ export default async function SchedulesPage({ searchParams }: { searchParams: Pr
                     <td className="px-4 py-3 text-muted-foreground">{s.branch?.name ?? "—"}</td>
                     <td className="px-4 py-3 text-muted-foreground">{s.shiftPolicy?.name ?? "—"}</td>
                     <td className="px-4 py-3 text-xs text-muted-foreground"><TimeRange start={formatTime(s.expectedStart)} end={formatTime(s.expectedEnd)} /></td>
-                    <td className="px-4 py-3"><Badge variant="outline" className="text-xs">{s.status}</Badge></td>
+                    <td className="px-4 py-3"><Badge variant="outline" className="text-xs">{getStatusLabel(s.status, statusLocale)}</Badge></td>
                     {canManage && (
                       <td className="px-4 py-3">
                         <form action={async () => {

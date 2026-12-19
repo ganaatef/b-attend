@@ -51,7 +51,7 @@ export default async function AdminUsersPage() {
                   <td className="px-4 py-2.5 font-medium text-foreground">{u.name}</td>
                   <td className="px-4 py-2.5 text-muted-foreground">{u.email}</td>
                   <td className="px-4 py-2.5"><Badge variant="outline" className="text-xs">{getStatusLabel(u.role, locale)}</Badge></td>
-                  <td className="px-4 py-2.5"><Badge variant={u.status === "ACTIVE" ? "default" : "destructive"} className={u.status === "ACTIVE" ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>{u.status}</Badge></td>
+                  <td className="px-4 py-2.5"><Badge variant={u.status === "ACTIVE" ? "default" : "destructive"} className={u.status === "ACTIVE" ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>{getStatusLabel(u.status, locale)}</Badge></td>
                   <td className="px-4 py-2.5 text-xs text-muted-foreground">{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : "—"}</td>
                 </tr>
               ))}
@@ -81,7 +81,7 @@ export default async function AdminUsersPage() {
                     <td className="px-4 py-2.5 text-muted-foreground">{u.email}</td>
                     <td className="px-4 py-2.5 text-muted-foreground">{u.tenant?.name ?? "—"}</td>
                     <td className="px-4 py-2.5"><Badge variant="outline" className="text-xs">{getStatusLabel(u.role, locale)}</Badge></td>
-                    <td className="px-4 py-2.5"><Badge variant={u.status === "ACTIVE" ? "default" : "destructive"} className={u.status === "ACTIVE" ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>{u.status}</Badge></td>
+                    <td className="px-4 py-2.5"><Badge variant={u.status === "ACTIVE" ? "default" : "destructive"} className={u.status === "ACTIVE" ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>{getStatusLabel(u.status, locale)}</Badge></td>
                   </tr>
                 ))}
               </tbody>

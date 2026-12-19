@@ -1,4 +1,5 @@
 /** /hr/leaves — Leave Management dashboard with tabs: Requests, Balances, Types */
+import { getStatusLabel } from "@/lib/status-labels";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
@@ -13,11 +14,12 @@ import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { hasHrPermission, getManagedBranchIds } from "@/lib/hr/permissions";
 import { approveLeaveRequestAction, rejectLeaveRequestAction, cancelLeaveRequestAction, createLeaveTypeAction, deleteLeaveTypeAction } from "../actions";
 import { CalendarDays, Download, Lock, Plus, CheckCircle2, XCircle, Clock, Trash2, Eye } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, getLocale } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function HrLeavesPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const statusLocale = await getLocale();
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return null;
   if (session.role === "EMPLOYEE") return null;
@@ -161,7 +163,7 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Badge variant={lr.status === "APPROVED" ? "default" : "outline"} className={`text-xs ${requestStatusColor(lr.status)}`}>{lr.status}</Badge>
+                        <Badge variant={lr.status === "APPROVED" ? "default" : "outline"} className={`text-xs ${requestStatusColor(lr.status)}`}>{getStatusLabel(lr.status, statusLocale)}</Badge>
                         {canApprove && lr.status === "PENDING" && (
                           <div className="flex gap-1">
                             <form action={async () => { "use server"; await approveLeaveRequestAction(lr.id); }}>

@@ -1,3 +1,4 @@
+import { getStatusLabel } from "@/lib/status-labels";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
@@ -6,11 +7,12 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { hasHrPermission, getManagedBranchIds } from "@/lib/hr/permissions";
 import { ArrowRightLeft, Plus, ArrowLeftRight } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, getLocale } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function AssetAssignmentsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+  const statusLocale = await getLocale();
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return null;
   if (session.role === "EMPLOYEE") return null;
@@ -136,7 +138,7 @@ export default async function AssetAssignmentsPage({ searchParams }: { searchPar
                     </p>
                   </div>
                 </div>
-                <Badge variant={aa.status === "ASSIGNED" ? "default" : "outline"} className={`text-xs ${statusColor(aa.status)}`}>{aa.status}</Badge>
+                <Badge variant={aa.status === "ASSIGNED" ? "default" : "outline"} className={`text-xs ${statusColor(aa.status)}`}>{getStatusLabel(aa.status, statusLocale)}</Badge>
               </Link>
             ))}
           </div>

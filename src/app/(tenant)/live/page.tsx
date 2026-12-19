@@ -1,4 +1,5 @@
 /** /live — Live attendance feed for today. */
+import { getStatusLabel } from "@/lib/status-labels";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { getPermissionAccessScopes } from "@/lib/auth/authorization";
@@ -156,7 +157,7 @@ export default async function LivePage() {
                       <td className="px-4 py-2.5"><p className="font-medium text-foreground">{employeeDisplayName(p.employee, locale)}</p><p className="text-xs text-muted-foreground">{p.employee?.employeeCode}</p></td>
                       <td className="hidden px-4 py-2.5 text-muted-foreground sm:table-cell">{p.branch?.name ?? "—"}</td>
                       <td className="px-4 py-2.5"><Badge variant="outline" className="text-xs">{displayPunchType(p.type, locale)}</Badge></td>
-                      <td className="hidden px-4 py-2.5 text-xs text-muted-foreground sm:table-cell">{p.source}</td>
+                      <td className="hidden px-4 py-2.5 text-xs text-muted-foreground sm:table-cell">{getStatusLabel(p.source, locale)}</td>
                       <td className="px-4 py-2.5">
                         {p.insideGeofence ? (
                           <Badge variant="outline" className="text-xs bg-brand-success/10 text-brand-success border-transparent">{t("inside")}</Badge>

@@ -1,4 +1,5 @@
 /** /hr/leaves/[id] — Leave request detail + approve/reject actions */
+import { getStatusLabel } from "@/lib/status-labels";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -9,7 +10,7 @@ import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { getRolePermissions, type HrPermission } from "@/lib/hr/permissions";
 import { approveLeaveRequestAction, rejectLeaveRequestAction, cancelLeaveRequestAction } from "../../actions";
 import { CalendarDays, Lock } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, getLocale } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,7 @@ function hasPerm(role: string, perm: HrPermission): boolean {
 }
 
 export default async function LeaveRequestDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const statusLocale = await getLocale();
   const t = await getTranslations("hrLeaves");
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return null;
@@ -69,7 +71,7 @@ export default async function LeaveRequestDetailPage({ params }: { params: Promi
             <h1 className="text-lg font-bold text-foreground">{t("leaveRequest")}</h1>
             <p className="text-sm text-muted-foreground">{lr.employee.fullName} ({lr.employee.employeeCode})</p>
           </div>
-          <Badge variant={lr.status === "APPROVED" ? "default" : "outline"} className={`text-xs ${statusColor(lr.status)}`}>{lr.status}</Badge>
+          <Badge variant={lr.status === "APPROVED" ? "default" : "outline"} className={`text-xs ${statusColor(lr.status)}`}>{getStatusLabel(lr.status, statusLocale)}</Badge>
         </div>
       </div>
 

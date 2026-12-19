@@ -1,3 +1,5 @@
+import { getStatusLabel } from "@/lib/status-labels";
+import { getLocale } from "next-intl/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,6 +13,7 @@ import { BiometricEnrollmentControls } from "./BiometricEnrollmentControls";
 export const dynamic = "force-dynamic";
 
 export default async function EmployeeBiometricsPage({ params }: { params: Promise<{ id: string }> }) {
+  const statusLocale = await getLocale();
   const session = await getSession();
   if (!session || session.kind !== "tenant" || !session.tenantId) return null;
   const { id } = await params;
@@ -111,7 +114,7 @@ export default async function EmployeeBiometricsPage({ params }: { params: Promi
               {employee.biometricVerificationSessions.map((item) => (
                 <div key={item.id} className="grid gap-1 rounded-md border p-3 text-xs sm:grid-cols-5">
                   <span className="font-medium">{item.purpose}</span>
-                  <span>{item.status}</span>
+                  <span>{getStatusLabel(item.status, statusLocale)}</span>
                   <span>Liveness: {item.livenessConfidence == null ? "—" : `${item.livenessConfidence.toFixed(1)}%`}</span>
                   <span>Face: {item.faceMatchScore == null ? "—" : `${item.faceMatchScore.toFixed(1)}%`}</span>
                   <span className="text-muted-foreground">{item.createdAt.toISOString()}</span>

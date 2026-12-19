@@ -128,6 +128,19 @@ export const statusLabelsAr: Record<string, string> = {
   SALES: "مبيعات",
   SUPPORT: "دعم فني",
   BILLING: "فواتير",
+  // Added for screens that showed raw codes
+  ARCHIVED: "مؤرشف",
+  MOBILE_WEB: "متصفح الجوال",
+  MOBILE_APP: "تطبيق الجوال",
+  KIOSK: "جهاز الحضور",
+  MANUAL_ADJUSTMENT: "تعديل يدوي",
+  ADMIN: "الإدارة",
+  REVOKED: "ملغى",
+  REENROLL_REQUIRED: "يلزم إعادة التسجيل",
+  SCHEDULED: "مجدول",
+  SUCCESS: "ناجح",
+  FAILED: "فشل",
+  BLOCKED: "محظور",
 };
 
 export const statusLabelsEn: Record<string, string> = {
@@ -245,6 +258,19 @@ export const statusLabelsEn: Record<string, string> = {
   SALES: "Sales",
   SUPPORT: "Support",
   BILLING: "Billing",
+  // Added for screens that showed raw codes
+  ARCHIVED: "Archived",
+  MOBILE_WEB: "Mobile browser",
+  MOBILE_APP: "Mobile app",
+  KIOSK: "Kiosk",
+  MANUAL_ADJUSTMENT: "Manual adjustment",
+  ADMIN: "Admin",
+  REVOKED: "Revoked",
+  REENROLL_REQUIRED: "Re-enrolment required",
+  SCHEDULED: "Scheduled",
+  SUCCESS: "Success",
+  FAILED: "Failed",
+  BLOCKED: "Blocked",
 };
 
 export function getStatusLabel(status: string, locale?: string): string {

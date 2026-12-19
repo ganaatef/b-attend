@@ -126,7 +126,7 @@ export default async function AdminAiPage() {
                       <td className="px-3 py-2 text-xs text-foreground">{l.tenant?.name ?? "—"}</td>
                       <td className="px-3 py-2"><Badge variant="outline" className="text-xs">{displayAiFeature(l.feature, locale)}</Badge></td>
                       <td className="px-3 py-2 text-xs text-muted-foreground">{l.provider === "OPENAI_PLACEHOLDER" ? t("providerOpenAi") : l.provider === "MOCK" ? t("providerTemplates") : l.provider}</td>
-                      <td className="px-3 py-2"><Badge variant={l.status === "SUCCESS" ? "default" : l.status === "FAILED" ? "destructive" : "secondary"} className={l.status === "SUCCESS" ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>{l.status}</Badge></td>
+                      <td className="px-3 py-2"><Badge variant={l.status === "SUCCESS" ? "default" : l.status === "FAILED" ? "destructive" : "secondary"} className={l.status === "SUCCESS" ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>{getStatusLabel(l.status, locale)}</Badge></td>
                     </tr>
                   ))}
                 </tbody>

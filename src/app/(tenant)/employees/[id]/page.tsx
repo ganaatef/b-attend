@@ -198,7 +198,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                   {punches.map((p) => (
                     <div key={p.id} className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
                        <div><p className="font-medium text-foreground">{displayPunchType(p.type, locale)}</p><p className="text-muted-foreground">{formatDateTime(p.timestamp, "en-US", timeZone)}</p></div>
-                      <div className="text-right"><p className="text-muted-foreground">{p.source}</p><p className="text-muted-foreground">{p.insideGeofence ? t("inGeofence") : t("outsideGeofence")}</p></div>
+                      <div className="text-right"><p className="text-muted-foreground">{getStatusLabel(p.source, locale)}</p><p className="text-muted-foreground">{p.insideGeofence ? t("inGeofence") : t("outsideGeofence")}</p></div>
                     </div>
                   ))}
                 </div>
@@ -429,7 +429,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                           <p className="font-medium text-foreground">{line.payrollRun.month}/{line.payrollRun.year}</p>
                           <p className="text-muted-foreground">Base: {formatNumber(line.baseSalary)} {t("currencyLabel")} · Net: {formatNumber(line.netAmount)} {t("currencyLabel")}</p>
                         </div>
-                        <Badge variant="outline" className="text-xs">{line.payrollRun.status}</Badge>
+                        <Badge variant="outline" className="text-xs">{getStatusLabel(line.payrollRun.status, locale)}</Badge>
                       </div>
                     ))}
                   </div>
@@ -448,7 +448,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                            <p className="font-medium text-foreground">{getStatusLabel(adj.type, locale)} — {formatNumber(adj.amount)} {t("currencyLabel")}</p>
                           <p className="text-muted-foreground truncate max-w-[300px]">{adj.reason ?? t("noReason")}</p>
                         </div>
-                        <Badge variant={adj.status === "APPROVED" ? "default" : adj.status === "REJECTED" ? "destructive" : "outline"} className={adj.status === "APPROVED" ? "bg-brand-success text-white border-transparent" : ""}>{adj.status}</Badge>
+                        <Badge variant={adj.status === "APPROVED" ? "default" : adj.status === "REJECTED" ? "destructive" : "outline"} className={adj.status === "APPROVED" ? "bg-brand-success text-white border-transparent" : ""}>{getStatusLabel(adj.status, locale)}</Badge>
                       </div>
                     ))}
                   </div>
