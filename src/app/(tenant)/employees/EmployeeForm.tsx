@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { useTranslations } from "next-intl";
+import { startTransition, useActionState, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,14 +23,30 @@ export function EmployeeForm({
   nextCodes?: Record<string, string | null>;
 }) {
   const t = useTranslations("employees");
+  const locale = useLocale();
   const [departmentId, setDepartmentId] = useState("");
   // null = follow the department's suggested code; a string = typed by hand.
   const [typedCode, setTypedCode] = useState<string | null>(null);
+  // Bumped after each successful add so the form remounts empty, ready for the next employee.
+  const [formKey, setFormKey] = useState(0);
+  const [lastBranchId, setLastBranchId] = useState("");
   const [state, formAction, pending] = useActionState(async (prev: CreateEmployeeState, formData: FormData) => {
     const result = await createEmployeeAction(prev, formData);
-    if (result.ok) setTypedCode(null);
+    if (result.ok) {
+      setTypedCode(null);
+      setLastBranchId(String(formData.get("branchId") ?? ""));
+      setFormKey((key) => key + 1);
+    }
     return result;
   }, { ok: false });
+
+  // Submitting through onSubmit keeps what was typed when the server rejects it;
+  // a successful add clears the form through formKey instead.
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startTransition(() => formAction(formData));
+  }
 
   const numbered = departmentId !== "" && departmentId in nextCodes;
   const suggestion = numbered ? nextCodes[departmentId] : null;
@@ -41,12 +57,13 @@ export function EmployeeForm({
       case "CODE_REQUIRED": return t("errorCodeRequired");
       case "CODE_TAKEN": return t("errorCodeTaken");
       case "CODE_RANGE_FULL": return t("errorCodeRangeFull");
-      default: return state.error;
+      // Other server messages are English; Arabic readers get a translated notice instead.
+      default: return state.error && locale === "ar" ? t("errorGeneric") : state.error;
     }
   })();
 
   return (
-    <form action={formAction} className="grid gap-3 sm:grid-cols-3">
+    <form key={formKey} action={formAction} onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-3">
       <div>
         <Label htmlFor="employeeCode">{t("codeRequired")}</Label>
         <Input
@@ -61,13 +78,13 @@ export function EmployeeForm({
         <input type="hidden" name="autoCode" value={suggestion ?? ""} />
         {numbered && <p className="mt-1 text-xs text-muted-foreground">{suggestion ? t("codeAutoHint") : t("codeRangeFullHint")}</p>}
       </div>
-      <div className="sm:col-span-2"><Label htmlFor="fullName">{t("fullNameRequired")}</Label><Input id="fullName" name="fullName" required placeholder="Ahmed Mansour" /></div>
+      <div className="sm:col-span-2"><Label htmlFor="fullName">{t("fullNameRequired")}</Label><Input id="fullName" name="fullName" required placeholder={t("fullNamePlaceholder")} /></div>
       <div><Label htmlFor="phone">{t("phoneLabel")}</Label><Input id="phone" name="phone" placeholder="+20 100 123 4567" /></div>
       <div><Label htmlFor="email">{t("emailLabel")}</Label><Input id="email" name="email" type="email" placeholder="ahmed@example.com" /></div>
       <div><Label htmlFor="jobTitle">{t("jobTitleLabel")}</Label><Input id="jobTitle" name="jobTitle" placeholder={t("jobTitlePlaceholder")} /></div>
       <div>
         <Label htmlFor="branchId">{t("branchRequired")}</Label>
-        <Select name="branchId" required><SelectTrigger id="branchId"><SelectValue placeholder={t("selectPlaceholder")} /></SelectTrigger><SelectContent>{branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent></Select>
+        <Select name="branchId" required defaultValue={lastBranchId || undefined}><SelectTrigger id="branchId"><SelectValue placeholder={t("selectPlaceholder")} /></SelectTrigger><SelectContent>{branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent></Select>
       </div>
       <div>
         <Label htmlFor="departmentId">{t("departmentLabel")}</Label>
@@ -90,8 +107,8 @@ export function EmployeeForm({
       <div><Label htmlFor="pinCode">{t("pinLabel")}</Label><Input id="pinCode" name="pinCode" placeholder="0000" /></div>
       <div className="sm:col-span-3 flex items-center gap-3">
         {!state.ok && errorText && <p className="text-xs text-destructive">{errorText}</p>}
-        {state.ok && <p className="text-xs text-brand-success">{state.employeeCode ? t("employeeAddedWithCode", { code: state.employeeCode }) : t("employeeAdded")}</p>}
-        <Button type="submit" size="sm" disabled={pending} className="ml-auto">{pending ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> {t("saving")}</> : t("addEmployeeBtn")}</Button>
+        {state.ok && <p role="status" className="text-xs font-medium text-brand-success">{state.employeeCode ? t("employeeAddedWithCode", { code: state.employeeCode }) : t("employeeAdded")}</p>}
+        <Button type="submit" size="sm" disabled={pending} className="ms-auto">{pending ? <><Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> {t("saving")}</> : t("addEmployeeBtn")}</Button>
       </div>
     </form>
   );

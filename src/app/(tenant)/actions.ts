@@ -489,6 +489,7 @@ export async function createEmployeeAction(prev: any, formData: FormData): Promi
     }
     await logTenantEvent({ companyId, actorId: s.sub, actorEmail: s.email, action: "EMPLOYEE_CREATED", entityType: "Employee", entityId: emp.id });
     revalidatePath("/employees");
+    revalidatePath("/onboarding");
     if (useDepartmentNumbering) {
       revalidatePath("/departments");
       revalidatePath("/hr/departments");

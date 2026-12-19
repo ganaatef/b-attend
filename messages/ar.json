@@ -561,7 +561,9 @@
     "errorCodeRequired": "اكتب كود الموظف، أو اختر قسماً له ترقيم.",
     "errorCodeTaken": "كود الموظف هذا مستخدم بالفعل في شركتك.",
     "errorCodeRangeFull": "نطاق أرقام هذا القسم ممتلئ. اكتب الكود يدوياً أو وسّع النطاق من صفحة الأقسام.",
-    "employeeAddedWithCode": "تمت إضافة الموظف بالكود {code}."
+    "employeeAddedWithCode": "تمت إضافة الموظف بالكود {code}.",
+    "fullNamePlaceholder": "أحمد منصور",
+    "errorGeneric": "تعذر إضافة الموظف. راجع البيانات وحاول مرة أخرى."
   },
   "branches": {
     "title": "الفروع",

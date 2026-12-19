@@ -13,12 +13,12 @@ import {
   onboardingCreateBranchAction,
   onboardingCreateDepartmentsAction,
   onboardingCreatePolicyAction,
-  createEmployeeAction,
   bulkScheduleAction,
 } from "../actions";
 import { Loader2, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { WeekdayPicker } from "@/components/forms/WeekdayPicker";
+import { EmployeeForm } from "../employees/EmployeeForm";
 import { DEFAULT_WEEKEND_DAYS } from "@/lib/weekdays";
 import type { Branch, Department, Employee, ShiftPolicy, Tenant, CompanySettings } from "@prisma/client";
 
@@ -203,36 +203,8 @@ function Step5Employees({ branches, departments, policies, employees }: { branch
   return (
     <div className="space-y-3">
       {employees.length > 0 && <p className="text-sm text-muted-foreground">{t("employeesAdded", { count: employees.length })}</p>}
-      <form action={createEmployeeAction as any} className="grid gap-3 sm:grid-cols-2">
-        <div><Label htmlFor="employeeCode">{t("employeeCodeLabel")}</Label><Input id="employeeCode" name="employeeCode" required placeholder={t("employeeCodePlaceholder")} /></div>
-        <div><Label htmlFor="fullName">{t("fullNameLabel")}</Label><Input id="fullName" name="fullName" required placeholder={t("fullNamePlaceholder")} /></div>
-        <div><Label htmlFor="phone">{t("phoneLabel")}</Label><Input id="phone" name="phone" placeholder={t("phonePlaceholder")} /></div>
-        <div><Label htmlFor="email">{t("emailLabel")}</Label><Input id="email" name="email" type="email" placeholder={t("emailPlaceholder")} /></div>
-        <div><Label htmlFor="jobTitle">{t("jobTitleLabel")}</Label><Input id="jobTitle" name="jobTitle" placeholder={t("jobTitlePlaceholder")} /></div>
-        <div>
-          <Label htmlFor="branchId">{t("branchLabel")}</Label>
-          <Select name="branchId" required>
-            <SelectTrigger id="branchId"><SelectValue placeholder={t("selectBranch")} /></SelectTrigger>
-            <SelectContent>{branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
-          </Select>
-        </div>
-        <div>
-          <Label htmlFor="departmentId">{t("departmentLabel")}</Label>
-          <Select name="departmentId">
-            <SelectTrigger id="departmentId"><SelectValue placeholder="—" /></SelectTrigger>
-            <SelectContent>{departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent>
-          </Select>
-        </div>
-        <div>
-          <Label htmlFor="defaultShiftPolicyId">{t("shiftPolicyLabel")}</Label>
-          <Select name="defaultShiftPolicyId">
-            <SelectTrigger id="defaultShiftPolicyId"><SelectValue placeholder="—" /></SelectTrigger>
-            <SelectContent>{policies.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
-          </Select>
-        </div>
-        <div><Label htmlFor="pinCode">{t("pinLabel")}</Label><Input id="pinCode" name="pinCode" placeholder={t("pinPlaceholder")} /></div>
-        <div className="sm:col-span-2"><Button type="submit" size="sm">{t("addEmployee")}</Button> <Link href="/employees" className="ms-2 text-xs text-brand-accent hover:underline">{t("goToEmployeeList")}</Link></div>
-      </form>
+      <EmployeeForm branches={branches} departments={departments} policies={policies} />
+      <Link href="/employees" className="text-xs text-brand-accent hover:underline">{t("goToEmployeeList")}</Link>
     </div>
   );
 }

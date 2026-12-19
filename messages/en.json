@@ -561,7 +561,9 @@
     "errorCodeRequired": "Enter an employee code, or choose a department that has numbering.",
     "errorCodeTaken": "This employee code is already used in your company.",
     "errorCodeRangeFull": "This department's number range is full. Type a code by hand or extend the range in Departments.",
-    "employeeAddedWithCode": "Employee added with code {code}."
+    "employeeAddedWithCode": "Employee added with code {code}.",
+    "fullNamePlaceholder": "Ahmed Mansour",
+    "errorGeneric": "Could not add the employee. Check the details and try again."
   },
   "branches": {
     "title": "Branches",
