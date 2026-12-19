@@ -101,7 +101,34 @@ When verification is required/applicable, add:
 
 For `google_play_integrity`, send `deviceIntegrityToken`; the other two token fields are currently unused.
 
-Only provider tokens are accepted. Fields such as `deviceTrusted`, `faceMatchScore`, `livenessPassed`, `isMockLocation`, or any equivalent client-calculated verdict are not part of the API contract.
+Inside `verification`, only provider tokens are accepted. Fields such as `deviceTrusted`, `faceMatchScore`, `livenessPassed`, or any equivalent client-calculated verdict are not part of the API contract.
+
+### 3.1 Optional location signals (Android mock location)
+
+The native app may add one client-observed location signal at the top level of the request:
+
+```json
+{
+  "locationSignals": {
+    "isMocked": false
+  }
+}
+```
+
+- `isMocked` is the Android platform's own flag for the GPS fix used for the punch (`Location.isMock()` / `isFromMockProvider()`, surfaced by Flutter `geolocator` as `Position.isMocked`). It is not a verdict computed by the app.
+- The object is optional and strict: unknown keys (for example `deviceTrusted`) make the whole request fail with `400 INVALID_REQUEST`. Older app builds that omit it keep the previous behaviour.
+- The server maps it into the Attendance Trust Engine's `mockLocationRisk` asymmetrically (`src/lib/attendance/location-signals.ts`):
+
+| `isMocked` | Provider-verified `deviceTrusted` | `mockLocationRisk` passed to the Trust Engine |
+| --- | --- | --- |
+| `true` | any | `HIGH` (critical signal: `NEEDS_APPROVAL` by default, `REJECTED` when the tenant blocks critical risk) |
+| `false` | `true` (e.g. Play Integrity passed for this same challenge) | the provider's value if it reported one, otherwise `NONE` |
+| `false` | `false` / not verified | unchanged: the provider's value, usually `null` (unknown) |
+| omitted | any | unchanged |
+
+Rationale: a client has no reason to falsely report itself as mocked, so `true` is always believed. `false` is only believed when Google has vouched, for the same one-time challenge, that the request came from the genuine Play-recognized app on a device that meets device integrity; otherwise a modified client could simply send `false`.
+
+The app also refuses locally to submit a punch from a fix that Android marks as mocked and tells the employee why. The server mapping above is the enforcement for clients that send it anyway. The signal is stored with the punch audit (`deviceInfo.locationSignals`).
 
 The server validates the challenge and provider proof, normalizes trusted signals, runs the Attendance Trust Engine, consumes the challenge and creates the punch in one atomic database transaction.
 
@@ -130,4 +157,4 @@ The mobile app should request a new verification challenge only for a new attend
 
 All Android/iOS/biometric adapters must satisfy `src/lib/attendance/verification-provider.ts`. Deployment must keep `ATTENDANCE_VERIFICATION_PROVIDER=none` until the selected adapter, its encrypted credentials and the corresponding native mobile implementation are release-tested.
 
-`google_play_integrity` is now a real server-side adapter for Android `DEVICE_INTEGRITY` only. It does **not** advertise `FACE_MATCH`, `LIVENESS` or `MOCK_LOCATION`. Tenant administrators therefore remain fail-closed and cannot enable those requirements until separate server-verifiable providers are implemented.
+`google_play_integrity` is now a real server-side adapter for Android `DEVICE_INTEGRITY` only. It does **not** advertise `FACE_MATCH`, `LIVENESS` or `MOCK_LOCATION`; the `locationSignals.isMocked` signal in section 3.1 feeds the Trust Engine but is not a server-verifiable `MOCK_LOCATION` capability. Tenant administrators therefore remain fail-closed and cannot enable those requirements until separate server-verifiable providers are implemented.

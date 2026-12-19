@@ -1,0 +1,108 @@
+import 'package:flutter/foundation.dart';
+
+import '../api/models.dart';
+import 'session_store.dart';
+
+enum AuthStatus { unknown, signedOut, signedIn }
+
+/// Why the user was sent back to the login screen without asking.
+enum SignOutReason { sessionExpired }
+
+typedef LoginCall =
+    Future<LoginResult> Function({
+      required String email,
+      required String password,
+      String? workspace,
+    });
+
+class AuthController extends ChangeNotifier {
+  AuthController({
+    required SessionStore store,
+    required LoginCall login,
+    DateTime Function()? clock,
+  }) : _store = store,
+       _login = login,
+       _now = clock ?? DateTime.now;
+
+  final SessionStore _store;
+  final LoginCall _login;
+  final DateTime Function() _now;
+
+  AuthStatus _status = AuthStatus.unknown;
+  StoredSession? _session;
+  SignOutReason? _signOutReason;
+
+  AuthStatus get status => _status;
+  StoredSession? get session => _session;
+  SignOutReason? get signOutReason => _signOutReason;
+
+  /// Token for API calls; null when signed out or expired.
+  Future<String?> token() async {
+    final session = _session;
+    if (session == null) return null;
+    if (session.isExpired(_now())) {
+      await handleUnauthorized();
+      return null;
+    }
+    return session.token;
+  }
+
+  Future<void> restore() async {
+    final stored = await _store.read();
+    if (stored == null) {
+      _set(AuthStatus.signedOut, null);
+    } else if (stored.isExpired(_now())) {
+      await _store.clear();
+      _signOutReason = SignOutReason.sessionExpired;
+      _set(AuthStatus.signedOut, null);
+    } else {
+      _set(AuthStatus.signedIn, stored);
+    }
+  }
+
+  /// Throws [ApiException] with the server's code on failure, e.g.
+  /// `INVALID_CREDENTIALS`, `WORKSPACE_REQUIRED`, `SUBSCRIPTION_INACTIVE`.
+  Future<void> signIn({
+    required String email,
+    required String password,
+    String? workspace,
+  }) async {
+    final result = await _login(
+      email: email,
+      password: password,
+      workspace: workspace,
+    );
+    final session = StoredSession(
+      token: result.token,
+      // Expire locally a minute early to avoid racing the server.
+      expiresAt: _now().add(Duration(seconds: result.expiresInSeconds - 60)),
+      workspace: result.workspace,
+      employeeName: result.employeeName,
+      employeeArabicName: result.employeeArabicName,
+    );
+    await _store.write(session);
+    _signOutReason = null;
+    _set(AuthStatus.signedIn, session);
+  }
+
+  Future<void> signOut() async {
+    await _store.clear();
+    _signOutReason = null;
+    _set(AuthStatus.signedOut, null);
+  }
+
+  /// Called on any 401: token expired, password changed, employee
+  /// deactivated or the company subscription lapsed.
+  Future<void> handleUnauthorized() async {
+    if (_status == AuthStatus.signedOut) return;
+    await _store.clear();
+    _signOutReason = SignOutReason.sessionExpired;
+    _set(AuthStatus.signedOut, null);
+  }
+
+  void _set(AuthStatus status, StoredSession? session) {
+    _status = status;
+    _session = session;
+    notifyListeners();
+  }
+}

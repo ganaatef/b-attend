@@ -1,0 +1,149 @@
+import 'package:intl/intl.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../api/api_client.dart';
+import '../api/models.dart';
+import '../clock/clock_service.dart';
+import '../clock/location_service.dart';
+
+/// Turns any error from the API, location or verification layers into a
+/// message for the employee, in the current language.
+String errorMessage(AppLocalizations l, Object error) {
+  if (error is MockLocationException) return l.mockLocationBody;
+  if (error is LocationException) return locationMessage(l, error.failure);
+  if (error is ClockVerificationException) {
+    return error.code == 'INTEGRITY_UNAVAILABLE'
+        ? l.errIntegrityUnavailable
+        : l.errVerificationUnavailable;
+  }
+  if (error is ApiException) return apiErrorMessage(l, error);
+  return l.errUnknown('APP');
+}
+
+String locationMessage(AppLocalizations l, LocationFailure failure) {
+  switch (failure) {
+    case LocationFailure.serviceDisabled:
+      return l.locServiceOff;
+    case LocationFailure.permissionDenied:
+      return l.locPermissionDenied;
+    case LocationFailure.permissionDeniedForever:
+      return l.locPermissionDeniedForever;
+    case LocationFailure.reducedAccuracy:
+      return l.locReducedAccuracy;
+    case LocationFailure.timeout:
+      return l.locTimeout;
+  }
+}
+
+String apiErrorMessage(AppLocalizations l, ApiException error) {
+  switch (error.code) {
+    case ApiException.networkError:
+      return l.errNetwork;
+    case 'INVALID_CREDENTIALS':
+      return l.errInvalidCredentials;
+    case 'WORKSPACE_REQUIRED':
+      return l.errWorkspaceRequired;
+    case 'SUBSCRIPTION_INACTIVE':
+      return l.errSubscriptionInactive;
+    case 'UNAUTHORIZED':
+      return l.errSessionExpired;
+    case 'ALREADY_CLOCKED_IN':
+      return l.errAlreadyClockedIn;
+    case 'CLOCK_IN_REQUIRED':
+      return l.errClockInRequired;
+    case 'NO_SCHEDULE':
+      return l.errNoSchedule;
+    case 'MOBILE_CLOCK_DISABLED':
+      return l.errMobileClockDisabled;
+    case 'VERIFICATION_REQUIRED':
+      return l.errVerificationRequired;
+    case 'VERIFICATION_PROVIDER_UNAVAILABLE':
+    case 'VERIFICATION_PROVIDER_MISCONFIGURED':
+    case 'VERIFICATION_PROVIDER_INVALID_RESPONSE':
+    case 'VERIFICATION_NOT_SUPPORTED':
+      return l.errVerificationUnavailable;
+    case 'VERIFICATION_PROVIDER_FAILED':
+    case 'VERIFICATION_CHALLENGE_INVALID':
+    case 'VERIFICATION_CHALLENGE_ALREADY_USED':
+      return l.errVerificationFailed;
+    case 'VERIFICATION_CHALLENGE_EXPIRED':
+      return l.errChallengeExpired;
+    case 'INVALID_REQUEST':
+      return l.errInvalidRequest;
+    case 'INSUFFICIENT_LEAVE_BALANCE':
+      return l.errInsufficientBalance;
+    case 'OVERLAPPING_LEAVE_REQUEST':
+      return l.errOverlappingLeave;
+    case 'LEAVE_FEATURE_UNAVAILABLE':
+      return l.errLeaveUnavailable;
+    case 'LEAVE_TYPE_NOT_FOUND':
+      return l.errLeaveTypeNotFound;
+    case 'INVALID_DATE_RANGE':
+    case 'INVALID_LEAVE_REQUEST':
+      return l.errInvalidDateRange;
+    default:
+      return l.errUnknown(error.code);
+  }
+}
+
+/// The trust engine's reasons are English sentences
+/// (src/lib/attendance/trust-engine.ts); translate the ones employees see
+/// most and fall back to the server text.
+String trustReason(AppLocalizations l, String reason) {
+  final lower = reason.toLowerCase();
+  if (lower.contains('outside the configured geofence')) {
+    return l.reasonOutsideGeofence;
+  }
+  if (lower.contains('mock-location')) return l.reasonMockLocation;
+  if (lower.startsWith('gps accuracy')) return l.reasonWeakGps;
+  if (lower.contains('device integrity verification is required')) {
+    return l.reasonDeviceIntegrityRequired;
+  }
+  if (lower.contains('device integrity verification failed')) {
+    return l.reasonDeviceIntegrityFailed;
+  }
+  return reason;
+}
+
+String punchStatusLabel(AppLocalizations l, String status) {
+  switch (status) {
+    case PunchStatus.accepted:
+      return l.statusAccepted;
+    case PunchStatus.needsApproval:
+      return l.statusNeedsApproval;
+    case PunchStatus.rejected:
+      return l.statusRejected;
+    default:
+      return status;
+  }
+}
+
+String leaveStatusLabel(AppLocalizations l, String status) {
+  switch (status) {
+    case 'PENDING':
+      return l.leavePending;
+    case 'APPROVED':
+      return l.leaveApproved;
+    case 'REJECTED':
+      return l.leaveRejected;
+    case 'CANCELLED':
+      return l.leaveCancelled;
+    default:
+      return status;
+  }
+}
+
+String formatTime(String locale, DateTime? value) =>
+    value == null ? '—' : DateFormat.jm(locale).format(value);
+
+String formatDate(String locale, DateTime? value) =>
+    value == null ? '—' : DateFormat.MMMEd(locale).format(value);
+
+String formatDateTime(String locale, DateTime? value) => value == null
+    ? '—'
+    : '${DateFormat.MMMd(locale).format(value)} · ${DateFormat.jm(locale).format(value)}';
+
+/// 2.0 -> "2", 1.5 -> "1.5".
+String formatDays(double value) => value == value.roundToDouble()
+    ? value.toInt().toString()
+    : value.toStringAsFixed(1);
