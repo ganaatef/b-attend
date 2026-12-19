@@ -11,11 +11,12 @@ import ar from "../messages/ar.json";
 function render(locale: "en" | "ar", status: string, trialEndsAt?: string | null) {
   const messages = locale === "en" ? en : ar;
   return renderToString(
-    createElement(
-      NextIntlClientProvider,
-      { locale, messages, timeZone: "Africa/Cairo" },
-      createElement(SubscriptionBanner, { status, trialEndsAt }),
-    ),
+    createElement(NextIntlClientProvider, {
+      locale,
+      messages,
+      timeZone: "Africa/Cairo",
+      children: createElement(SubscriptionBanner, { status, trialEndsAt }),
+    }),
   );
 }
 
