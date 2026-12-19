@@ -22,6 +22,7 @@ import {
   readDepartmentCodeForm,
 } from "@/lib/employee-codes-server";
 import { employeeCap } from "@/lib/billing/seat-pricing";
+import { DEFAULT_WEEKEND_DAYS, WEEKDAY_NUMBERS, parseWeekendDays, serializeWeekendDays } from "@/lib/weekdays";
 
 async function requireTenant() {
   const s = await getSession();
@@ -162,7 +163,7 @@ export async function onboardingCreatePolicyAction(prev: any, formData: FormData
     });
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message };
     const d = parsed.data;
-    const policy = await db.shiftPolicy.create({ data: { companyId: s.tenantId!, ...d, weekendDays: "FRIDAY,SATURDAY", requiresOvertimeApproval: true, allowsMobileClockIn: true, allowsKioskClockIn: true, allowNoScheduleClockIn: false, status: "ACTIVE" } });
+    const policy = await db.shiftPolicy.create({ data: { companyId: s.tenantId!, ...d, weekendDays: DEFAULT_WEEKEND_DAYS, requiresOvertimeApproval: true, allowsMobileClockIn: true, allowsKioskClockIn: true, allowNoScheduleClockIn: false, status: "ACTIVE" } });
     await logTenantEvent({ companyId: s.tenantId!, actorId: s.sub, actorEmail: s.email, action: "SHIFT_POLICY_CREATED", entityType: "ShiftPolicy", entityId: policy.id });
     revalidatePath("/onboarding");
     revalidatePath("/policies");
@@ -566,7 +567,7 @@ const PolicySchema = z.object({
   lateGraceMinutes: z.coerce.number().int().min(0).default(10),
   earlyLeaveGraceMinutes: z.coerce.number().int().min(0).default(0),
   overtimeStartsAfterMinutes: z.coerce.number().int().min(0).default(480),
-  weekendDays: z.string().default("FRIDAY,SATURDAY"),
+  weekendDays: z.string().default(DEFAULT_WEEKEND_DAYS).transform((value) => serializeWeekendDays(value.split(","))),
   requiresOvertimeApproval: z.enum(["true", "false"]).or(z.boolean()).default(true),
   allowsMobileClockIn: z.enum(["true", "false"]).or(z.boolean()).default(true),
   allowsKioskClockIn: z.enum(["true", "false"]).or(z.boolean()).default(true),
@@ -584,7 +585,7 @@ export async function createPolicyAction(prev: any, formData: FormData) {
       lateGraceMinutes: formData.get("lateGraceMinutes"),
       earlyLeaveGraceMinutes: formData.get("earlyLeaveGraceMinutes"),
       overtimeStartsAfterMinutes: formData.get("overtimeStartsAfterMinutes"),
-      weekendDays: formData.get("weekendDays"),
+      weekendDays: formData.get("weekendDays") ?? undefined,
       requiresOvertimeApproval: formData.get("requiresOvertimeApproval") ?? "true",
       allowsMobileClockIn: formData.get("allowsMobileClockIn") ?? "true",
       allowsKioskClockIn: formData.get("allowsKioskClockIn") ?? "true",
@@ -774,7 +775,7 @@ const BulkScheduleSchema = z.object({
   dateFrom: z.string().min(1),
   dateTo: z.string().min(1),
   shiftPolicyId: z.string().min(1),
-  weekendDays: z.string().default("FRIDAY,SATURDAY"),
+  weekendDays: z.string().default(DEFAULT_WEEKEND_DAYS).transform((value) => serializeWeekendDays(value.split(","))),
 });
 
 export async function bulkScheduleAction(prev: any, formData: FormData) {
@@ -786,7 +787,7 @@ export async function bulkScheduleAction(prev: any, formData: FormData) {
       dateFrom: formData.get("dateFrom"),
       dateTo: formData.get("dateTo"),
       shiftPolicyId: formData.get("shiftPolicyId"),
-      weekendDays: formData.get("weekendDays") || "FRIDAY,SATURDAY",
+      weekendDays: formData.get("weekendDays") ?? undefined,
     });
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message };
     const d = parsed.data;
@@ -816,9 +817,7 @@ export async function bulkScheduleAction(prev: any, formData: FormData) {
       if (!managedBranches.includes(d.branchId)) return { ok: false, error: "Cannot schedule for branches you don't manage" };
     }
 
-    const weekendSet = new Set(d.weekendDays.split(",").map((x) => x.trim()));
-    const dayMap: Record<string, number> = { SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3, THURSDAY: 4, FRIDAY: 5, SATURDAY: 6 };
-    const weekendNums = new Set([...weekendSet].map((dd) => dayMap[dd] ?? -1).filter((x) => x >= 0));
+    const weekendNums = new Set(parseWeekendDays(d.weekendDays).map((day) => WEEKDAY_NUMBERS[day]));
     const start = new Date(d.dateFrom); start.setHours(0, 0, 0, 0);
     const end = new Date(d.dateTo); end.setHours(0, 0, 0, 0);
     if (end < start) return { ok: false, error: "End date must be after start date" };

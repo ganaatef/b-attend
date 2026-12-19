@@ -10,12 +10,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { bulkScheduleAction } from "../../actions";
 import type { Branch, Employee, ShiftPolicy } from "@prisma/client";
 import { Loader2 } from "lucide-react";
+import { WeekdayPicker } from "@/components/forms/WeekdayPicker";
+import { DEFAULT_WEEKEND_DAYS } from "@/lib/weekdays";
 
 export function BulkScheduleForm({ branches, employees, policies }: { branches: Branch[]; employees: Employee[]; policies: ShiftPolicy[] }) {
   const [state, formAction] = useActionState(bulkScheduleAction, { ok: false } as { ok: boolean; error?: string; created?: number; skipped?: number; conflicts?: number });
   const { pending } = useFormStatus();
   const t = useTranslations("schedules");
   const [selectedBranch, setSelectedBranch] = useState("");
+  const [weekendDays, setWeekendDays] = useState(DEFAULT_WEEKEND_DAYS);
+
+  function handlePolicyChange(policyId: string) {
+    // Start from the days off saved on the chosen shift policy.
+    const policy = policies.find((p) => p.id === policyId);
+    if (policy) setWeekendDays(policy.weekendDays ?? DEFAULT_WEEKEND_DAYS);
+  }
 
   const filteredEmployees = selectedBranch
     ? employees.filter((e) => e.branchId === selectedBranch)
@@ -43,11 +52,11 @@ export function BulkScheduleForm({ branches, employees, policies }: { branches: 
         </div>
         <div>
           <Label htmlFor="shiftPolicyId">{t("shiftPolicyLabelFull")}</Label>
-          <Select name="shiftPolicyId" required><SelectTrigger id="shiftPolicyId"><SelectValue placeholder={t("selectPlaceholder")} /></SelectTrigger><SelectContent>{policies.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select>
+          <Select name="shiftPolicyId" required onValueChange={handlePolicyChange}><SelectTrigger id="shiftPolicyId"><SelectValue placeholder={t("selectPlaceholder")} /></SelectTrigger><SelectContent>{policies.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select>
         </div>
         <div><Label htmlFor="dateFrom">{t("dateFrom")}</Label><Input id="dateFrom" name="dateFrom" type="date" required /></div>
         <div><Label htmlFor="dateTo">{t("dateTo")}</Label><Input id="dateTo" name="dateTo" type="date" required /></div>
-        <div className="sm:col-span-2"><Label htmlFor="weekendDays">{t("weekendDaysLabel")}</Label><Input id="weekendDays" name="weekendDays" defaultValue="FRIDAY,SATURDAY" /></div>
+        <div className="sm:col-span-2"><Label>{t("weekendDaysLabel")}</Label><WeekdayPicker name="weekendDays" value={weekendDays} onChange={setWeekendDays} /></div>
       </div>
       <div>
         <div className="flex items-center justify-between">

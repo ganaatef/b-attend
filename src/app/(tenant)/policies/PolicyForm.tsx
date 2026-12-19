@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -8,12 +8,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { createPolicyAction } from "../actions";
+import { WeekdayPicker } from "@/components/forms/WeekdayPicker";
+import { DEFAULT_WEEKEND_DAYS } from "@/lib/weekdays";
 import { Loader2 } from "lucide-react";
 
 export function PolicyForm() {
   const t = useTranslations("policies");
   const [state, formAction] = useActionState(createPolicyAction, { ok: false });
   const { pending } = useFormStatus();
+  const [weekendDays, setWeekendDays] = useState(DEFAULT_WEEKEND_DAYS);
   return (
     <form action={formAction} className="grid gap-4 sm:grid-cols-3">
       <div>
@@ -47,9 +50,9 @@ export function PolicyForm() {
         <Label htmlFor="overtimeStartsAfterMinutes" className="text-sm">{t("overtimeAfterLabel")}</Label>
         <Input id="overtimeStartsAfterMinutes" name="overtimeStartsAfterMinutes" type="number" min={0} defaultValue={480} className="mt-1" />
       </div>
-      <div>
-        <Label htmlFor="weekendDays" className="text-sm">{t("weekendDaysLabel")}</Label>
-        <Input id="weekendDays" name="weekendDays" defaultValue="FRIDAY,SATURDAY" className="mt-1" />
+      <div className="sm:col-span-3">
+        <Label className="text-sm">{t("weekendDaysLabel")}</Label>
+        <WeekdayPicker name="weekendDays" value={weekendDays} onChange={setWeekendDays} />
       </div>
       <div className="flex items-center gap-4 pt-5">
         <div className="flex items-center gap-2">
