@@ -46,11 +46,18 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
   });
   if (!tenant) notFound();
 
-  const [invoices, auditLogs, branches, employees] = await Promise.all([
+  const [invoices, auditLogs, branches, employees, planOptions] = await Promise.all([
     db.invoice.findMany({ where: { tenantId: id }, include: { plan: true }, orderBy: { createdAt: "desc" }, take: 10 }),
     db.auditLog.findMany({ where: { companyId: id }, orderBy: { createdAt: "desc" }, take: 15 }),
     db.branch.findMany({ where: { companyId: id, deletedAt: null }, include: { _count: { select: { employees: true } } } }),
     db.employee.findMany({ where: { companyId: id, deletedAt: null }, include: { branch: true, department: true }, take: 10, orderBy: { createdAt: "desc" } }),
+    // Active plans plus the tenant's current plan (even if it was retired), so
+    // the change-plan select can open on the plan the tenant is on.
+    db.plan.findMany({
+      where: tenant.subscription ? { OR: [{ isActive: true }, { id: tenant.subscription.planId }] } : { isActive: true },
+      orderBy: { sortOrder: "asc" },
+      select: { id: true, name: true, nameAr: true, priceMonthly: true, currency: true },
+    }),
   ]);
 
   const plan = tenant.subscription?.plan;
@@ -202,7 +209,7 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
             <CardTitle className="text-sm font-semibold text-foreground">{tn("changePlanBillingCycle")}</CardTitle>
           </CardHeader>
           <CardContent>
-            {tenant.subscription ? <ChangePlanForm tenantId={tenant.id} currentPlanId={tenant.subscription.planId} currentCycle={tenant.subscription.billingCycle} /> : <p className="text-sm text-muted-foreground">{tn("noSubscriptionToModify")}</p>}
+            {tenant.subscription ? <ChangePlanForm key={`${tenant.subscription.planId}-${tenant.subscription.billingCycle}`} tenantId={tenant.id} currentPlanId={tenant.subscription.planId} currentCycle={tenant.subscription.billingCycle} plans={planOptions} /> : <p className="text-sm text-muted-foreground">{tn("noSubscriptionToModify")}</p>}
           </CardContent>
         </Card>
       </div>

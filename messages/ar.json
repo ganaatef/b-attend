@@ -2517,7 +2517,16 @@
     "seatsSave": "احفظ المقاعد",
     "seatsSaving": "جاري الحفظ...",
     "seatsSummary": "{seats} موظف مدفوع · {amount} شهريًا",
-    "seatsPendingDecrease": "تقليل مجدول إلى {seats} في الفترة التالية"
+    "seatsPendingDecrease": "تقليل مجدول إلى {seats} في الفترة التالية",
+    "schedules": "الجداول",
+    "punches": "عمليات تسجيل الحضور",
+    "updatePlan": "تحديث الباقة",
+    "planUpdated": "تم تحديث الباقة.",
+    "currentPlan": "الحالية",
+    "planPricePerMonth": "{price} شهريًا",
+    "billingCycle": "دورة الفوترة",
+    "cycleMonthly": "شهري",
+    "cycleAnnual": "سنوي"
   },
   "adminLeads": {
     "title": "العملاء المحتملون",

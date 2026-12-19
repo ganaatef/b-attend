@@ -2517,7 +2517,16 @@
     "seatsSave": "Save seats",
     "seatsSaving": "Saving...",
     "seatsSummary": "{seats} paid employees · {amount}/month",
-    "seatsPendingDecrease": "Scheduled decrease to {seats} at the next period"
+    "seatsPendingDecrease": "Scheduled decrease to {seats} at the next period",
+    "schedules": "Schedules",
+    "punches": "Clock actions",
+    "updatePlan": "Update plan",
+    "planUpdated": "Plan updated.",
+    "currentPlan": "current",
+    "planPricePerMonth": "{price}/month",
+    "billingCycle": "Billing cycle",
+    "cycleMonthly": "Monthly",
+    "cycleAnnual": "Annual"
   },
   "adminLeads": {
     "title": "Leads",
