@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { requireTenantSession } from "./session";
 import { isTenantOperationalState } from "./subscription-state";
 import { employeeCap } from "@/lib/billing/seat-pricing";
-import { safeTimeZone } from "@/lib/utils";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 
 export async function getTenantId(): Promise<string> {
   const session = await requireTenantSession();
@@ -109,6 +109,5 @@ export type TenantPrismaClient = PrismaClient;
 
 /** The tenant's configured IANA time zone (Africa/Cairo when not set or invalid). */
 export async function getTenantTimeZone(tenantId: string): Promise<string> {
-  const settings = await db.companySettings.findUnique({ where: { companyId: tenantId }, select: { timezone: true } });
-  return safeTimeZone(settings?.timezone);
+  return getCompanyTimeZone(tenantId);
 }
