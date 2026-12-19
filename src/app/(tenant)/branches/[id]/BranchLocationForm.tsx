@@ -6,6 +6,7 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LocationFields } from "@/components/branches/LocationFields";
 import { updateBranchLocationAction } from "../../actions";
+import { ServerError } from "@/components/forms/ServerError";
 
 type Props = {
   branchId: string;
@@ -22,7 +23,7 @@ export function BranchLocationForm({ branchId, latitude, longitude, geofenceRadi
       <input type="hidden" name="branchId" value={branchId} />
       <LocationFields defaultLatitude={latitude} defaultLongitude={longitude} defaultRadius={geofenceRadius} />
       <div className="flex items-center gap-3 sm:col-span-3">
-        {state.error && <p className="text-xs text-destructive">{state.error}</p>}
+        {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
         {state.ok && <p className="text-xs text-brand-success">{t("locationSaved")}</p>}
         <Button type="submit" size="sm" disabled={pending} className="ms-auto">
           {pending ? <><Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> {t("saving")}</> : t("saveLocation")}

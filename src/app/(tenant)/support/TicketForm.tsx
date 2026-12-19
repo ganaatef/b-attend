@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { createSupportTicketAction } from "./actions";
 import { Loader2, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { ServerError } from "@/components/forms/ServerError";
 
 export function TicketForm() {
   const t = useTranslations("support");
@@ -47,7 +48,7 @@ export function TicketForm() {
         </div>
       </div>
       <div><Label htmlFor="message">{t("message")} *</Label><Textarea id="message" name="message" rows={5} required placeholder={t("placeholderMessage")} /></div>
-      {state.error && <p className="text-xs text-destructive">{state.error}</p>}
+      {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
       {state.ok && <p className="text-xs text-brand-success">{t("ticketCreated")}</p>}
       <Button type="submit" size="sm" disabled={pending}>{pending ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> {t("sending")}</> : <><Send className="mr-1.5 h-3.5 w-3.5" /> {t("submitTicket")}</>}</Button>
     </form>

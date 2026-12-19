@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { assignAssetAction } from "../../../actions";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { ServerError } from "@/components/forms/ServerError";
 
 type AssetOption = { id: string; name: string; code: string | null; type: string };
 type EmployeeOption = { id: string; fullName: string; employeeCode: string };
@@ -27,7 +28,7 @@ export function NewAssignmentForm({ availableAssets, employees }: { availableAss
 
   return (
     <form action={formAction} className="space-y-4">
-      {state.error && <p className="text-xs text-destructive">{state.error}</p>}
+      {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">

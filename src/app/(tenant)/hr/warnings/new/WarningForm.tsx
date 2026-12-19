@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
 import { createWarningAction } from "../../actions";
+import { ServerError } from "@/components/forms/ServerError";
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -32,7 +33,7 @@ export function WarningForm({ employees }: { employees: Employee[] }) {
       <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("warningDetails")}</CardTitle></CardHeader>
       <CardContent>
         <form action={formAction} className="space-y-4">
-          {state && !state.ok && state.error && <p className="text-xs text-destructive">{state.error}</p>}
+          {state && !state.ok && state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
           {state && state.ok && <p className="text-xs text-emerald-600">{t("createdSuccess")}</p>}
 
           <div className="space-y-1.5">

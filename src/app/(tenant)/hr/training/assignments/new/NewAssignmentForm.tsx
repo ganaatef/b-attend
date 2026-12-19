@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { assignTrainingAction } from "../../../actions";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { ServerError } from "@/components/forms/ServerError";
 
 export function NewAssignmentForm({ employees, courses }: { employees: { id: string; fullName: string; employeeCode: string }[]; courses: { id: string; title: string }[] }) {
   const t = useTranslations("hrTraining");
@@ -34,7 +35,7 @@ export function NewAssignmentForm({ employees, courses }: { employees: { id: str
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("assignmentDetails")}</CardTitle></CardHeader>
         <CardContent>
           <form action={formAction} className="space-y-4">
-            {state.error && <p className="text-xs text-destructive">{state.error}</p>}
+            {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
 
             <div className="space-y-1.5">
               <Label htmlFor="employeeId">{t("employeeRequired")}</Label>

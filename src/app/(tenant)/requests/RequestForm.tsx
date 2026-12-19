@@ -11,6 +11,7 @@ import { submitRequestAction } from "../approvals/actions";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { ServerError } from "@/components/forms/ServerError";
 
 export function RequestForm({ employeeId, branchId }: { employeeId: string; branchId?: string }) {
   const [state, formAction] = useActionState(submitRequestAction, { ok: false });
@@ -72,7 +73,7 @@ export function RequestForm({ employeeId, branchId }: { employeeId: string; bran
         <Label htmlFor="reason">{t("reasonLabel")}</Label>
         <Textarea id="reason" name="reason" rows={3} required placeholder={t("reasonPlaceholder")} />
       </div>
-      {state.error && <p className="text-xs text-destructive">{state.error}</p>}
+      {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
       {state.ok && <p className="text-xs text-brand-success">{t("submittedMessage")}</p>}
       <Button type="submit" size="sm" disabled={pending}>{pending ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> {t("submitting")}</> : t("submitRequest")}</Button>
     </form>

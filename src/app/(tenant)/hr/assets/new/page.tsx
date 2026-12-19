@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { createAssetAction } from "../../actions";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { ServerError } from "@/components/forms/ServerError";
 
 export default function NewAssetPage() {
   const t = useTranslations("hrAssets");
@@ -34,7 +35,7 @@ export default function NewAssetPage() {
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("assetDetails")}</CardTitle></CardHeader>
         <CardContent>
           <form action={formAction} className="space-y-4">
-            {state.error && <p className="text-xs text-destructive">{state.error}</p>}
+            {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">

@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { createBranchAction } from "../actions";
 import { Loader2 } from "lucide-react";
 import { LocationFields } from "@/components/branches/LocationFields";
+import { ServerError } from "@/components/forms/ServerError";
 
 export function BranchForm() {
   const t = useTranslations("branches");
@@ -23,7 +24,7 @@ export function BranchForm() {
       <div><Label htmlFor="area">{t("areaLabel")}</Label><Input id="area" name="area" placeholder="New Cairo" /></div>
       <LocationFields />
       <div className="sm:col-span-3 flex items-center gap-3">
-        {state.error && <p className="text-xs text-destructive">{state.error}</p>}
+        {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
         {state.ok && <p className="text-xs text-brand-success">{t("branchAdded")}</p>}
         <Button type="submit" size="sm" disabled={pending} className="ml-auto">
           {pending ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> {t("saving")}</> : t("addBranchBtn")}

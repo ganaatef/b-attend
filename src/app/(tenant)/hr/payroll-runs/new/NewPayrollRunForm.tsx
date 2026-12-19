@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createPayrollRunAction } from "../../actions";
 import { Info } from "lucide-react";
+import { ServerError } from "@/components/forms/ServerError";
 
 const monthKeys = ["", "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"] as const;
 
@@ -75,7 +76,7 @@ export function NewPayrollRunForm() {
         </CardHeader>
         <CardContent>
           <form action={formAction} className="space-y-4">
-            {state.error && <p className="text-xs text-destructive">{state.error}</p>}
+            {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">

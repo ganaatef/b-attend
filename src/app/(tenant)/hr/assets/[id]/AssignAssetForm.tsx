@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { assignAssetAction } from "../../actions";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { ServerError } from "@/components/forms/ServerError";
 
 export function AssignAssetForm({ assetId }: { assetId: string }) {
   const t = useTranslations("hrAssets");
@@ -20,7 +21,7 @@ export function AssignAssetForm({ assetId }: { assetId: string }) {
   return (
     <form action={formAction} className="space-y-3">
       <input type="hidden" name="assetId" value={assetId} />
-      {state.error && <p className="text-xs text-destructive">{state.error}</p>}
+      {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="employeeId">{t("employeeIdLabel")}</Label>

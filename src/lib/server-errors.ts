@@ -1,0 +1,43 @@
+/**
+ * Tenant server actions return English error strings (also used in logs).
+ * Arabic screens translate the common ones here and show a general Arabic
+ * notice for the rest, so an Arabic UI never shows English server text.
+ */
+const SERVER_ERRORS_AR: Record<string, string> = {
+  "An unexpected error occurred. Please try again.": "حدث خطأ غير متوقع. حاول مرة أخرى.",
+  "Permission denied": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+  "Employee not found": "الموظف غير موجود.",
+  "Employee not found or inactive": "الموظف غير موجود أو غير نشط.",
+  "Branch not found": "الفرع غير موجود.",
+  "Branch not found or does not belong to your company": "الفرع غير موجود أو لا يتبع شركتك.",
+  "Department not found": "القسم غير موجود.",
+  "Department not found or does not belong to your company": "القسم غير موجود أو لا يتبع شركتك.",
+  "Department already exists": "هذا القسم موجود بالفعل.",
+  "Shift policy not found": "سياسة الوردية غير موجودة.",
+  "Shift policy not found or does not belong to your company": "سياسة الوردية غير موجودة أو لا تتبع شركتك.",
+  "Schedule not found": "الجدول غير موجود.",
+  "Schedule already exists for this employee on this date.": "يوجد جدول لهذا الموظف في هذا التاريخ بالفعل.",
+  "Schedule overlaps with an existing shift for this employee": "الجدول يتداخل مع وردية أخرى لنفس الموظف.",
+  "Cannot schedule for branches you don't manage": "لا يمكنك إضافة جداول لفروع لا تديرها.",
+  "Cannot edit schedules for branches you don't manage": "لا يمكنك تعديل جداول فروع لا تديرها.",
+  "Cannot delete schedule for branches you don't manage": "لا يمكنك حذف جداول فروع لا تديرها.",
+  "Some employees do not belong to the selected branch": "بعض الموظفين المختارين لا يتبعون الفرع المحدد.",
+  "Employee must belong to the selected branch": "يجب أن يتبع الموظف الفرع المحدد.",
+  "Select at least one employee": "اختر موظفًا واحدًا على الأقل.",
+  "End date must be after start date": "يجب أن يكون تاريخ النهاية بعد تاريخ البداية.",
+  "Name is required": "الاسم مطلوب.",
+  "Employee code is required": "كود الموظف مطلوب.",
+  "Employee code already exists": "كود الموظف مستخدم بالفعل.",
+  "You do not have permission to edit this branch.": "ليس لديك صلاحية تعديل هذا الفرع.",
+};
+
+const GENERIC_AR = "تعذر حفظ البيانات. راجع الحقول وحاول مرة أخرى.";
+const HAS_ARABIC = /[\u0600-\u06FF]/;
+
+export function localizeServerError(error: string | null | undefined, locale: string | null | undefined): string {
+  if (!error) return "";
+  if (!locale?.toLowerCase().startsWith("ar") || HAS_ARABIC.test(error)) return error;
+  if (SERVER_ERRORS_AR[error]) return SERVER_ERRORS_AR[error];
+  if (error.startsWith("Plan limit reached")) return "وصلت إلى الحد الأقصى المسموح به في باقتك.";
+  return GENERIC_AR;
+}

@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { createScheduleAction } from "../actions";
 import type { Branch, Employee, ShiftPolicy } from "@prisma/client";
 import { Loader2, Moon, Sun } from "lucide-react";
+import { ServerError } from "@/components/forms/ServerError";
 
 export function ScheduleForm({ branches, employees, policies }: { branches: Branch[]; employees: Employee[]; policies: ShiftPolicy[] }) {
   const [state, formAction] = useActionState(createScheduleAction, { ok: false });
@@ -102,7 +103,7 @@ export function ScheduleForm({ branches, employees, policies }: { branches: Bran
         <input type="hidden" name="plannedEnd" value={selectedPolicy.endTime} />
       )}
       <div className="sm:col-span-5 flex items-center gap-3">
-        {state.error && <p className="text-xs text-destructive">{state.error}</p>}
+        {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
         {state.ok && <p className="text-xs text-brand-success">{t("scheduleAdded")}</p>}
         <Button type="submit" size="sm" disabled={pending} className="ml-auto">{pending ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> {t("saving")}</> : t("addScheduleBtn")}</Button>
       </div>

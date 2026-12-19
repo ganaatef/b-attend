@@ -11,6 +11,7 @@ import { createPolicyAction } from "../actions";
 import { WeekdayPicker } from "@/components/forms/WeekdayPicker";
 import { DEFAULT_WEEKEND_DAYS } from "@/lib/weekdays";
 import { Loader2 } from "lucide-react";
+import { ServerError } from "@/components/forms/ServerError";
 
 export function PolicyForm() {
   const t = useTranslations("policies");
@@ -70,7 +71,7 @@ export function PolicyForm() {
       </div>
       <div className="flex items-center gap-3 sm:col-span-3">
         {state.error && typeof state.error === "string" && (
-          <p className="text-xs text-destructive">{state.error}</p>
+          <p className="text-xs text-destructive"><ServerError message={state.error} /></p>
         )}
         {state.ok && <p className="text-xs text-brand-success">{t("policyAdded")}</p>}
         <Button type="submit" size="default" disabled={pending} className="ms-auto">

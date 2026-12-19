@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { createTrainingCourseAction } from "../../../actions";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { ServerError } from "@/components/forms/ServerError";
 
 export default function NewCoursePage() {
   const t = useTranslations("hrTraining");
@@ -34,7 +35,7 @@ export default function NewCoursePage() {
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("courseDetails")}</CardTitle></CardHeader>
         <CardContent>
           <form action={formAction} className="space-y-4">
-            {state.error && <p className="text-xs text-destructive">{state.error}</p>}
+            {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
 
             <div className="space-y-1.5">
               <Label htmlFor="title">{t("titleRequired")}</Label>

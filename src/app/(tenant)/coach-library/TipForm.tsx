@@ -11,6 +11,7 @@ import { createTipAction } from "./actions";
 import { Loader2 } from "lucide-react";
 import { useLocale } from "next-intl";
 import { displayCoachTheme, displayCoachAudience } from "@/lib/locale-display";
+import { ServerError } from "@/components/forms/ServerError";
 
 const THEMES = ["PUNCTUALITY", "TEAMWORK", "CUSTOMER_SERVICE", "CLEANLINESS", "FOOD_SAFETY", "COMMUNICATION", "PRESSURE_HANDLING", "PERSONAL_DISCIPLINE", "SHIFT_READINESS", "LEARNING", "CONSISTENCY", "RESPONSIBILITY", "MOTIVATION", "GENERAL"];
 const AUDIENCES = ["ALL_EMPLOYEES", "KITCHEN", "SERVICE", "CASHIER", "DELIVERY", "MANAGERS"];
@@ -45,7 +46,7 @@ export function TipForm() {
         </Select>
       </div>
       <div className="sm:col-span-2 flex items-center gap-3">
-        {state.error && <p className="text-xs text-destructive">{state.error}</p>}
+        {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
         {state.ok && <p className="text-xs text-brand-success">Tip created.</p>}
         <Button type="submit" size="sm" disabled={pending} className="ml-auto">{pending ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> Saving...</> : "Add tip"}</Button>
       </div>

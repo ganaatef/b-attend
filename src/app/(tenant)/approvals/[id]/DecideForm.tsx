@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { decideRequestAction } from "../actions";
 import { Check, X, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { ServerError } from "@/components/forms/ServerError";
 
 export function DecideForm({ requestId }: { requestId: string }) {
   const t = useTranslations("approvals");
@@ -21,7 +22,7 @@ export function DecideForm({ requestId }: { requestId: string }) {
         <Label htmlFor="managerNotes">{t("notesOptional")}</Label>
         <Textarea id="managerNotes" name="managerNotes" rows={3} placeholder={t("notesPlaceholder")} />
       </div>
-      {state.error && <p className="text-xs text-destructive">{state.error}</p>}
+      {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
       {state.ok && <p className="text-xs text-brand-success">{t("decisionRecorded")}</p>}
       <div className="flex gap-2">
         <Button type="submit" name="decision" value="APPROVED" disabled={pending} className="bg-brand-success hover:bg-brand-success/90">

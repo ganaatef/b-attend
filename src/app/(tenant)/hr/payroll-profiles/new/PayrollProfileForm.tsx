@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
 import { createPayrollProfileAction } from "../../actions";
+import { ServerError } from "@/components/forms/ServerError";
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -44,7 +45,7 @@ export function PayrollProfileForm({ employees }: { employees: Employee[] }) {
       <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("payrollDetails")}</CardTitle></CardHeader>
       <CardContent>
         <form action={formAction} className="space-y-4">
-          {state && !state.ok && state.error && <p className="text-xs text-destructive">{state.error}</p>}
+          {state && !state.ok && state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
 
           <div className="space-y-1.5">
             <Label htmlFor="employeeId">{t("employeeRequired")}</Label>

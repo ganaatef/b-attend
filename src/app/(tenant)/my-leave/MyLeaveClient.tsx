@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { createEmployeeLeaveRequestAction, cancelEmployeeLeaveRequestAction, type LeaveFormState } from "../hr/actions";
 import { Loader2, XCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { ServerError } from "@/components/forms/ServerError";
 
 type LeaveType = { id: string; name: string; code: string };
 type LeaveRequest = {
@@ -57,7 +58,7 @@ function LeaveForm({ leaveTypes }: { leaveTypes: LeaveType[] }) {
         <Label htmlFor="reason">{t("reasonLabel")}</Label>
         <Textarea id="reason" name="reason" rows={3} placeholder={t("reasonPlaceholder")} />
       </div>
-      {state.error && <p className="text-xs text-destructive">{state.error}</p>}
+      {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
       {state.ok && <p className="text-xs text-brand-success">{t("submittedSuccess")}</p>}
       <Button type="submit" size="sm" disabled={pending}>
         {pending ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> {t("submittingLabel")}</> : t("submitBtn")}

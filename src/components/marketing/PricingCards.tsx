@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { Check, Sparkles } from "lucide-react";
-import { cn, formatCurrency } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { formatMoney } from "@/lib/money";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { getPublicTrialDays } from "@/lib/public-plans";
 
 export async function PricingCards({
@@ -15,6 +16,7 @@ export async function PricingCards({
   limit?: number;
 }) {
   const t = await getTranslations("pricing");
+  const locale = await getLocale();
   const trialDays = await getPublicTrialDays();
 
   let plans = await db.plan.findMany({
@@ -69,14 +71,14 @@ export async function PricingCards({
               ) : (
                 <div className="flex items-baseline gap-1">
                   <span className="text-3xl font-bold text-foreground">
-                    {formatCurrency(plan.priceMonthly, plan.currency)}
+                    {formatMoney(plan.priceMonthly, plan.currency, locale)}
                   </span>
                   <span className="text-sm text-muted-foreground">{t("perMonth")}</span>
                 </div>
               )}
               {!isCustom && !isTrial && plan.priceAnnual > 0 ? (
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {t("orAnnual", { price: formatCurrency(plan.priceAnnual, plan.currency) })}
+                  {t("orAnnual", { price: formatMoney(plan.priceAnnual, plan.currency, locale) })}
                 </p>
               ) : null}
               {plan.description ? (

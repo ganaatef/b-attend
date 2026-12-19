@@ -21,6 +21,7 @@ import { WeekdayPicker } from "@/components/forms/WeekdayPicker";
 import { EmployeeForm } from "../employees/EmployeeForm";
 import { DEFAULT_WEEKEND_DAYS } from "@/lib/weekdays";
 import type { Branch, Department, Employee, ShiftPolicy, Tenant, CompanySettings } from "@prisma/client";
+import { ServerError } from "@/components/forms/ServerError";
 
 export function OnboardingWizard({
   tenant, settings, branches, departments, policies, employees,
@@ -113,7 +114,7 @@ function Step1Profile({ settings, tenant }: { settings: CompanySettings | null; 
           </Select>
         </div>
       </div>
-      {state.error && <p className="text-xs text-destructive">{state.error}</p>}
+      {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
       {state.ok && <p className="text-xs text-brand-success">{t("profileSaved")}</p>}
       <Button type="submit" size="sm" disabled={pending}>{pending ? <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> : null} {t("saveProfile")}</Button>
     </form>
@@ -273,7 +274,7 @@ function Step6Schedules({ branches, policies, employees }: { branches: Branch[];
           <WeekdayPicker name="weekendDays" idPrefix="onboarding-weekend" value={weekendDays} onChange={setWeekendDays} />
         </div>
       </div>
-      {state.error && <p className="text-xs text-destructive">{state.error}</p>}
+      {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
       {state.ok && <p className="text-xs text-brand-success">{t("createdSchedules", { created: state.created ?? 0, skipped: state.skipped ?? 0 })}</p>}
       <Button type="submit" size="sm" disabled={pending}>{pending ? <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> : null} {t("generateSchedules")}</Button>
     </form>
