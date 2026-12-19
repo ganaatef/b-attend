@@ -5,6 +5,7 @@
 
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { addDaysYmd, dayKeyFromYmd, monthRangeYmd, shiftInstants, tenantYmd, weekdayOfYmd } from "../src/lib/time/tenant-time";
 
 const prisma = new PrismaClient();
 
@@ -130,27 +131,25 @@ async function repairDemoLinks() {
     }
 
     // 6. Create missing manager schedules for current month
+    // Cairo calendar dates as UTC-midnight keys; 08:00–16:00 Cairo shift times.
     const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    const todayYmd = tenantYmd(now, "Africa/Cairo");
+    const { start: monthStartYmd, endExclusive: nextMonthYmd } = monthRangeYmd(todayYmd);
     let scheduleCount = 0;
 
     for (const mgr of [ncManager, nsManager].filter(Boolean)) {
       if (!mgr) continue;
       const branch = mgr.branchId === ncBranch?.id ? ncBranch : nsBranch;
-      for (let d = new Date(monthStart); d <= monthEnd; d.setDate(d.getDate() + 1)) {
-        const day = d.getDay();
+      for (let ymd = monthStartYmd; ymd < nextMonthYmd; ymd = addDaysYmd(ymd, 1)) {
+        const day = weekdayOfYmd(ymd);
         if (day === 5 || day === 6) continue;
-        if (d > now) break;
-        const date = new Date(d);
+        if (ymd > todayYmd) break;
+        const date = dayKeyFromYmd(ymd);
         const existing = await prisma.schedule.findUnique({
           where: { companyId_employeeId_date: { companyId: tenantId, employeeId: mgr.id, date } },
         });
         if (existing) continue;
-        const expectedStart = new Date(date);
-        expectedStart.setHours(8, 0, 0, 0);
-        const expectedEnd = new Date(date);
-        expectedEnd.setHours(16, 0, 0, 0);
+        const { expectedStart, expectedEnd } = shiftInstants(ymd, "08:00", "16:00", "Africa/Cairo");
         await prisma.schedule.create({
           data: {
             companyId: tenantId,

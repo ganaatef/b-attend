@@ -30,7 +30,7 @@ export const SHIFT_WINDOW = {
 } as const;
 
 const YMD_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const HM_RE = /^(\d{1,2}):(\d{2})$/;
+const HM_RE = /^(\d{1,2}):(\d{2})(?::\d{2})?$/;
 
 /** A valid IANA zone, or Africa/Cairo when the value is empty or unknown. */
 export function resolveTimeZone(value: string | null | undefined): string {

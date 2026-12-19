@@ -20,6 +20,10 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
+import { addDaysYmd, dayKeyFromYmd, monthRangeYmd, shiftInstants, tenantYmd, weekdayOfYmd } from "../src/lib/time/tenant-time";
+
+/** The demo tenant's zone (CompanySettings.timezone default). */
+const SEED_TIME_ZONE = "Africa/Cairo";
 
 const db = new PrismaClient();
 
@@ -338,29 +342,25 @@ async function main() {
   // ─────────────────────────────────────────────
   // 11. Schedules for the current month (skip Fridays/Saturdays)
   // ─────────────────────────────────────────────
+  // Dates are the demo tenant's (Africa/Cairo) calendar dates, stored as UTC
+  // midnight keys; shift times are real instants of Cairo wall-clock times.
   const now = new Date();
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  const todayYmd = tenantYmd(now, SEED_TIME_ZONE);
+  const { start: monthStartYmd, endExclusive: nextMonthYmd } = monthRangeYmd(todayYmd);
   let scheduleCount = 0;
   for (const e of employeeDefs) {
-    for (let d = new Date(monthStart); d <= monthEnd; d.setDate(d.getDate() + 1)) {
-      const day = d.getDay(); // 0=Sun, 5=Fri, 6=Sat
+    for (let ymd = monthStartYmd; ymd < nextMonthYmd; ymd = addDaysYmd(ymd, 1)) {
+      const day = weekdayOfYmd(ymd); // 0=Sun, 5=Fri, 6=Sat
       if (day === 5 || day === 6) continue; // weekend
-      if (d > now) break; // don't schedule future beyond today
-      const date = new Date(d);
+      if (ymd > todayYmd) break; // don't schedule future beyond today
+      const date = dayKeyFromYmd(ymd);
       // Try to find existing schedule
       const existing = await db.schedule.findUnique({
         where: { companyId_employeeId_date: { companyId: tenant.id, employeeId: employeeMap[e.code].id, date } },
       });
       if (existing) continue;
       const policy = policies.find((p) => p.name === e.policy)!;
-      const [sh, sm] = policy.startTime.split(":").map(Number);
-      const [eh, em] = policy.endTime.split(":").map(Number);
-      const expectedStart = new Date(date);
-      expectedStart.setHours(sh, sm, 0, 0);
-      const expectedEnd = new Date(date);
-      expectedEnd.setHours(eh, em, 0, 0);
-      if (expectedEnd <= expectedStart) expectedEnd.setDate(expectedEnd.getDate() + 1); // overnight
+      const { expectedStart, expectedEnd } = shiftInstants(ymd, policy.startTime, policy.endTime, SEED_TIME_ZONE); // overnight ends roll to the next day
       await db.schedule.create({
         data: {
           companyId: tenant.id,
@@ -384,10 +384,9 @@ async function main() {
   const empUser = await db.user.findUnique({ where: { companyId_email: { companyId: tenant.id, email: "employee@b-attend.app" } } });
   const emp1 = employeeMap["EMP001"];
   for (let i = 1; i <= 7; i++) {
-    const day = new Date(now);
-    day.setDate(day.getDate() - i);
-    day.setHours(0, 0, 0, 0);
-    const dayOfWeek = day.getDay();
+    const dayYmd = addDaysYmd(todayYmd, -i);
+    const day = dayKeyFromYmd(dayYmd);
+    const dayOfWeek = weekdayOfYmd(dayYmd);
     if (dayOfWeek === 5 || dayOfWeek === 6) continue;
     // Find schedule
     const sched = await db.schedule.findUnique({ where: { companyId_employeeId_date: { companyId: tenant.id, employeeId: emp1.id, date: day } } });
@@ -413,13 +412,13 @@ async function main() {
   const pendingApproval = await db.approvalRequest.findFirst({ where: { companyId: tenant.id, status: "PENDING" } });
   if (!pendingApproval) {
     await db.approvalRequest.create({
-      data: { companyId: tenant.id, employeeId: emp1.id, branchId: branchMap["NC"].id, date: new Date(now.getTime() - 24 * 60 * 60 * 1000), type: "OUTSIDE_GEOFENCE", reason: "Was at the bank next door, forgot to clock out before leaving.", status: "PENDING", requestedById: empUser?.id },
+      data: { companyId: tenant.id, employeeId: emp1.id, branchId: branchMap["NC"].id, date: dayKeyFromYmd(addDaysYmd(todayYmd, -1)), type: "OUTSIDE_GEOFENCE", reason: "Was at the bank next door, forgot to clock out before leaving.", status: "PENDING", requestedById: empUser?.id },
     });
     await db.approvalRequest.create({
-      data: { companyId: tenant.id, employeeId: employeeMap["EMP003"].id, branchId: branchMap["NC"].id, date: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000), type: "OVERTIME", reason: "Stayed late to close the kitchen.", status: "PENDING", requestedById: empUser?.id },
+      data: { companyId: tenant.id, employeeId: employeeMap["EMP003"].id, branchId: branchMap["NC"].id, date: dayKeyFromYmd(addDaysYmd(todayYmd, -2)), type: "OVERTIME", reason: "Stayed late to close the kitchen.", status: "PENDING", requestedById: empUser?.id },
     });
     await db.approvalRequest.create({
-      data: { companyId: tenant.id, employeeId: employeeMap["EMP006"].id, branchId: branchMap["NS"].id, date: new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000), type: "LEAVE_REQUEST", reason: "Family emergency.", status: "APPROVED", requestedById: empUser?.id, approvedAt: new Date(now.getTime() - 4 * 24 * 60 * 60 * 1000), managerNotes: "Approved." },
+      data: { companyId: tenant.id, employeeId: employeeMap["EMP006"].id, branchId: branchMap["NS"].id, date: dayKeyFromYmd(addDaysYmd(todayYmd, -5)), type: "LEAVE_REQUEST", reason: "Family emergency.", status: "APPROVED", requestedById: empUser?.id, approvedAt: new Date(now.getTime() - 4 * 24 * 60 * 60 * 1000), managerNotes: "Approved." },
     });
   }
   console.log(`  ✓ Sample approvals`);

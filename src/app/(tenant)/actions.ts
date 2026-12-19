@@ -672,6 +672,8 @@ export async function createPolicyAction(prev: any, formData: FormData) {
 // ─────────────────────────────────────────────
 
 import { getManagedBranchIds } from "@/lib/hr/permissions";
+import { addDaysYmd, dayKeyFromYmd, isYmd, shiftInstants, weekdayOfYmd, ymdFromDayKey } from "@/lib/time/tenant-time";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 
 function isManager(role: string) { return role === "BRANCH_MANAGER"; }
 
@@ -716,25 +718,15 @@ export async function createScheduleAction(prev: any, formData: FormData) {
       if (!managedBranches.includes(d.branchId)) return { ok: false, error: "Cannot schedule for branches you don't manage" };
     }
 
-    const date = new Date(d.date);
-    date.setHours(0, 0, 0, 0);
+    if (!isYmd(d.date)) return { ok: false, error: "Invalid date" };
+    const date = dayKeyFromYmd(d.date);
     const policy = await db.shiftPolicy.findFirst({ where: { id: d.shiftPolicyId, companyId: s.tenantId! } });
     if (!policy) return { ok: false, error: "Shift policy not found" };
 
-    let expectedStart: Date, expectedEnd: Date;
-    if (d.plannedStart && d.plannedEnd) {
-      const [psh, psm] = d.plannedStart.split(":").map(Number);
-      const [peh, pem] = d.plannedEnd.split(":").map(Number);
-      expectedStart = new Date(date); expectedStart.setHours(psh, psm, 0, 0);
-      expectedEnd = new Date(date); expectedEnd.setHours(peh, pem, 0, 0);
-      if (expectedEnd <= expectedStart) expectedEnd.setDate(expectedEnd.getDate() + 1);
-    } else {
-      const [sh, sm] = policy.startTime.split(":").map(Number);
-      const [eh, em] = policy.endTime.split(":").map(Number);
-      expectedStart = new Date(date); expectedStart.setHours(sh, sm, 0, 0);
-      expectedEnd = new Date(date); expectedEnd.setHours(eh, em, 0, 0);
-      if (expectedEnd <= expectedStart) expectedEnd.setDate(expectedEnd.getDate() + 1);
-    }
+    const timeZone = await getCompanyTimeZone(s.tenantId!);
+    const { expectedStart, expectedEnd } = d.plannedStart && d.plannedEnd
+      ? shiftInstants(d.date, d.plannedStart, d.plannedEnd, timeZone)
+      : shiftInstants(d.date, policy.startTime, policy.endTime, timeZone);
 
     const existing = await db.schedule.findUnique({ where: { companyId_employeeId_date: { companyId: s.tenantId!, employeeId: d.employeeId, date } } });
     if (existing) return { ok: false, error: "Schedule already exists for this employee on this date." };
@@ -793,24 +785,16 @@ export async function updateScheduleAction(scheduleId: string, data: { shiftPoli
       if (!policy) return { ok: false, error: "Shift policy not found" };
       updates.shiftPolicyId = data.shiftPolicyId;
       if (!data.plannedStart && !data.plannedEnd) {
-        const date = new Date(schedule.date);
-        const [sh, sm] = policy.startTime.split(":").map(Number);
-        const [eh, em] = policy.endTime.split(":").map(Number);
-        const expectedStart = new Date(date); expectedStart.setHours(sh, sm, 0, 0);
-        const expectedEnd = new Date(date); expectedEnd.setHours(eh, em, 0, 0);
-        if (expectedEnd <= expectedStart) expectedEnd.setDate(expectedEnd.getDate() + 1);
+        const timeZone = await getCompanyTimeZone(s.tenantId!);
+        const { expectedStart, expectedEnd } = shiftInstants(ymdFromDayKey(schedule.date), policy.startTime, policy.endTime, timeZone);
         updates.expectedStart = expectedStart;
         updates.expectedEnd = expectedEnd;
       }
     }
 
     if (data.plannedStart && data.plannedEnd) {
-      const date = new Date(schedule.date);
-      const [psh, psm] = data.plannedStart.split(":").map(Number);
-      const [peh, pem] = data.plannedEnd.split(":").map(Number);
-      const expectedStart = new Date(date); expectedStart.setHours(psh, psm, 0, 0);
-      const expectedEnd = new Date(date); expectedEnd.setHours(peh, pem, 0, 0);
-      if (expectedEnd <= expectedStart) expectedEnd.setDate(expectedEnd.getDate() + 1);
+      const timeZone = await getCompanyTimeZone(s.tenantId!);
+      const { expectedStart, expectedEnd } = shiftInstants(ymdFromDayKey(schedule.date), data.plannedStart, data.plannedEnd, timeZone);
       updates.expectedStart = expectedStart;
       updates.expectedEnd = expectedEnd;
     }
@@ -878,25 +862,20 @@ export async function bulkScheduleAction(prev: any, formData: FormData) {
     }
 
     const weekendNums = new Set(parseWeekendDays(d.weekendDays).map((day) => WEEKDAY_NUMBERS[day]));
-    const start = new Date(d.dateFrom); start.setHours(0, 0, 0, 0);
-    const end = new Date(d.dateTo); end.setHours(0, 0, 0, 0);
-    if (end < start) return { ok: false, error: "End date must be after start date" };
-
-    const [sh, sm] = policy.startTime.split(":").map(Number);
-    const [eh, em] = policy.endTime.split(":").map(Number);
+    if (!isYmd(d.dateFrom) || !isYmd(d.dateTo)) return { ok: false, error: "Invalid date" };
+    if (d.dateTo < d.dateFrom) return { ok: false, error: "End date must be after start date" };
+    const timeZone = await getCompanyTimeZone(s.tenantId!);
 
     let created = 0;
     let skipped = 0;
     let conflicts = 0;
     for (const empId of employeeIds) {
-      for (let dt = new Date(start); dt <= end; dt.setDate(dt.getDate() + 1)) {
-        if (weekendNums.has(dt.getDay())) continue;
-        const date = new Date(dt);
+      for (let ymd = d.dateFrom; ymd <= d.dateTo; ymd = addDaysYmd(ymd, 1)) {
+        if (weekendNums.has(weekdayOfYmd(ymd))) continue;
+        const date = dayKeyFromYmd(ymd);
         const existing = await db.schedule.findUnique({ where: { companyId_employeeId_date: { companyId: s.tenantId!, employeeId: empId, date } } });
         if (existing) { skipped++; continue; }
-        const expectedStart = new Date(date); expectedStart.setHours(sh, sm, 0, 0);
-        const expectedEnd = new Date(date); expectedEnd.setHours(eh, em, 0, 0);
-        if (expectedEnd <= expectedStart) expectedEnd.setDate(expectedEnd.getDate() + 1);
+        const { expectedStart, expectedEnd } = shiftInstants(ymd, policy.startTime, policy.endTime, timeZone);
         const overlap = await db.schedule.findFirst({
           where: { companyId: s.tenantId!, employeeId: empId, expectedStart: { lt: expectedEnd }, expectedEnd: { gt: expectedStart } },
         });
