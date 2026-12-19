@@ -31,11 +31,11 @@ export function BulkScheduleForm({ branches, employees, policies }: { branches: 
     : employees;
 
   function handleSelectAll(e: React.ChangeEvent<HTMLInputElement>) {
-    document.querySelectorAll<HTMLInputElement>('input[name="employeeIds"]').forEach((cb) => { if (cb.value) cb.checked = e.target.checked; });
+    document.querySelectorAll<HTMLInputElement>('input[data-employee-checkbox]').forEach((cb) => { cb.checked = e.target.checked; });
     syncHidden();
   }
   function syncHidden() {
-    const checked = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="employeeIds"]:checked')).map((cb) => cb.value);
+    const checked = Array.from(document.querySelectorAll<HTMLInputElement>('input[data-employee-checkbox]:checked')).map((cb) => cb.value);
     const hidden = document.getElementById('employeeIds-hidden') as HTMLInputElement | null;
     if (hidden) hidden.value = checked.join(",");
   }
@@ -60,13 +60,13 @@ export function BulkScheduleForm({ branches, employees, policies }: { branches: 
       </div>
       <div>
         <div className="flex items-center justify-between">
-          <Label>{t("employeeRequired")} {selectedBranch && <span className="text-xs text-muted-foreground">({filteredEmployees.length} in branch)</span>}</Label>
+          <Label>{t("employeeRequired")} {selectedBranch && <span className="text-xs text-muted-foreground">{t("inBranchCount", { count: filteredEmployees.length })}</span>}</Label>
           <label className="flex items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" onChange={handleSelectAll} /> {t("selectAll")}</label>
         </div>
         <div className="mt-2 max-h-64 overflow-y-auto rounded-md border border-border bg-card p-2 space-y-1 battend-scroll">
           {filteredEmployees.length === 0 ? <p className="text-xs text-muted-foreground">{selectedBranch ? t("noEmployeesInBranch") : t("selectBranchFirst")}</p> : filteredEmployees.map((e) => (
             <label key={e.id} className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-muted/40">
-              <input type="checkbox" name="employeeIds" value={e.id} onChange={syncHidden} />
+              <input type="checkbox" data-employee-checkbox value={e.id} onChange={syncHidden} />
               <span className="text-foreground">{e.fullName}</span>
               <span className="text-xs text-muted-foreground">{e.employeeCode}</span>
             </label>
@@ -75,8 +75,8 @@ export function BulkScheduleForm({ branches, employees, policies }: { branches: 
         <input type="hidden" id="employeeIds-hidden" name="employeeIds" value="" />
       </div>
       {state.error && <p className="text-xs text-destructive">{state.error}</p>}
-      {state.ok && <p className="text-xs text-brand-success">{t("createdSchedules", { count: state.created ?? 0, skipped: state.skipped ?? 0 })}{(state.conflicts ?? 0) > 0 ? ` ${state.conflicts} conflicts.` : ""}</p>}
-      <Button type="submit" size="sm" disabled={pending}>{pending ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> {t("generating")}</> : t("generateSchedulesBtn")}</Button>
+      {state.ok && <p className="text-xs text-brand-success">{t("createdSchedules", { count: state.created ?? 0, skipped: state.skipped ?? 0 })}{(state.conflicts ?? 0) > 0 ? ` ${t("conflictsCount", { count: state.conflicts ?? 0 })}` : ""}</p>}
+      <Button type="submit" size="sm" disabled={pending}>{pending ? <><Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> {t("generating")}</> : t("generateSchedulesBtn")}</Button>
     </form>
   );
 }

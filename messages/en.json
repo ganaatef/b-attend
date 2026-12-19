@@ -724,7 +724,9 @@
     "shiftPolicyLabelFull": "Shift policy",
     "dateFrom": "From date",
     "dateTo": "To date",
-    "saving": "Saving..."
+    "saving": "Saving...",
+    "inBranchCount": "({count} in branch)",
+    "conflictsCount": "{count, plural, one {# conflict.} other {# conflicts.}}"
   },
   "shiftPolicies": {
     "title": "Shift Policies",

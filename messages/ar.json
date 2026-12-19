@@ -724,7 +724,9 @@
     "shiftPolicyLabelFull": "سياسة الوردية",
     "dateFrom": "من تاريخ",
     "dateTo": "إلى تاريخ",
-    "saving": "جاري الحفظ..."
+    "saving": "جاري الحفظ...",
+    "inBranchCount": "({count} في الفرع)",
+    "conflictsCount": "{count, plural, one {تعارض واحد.} two {تعارضان.} few {# تعارضات.} many {# تعارضًا.} other {# تعارض.}}"
   },
   "shiftPolicies": {
     "title": "سياسات الورديات",
