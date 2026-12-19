@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { revokeInvitationAction, restoreUserAction, suspendUserAction } from "./actions";
+import { localizeAccessError } from "./error-messages";
 
 export function UserStatusAction({ userId, suspended, isArabic }: { userId: string; suspended: boolean; isArabic: boolean }) {
   const router = useRouter();
@@ -20,7 +21,7 @@ export function UserStatusAction({ userId, suspended, isArabic }: { userId: stri
         onClick={() => startTransition(async () => {
           setError(null);
           const result = suspended ? await restoreUserAction(userId) : await suspendUserAction(userId);
-          if (!result.ok) setError(result.error || "Action failed");
+          if (!result.ok) setError(localizeAccessError(result.error, isArabic));
           else router.refresh();
         })}
       >
@@ -50,7 +51,7 @@ export function RevokeInvitationAction({ invitationId, isArabic }: { invitationI
         onClick={() => startTransition(async () => {
           setError(null);
           const result = await revokeInvitationAction(invitationId);
-          if (!result.ok) setError(result.error || "Action failed");
+          if (!result.ok) setError(localizeAccessError(result.error, isArabic));
           else router.refresh();
         })}
       >

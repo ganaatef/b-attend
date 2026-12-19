@@ -7,6 +7,8 @@ import { ensureSystemRoles, getEffectivePermissions, requirePermission } from "@
 import { AccessClient } from "./AccessClient";
 import { OwnershipTransferCard } from "./OwnershipTransferCard";
 import { RevokeInvitationAction, UserStatusAction } from "./AccessRowActions";
+import { legacyRoleDisplayName, permissionLabel, roleDisplayName } from "@/lib/auth/permission-labels";
+import { getStatusLabel } from "@/lib/status-labels";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +41,7 @@ export default async function AccessPage() {
         employee: { select: { id: true, employeeCode: true, fullName: true } },
         roleAssignments: {
           where: { revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
-          include: { role: { select: { id: true, code: true, name: true } } },
+          include: { role: { select: { id: true, code: true, name: true, isSystem: true } } },
           orderBy: { createdAt: "asc" },
         },
       },
@@ -47,7 +49,7 @@ export default async function AccessPage() {
     }),
     db.userInvitation.findMany({
       where: { companyId, status: "PENDING", revokedAt: null, expiresAt: { gt: new Date() } },
-      include: { roles: { include: { role: { select: { code: true, name: true } } } }, employee: { select: { employeeCode: true, fullName: true } } },
+      include: { roles: { include: { role: { select: { code: true, name: true, isSystem: true } } } }, employee: { select: { employeeCode: true, fullName: true } } },
       orderBy: { createdAt: "desc" },
     }),
     db.employee.findMany({
@@ -74,7 +76,7 @@ export default async function AccessPage() {
     <div className="mx-auto max-w-7xl space-y-6" dir={isArabic ? "rtl" : "ltr"}>
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-primary"><Shield className="h-5 w-5" /><span className="text-xs font-semibold uppercase tracking-wider">IAM</span></div>
+          <div className="mb-2 flex items-center gap-2 text-primary"><Shield className="h-5 w-5" /><span className="text-xs font-semibold uppercase tracking-wider">{isArabic ? "الصلاحيات" : "IAM"}</span></div>
           <h1 className="text-2xl font-bold text-foreground">{isArabic ? "المستخدمون والصلاحيات" : "Users & access control"}</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
             {isArabic
@@ -92,7 +94,7 @@ export default async function AccessPage() {
       </div>
 
       <AccessClient
-        roles={roles.map((role) => ({ id: role.id, name: role.name, code: role.code, isSystem: role.isSystem }))}
+        roles={roles.map((role) => ({ id: role.id, name: roleDisplayName(role, isArabic), code: role.code, isSystem: role.isSystem }))}
         employees={unlinkedEmployees.map((employee) => ({ id: employee.id, fullName: employee.fullName, employeeCode: employee.employeeCode, email: employee.email }))}
         branches={branches}
         departments={departments}
@@ -130,12 +132,12 @@ export default async function AccessPage() {
                     <div className="flex max-w-xl flex-wrap gap-1.5">
                       {user.roleAssignments.length > 0 ? user.roleAssignments.map((assignment) => (
                         <Badge key={assignment.id} variant="outline" className="font-normal">
-                          {assignment.role.name} · {scopeLabel(assignment.scopeType, assignment.scopeId, branchNames, departmentNames, isArabic)}
+                          {roleDisplayName(assignment.role, isArabic)} · {scopeLabel(assignment.scopeType, assignment.scopeId, branchNames, departmentNames, isArabic)}
                         </Badge>
-                      )) : <Badge variant="outline">{user.role.replaceAll("_", " ")} · {isArabic ? "وضع التوافق" : "compatibility mode"}</Badge>}
+                      )) : <Badge variant="outline">{legacyRoleDisplayName(user.role, isArabic)} · {isArabic ? "وضع التوافق" : "compatibility mode"}</Badge>}
                     </div>
                   </td>
-                  <td className="px-5 py-4"><Badge variant={user.status === "ACTIVE" ? "default" : "secondary"}>{user.status}</Badge></td>
+                  <td className="px-5 py-4"><Badge variant={user.status === "ACTIVE" ? "default" : "secondary"}>{getStatusLabel(user.status, locale)}</Badge></td>
                   <td className="px-5 py-4 text-end">
                     {canManageUsers && user.role !== "COMPANY_OWNER" ? <UserStatusAction userId={user.id} suspended={user.status === "SUSPENDED"} isArabic={isArabic} /> : <span className="text-xs text-muted-foreground">—</span>}
                   </td>
@@ -153,7 +155,7 @@ export default async function AccessPage() {
             {invitations.map((invitation) => (
               <div key={invitation.id} className="grid gap-3 px-5 py-4 md:grid-cols-[1.5fr_1fr_1fr_auto] md:items-center">
                 <div><p className="font-medium text-foreground">{invitation.name}</p><p className="text-xs text-muted-foreground">{invitation.email}</p></div>
-                <div className="text-xs text-muted-foreground">{invitation.roles.map((role) => role.role.name).join(", ")}</div>
+                <div className="text-xs text-muted-foreground">{invitation.roles.map((role) => roleDisplayName(role.role, isArabic)).join(isArabic ? "، " : ", ")}</div>
                 <div className="text-xs text-muted-foreground">{isArabic ? "تنتهي " : "Expires "}{new Intl.DateTimeFormat(isArabic ? "ar-EG" : "en", { dateStyle: "medium", timeStyle: "short" }).format(invitation.expiresAt)}</div>
                 {canManageUsers ? <RevokeInvitationAction invitationId={invitation.id} isArabic={isArabic} /> : null}
               </div>
@@ -168,12 +170,12 @@ export default async function AccessPage() {
           {roles.map((role) => (
             <div key={role.id} className="rounded-lg border border-border p-4">
               <div className="flex items-start justify-between gap-2">
-                <div><p className="font-semibold text-foreground">{role.name}</p><p className="mt-0.5 text-xs font-mono text-muted-foreground">{role.code}</p></div>
-                <Badge variant={role.isSystem ? "secondary" : "outline"}>{role.isSystem ? "System" : "Custom"}</Badge>
+                <div><p className="font-semibold text-foreground">{roleDisplayName(role, isArabic)}</p><p className="mt-0.5 text-xs font-mono text-muted-foreground">{role.code}</p></div>
+                <Badge variant={role.isSystem ? "secondary" : "outline"}>{role.isSystem ? (isArabic ? "أساسي" : "System") : (isArabic ? "مخصص" : "Custom")}</Badge>
               </div>
               <p className="mt-3 text-xs text-muted-foreground">{role.permissions.length} {isArabic ? "صلاحية" : "permissions"} · {role._count.assignments} {isArabic ? "تعيين" : "assignments"}</p>
               <div className="mt-3 flex flex-wrap gap-1">
-                {role.permissions.slice(0, 6).map((permission) => <span key={permission.id} className="rounded bg-muted px-1.5 py-1 text-[10px] text-muted-foreground">{permission.permissionKey}</span>)}
+                {role.permissions.slice(0, 6).map((permission) => <span key={permission.id} className="rounded bg-muted px-1.5 py-1 text-[10px] text-muted-foreground">{permissionLabel(permission.permissionKey, isArabic)}</span>)}
                 {role.permissions.length > 6 ? <span className="px-1.5 py-1 text-[10px] text-muted-foreground">+{role.permissions.length - 6}</span> : null}
               </div>
             </div>

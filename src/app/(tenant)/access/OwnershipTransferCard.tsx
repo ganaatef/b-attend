@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { transferOwnershipAction, type OwnershipTransferState } from "./ownership-actions";
+import { localizeAccessError } from "./error-messages";
 
 type Candidate = {
   id: string;
@@ -114,7 +115,7 @@ export function OwnershipTransferCard({
             </div>
 
             {state.error ? (
-              <Alert variant="destructive"><AlertDescription>{state.error}</AlertDescription></Alert>
+              <Alert variant="destructive"><AlertDescription>{localizeAccessError(state.error, isArabic)}</AlertDescription></Alert>
             ) : null}
 
             <Button type="submit" variant="destructive" disabled={pending}>

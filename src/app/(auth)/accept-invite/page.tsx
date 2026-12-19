@@ -5,22 +5,10 @@ import { ShieldCheck, Users } from "lucide-react";
 import { db } from "@/lib/db";
 import { hashInvitationToken } from "@/lib/auth/invitation-token";
 import { AcceptInviteClient } from "./AcceptInviteClient";
+import { roleDisplayName } from "@/lib/auth/permission-labels";
 
 export const metadata: Metadata = { title: "Accept invitation | B-Attend" };
 export const dynamic = "force-dynamic";
-
-const SYSTEM_ROLE_LABELS: Record<string, { en: string; ar: string }> = {
-  OWNER: { en: "Company Owner", ar: "مالك الشركة" },
-  HR_ADMIN: { en: "HR Admin", ar: "مسؤول الموارد البشرية" },
-  BRANCH_MANAGER: { en: "Branch Manager", ar: "مدير فرع" },
-  EMPLOYEE: { en: "Employee", ar: "موظف" },
-};
-
-/** Built-in roles in the reader's language; custom roles keep the name the company gave them. */
-function roleLabel(role: { name: string; code: string; isSystem: boolean }, isArabic: boolean) {
-  const label = role.isSystem ? SYSTEM_ROLE_LABELS[role.code] : undefined;
-  return label ? (isArabic ? label.ar : label.en) : role.name;
-}
 
 export default async function AcceptInvitePage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const locale = await getLocale();
@@ -92,7 +80,7 @@ export default async function AcceptInvitePage({ searchParams }: { searchParams:
                     <p className="mt-1 text-sm text-muted-foreground">{invitation.name} · {invitation.email}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {isArabic ? "الدور: " : "Role: "}
-                      {invitation.roles.map((item) => roleLabel(item.role, isArabic)).join(isArabic ? "، " : ", ")}
+                      {invitation.roles.map((item) => roleDisplayName(item.role, isArabic)).join(isArabic ? "، " : ", ")}
                     </p>
                   </div>
                 </div>

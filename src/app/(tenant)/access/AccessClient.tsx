@@ -8,7 +8,9 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PERMISSION_GROUPS } from "@/lib/auth/permission-catalog";
+import { permissionGroupLabel, permissionLabel } from "@/lib/auth/permission-labels";
 import { createCustomRoleAction, inviteUserAction } from "./actions";
+import { localizeAccessError } from "./error-messages";
 
 type Option = { id: string; name: string };
 type RoleOption = Option & { code: string; isSystem: boolean };
@@ -102,7 +104,7 @@ export function AccessClient({
                 <select id="roleId" name="roleId" className={selectClass} required defaultValue="">
                   <option value="" disabled>{isArabic ? "اختر الدور" : "Select role"}</option>
                   {roles.filter((role) => role.code !== "OWNER").map((role) => (
-                    <option key={role.id} value={role.id}>{role.name}{role.isSystem ? " · System" : ""}</option>
+                    <option key={role.id} value={role.id}>{role.name}{role.isSystem ? (isArabic ? " · أساسي" : " · System") : ""}</option>
                   ))}
                 </select>
               </div>
@@ -133,7 +135,7 @@ export function AccessClient({
               </div>
             ) : null}
 
-            {inviteState.error ? <Alert variant="destructive"><AlertDescription>{inviteState.error}</AlertDescription></Alert> : null}
+            {inviteState.error ? <Alert variant="destructive"><AlertDescription>{localizeAccessError(inviteState.error, isArabic)}</AlertDescription></Alert> : null}
             {inviteState.ok ? (
               <Alert>
                 <AlertDescription className="space-y-2">
@@ -191,14 +193,14 @@ export function AccessClient({
             <div className="max-h-[390px] space-y-4 overflow-y-auto rounded-lg border border-border p-4">
               {PERMISSION_GROUPS.map((group) => (
                 <div key={group.key}>
-                  <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{group.label}</h3>
+                  <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{permissionGroupLabel(group.key, group.label, isArabic)}</h3>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {group.permissions.map((permission) => {
                       const checked = selectedPermissions.includes(permission);
                       return (
                         <label key={permission} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs hover:bg-muted/50">
                           <Checkbox checked={checked} onCheckedChange={(value) => togglePermission(permission, value === true)} />
-                          <span className="break-all text-foreground">{permission}</span>
+                          <span className="text-foreground" title={permission}>{permissionLabel(permission, isArabic)}</span>
                         </label>
                       );
                     })}
@@ -207,7 +209,7 @@ export function AccessClient({
               ))}
             </div>
 
-            {roleState.error ? <Alert variant="destructive"><AlertDescription>{roleState.error}</AlertDescription></Alert> : null}
+            {roleState.error ? <Alert variant="destructive"><AlertDescription>{localizeAccessError(roleState.error, isArabic)}</AlertDescription></Alert> : null}
             {roleState.ok ? <Alert><AlertDescription>{isArabic ? "تم إنشاء الدور المخصص" : "Custom role created."}</AlertDescription></Alert> : null}
 
             <Button type="submit" disabled={rolePending || selectedPermissions.length === 0} className="w-full sm:w-auto">
