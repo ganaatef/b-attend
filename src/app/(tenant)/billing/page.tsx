@@ -143,16 +143,16 @@ export default async function BillingPage() {
               <table className="w-full text-sm">
                 <thead className="border-b border-border text-xs text-muted-foreground">
                   <tr>
-                    <th className="px-3 py-2 text-left font-medium">{t("invoiceNumber")}</th>
-                    <th className="px-3 py-2 text-left font-medium">{t("total")}</th>
-                    <th className="hidden px-3 py-2 text-left font-medium sm:table-cell">{t("dueDate")}</th>
-                    <th className="px-3 py-2 text-left font-medium">{t("status")}</th>
+                    <th className="px-3 py-2 text-start font-medium">{t("invoiceNumber")}</th>
+                    <th className="px-3 py-2 text-start font-medium">{t("total")}</th>
+                    <th className="hidden px-3 py-2 text-start font-medium sm:table-cell">{t("dueDate")}</th>
+                    <th className="px-3 py-2 text-start font-medium">{t("status")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {invoices.map((inv) => (
                     <tr key={inv.id} className="border-b border-border/60 last:border-0">
-                      <td className="px-3 py-2 font-medium text-foreground">{inv.number}</td>
+                      <td className="px-3 py-2 font-medium text-foreground"><Link href={`/billing/invoices/${inv.id}`} className="hover:text-brand-accent hover:underline" dir="ltr">{inv.number}</Link></td>
                       <td className="px-3 py-2 text-muted-foreground">{money(inv.total, inv.currency)}</td>
                       <td className="hidden px-3 py-2 text-xs text-muted-foreground sm:table-cell">{inv.dueDate ? new Date(inv.dueDate).toLocaleDateString() : "—"}</td>
                       <td className="px-3 py-2"><InvoiceBadge status={effectiveInvoiceStatus(inv, now)} /></td>

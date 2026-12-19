@@ -30,15 +30,17 @@ export function AppShell({ session, children }: { session: AppShellSession; chil
 
   return (
     <div className="flex min-h-screen bg-background">
-      <Sidebar user={session} />
+      <div className="contents print:hidden"><Sidebar user={session} /></div>
       <div className="flex min-w-0 flex-1 flex-col">
-        {session.subscriptionStatus && session.subscriptionStatus !== "ACTIVE" && (
-          <SubscriptionBanner status={session.subscriptionStatus} trialEndsAt={session.trialEndsAt} />
-        )}
-        <Header user={session} onLogout={handleLogout} />
-        {SHOW_DEMO_BANNER ? <DemoBanner /> : null}
-        <main className="flex-1 px-4 py-6 pb-24 sm:px-6 md:pb-6">{children}</main>
-        <MobileBottomNav />
+        <div className="print:hidden">
+          {session.subscriptionStatus && session.subscriptionStatus !== "ACTIVE" && (
+            <SubscriptionBanner status={session.subscriptionStatus} trialEndsAt={session.trialEndsAt} />
+          )}
+          <Header user={session} onLogout={handleLogout} />
+          {SHOW_DEMO_BANNER ? <DemoBanner /> : null}
+        </div>
+        <main className="flex-1 px-4 py-6 pb-24 sm:px-6 md:pb-6 print:p-0">{children}</main>
+        <div className="print:hidden"><MobileBottomNav /></div>
       </div>
     </div>
   );

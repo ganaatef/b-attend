@@ -83,7 +83,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
                 {invoices.map((inv) => (
                   <tr key={inv.id} className="border-b border-border/60 last:border-0 hover:bg-muted/30">
                     <td className="px-4 py-3">
-                      <p className="font-medium text-foreground">{inv.number}</p>
+                      <Link href={`/admin/invoices/${inv.id}`} className="font-medium text-foreground hover:text-brand-accent hover:underline" dir="ltr">{inv.number}</Link>
                       <p className="text-xs text-muted-foreground">{inv.plan?.name ?? "—"}</p>
                     </td>
                     <td className="px-4 py-3">

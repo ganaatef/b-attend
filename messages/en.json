@@ -3246,5 +3246,29 @@
     "trialLimits": "Try everything free with up to {employees} employees and {branches} branch. No payment needed to start.",
     "allIncluded": "Everything included",
     "hrIncluded": "HR suite: contracts, documents, leave, training, assets and payroll"
+  },
+  "invoiceView": {
+    "title": "Invoice",
+    "issuer": "Attendance and HR for restaurants and companies",
+    "back": "Back",
+    "print": "Print or save as PDF",
+    "billTo": "Billed to",
+    "issueDate": "Issue date",
+    "dueDate": "Due date",
+    "period": "Billing period",
+    "paidOn": "Paid on",
+    "description": "Description",
+    "amount": "Amount",
+    "subtotal": "Subtotal",
+    "discount": "Discount",
+    "tax": "Tax",
+    "total": "Total",
+    "payments": "Payments received",
+    "notes": "Notes",
+    "lineSeats": "{count, plural, one {B-Attend subscription for # employee} other {B-Attend subscription for # employees}}",
+    "lineSeatIncrease": "{count, plural, one {Added employees: now # paid employee (remaining days of this period)} other {Added employees: now # paid employees (remaining days of this period)}}",
+    "linePlan": "B-Attend subscription — {name} plan",
+    "lineSubscription": "B-Attend subscription",
+    "footer": "Invoice status: {status}. Questions about this invoice? Contact us from the support page in B-Attend."
   }
 }
