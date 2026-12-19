@@ -505,7 +505,13 @@ export async function forgotPasswordAction(
     try {
       const token = await generatePlatformResetToken(platformUser.id);
       const url = `${resetUrlBase}/reset-password?token=${token}&userId=${platformUser.id}`;
-      console.log(`[DEV] Platform reset URL: ${url}`);
+      // Never write reset links to production logs: anyone who can read the
+      // logs could take over the account.
+      if (process.env.NODE_ENV !== "production") {
+        console.log(`[DEV] Platform reset URL: ${url}`);
+      } else {
+        console.info("[forgot-password] reset requested for a platform account");
+      }
     } catch (e) {
       console.error("[forgot-password] Platform token error:", e);
     }
@@ -524,7 +530,13 @@ export async function forgotPasswordAction(
     try {
       const token = await generateResetToken(tenantUser.id);
       const url = `${resetUrlBase}/reset-password?token=${token}&userId=${tenantUser.id}`;
-      console.log(`[DEV] Tenant reset URL: ${url}`);
+      // Never write reset links to production logs: anyone who can read the
+      // logs could take over the account.
+      if (process.env.NODE_ENV !== "production") {
+        console.log(`[DEV] Tenant reset URL: ${url}`);
+      } else {
+        console.info("[forgot-password] reset requested for a tenant account");
+      }
     } catch (e) {
       console.error("[forgot-password] Tenant token error:", e);
     }
