@@ -3,12 +3,12 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 const TOKEN_BYTES = 32;
 const DEFAULT_TTL_HOURS = 72;
 
-export function generateInvitationToken() {
+export function generateInvitationToken(ttlHours: number = DEFAULT_TTL_HOURS) {
   const token = randomBytes(TOKEN_BYTES).toString("base64url");
   return {
     token,
     tokenHash: hashInvitationToken(token),
-    expiresAt: new Date(Date.now() + DEFAULT_TTL_HOURS * 60 * 60 * 1000),
+    expiresAt: new Date(Date.now() + ttlHours * 60 * 60 * 1000),
   };
 }
 

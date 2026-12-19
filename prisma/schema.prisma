@@ -505,6 +505,7 @@ model Lead {
   businessType   BusinessType?
   employeesCount Int?
   branchesCount  Int?
+  city           String?
   message        String?
   sourcePage     LeadSourcePage @default(OTHER)
   status         LeadStatus     @default(NEW)

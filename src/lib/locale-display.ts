@@ -367,6 +367,10 @@ export function displayAuditAction(action: string, locale?: string): string {
 /* ── Lead source labels ── */
 export const leadSourceLabelsAr: Record<string, string> = {
   WEBSITE: "الموقع",
+  SIGNUP: "طلب اشتراك",
+  REQUEST_DEMO: "طلب عرض تجريبي",
+  PRICING: "صفحة الأسعار",
+  FEATURES: "صفحة المميزات",
   DEMO_REQUEST: "طلب عرض تجريبي",
   CONTACT: "التواصل",
   REFERRAL: "إحالة",
@@ -375,6 +379,10 @@ export const leadSourceLabelsAr: Record<string, string> = {
 
 export const leadSourceLabelsEn: Record<string, string> = {
   WEBSITE: "Website",
+  SIGNUP: "Signup request",
+  REQUEST_DEMO: "Demo request",
+  PRICING: "Pricing page",
+  FEATURES: "Features page",
   DEMO_REQUEST: "Demo Request",
   CONTACT: "Contact",
   REFERRAL: "Referral",

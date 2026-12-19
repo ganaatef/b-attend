@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { canUseFeature } from "@/lib/auth/tenant";
@@ -58,51 +59,57 @@ export function scopeMatches(
  * never touched. System role permissions are code-controlled so security fixes
  * can be rolled out consistently across tenants.
  */
+const SYSTEM_ROLE_DEFINITIONS = [
+  { code: SYSTEM_ROLE_CODES.OWNER, name: "Company Owner", legacyRole: "COMPANY_OWNER" },
+  { code: SYSTEM_ROLE_CODES.HR_ADMIN, name: "HR Admin", legacyRole: "HR_ADMIN" },
+  { code: SYSTEM_ROLE_CODES.BRANCH_MANAGER, name: "Branch Manager", legacyRole: "BRANCH_MANAGER" },
+  { code: SYSTEM_ROLE_CODES.EMPLOYEE, name: "Employee", legacyRole: "EMPLOYEE" },
+] as const;
+
 export async function ensureSystemRoles(companyId: string) {
-  const roleDefinitions = [
-    { code: SYSTEM_ROLE_CODES.OWNER, name: "Company Owner", legacyRole: "COMPANY_OWNER" },
-    { code: SYSTEM_ROLE_CODES.HR_ADMIN, name: "HR Admin", legacyRole: "HR_ADMIN" },
-    { code: SYSTEM_ROLE_CODES.BRANCH_MANAGER, name: "Branch Manager", legacyRole: "BRANCH_MANAGER" },
-    { code: SYSTEM_ROLE_CODES.EMPLOYEE, name: "Employee", legacyRole: "EMPLOYEE" },
-  ] as const;
+  return db.$transaction((tx) => seedSystemRoles(tx, companyId));
+}
 
-  return db.$transaction(async (tx) => {
-    const result: Array<{ id: string; code: string }> = [];
+/**
+ * Same as ensureSystemRoles, inside a transaction the caller already holds
+ * (used when a new tenant is provisioned in one transaction).
+ */
+export async function seedSystemRoles(tx: Prisma.TransactionClient, companyId: string) {
+  const result: Array<{ id: string; code: string }> = [];
 
-    for (const definition of roleDefinitions) {
-      const role = await tx.tenantRole.upsert({
-        where: { companyId_code: { companyId, code: definition.code } },
-        update: {
-          name: definition.name,
-          description: `Built-in B-Attend role for ${definition.legacyRole}`,
-          isSystem: true,
-          isEditable: false,
-          deletedAt: null,
-        },
-        create: {
-          companyId,
-          code: definition.code,
-          name: definition.name,
-          description: `Built-in B-Attend role for ${definition.legacyRole}`,
-          isSystem: true,
-          isEditable: false,
-        },
-      });
+  for (const definition of SYSTEM_ROLE_DEFINITIONS) {
+    const role = await tx.tenantRole.upsert({
+      where: { companyId_code: { companyId, code: definition.code } },
+      update: {
+        name: definition.name,
+        description: `Built-in B-Attend role for ${definition.legacyRole}`,
+        isSystem: true,
+        isEditable: false,
+        deletedAt: null,
+      },
+      create: {
+        companyId,
+        code: definition.code,
+        name: definition.name,
+        description: `Built-in B-Attend role for ${definition.legacyRole}`,
+        isSystem: true,
+        isEditable: false,
+      },
+    });
 
-      await tx.tenantRolePermission.deleteMany({ where: { companyId, roleId: role.id } });
-      await tx.tenantRolePermission.createMany({
-        data: SYSTEM_ROLE_PERMISSIONS[definition.code].map((permissionKey) => ({
-          companyId,
-          roleId: role.id,
-          permissionKey,
-        })),
-        skipDuplicates: true,
-      });
-      result.push({ id: role.id, code: role.code });
-    }
+    await tx.tenantRolePermission.deleteMany({ where: { companyId, roleId: role.id } });
+    await tx.tenantRolePermission.createMany({
+      data: SYSTEM_ROLE_PERMISSIONS[definition.code].map((permissionKey) => ({
+        companyId,
+        roleId: role.id,
+        permissionKey,
+      })),
+      skipDuplicates: true,
+    });
+    result.push({ id: role.id, code: role.code });
+  }
 
-    return result;
-  });
+  return result;
 }
 
 export async function ensureLegacyUserAssignment(input: {

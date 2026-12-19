@@ -27,8 +27,14 @@ export type AcceptInviteState =
   | { ok: false; error?: string; errorCode?: AuthErrorCode }
   | { ok: true; message: string; noticeCode?: AuthNoticeCode; next?: string };
 
+const OWNER_JOIN_BLOCKED_STATUSES = new Set(["SUSPENDED", "CANCELLED", "REJECTED"]);
+
+function ownerCanJoin(tenant: { status: string; deletedAt: Date | null }) {
+  return !tenant.deletedAt && !OWNER_JOIN_BLOCKED_STATUSES.has(tenant.status);
+}
+
 function deriveLegacyRole(roleCodes: string[]) {
-  if (roleCodes.includes("OWNER")) return null;
+  if (roleCodes.includes("OWNER")) return "COMPANY_OWNER" as const;
   if (roleCodes.includes("HR_ADMIN")) return "HR_ADMIN" as const;
   if (roleCodes.includes("BRANCH_MANAGER")) return "BRANCH_MANAGER" as const;
   return "EMPLOYEE" as const;
@@ -71,17 +77,31 @@ export async function acceptInviteAction(
     });
     return authFailure("INVITE_EXPIRED");
   }
-  if (!isTenantOperationalState(invitation.tenant)) {
-    return authFailure("INVITE_WORKSPACE_INACTIVE");
-  }
   if (invitation.roles.length === 0) {
     return authFailure("INVITE_NO_ROLE");
   }
 
   const roleCodes = invitation.roles.map((item) => item.role.code);
   const legacyRole = deriveLegacyRole(roleCodes);
-  if (!legacyRole) {
-    return authFailure("INVITE_OWNER_TRANSFER");
+  const isOwnerInvite = legacyRole === "COMPANY_OWNER";
+
+  if (isOwnerInvite) {
+    // Owner access is never granted by a tenant invitation. The only owner
+    // invitation accepted is the first one a platform admin issues for a new
+    // company (sales-led onboarding), while the company has no owner yet.
+    // Any later change of owner goes through the ownership-transfer flow.
+    const [issuedByPlatform, existingOwner, emailTaken] = await Promise.all([
+      db.platformUser.findUnique({ where: { id: invitation.invitedByUserId }, select: { id: true } }),
+      db.user.findFirst({ where: { companyId: invitation.companyId, role: "COMPANY_OWNER", deletedAt: null }, select: { id: true } }),
+      db.user.findFirst({ where: { email: invitation.email.toLowerCase(), deletedAt: null }, select: { id: true } }),
+    ]);
+    if (!issuedByPlatform || existingOwner) return authFailure("INVITE_OWNER_TRANSFER");
+    if (emailTaken) return authFailure("INVITE_EMAIL_EXISTS");
+    // The owner may join before the first payment (to see the invoice), but
+    // not a suspended, cancelled, rejected or deleted company.
+    if (!ownerCanJoin(invitation.tenant)) return authFailure("INVITE_WORKSPACE_INACTIVE");
+  } else if (!isTenantOperationalState(invitation.tenant)) {
+    return authFailure("INVITE_WORKSPACE_INACTIVE");
   }
 
   const [existingUser, existingEmployeeAccount] = await Promise.all([
@@ -108,6 +128,13 @@ export async function acceptInviteAction(
       });
       if (!freshInvite || freshInvite.status !== "PENDING" || freshInvite.revokedAt || freshInvite.expiresAt <= new Date()) {
         throw new Error("INVITATION_CLOSED");
+      }
+      if (isOwnerInvite) {
+        const ownerNow = await tx.user.findFirst({
+          where: { companyId: invitation.companyId, role: "COMPANY_OWNER", deletedAt: null },
+          select: { id: true },
+        });
+        if (ownerNow) throw new Error("INVITATION_CLOSED");
       }
 
       const user = await tx.user.create({
@@ -158,7 +185,7 @@ export async function acceptInviteAction(
           companyId: invitation.companyId,
           actorId: user.id,
           actorEmail: user.email,
-          action: "USER_INVITATION_ACCEPTED",
+          action: isOwnerInvite ? "OWNER_INVITATION_ACCEPTED" : "USER_INVITATION_ACCEPTED",
           entityType: "User",
           entityId: user.id,
           afterData: JSON.stringify({
@@ -179,5 +206,12 @@ export async function acceptInviteAction(
     return authFailure("INVITE_FAILED");
   }
 
-  return { ok: true, message: AUTH_NOTICE_MESSAGES_EN.INVITE_ACCEPTED, noticeCode: "INVITE_ACCEPTED" };
+  return {
+    ok: true,
+    message: AUTH_NOTICE_MESSAGES_EN.INVITE_ACCEPTED,
+    noticeCode: "INVITE_ACCEPTED",
+    // A new owner signs in straight into the setup wizard (or billing, while
+    // the first payment is pending: sign-in sends inactive owners there).
+    next: isOwnerInvite ? "/onboarding" : undefined,
+  };
 }
