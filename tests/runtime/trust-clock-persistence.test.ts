@@ -155,8 +155,10 @@ describe("attendance trust persistence", () => {
     const form = new FormData();
     form.set("employeeId", employeeId);
     form.set("type", "CLOCK_IN");
-    form.set("latitude", "29.0000");
-    form.set("longitude", "30.0000");
+    // About 400 m from the branch: outside its 150 m geofence but a near miss,
+    // so it goes to review (beyond 1 km a punch is rejected outright).
+    form.set("latitude", "30.0480");
+    form.set("longitude", "31.2357");
     form.set("accuracyMeters", "8");
     form.set("source", "MOBILE_WEB");
 
