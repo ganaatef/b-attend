@@ -22,6 +22,7 @@ import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { applyLeaveBalanceChange, checkLeaveBalance, ensureLeaveBalances } from "@/lib/hr/leave-balances";
 import { leaveDayKeys, leaveYear } from "@/lib/hr/leave-rules";
 import { createLeaveRequest, LEAVE_REQUEST_ERROR_MESSAGES } from "@/lib/hr/leave-requests";
+import { releaseAdvancesFromPayrollRun } from "@/lib/hr/salary-advances";
 import { isValidCodePrefix, normalizeCodePrefix } from "@/lib/employee-codes";
 import { departmentRangeSelect, readDepartmentCodeForm } from "@/lib/employee-codes-server";
 
@@ -2137,8 +2138,12 @@ export async function cancelPayrollRunAction(runId: string) {
     if (run.status === "LOCKED") return { ok: false, error: "Cannot cancel a locked payroll run" };
     if (run.status === "CANCELLED") return { ok: false, error: "Run already cancelled" };
 
-    await db.payrollRun.update({ where: { id: runId }, data: { status: "CANCELLED" } });
-    await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "PAYROLL_RUN_CANCELLED", entityType: "PayrollRun", entityId: runId });
+    // Advances this run would have deducted go back to approved for the next run.
+    const released = await db.$transaction(async (tx) => {
+      await tx.payrollRun.update({ where: { id: runId }, data: { status: "CANCELLED" } });
+      return releaseAdvancesFromPayrollRun(s.tenantId, runId, tx);
+    });
+    await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "PAYROLL_RUN_CANCELLED", entityType: "PayrollRun", entityId: runId, ...(released > 0 ? { reason: `${released} salary advance(s) returned to approved` } : {}) });
     revalidatePath("/hr/payroll-runs");
     revalidatePath(`/hr/payroll-runs/${runId}`);
     return { ok: true };

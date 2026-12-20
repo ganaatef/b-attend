@@ -5,6 +5,7 @@
  * - Trial: every HR feature, like per-employee, so a company can try leave,
  *   documents and payroll during its trial (pricing is per employee with
  *   everything included; the trial only limits branches and employees)
+ * - Salary advances (hr_advances): every plan
  * - Starter: hr_core + basic documents + basic leave
  * - Growth: hr_core + documents + leave + training + assets + excel_export
  * - Pro: all HR features + payroll + advanced Excel
@@ -22,17 +23,19 @@ export type HrFeatureKey =
   | "hr_training"
   | "hr_assets"
   | "hr_payroll"
+  | "hr_advances"
   | "hr_excel_export"
   | "excel_export";
 
-const ALL_HR_FEATURES: HrFeatureKey[] = ["hr_core", "hr_documents", "hr_leave", "hr_training", "hr_assets", "hr_payroll", "excel_export", "hr_excel_export"];
+const ALL_HR_FEATURES: HrFeatureKey[] = ["hr_core", "hr_documents", "hr_leave", "hr_training", "hr_assets", "hr_payroll", "hr_advances", "excel_export", "hr_excel_export"];
 
 const PLAN_HR_FEATURES: Record<string, HrFeatureKey[]> = {
   // The trial includes everything the per-employee plan includes.
   trial: [...ALL_HR_FEATURES],
-  starter: ["hr_core", "hr_documents", "hr_leave"],
-  growth: ["hr_core", "hr_documents", "hr_leave", "hr_training", "hr_assets", "excel_export", "hr_excel_export"],
-  pro: ["hr_core", "hr_documents", "hr_leave", "hr_training", "hr_assets", "hr_payroll", "excel_export", "hr_excel_export"],
+  // Salary advances (hr_advances) are in every plan: restaurants rely on them.
+  starter: ["hr_core", "hr_documents", "hr_leave", "hr_advances"],
+  growth: ["hr_core", "hr_documents", "hr_leave", "hr_training", "hr_assets", "hr_advances", "excel_export", "hr_excel_export"],
+  pro: ["hr_core", "hr_documents", "hr_leave", "hr_training", "hr_assets", "hr_payroll", "hr_advances", "excel_export", "hr_excel_export"],
   // Per-employee pricing (src/lib/billing/seat-pricing.ts) includes every HR feature.
   "per-employee": [...ALL_HR_FEATURES],
   enterprise: [...ALL_HR_FEATURES],
@@ -75,6 +78,7 @@ export const HR_FEATURE_LABELS: Record<HrFeatureKey, string> = {
   hr_training: "Training & Development",
   hr_assets: "Assets & Uniforms",
   hr_payroll: "Payroll-Ready Module",
+  hr_advances: "Salary Advances",
   hr_excel_export: "HR Excel Export",
   excel_export: "Excel Export",
 };

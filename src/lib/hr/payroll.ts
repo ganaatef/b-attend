@@ -13,6 +13,8 @@ import { monthKeyBounds } from "@/lib/time/tenant-time";
 import type { Prisma } from "@prisma/client";
 import { loadRuleForMonth } from "./payroll-rules";
 import { calcOvertime, classifyOvertimeDay, computeStatutory, sumOvertime, type OvertimeDayInput } from "./payroll-statutory";
+import { sumAdvanceDeductions } from "./salary-advance-rules";
+import { claimAdvancesForPayrollRun } from "./salary-advances";
 
 // ─────────────────────────────────────────────
 // Types
@@ -39,6 +41,8 @@ export interface PayrollCalcResult {
   overtimePay: number;
   grossAdditions: number;
   grossDeductions: number;
+  /** Salary advances recovered in this line (already included in grossDeductions). */
+  advanceDeduction: number;
   absenceDeduction: number;
   lateDeduction: number;
   insuranceEmployee: number;
@@ -301,6 +305,7 @@ export async function calculatePayrollLine(
       overtimePay: 0,
       grossAdditions: 0,
       grossDeductions: 0,
+      advanceDeduction: 0,
       absenceDeduction: 0,
       lateDeduction: 0,
       insuranceEmployee: 0,
@@ -343,10 +348,24 @@ export async function calculatePayrollLine(
         select: { type: true, amount: true, status: true },
       })
     : [];
-  const { additions: grossAdditions, deductions: grossDeductions } = aggregateAdjustments(adjustmentRows);
-  if (grossAdditions || grossDeductions) {
-    notes.push(`Adjustments: +${grossAdditions} / -${grossDeductions}`);
+  const { additions: grossAdditions, deductions: adjustmentDeductions } = aggregateAdjustments(adjustmentRows);
+  if (grossAdditions || adjustmentDeductions) {
+    notes.push(`Adjustments: +${grossAdditions} / -${adjustmentDeductions}`);
   }
+
+  // Salary advances this run recovers. Like adjustment deductions they come
+  // off net pay after statutory deductions, so they never change taxable pay.
+  const advanceRows = payrollRunId
+    ? await db.salaryAdvance.findMany({
+        where: { employeeId, companyId, deductInPayrollRunId: payrollRunId, status: "DEDUCTED" },
+        select: { amount: true },
+      })
+    : [];
+  const advanceDeduction = sumAdvanceDeductions(advanceRows);
+  if (advanceDeduction > 0) {
+    notes.push(`Salary advance deduction: ${advanceDeduction} (${advanceRows.length} advance${advanceRows.length === 1 ? "" : "s"})`);
+  }
+  const grossDeductions = adjustmentDeductions + advanceDeduction;
 
   let insuranceEmployee = 0;
   let insuranceEmployer = 0;
@@ -391,6 +410,7 @@ export async function calculatePayrollLine(
     overtimePay,
     grossAdditions,
     grossDeductions,
+    advanceDeduction,
     absenceDeduction,
     lateDeduction,
     insuranceEmployee,
@@ -457,6 +477,21 @@ export async function generatePayrollRun(options: GenerateRunOptions): Promise<G
       notes,
     },
   });
+
+  // Approved salary advances due by this month are deducted in this run.
+  // Only employees with an active payroll profile get a real line to deduct from.
+  const profiled = await db.payrollProfile.findMany({
+    where: { companyId, active: true, employeeId: { in: activeEmployees.map((e) => e.id) } },
+    select: { employeeId: true },
+  });
+  const advancesClaimed = await claimAdvancesForPayrollRun({
+    companyId,
+    payrollRunId: run.id,
+    year,
+    month,
+    employeeIds: profiled.map((p) => p.employeeId),
+  });
+  if (advancesClaimed > 0) warnings.push(`${advancesClaimed} approved salary advance(s) deducted in this run.`);
 
   const lineData: Array<{
     companyId: string;

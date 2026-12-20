@@ -410,6 +410,7 @@ model Tenant {
   payrollRuns                      PayrollRun[]
   payrollRunLines                  PayrollRunLine[]
   payrollAdjustments               PayrollAdjustment[]
+  salaryAdvances                   SalaryAdvance[]
 
   @@index([status])
   @@index([businessType])
@@ -857,6 +858,7 @@ model Employee {
   payrollProfile                   PayrollProfile?
   payrollRunLines                  PayrollRunLine[]
   payrollAdjustments               PayrollAdjustment[]
+  salaryAdvances                   SalaryAdvance[]
 
   @@unique([companyId, employeeCode])
   @@index([companyId])
@@ -1984,8 +1986,9 @@ model PayrollRun {
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
 
-  lines       PayrollRunLine[]
-  adjustments PayrollAdjustment[]
+  lines          PayrollRunLine[]
+  adjustments    PayrollAdjustment[]
+  salaryAdvances SalaryAdvance[]
 
   @@unique([companyId, month, year])
   @@index([companyId])
@@ -2055,6 +2058,47 @@ model PayrollAdjustment {
   @@index([employeeId])
   @@index([payrollRunId])
   @@index([status])
+}
+
+// ── Salary Advance (سلفة) ──
+enum SalaryAdvanceStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+  DEDUCTED
+}
+
+/// Money an employee receives ahead of payday, recovered from a later payroll
+/// run. Amounts are whole EGP, like PayrollRunLine and PayrollAdjustment.
+model SalaryAdvance {
+  id                   String              @id @default(cuid())
+  companyId            String
+  tenant               Tenant              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employeeId           String
+  employee             Employee            @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  amount               Int
+  currency             String              @default("EGP")
+  reason               String?
+  status               SalaryAdvanceStatus @default(PENDING)
+  requestedById        String?
+  decidedById          String?
+  decidedAt            DateTime?
+  decisionNote         String?
+  /// The payroll run that deducted it (set when status becomes DEDUCTED).
+  deductInPayrollRunId String?
+  deductInPayrollRun   PayrollRun?         @relation(fields: [deductInPayrollRunId], references: [id], onDelete: SetNull)
+  /// Day key (UTC midnight) of the 1st of the month to deduct it in.
+  deductMonth          DateTime?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  @@index([companyId])
+  @@index([employeeId])
+  @@index([status])
+  @@index([companyId, status])
+  @@index([companyId, employeeId])
+  @@index([deductInPayrollRunId])
 }
 
 model PasswordResetToken {

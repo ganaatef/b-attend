@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ profile: vi.fn(), attendance: vi.fn(), schedule: vi.fn(), adjustments: vi.fn(), rules: vi.fn() }));
+const mocks = vi.hoisted(() => ({ profile: vi.fn(), attendance: vi.fn(), schedule: vi.fn(), adjustments: vi.fn(), rules: vi.fn(), advances: vi.fn() }));
 vi.mock("@/lib/db", () => ({
   db: {
     payrollProfile: { findFirst: mocks.profile },
@@ -8,6 +8,7 @@ vi.mock("@/lib/db", () => ({
     schedule: { findMany: mocks.schedule },
     payrollAdjustment: { findMany: mocks.adjustments },
     payrollRuleSet: { findMany: mocks.rules },
+    salaryAdvance: { findMany: mocks.advances },
   },
 }));
 import { calculatePayrollLine } from "@/lib/hr/payroll";
@@ -18,6 +19,7 @@ describe("statutory deductions in net pay", () => {
     mocks.schedule.mockResolvedValue([]);
     mocks.adjustments.mockResolvedValue([]);
     mocks.rules.mockResolvedValue([]);
+    mocks.advances.mockResolvedValue([]);
   });
   it("off by default: net unchanged, no accountant flag", async () => {
     mocks.profile.mockResolvedValue({ salaryType: "MONTHLY", baseSalary: 10000, overtimeRateMultiplier: 1.5 });
@@ -53,5 +55,36 @@ describe("overtime tiers follow the same switch", () => {
   it("flag on: tiers (25 x2h x1.35 = 68 rounded)", async () => {
     mocks.profile.mockResolvedValue({ salaryType: "MONTHLY", baseSalary: 6000, overtimeRateMultiplier: 1.5, statutoryEnabled: true });
     expect((await calculatePayrollLine("e", "c", 2026, 6, "run")).overtimePay).toBe(68);
+  });
+});
+
+describe("salary advances in net pay", () => {
+  beforeEach(() => {
+    mocks.attendance.mockResolvedValue([]);
+    mocks.schedule.mockResolvedValue([]);
+    mocks.adjustments.mockResolvedValue([]);
+    mocks.rules.mockResolvedValue([]);
+    mocks.advances.mockReset();
+  });
+
+  it("comes off net pay after statutory deductions and leaves tax unchanged", async () => {
+    mocks.profile.mockResolvedValue({ salaryType: "MONTHLY", baseSalary: 10000, overtimeRateMultiplier: 1.5, statutoryEnabled: true, insuranceEnrolled: true });
+    mocks.advances.mockResolvedValue([{ amount: 1500 }, { amount: 500 }]);
+    const r = await calculatePayrollLine("e", "c", 2026, 6, "run");
+    expect(mocks.advances).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ deductInPayrollRunId: "run", status: "DEDUCTED" }) }));
+    expect(r.advanceDeduction).toBe(2000);
+    expect(r.grossDeductions).toBe(2000);
+    expect(r.incomeTax).toBe(593);
+    expect(r.insuranceEmployee).toBe(1100);
+    expect(r.netAmount).toBe(10000 - 1100 - 593 - 5 - 2000);
+    expect(r.notes).toContain("Salary advance deduction: 2000 (2 advances)");
+  });
+
+  it("is not read without a payroll run", async () => {
+    mocks.profile.mockResolvedValue({ salaryType: "MONTHLY", baseSalary: 10000, overtimeRateMultiplier: 1.5 });
+    const r = await calculatePayrollLine("e", "c", 2026, 6);
+    expect(mocks.advances).not.toHaveBeenCalled();
+    expect(r.advanceDeduction).toBe(0);
+    expect(r.netAmount).toBe(10000);
   });
 });

@@ -11,6 +11,12 @@ describe("HR feature gates", () => {
     }
   });
 
+  it("includes salary advances in every plan", () => {
+    for (const plan of ["trial", "starter", "growth", "pro", "per-employee", "enterprise"]) {
+      expect(getPlanHrFeaturesForSlug(plan)).toContain("hr_advances");
+    }
+  });
+
   it("gives an unknown plan nothing", () => {
     expect(getPlanHrFeaturesForSlug("no-such-plan")).toEqual([]);
   });

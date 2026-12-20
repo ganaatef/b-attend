@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   attendance: vi.fn(),
   schedule: vi.fn(),
   adjustments: vi.fn(),
+  advances: vi.fn(),
 }));
 
 vi.mock("@/lib/db", () => ({
@@ -13,6 +14,7 @@ vi.mock("@/lib/db", () => ({
     attendanceDay: { findMany: mocks.attendance },
     schedule: { findMany: mocks.schedule },
     payrollAdjustment: { findMany: mocks.adjustments },
+    salaryAdvance: { findMany: mocks.advances },
   },
 }));
 
@@ -24,6 +26,7 @@ describe("payroll adjustments reach net pay", () => {
     mocks.attendance.mockResolvedValue([]);
     mocks.schedule.mockResolvedValue([]);
     mocks.adjustments.mockReset();
+    mocks.advances.mockResolvedValue([]);
   });
 
   it("aggregates only approved adjustments", () => {
