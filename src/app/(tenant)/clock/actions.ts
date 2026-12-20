@@ -14,6 +14,7 @@ import { haversineMeters, isInsideGeofence, recalculateAttendanceDay } from "@/l
 import { assessAttendanceTrust } from "@/lib/attendance/trust-engine";
 import { attendanceTrustPolicyFromSettings } from "@/lib/attendance/trust-policy";
 import { persistAttendanceTrustAssessment } from "@/lib/attendance/trust-persistence";
+import { canPairClockOut, resolveClockContext } from "@/lib/attendance/clock-context";
 import { validateKioskDevice, verifyKioskCredentials, KIOSK_DEVICE_ERROR } from "@/lib/kiosk/kiosk-auth";
 
 const ClockSchema = z.object({
@@ -90,14 +91,14 @@ export async function clockAction(prev: any, formData: FormData) {
       if (!device.ok) return { ok: false, error: KIOSK_DEVICE_ERROR };
     }
 
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
-    const [schedule, settings] = await Promise.all([
-      db.schedule.findUnique({
-        where: { companyId_employeeId_date: { companyId: employee.companyId, employeeId: employee.id, date: today } },
-      }),
+    // The punch joins the shift whose window contains now (a clock-out joins
+    // its open clock-in's day), so night shifts can clock out after midnight.
+    const [clock, settings] = await Promise.all([
+      resolveClockContext({ companyId: employee.companyId, employeeId: employee.id }),
       db.companySettings.findUnique({ where: { companyId: employee.companyId } }),
     ]);
+    const { now } = clock;
+    const { dayKey, schedule } = clock.forType(d.type);
 
     let distanceMeters = 0;
     let insideGeofence = true;
@@ -111,19 +112,10 @@ export async function clockAction(prev: any, formData: FormData) {
     // Rejected punches are forensic records, not part of the employee's valid
     // clock sequence. Pending-review punches remain sequence-active to prevent
     // duplicate retries while a manager decision is outstanding.
-    const lastPunch = await db.punch.findFirst({
-      where: {
-        companyId: employee.companyId,
-        employeeId: employee.id,
-        status: { not: "REJECTED" },
-        timestamp: { gte: today, lt: tomorrow },
-      },
-      orderBy: { timestamp: "desc" },
-    });
-    if (d.type === "CLOCK_IN" && lastPunch?.type === "CLOCK_IN") {
+    if (d.type === "CLOCK_IN" && clock.onTheClock) {
       return { ok: false, error: "Already clocked in. Clock out first." };
     }
-    if (d.type === "CLOCK_OUT" && (!lastPunch || lastPunch.type !== "CLOCK_IN")) {
+    if (d.type === "CLOCK_OUT" && !canPairClockOut(clock.lastPunch, now)) {
       return { ok: false, error: "Cannot clock out without clocking in first." };
     }
 
@@ -160,7 +152,7 @@ export async function clockAction(prev: any, formData: FormData) {
           branchId: employee.branchId,
           scheduleId: schedule?.id,
           type: d.type,
-          timestamp: new Date(),
+          timestamp: now,
           latitude: d.latitude,
           longitude: d.longitude,
           distanceMeters,
@@ -190,7 +182,7 @@ export async function clockAction(prev: any, formData: FormData) {
             companyId: employee.companyId,
             employeeId: employee.id,
             branchId: employee.branchId,
-            date: today,
+            date: dayKey,
             type: insideGeofence ? "ATTENDANCE_ADJUSTMENT" : "OUTSIDE_GEOFENCE",
             reason: insideGeofence
               ? `Attendance Trust Engine review (${trust.riskLevel}, ${trust.score}/100)`
@@ -213,7 +205,7 @@ export async function clockAction(prev: any, formData: FormData) {
       return created;
     });
 
-    await recalculateAttendanceDay({ employeeId: employee.id, date: today });
+    await recalculateAttendanceDay({ employeeId: employee.id, date: dayKey, timeZone: clock.timeZone });
 
     await logTenantEvent({
       companyId: employee.companyId,
@@ -320,21 +312,10 @@ export async function kioskLookupAction(prev: any, formData: FormData): Promise<
     });
     if (!employee) return { ok: false, error: "Employee not found. Check code/PIN." };
 
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
-    const schedule = await db.schedule.findUnique({
-      where: { companyId_employeeId_date: { companyId: s.tenantId, employeeId: employee.id, date: today } },
-      include: { shiftPolicy: true },
-    });
-    const lastPunch = await db.punch.findFirst({
-      where: {
-        companyId: s.tenantId,
-        employeeId: employee.id,
-        status: { not: "REJECTED" },
-        timestamp: { gte: today, lt: tomorrow },
-      },
-      orderBy: { timestamp: "desc" },
-    });
+    const clock = await resolveClockContext({ companyId: s.tenantId, employeeId: employee.id });
+    const nextAction = clock.onTheClock ? "CLOCK_OUT" as const : "CLOCK_IN" as const;
+    const { schedule } = clock.forType(nextAction);
+    const lastPunch = clock.lastPunch;
     return {
       ok: true,
       employee: {
@@ -350,7 +331,7 @@ export async function kioskLookupAction(prev: any, formData: FormData): Promise<
         expectedEnd: schedule.expectedEnd,
       } : null,
       lastPunch: lastPunch ? { type: lastPunch.type, timestamp: lastPunch.timestamp } : null,
-      nextAction: !lastPunch || lastPunch.type === "CLOCK_OUT" ? "CLOCK_IN" : "CLOCK_OUT",
+      nextAction,
     };
   } catch (e) {
     console.error("[actions] kioskLookupAction failed:", e);

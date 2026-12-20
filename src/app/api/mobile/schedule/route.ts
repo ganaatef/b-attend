@@ -2,14 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireMobileEmployee } from "@/lib/auth/mobile";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
+import { addDaysYmd, dayKeyFromYmd, tenantYmd } from "@/lib/time/tenant-time";
 
 const DateSchema = z.string().date();
-
-function startOfDay(value: Date) {
-  const day = new Date(value);
-  day.setHours(0, 0, 0, 0);
-  return day;
-}
 
 export async function GET(request: NextRequest) {
   const context = await requireMobileEmployee(request);
@@ -23,19 +19,22 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "INVALID_DATE_RANGE" }, { status: 400 });
   }
 
-  const rangeStart = startOfDay(from?.data ? new Date(`${from.data}T00:00:00`) : new Date());
-  const rangeEnd = startOfDay(to?.data ? new Date(`${to.data}T00:00:00`) : new Date(rangeStart));
-  if (!to?.data) rangeEnd.setDate(rangeStart.getDate() + 14);
+  // Dates are tenant calendar dates; schedule keys are UTC midnight of them.
+  const timeZone = await getCompanyTimeZone(context.employee.companyId);
+  const fromYmd = from?.data ?? tenantYmd(new Date(), timeZone);
+  const toYmd = to?.data ?? addDaysYmd(fromYmd, 14);
+  const rangeStart = dayKeyFromYmd(fromYmd);
+  const rangeEnd = dayKeyFromYmd(toYmd);
   if (rangeEnd < rangeStart || rangeEnd.getTime() - rangeStart.getTime() > 31 * 24 * 60 * 60 * 1000) {
     return NextResponse.json({ error: "INVALID_DATE_RANGE" }, { status: 400 });
   }
-  rangeEnd.setDate(rangeEnd.getDate() + 1);
+  const rangeEndExclusive = dayKeyFromYmd(addDaysYmd(toYmd, 1));
 
   const schedules = await db.schedule.findMany({
     where: {
       companyId: context.employee.companyId,
       employeeId: context.employee.id,
-      date: { gte: rangeStart, lt: rangeEnd },
+      date: { gte: rangeStart, lt: rangeEndExclusive },
     },
     orderBy: { date: "asc" },
     include: {

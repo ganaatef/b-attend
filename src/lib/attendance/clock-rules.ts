@@ -1,0 +1,65 @@
+/**
+ * Pure clock sequence rules (no database), shared by the web, kiosk and
+ * mobile clock paths. Tolerances live in SHIFT_WINDOW.
+ */
+
+import { SHIFT_WINDOW, normalizeDayKey, tenantDayKey } from "@/lib/time/tenant-time";
+
+export interface OpenClockInInput {
+  lastPunch: { type: string; timestamp: Date } | null;
+  /** The schedule the last punch was stamped with, if any. */
+  lastPunchSchedule: { expectedStart: Date | null; expectedEnd: Date | null } | null;
+  now: Date;
+}
+
+/**
+ * Is the employee still on the clock? True when the last non-rejected punch is
+ * a clock-in from the last 24 hours that is still inside its shift's punch
+ * window (expectedEnd + 6h) when it had a timed schedule. A forgotten clock-out
+ * from an earlier shift then doesn't block the next clock-in.
+ */
+export function hasCurrentOpenClockIn({ lastPunch, lastPunchSchedule, now }: OpenClockInInput): boolean {
+  if (!lastPunch || lastPunch.type !== "CLOCK_IN") return false;
+  const age = now.getTime() - lastPunch.timestamp.getTime();
+  if (age > SHIFT_WINDOW.OPEN_CLOCK_IN_LOOKBACK_MINUTES * 60_000) return false;
+  if (lastPunchSchedule?.expectedEnd) {
+    return now.getTime() <= lastPunchSchedule.expectedEnd.getTime() + SHIFT_WINDOW.LATE_CLOCK_OUT_MINUTES * 60_000;
+  }
+  return true;
+}
+
+/** True when a clock-out can pair with the last punch: a clock-in from the last 24 hours. */
+export function canPairClockOut(lastPunch: { type: string; timestamp: Date } | null, now: Date): boolean {
+  if (!lastPunch || lastPunch.type !== "CLOCK_IN") return false;
+  return now.getTime() - lastPunch.timestamp.getTime() <= SHIFT_WINDOW.OPEN_CLOCK_IN_LOOKBACK_MINUTES * 60_000;
+}
+
+interface PunchTargetInput<S extends { date: Date }> {
+  type: "CLOCK_IN" | "CLOCK_OUT";
+  now: Date;
+  timeZone: string;
+  /** Tenant today as a day key, and its schedule if any. */
+  todayKey: Date;
+  todaySchedule: S | null;
+  /** The schedule whose punch window contains now (see pickScheduleForInstant). */
+  currentSchedule: S | null;
+  /** The last non-rejected punch and the schedule it was stamped with. */
+  lastPunch: { type: string; timestamp: Date } | null;
+  lastPunchSchedule: S | null;
+}
+
+/**
+ * The attendance day and schedule a punch attaches to. A clock-out that pairs
+ * with an open clock-in joins that clock-in's day (its schedule's date, or the
+ * tenant date it was made on); anything else joins the shift in progress, or
+ * the tenant's today.
+ */
+export function punchTarget<S extends { date: Date }>(input: PunchTargetInput<S>): { dayKey: Date; schedule: S | null } {
+  const { type, now, timeZone, todayKey, todaySchedule, currentSchedule, lastPunch, lastPunchSchedule } = input;
+  if (type === "CLOCK_OUT" && lastPunch && canPairClockOut(lastPunch, now)) {
+    if (lastPunchSchedule) return { dayKey: normalizeDayKey(lastPunchSchedule.date), schedule: lastPunchSchedule };
+    return { dayKey: tenantDayKey(lastPunch.timestamp, timeZone), schedule: null };
+  }
+  if (currentSchedule) return { dayKey: normalizeDayKey(currentSchedule.date), schedule: currentSchedule };
+  return { dayKey: todayKey, schedule: todaySchedule };
+}

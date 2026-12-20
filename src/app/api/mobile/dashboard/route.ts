@@ -1,30 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { requireMobileEmployee } from "@/lib/auth/mobile";
-
-function dayRange() {
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(start);
-  end.setDate(end.getDate() + 1);
-  return { start, end };
-}
+import { resolveClockContext } from "@/lib/attendance/clock-context";
+import { SHIFT_WINDOW } from "@/lib/time/tenant-time";
 
 export async function GET(request: NextRequest) {
   const context = await requireMobileEmployee(request);
   if (!context) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
 
-  const { start, end } = dayRange();
-  const [settings, todaySchedule, lastPunch, recentPunches] = await Promise.all([
+  const [settings, clock, recentPunches] = await Promise.all([
     db.companySettings.findUnique({ where: { companyId: context.employee.companyId } }),
-    db.schedule.findUnique({
-      where: { companyId_employeeId_date: { companyId: context.employee.companyId, employeeId: context.employee.id, date: start } },
-      include: { branch: { select: { id: true, name: true } }, shiftPolicy: { select: { name: true, allowsMobileClockIn: true } } },
-    }),
-    db.punch.findFirst({
-      where: { companyId: context.employee.companyId, employeeId: context.employee.id, timestamp: { gte: start, lt: end } },
-      orderBy: { timestamp: "desc" },
-    }),
+    resolveClockContext({ companyId: context.employee.companyId, employeeId: context.employee.id }),
     db.punch.findMany({
       where: { companyId: context.employee.companyId, employeeId: context.employee.id },
       orderBy: { timestamp: "desc" },
@@ -32,6 +18,17 @@ export async function GET(request: NextRequest) {
       select: { id: true, type: true, timestamp: true, status: true, insideGeofence: true, distanceMeters: true },
     }),
   ]);
+
+  // The shift the employee's next punch belongs to: the one in progress (a
+  // night shift that started yesterday included), else today's.
+  const nextAction = clock.onTheClock ? "CLOCK_OUT" as const : "CLOCK_IN" as const;
+  const { schedule } = clock.forType(nextAction);
+  const scheduleBranch = schedule?.branchId
+    ? await db.branch.findFirst({ where: { id: schedule.branchId, companyId: context.employee.companyId }, select: { id: true, name: true } })
+    : null;
+
+  const lookback = clock.now.getTime() - SHIFT_WINDOW.OPEN_CLOCK_IN_LOOKBACK_MINUTES * 60_000;
+  const lastPunch = recentPunches[0] && recentPunches[0].timestamp.getTime() >= lookback ? recentPunches[0] : null;
 
   return NextResponse.json({
     employee: {
@@ -41,16 +38,18 @@ export async function GET(request: NextRequest) {
       jobTitle: context.employee.jobTitle,
       branch: context.employee.branch,
     },
+    /** The company's IANA time zone; shift and punch times are UTC instants to show in this zone. */
+    timezone: clock.timeZone,
     mobileClockEnabled: settings?.enableMobileClock ?? true,
-    todaySchedule: todaySchedule ? {
-      id: todaySchedule.id,
-      expectedStart: todaySchedule.expectedStart,
-      expectedEnd: todaySchedule.expectedEnd,
-      branch: todaySchedule.branch,
-      shiftName: todaySchedule.shiftPolicy?.name ?? null,
-      allowsMobileClockIn: todaySchedule.shiftPolicy?.allowsMobileClockIn ?? true,
+    todaySchedule: schedule ? {
+      id: schedule.id,
+      expectedStart: schedule.expectedStart,
+      expectedEnd: schedule.expectedEnd,
+      branch: scheduleBranch,
+      shiftName: schedule.shiftPolicy?.name ?? null,
+      allowsMobileClockIn: schedule.shiftPolicy?.allowsMobileClockIn ?? true,
     } : null,
-    nextAction: !lastPunch || lastPunch.type === "CLOCK_OUT" ? "CLOCK_IN" : "CLOCK_OUT",
+    nextAction,
     lastPunch: lastPunch ? { type: lastPunch.type, timestamp: lastPunch.timestamp, status: lastPunch.status } : null,
     recentPunches,
   });

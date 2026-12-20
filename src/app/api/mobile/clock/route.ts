@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireMobileEmployee } from "@/lib/auth/mobile";
 import { haversineMeters, isInsideGeofence, recalculateAttendanceDay } from "@/lib/attendance/engine";
+import { canPairClockOut, resolveClockContext } from "@/lib/attendance/clock-context";
 import { assessAttendanceTrust } from "@/lib/attendance/trust-engine";
 import { attendanceTrustPolicyFromSettings } from "@/lib/attendance/trust-policy";
 import { persistAttendanceTrustAssessment } from "@/lib/attendance/trust-persistence";
@@ -67,14 +68,6 @@ const replaySelect = {
   },
 } as const;
 
-function dayRange() {
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(start);
-  end.setDate(end.getDate() + 1);
-  return { start, end };
-}
-
 function storedTrust(deviceInfo: string | null) {
   if (!deviceInfo) return null;
   try {
@@ -111,7 +104,6 @@ export async function POST(request: NextRequest) {
   const parsed = ClockSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "INVALID_REQUEST" }, { status: 400 });
   const input = parsed.data;
-  const { start, end } = dayRange();
 
   const punchId = `mobile:${context.employee.id}:${input.idempotencyKey}`;
   const duplicate = await db.punch.findUnique({ where: { id: punchId }, select: replaySelect });
@@ -122,22 +114,14 @@ export async function POST(request: NextRequest) {
     return replayResponse(duplicate);
   }
 
-  const [settings, schedule, lastPunch] = await Promise.all([
+  // The punch joins the shift whose window contains now (a clock-out joins
+  // its open clock-in's day), so night shifts can clock out after midnight.
+  const [settings, clock] = await Promise.all([
     db.companySettings.findUnique({ where: { companyId: context.employee.companyId } }),
-    db.schedule.findUnique({
-      where: { companyId_employeeId_date: { companyId: context.employee.companyId, employeeId: context.employee.id, date: start } },
-      include: { shiftPolicy: { select: { allowsMobileClockIn: true, allowNoScheduleClockIn: true } } },
-    }),
-    db.punch.findFirst({
-      where: {
-        companyId: context.employee.companyId,
-        employeeId: context.employee.id,
-        status: { not: "REJECTED" },
-        timestamp: { gte: start, lt: end },
-      },
-      orderBy: { timestamp: "desc" },
-    }),
+    resolveClockContext({ companyId: context.employee.companyId, employeeId: context.employee.id }),
   ]);
+  const { now } = clock;
+  const { dayKey, schedule } = clock.forType(input.type);
 
   if (settings && (!settings.enableMobileClock || !settings.enableEmployeeSelfService)) {
     return NextResponse.json({ error: "MOBILE_CLOCK_DISABLED" }, { status: 403 });
@@ -148,10 +132,10 @@ export async function POST(request: NextRequest) {
   if (!schedule && !context.employee.defaultShiftPolicy?.allowNoScheduleClockIn && !settings?.allowNoScheduleClockIn) {
     return NextResponse.json({ error: "NO_SCHEDULE" }, { status: 422 });
   }
-  if (input.type === "CLOCK_IN" && lastPunch?.type === "CLOCK_IN") {
+  if (input.type === "CLOCK_IN" && clock.onTheClock) {
     return NextResponse.json({ error: "ALREADY_CLOCKED_IN" }, { status: 409 });
   }
-  if (input.type === "CLOCK_OUT" && (!lastPunch || lastPunch.type !== "CLOCK_IN")) {
+  if (input.type === "CLOCK_OUT" && !canPairClockOut(clock.lastPunch, now)) {
     return NextResponse.json({ error: "CLOCK_IN_REQUIRED" }, { status: 409 });
   }
 
@@ -314,7 +298,7 @@ export async function POST(request: NextRequest) {
           branchId: context.employee.branchId,
           scheduleId: schedule?.id,
           type: input.type,
-          timestamp: new Date(),
+          timestamp: now,
           latitude: input.latitude,
           longitude: input.longitude,
           distanceMeters,
@@ -342,7 +326,7 @@ export async function POST(request: NextRequest) {
             companyId: context.employee.companyId,
             employeeId: context.employee.id,
             branchId: context.employee.branchId,
-            date: start,
+            date: dayKey,
             type: insideGeofence ? "ATTENDANCE_ADJUSTMENT" : "OUTSIDE_GEOFENCE",
             reason: insideGeofence
               ? `Attendance Trust Engine review (${trust.riskLevel}, ${trust.score}/100)`
@@ -406,7 +390,7 @@ export async function POST(request: NextRequest) {
     throw error;
   }
 
-  await recalculateAttendanceDay({ employeeId: context.employee.id, date: start });
+  await recalculateAttendanceDay({ employeeId: context.employee.id, date: dayKey, timeZone: clock.timeZone });
 
   return NextResponse.json({
     id: punch.id,
