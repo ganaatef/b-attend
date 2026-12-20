@@ -9,6 +9,7 @@
  */
 
 import { db } from "@/lib/db";
+import { monthKeyBounds } from "@/lib/time/tenant-time";
 import type { Prisma } from "@prisma/client";
 import { loadRuleForMonth } from "./payroll-rules";
 import { calcOvertime, classifyOvertimeDay, computeStatutory, sumOvertime, type OvertimeDayInput } from "./payroll-statutory";
@@ -60,8 +61,8 @@ export async function summarizeAttendanceForPayroll(
   year: number,
   month: number
 ): Promise<AttendanceSummary> {
-  const monthStart = new Date(year, month - 1, 1);
-  const monthEnd = new Date(year, month, 0, 23, 59, 59);
+  // Day keys are UTC midnight of tenant dates; bound them by calendar month.
+  const { start: monthStart, end: monthEnd } = monthKeyBounds(year, month);
 
   const [attendanceDays, schedules] = await Promise.all([
     db.attendanceDay.findMany({

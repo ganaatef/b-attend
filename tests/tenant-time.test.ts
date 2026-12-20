@@ -154,3 +154,33 @@ describe("formatting", () => {
     expect(zoneOffsetMs(new Date("2026-07-15T07:00:00Z"), CAIRO)).toBe(3 * 3_600_000);
   });
 });
+
+import { monthKeyBounds, tenantDateRange, tenantToday } from "@/lib/time/tenant-time";
+describe("tenant today, month and report ranges", () => {
+  it("gives the Cairo date's keys and local-midnight bounds at 00:30 Cairo", () => {
+    const now = zonedDateTime("2026-12-22", "00:30", CAIRO); // 2026-12-21T22:30Z
+    const today = tenantToday(CAIRO, now);
+    expect(today.ymd).toBe("2026-12-22");
+    expect(today.key.toISOString()).toBe("2026-12-22T00:00:00.000Z");
+    expect(today.nextKey.toISOString()).toBe("2026-12-23T00:00:00.000Z");
+    expect(today.bounds.start.toISOString()).toBe("2026-12-21T22:00:00.000Z");
+  });
+
+  it("bounds a month's day keys, including the last day", () => {
+    const { start, end } = monthKeyBounds(2026, 2);
+    expect(start.toISOString()).toBe("2026-02-01T00:00:00.000Z");
+    expect(dayKeyFromYmd("2026-02-28") <= end).toBe(true);
+    expect(dayKeyFromYmd("2026-03-01") <= end).toBe(false);
+  });
+
+  it("defaults a report range to the tenant month so far, on the tenant date", () => {
+    // 1 July 00:30 Cairo (summer) is still 30 June in UTC.
+    const now = zonedDateTime("2026-07-01", "00:30", CAIRO);
+    const r = tenantDateRange(undefined, null, CAIRO, now);
+    expect(r.fromYmd).toBe("2026-07-01");
+    expect(r.toYmd).toBe("2026-07-01");
+    expect(r.toKeyExclusive.toISOString()).toBe("2026-07-02T00:00:00.000Z");
+    expect(tenantDateRange("2026-06-01", "2026-06-30", CAIRO, now).fromKey.toISOString()).toBe("2026-06-01T00:00:00.000Z");
+    expect(tenantDateRange("garbage", "2026-13-45", CAIRO, now).fromYmd).toBe("2026-07-01");
+  });
+});

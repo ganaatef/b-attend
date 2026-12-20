@@ -1,5 +1,7 @@
 /** /hr/leaves — Leave Management dashboard with tabs: Requests, Balances, Types */
 import { getStatusLabel } from "@/lib/status-labels";
+import { tenantToday } from "@/lib/time/tenant-time";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
@@ -76,9 +78,8 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
 
   const pendingCount = leaveRequests.filter((r) => r.status === "PENDING").length;
   const approvedCount = leaveRequests.filter((r) => r.status === "APPROVED").length;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  // Day key of the tenant's today (AttendanceDay.date is UTC midnight of the tenant date).
+  const todayStart = tenantToday(await getCompanyTimeZone(tid)).key;
   const onLeaveToday = await db.attendanceDay.count({ where: { companyId: tid, date: todayStart, status: "LEAVE", ...(isBranchManager && managedBranchIds.length > 0 ? { branchId: { in: managedBranchIds } } : {}) } });
 
   const requestStatusColor = (status: string) => {

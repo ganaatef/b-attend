@@ -11,6 +11,7 @@
  */
 
 import { revalidatePath } from "next/cache";
+import { addDaysYmd, dayKeyFromYmd, monthKeyBounds, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
@@ -723,10 +724,11 @@ export async function approveLeaveRequestAction(leaveRequestId: string) {
     }
 
     const start = new Date(lr.startDate);
-    const end = new Date(lr.endDate);
+    // Leave dates are day keys (UTC midnight of tenant dates); walk calendar dates.
     const days: Date[] = [];
-    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-      days.push(new Date(d));
+    const lastYmd = ymdFromDayKey(lr.endDate);
+    for (let ymd = ymdFromDayKey(lr.startDate); ymd <= lastYmd && days.length < 366; ymd = addDaysYmd(ymd, 1)) {
+      days.push(dayKeyFromYmd(ymd));
     }
 
     await db.$transaction(async (tx) => {
@@ -739,7 +741,7 @@ export async function approveLeaveRequestAction(leaveRequestId: string) {
         data: { pending: { decrement: lr.daysCount }, used: { increment: lr.daysCount }, remaining: { decrement: lr.daysCount } },
       });
       for (const day of days) {
-        const dayStart = new Date(day.getFullYear(), day.getMonth(), day.getDate());
+        const dayStart = day;
         await tx.attendanceDay.upsert({
           where: { companyId_employeeId_date: { companyId: s.tenantId, employeeId: lr.employeeId, date: dayStart } },
           create: { companyId: s.tenantId, employeeId: lr.employeeId, date: dayStart, status: "LEAVE", notes: "Leave approved" },
@@ -2041,8 +2043,8 @@ export async function checkPayrollLockReadiness(
       };
     }
 
-    const monthStart = new Date(run.year, run.month - 1, 1);
-    const monthEnd = new Date(run.year, run.month, 0, 23, 59, 59);
+    // Day keys are UTC midnight of tenant dates; bound them by calendar month.
+    const { start: monthStart, end: monthEnd } = monthKeyBounds(run.year, run.month);
 
     const lines = await db.payrollRunLine.findMany({
       where: { payrollRunId: runId },

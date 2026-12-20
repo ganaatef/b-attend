@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { tenantToday } from "@/lib/time/tenant-time";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { getTranslations } from "next-intl/server";
@@ -68,8 +70,8 @@ export default async function HrDashboardPage() {
 
   const thirtyDays = new Date();
   thirtyDays.setDate(thirtyDays.getDate() + 30);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  // Day key of the tenant's today (AttendanceDay.date is UTC midnight of the tenant date).
+  const today = tenantToday(await getCompanyTimeZone(tid)).key;
 
   const [
     totalEmployees, activeEmployees, departments, jobTitles,

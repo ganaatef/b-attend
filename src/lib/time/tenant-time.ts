@@ -304,3 +304,33 @@ export function tenantToday(timeZone: string, now: Date = new Date()): {
     bounds: tenantDayBounds(ymd, timeZone),
   };
 }
+
+/**
+ * Day-key bounds of a calendar month (month 1–12): `start` is the key of the
+ * 1st, `end` the last millisecond before the next month's 1st, so
+ * `{ gte: start, lte: end }` covers every day key of the month whatever the
+ * server zone.
+ */
+export function monthKeyBounds(year: number, month: number): { start: Date; end: Date } {
+  return {
+    start: new Date(Date.UTC(year, month - 1, 1)),
+    end: new Date(Date.UTC(year, month, 1) - 1),
+  };
+}
+
+/**
+ * A from/to range of tenant calendar dates from optional "YYYY-MM-DD" inputs,
+ * defaulting to the first of the tenant's current month through the tenant's
+ * today. `fromKey`/`toKeyExclusive` bound day-key columns.
+ */
+export function tenantDateRange(
+  fromInput: string | null | undefined,
+  toInput: string | null | undefined,
+  timeZone: string,
+  now: Date = new Date(),
+): { fromYmd: string; toYmd: string; fromKey: Date; toKeyExclusive: Date } {
+  const todayYmd = tenantYmd(now, timeZone);
+  const fromYmd = isYmd(fromInput) ? fromInput : monthRangeYmd(todayYmd).start;
+  const toYmd = isYmd(toInput) ? toInput : todayYmd;
+  return { fromYmd, toYmd, fromKey: dayKeyFromYmd(fromYmd), toKeyExclusive: dayKeyFromYmd(addDaysYmd(toYmd, 1)) };
+}

@@ -1,5 +1,7 @@
 /** /reports — list of report types with filters + export buttons */
 import { db } from "@/lib/db";
+import { tenantDateRange } from "@/lib/time/tenant-time";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { getSession } from "@/lib/auth/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -28,11 +30,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   if (session.role === "EMPLOYEE") return null;
 
   const params = await searchParams;
-  const today = new Date();
-  const defaultFrom = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split("T")[0];
-  const defaultTo = today.toISOString().split("T")[0];
-  const from = params.from ?? defaultFrom;
-  const to = params.to ?? defaultTo;
+  // Defaults: the 1st of the tenant's current month through the tenant's today.
+  const { fromYmd: from, toYmd: to } = tenantDateRange(params.from, params.to, await getCompanyTimeZone(session.tenantId));
 
   let branches = await db.branch.findMany({ where: { companyId: session.tenantId, deletedAt: null }, orderBy: { name: "asc" } });
   if (session.role === "BRANCH_MANAGER") {

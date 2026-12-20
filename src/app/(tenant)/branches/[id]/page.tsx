@@ -1,5 +1,7 @@
 /** /branches/[id] */
 import Link from "next/link";
+import { tenantToday } from "@/lib/time/tenant-time";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
@@ -21,9 +23,10 @@ export default async function BranchDetailPage({ params }: { params: Promise<{ i
   const branch = await db.branch.findFirst({ where: { id, companyId: session.tenantId, deletedAt: null } });
   if (!branch) notFound();
 
+  const today = tenantToday(await getCompanyTimeZone(session.tenantId));
   const [employees, schedulesToday, canManageBranch] = await Promise.all([
     db.employee.findMany({ where: { branchId: id, deletedAt: null }, include: { department: true } }),
-    db.schedule.findMany({ where: { branchId: id, date: { gte: new Date(new Date().setHours(0, 0, 0, 0)), lt: new Date(new Date().setHours(24, 0, 0, 0)) } }, include: { employee: true } }),
+    db.schedule.findMany({ where: { branchId: id, date: today.key }, include: { employee: true } }),
     hasPermission("branches.manage", { branchId: id }),
   ]);
 
