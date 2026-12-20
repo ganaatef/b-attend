@@ -728,9 +728,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get loginPilotPasswordRequirements =>
-      'اختار باسورد مختلف فيه ١٢ حرف أو أكتر ورقم من 0 لـ9.';
+      'اختار ٦ خانات على الأقل، فيها حرف ورقم من 0 لـ9.';
 
   @override
   String get loginPilotPasswordExpired =>
       'الباسورد المؤقت انتهت صلاحيته. اطلب واحد جديد من صاحب الشركة.';
+
+  @override
+  String get loginPilotMobileSubtitle =>
+      'ادخل برقم الموبايل والباسورد اللي استلمته من شركتك.';
+
+  @override
+  String get loginPilotInvalidCredentials =>
+      'رقم الموبايل أو كلمة المرور مش صحيحة.';
 }

@@ -208,6 +208,8 @@
   "loginPilotUseMobile": "الدخول بالموبايل والباسورد",
   "loginPilotFirstSignIn": "ده أول دخول. غيّر الباسورد المؤقت قبل ما تكمّل.",
   "loginPilotNewPassword": "الباسورد الجديد",
-  "loginPilotPasswordRequirements": "اختار باسورد مختلف فيه ١٢ حرف أو أكتر ورقم من 0 لـ9.",
-  "loginPilotPasswordExpired": "الباسورد المؤقت انتهت صلاحيته. اطلب واحد جديد من صاحب الشركة."
+  "loginPilotPasswordRequirements": "اختار ٦ خانات على الأقل، فيها حرف ورقم من 0 لـ9.",
+  "loginPilotPasswordExpired": "الباسورد المؤقت انتهت صلاحيته. اطلب واحد جديد من صاحب الشركة.",
+  "loginPilotMobileSubtitle": "ادخل برقم الموبايل والباسورد اللي استلمته من شركتك.",
+  "loginPilotInvalidCredentials": "رقم الموبايل أو كلمة المرور مش صحيحة."
 }

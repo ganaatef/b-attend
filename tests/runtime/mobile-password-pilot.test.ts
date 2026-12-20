@@ -34,7 +34,7 @@ it("requires first-login rotation, prevents replay, and lets only the right owne
     status: "ACTIVE", ownerName: "Test", ownerEmail: email, ownerPhone: "00000000000" } })).id;
   const owner = await db.user.create({ data: { companyId, name: "Test owner", email, passwordHash: "not-used", role: "COMPANY_OWNER" } });
   const worker = await db.employee.create({ data: { companyId, employeeCode: "QA-01", fullName: "اختبار", status: "ACTIVE" } });
-  const phone = "٠١٠١١١٢٢٣٩٩", password = "QA-OnlyTemp1!", next = "QA-OnlyNext4!", reset = "QA-OnlyReset7!";
+  const phone = "٠١٠١١١٢٢٣٩٩", password = "630284", next = "QaT3s7", reset = "280357";
   const access = { kind: "tenant", tenantId: companyId, sub: owner.id, role: owner.role, email };
   session.mockResolvedValue({ ...access, role: "HR_ADMIN" });
   expect((await createEmployeePhoneAccount(worker.id, phone, password)).ok).toBe(false);
@@ -58,7 +58,7 @@ it("requires first-login rotation, prevents replay, and lets only the right owne
   expect((await resetEmployeeMobilePilotPassword(account.id, reset)).ok).toBe(true);
   expect(await mobile(token)).toBeNull();
   expect((await request({ phone, password: reset })).status).toBe(409);
-  await db.user.update({ where: { id: account.id }, data: { mobilePhoneBoundAt: new Date(Date.now() - 49 * 3600_000) } });
+  await db.user.update({ where: { id: account.id }, data: { mobilePhoneBoundAt: new Date(Date.now() - 2 * 3600_000) } });
   expect((await (await request({ phone, password: reset })).json()).error).toBe("TEMP_PASSWORD_EXPIRED");
   const legacy = await db.employee.create({ data: { companyId, employeeCode: "QA-02", fullName: "Legacy", status: "ACTIVE" } });
   const legacyEmail = "legacy-" + email;

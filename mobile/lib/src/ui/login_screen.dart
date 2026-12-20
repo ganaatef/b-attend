@@ -112,6 +112,8 @@ class _LoginScreenState extends State<LoginScreen> {
         } else {
           _error = switch (error.code) {
             'INVALID_NEW_PASSWORD' => l.loginPilotPasswordRequirements,
+            'INVALID_CREDENTIALS' when _usePhonePassword =>
+              l.loginPilotInvalidCredentials,
             'TEMP_PASSWORD_EXPIRED' => l.loginPilotPasswordExpired,
             _ => apiErrorMessage(l, error),
           };
@@ -163,7 +165,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           FadeSlideIn(
                             index: 1,
                             child: Text(
-                              l.loginSubtitle,
+                              _usePhonePassword
+                                  ? l.loginPilotMobileSubtitle
+                                  : l.loginSubtitle,
                               textAlign: TextAlign.center,
                               style: theme.textTheme.bodyLarge?.copyWith(
                                 color: const Color(0xFFC9D6EA),
@@ -335,7 +339,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 decoration: InputDecoration(labelText: l.loginPilotNewPassword),
                 validator: (value) =>
                     value == null ||
-                        value.length < 12 ||
+                        value.length < 6 ||
                         !RegExp(r'[0-9]').hasMatch(value) ||
                         value == _password.text
                     ? l.loginPilotPasswordRequirements

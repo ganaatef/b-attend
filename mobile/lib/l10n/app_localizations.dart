@@ -1346,7 +1346,7 @@ abstract class AppLocalizations {
   /// No description provided for @loginPilotPasswordRequirements.
   ///
   /// In en, this message translates to:
-  /// **'Choose a different password with at least 12 characters and a digit (0–9).'**
+  /// **'Choose at least 6 characters with a letter and a digit (0–9).'**
   String get loginPilotPasswordRequirements;
 
   /// No description provided for @loginPilotPasswordExpired.
@@ -1354,6 +1354,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The temporary password expired. Ask your company owner for a new one.'**
   String get loginPilotPasswordExpired;
+
+  /// No description provided for @loginPilotMobileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the mobile number and password from your company.'**
+  String get loginPilotMobileSubtitle;
+
+  /// No description provided for @loginPilotInvalidCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'The mobile number or password is incorrect.'**
+  String get loginPilotInvalidCredentials;
 }
 
 class _AppLocalizationsDelegate
