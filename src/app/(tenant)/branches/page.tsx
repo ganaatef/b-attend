@@ -23,6 +23,12 @@ export default async function BranchesPage() {
     include: { _count: { select: { employees: true, schedules: true } } },
     orderBy: { name: "asc" },
   });
+  const subscription = await db.subscription.findFirst({
+    where: { tenantId: session.tenantId },
+    select: { plan: { select: { maxBranches: true } } },
+  });
+  const maxBranches = subscription?.plan?.maxBranches ?? null;
+  const atLimit = maxBranches !== null && branches.length >= maxBranches;
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
@@ -34,7 +40,14 @@ export default async function BranchesPage() {
       </div>
       <Card className="border-border p-4">
         <h2 className="mb-3 text-sm font-semibold text-foreground">{t("addNewBranch")}</h2>
-        <BranchForm />
+        {atLimit ? (
+          <div className="rounded-md border border-amber-300 bg-amber-50/50 p-3 text-sm text-amber-900">
+            {t("limitReached", { max: maxBranches })}{" "}
+            <Link href="/billing" className="font-medium underline">{t("upgradePlan")}</Link>
+          </div>
+        ) : (
+          <BranchForm />
+        )}
       </Card>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {branches.length === 0 ? (

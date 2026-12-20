@@ -6,9 +6,9 @@ import { getSession } from "@/lib/auth/session";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
-import { CalendarClock, Plus, Trash2 } from "lucide-react";
+import { CalendarClock, Plus } from "lucide-react";
 import { ScheduleForm } from "./ScheduleForm";
-import { deleteScheduleAction } from "../actions";
+import { DeleteScheduleButton } from "./DeleteScheduleButton";
 import { DateNavigator } from "./DateNavigator";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getManagedBranchIds } from "@/lib/hr/permissions";
@@ -101,15 +101,7 @@ export default async function SchedulesPage({ searchParams }: { searchParams: Pr
                     <td className="px-4 py-3"><Badge variant="outline" className="text-xs">{getStatusLabel(s.status, statusLocale)}</Badge></td>
                     {canManage && (
                       <td className="px-4 py-3">
-                        <form action={async () => {
-                          if (confirm("Delete this schedule?")) {
-                            await deleteScheduleAction(s.id);
-                          }
-                        }}>
-                          <button type="submit" className="text-destructive hover:text-destructive/80 p-1">
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </form>
+                        <DeleteScheduleButton scheduleId={s.id} />
                       </td>
                     )}
                   </tr>

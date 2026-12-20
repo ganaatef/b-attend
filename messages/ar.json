@@ -636,7 +636,9 @@
       "NOT_FOUND": "الفرع غير موجود.",
       "FORBIDDEN": "ليس لديك صلاحية تعديل هذا الفرع.",
       "FAILED": "تعذر حفظ الفرع. حاول مرة أخرى."
-    }
+    },
+    "limitReached": "باقتك تسمح {max, plural, one {بفرع واحد} two {بفرعين} few {بـ# فروع} other {بـ# فرعًا}}، ووصلت للحد.",
+    "upgradePlan": "تغيير الباقة"
   },
   "departments": {
     "title": "الأقسام",
@@ -724,7 +726,7 @@
     "branchRequired": "الفرع *",
     "dateRequired": "التاريخ *",
     "policyRequired": "السياسة *",
-    "durationLabel": "{h} ساعة {m} دقيقة",
+    "durationLabel": "{h, plural, =0 {} one {ساعة} two {ساعتان} few {# ساعات} other {# ساعة}}{m, plural, =0 {} one { ودقيقة} two { ودقيقتان} few { و# دقائق} other { و# دقيقة}}",
     "scheduleAdded": "تمت إضافة الجدول.",
     "addScheduleBtn": "إضافة جدول",
     "weekendDaysLabel": "أيام الراحة الأسبوعية",
@@ -742,7 +744,9 @@
     "dateTo": "إلى تاريخ",
     "saving": "جاري الحفظ...",
     "inBranchCount": "({count} في الفرع)",
-    "conflictsCount": "{count, plural, one {تعارض واحد.} two {تعارضان.} few {# تعارضات.} many {# تعارضًا.} other {# تعارض.}}"
+    "conflictsCount": "{count, plural, one {تعارض واحد.} two {تعارضان.} few {# تعارضات.} many {# تعارضًا.} other {# تعارض.}}",
+    "deleteConfirm": "حذف هذا الجدول؟",
+    "deleteSchedule": "حذف الجدول"
   },
   "shiftPolicies": {
     "title": "سياسات الورديات",

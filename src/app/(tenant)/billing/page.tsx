@@ -64,7 +64,9 @@ export default async function BillingPage() {
               </div>
               <div className="text-2xl font-bold text-foreground">
                 {plan.isTrial ? t("freeTrial") : plan.isCustom ? t("customPlan") : money(subscription.billingCycle === "MONTHLY" ? subscription.monthlyAmount : subscription.annualAmount, subscription.currency)}
-                <span className="text-sm font-normal text-muted-foreground"> /{subscription.billingCycle === "MONTHLY" ? t("perMonth") : t("perYear")}</span>
+                {!plan.isTrial && !plan.isCustom && (
+                  <span className="text-sm font-normal text-muted-foreground"> /{subscription.billingCycle === "MONTHLY" ? t("perMonth") : t("perYear")}</span>
+                )}
               </div>
               <div className="text-xs text-muted-foreground">
                 {t("periodLabel")}: {subscription.currentPeriodStart ? new Date(subscription.currentPeriodStart).toLocaleDateString() : "—"} → {subscription.currentPeriodEnd ? new Date(subscription.currentPeriodEnd).toLocaleDateString() : "—"}

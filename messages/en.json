@@ -636,7 +636,9 @@
       "NOT_FOUND": "Branch not found.",
       "FORBIDDEN": "You do not have permission to edit this branch.",
       "FAILED": "Could not save the branch. Please try again."
-    }
+    },
+    "limitReached": "Your plan allows {max, plural, one {one branch} other {# branches}}, and you've reached it.",
+    "upgradePlan": "Change plan"
   },
   "departments": {
     "title": "Departments",
@@ -724,7 +726,7 @@
     "branchRequired": "Branch *",
     "dateRequired": "Date *",
     "policyRequired": "Policy *",
-    "durationLabel": "{h}h {m}m",
+    "durationLabel": "{h}h{m, plural, =0 {} other { #m}}",
     "scheduleAdded": "Schedule added.",
     "addScheduleBtn": "Add schedule",
     "weekendDaysLabel": "Weekly days off",
@@ -742,7 +744,9 @@
     "dateTo": "To date",
     "saving": "Saving...",
     "inBranchCount": "({count} in branch)",
-    "conflictsCount": "{count, plural, one {# conflict.} other {# conflicts.}}"
+    "conflictsCount": "{count, plural, one {# conflict.} other {# conflicts.}}",
+    "deleteConfirm": "Delete this schedule?",
+    "deleteSchedule": "Delete schedule"
   },
   "shiftPolicies": {
     "title": "Shift Policies",
