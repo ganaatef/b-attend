@@ -36,6 +36,15 @@ const SERVER_ERRORS_AR: Record<string, string> = {
   "Request is not pending": "الطلب لم يعد معلّقًا.",
   "Only pending requests can be cancelled": "يمكن إلغاء الطلبات المعلّقة فقط.",
   "No employee profile linked to your account": "لا يوجد ملف موظف مرتبط بحسابك.",
+  "Salary advance not found": "السلفة غير موجودة.",
+  "Salary advances are not included in your current plan": "السلف غير متاحة في باقتك الحالية.",
+  "Choose the payroll month to deduct it in": "اختر شهر الرواتب الذي ستُخصم فيه.",
+  "Only advances not yet deducted can be cancelled": "يمكن إلغاء السلف التي لم تُخصم بعد فقط.",
+  "You cannot approve your own advance": "لا يمكنك اعتماد سلفتك بنفسك.",
+  "Enter an advance amount above zero": "أدخل مبلغ سلفة أكبر من صفر.",
+  "Enter a whole amount": "أدخل مبلغًا صحيحًا بدون كسور.",
+  "The advance is more than the employee's monthly salary allows": "السلفة أكبر مما يسمح به الراتب الشهري للموظف.",
+  "Employee is required": "اختر الموظف.",
 };
 
 const GENERIC_AR = "تعذر حفظ البيانات. راجع الحقول وحاول مرة أخرى.";

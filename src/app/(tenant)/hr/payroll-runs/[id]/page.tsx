@@ -68,6 +68,7 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
   const tid = session.tenantId;
 
   const t = await getTranslations("hrPayrollRuns");
+  const tAdvances = await getTranslations("hrAdvances");
   const locale = await getLocale();
   const formatCurrency = (n: number) => formatMoney(n, "EGP", locale);
 
@@ -116,6 +117,11 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
           employee: { select: { id: true, fullName: true, employeeCode: true } },
         },
         orderBy: { createdAt: "desc" } as any,
+      },
+      salaryAdvances: {
+        where: { status: "DEDUCTED" },
+        include: { employee: { select: { id: true, fullName: true, employeeCode: true } } },
+        orderBy: { createdAt: "asc" },
       },
     },
   });
@@ -403,6 +409,27 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
           )}
         </CardContent>
       </Card>
+
+      {run.salaryAdvances.length > 0 && (
+        <Card className="border-border">
+          <CardHeader className="pb-1">
+            <CardTitle className="text-sm font-semibold text-foreground">{tAdvances("runAdvancesTitle")}</CardTitle>
+            <p className="text-xs text-muted-foreground">{tAdvances("runAdvancesHint")}</p>
+          </CardHeader>
+          <CardContent>
+            <div className="divide-y divide-border/60">
+              {run.salaryAdvances.map((advance) => (
+                <div key={advance.id} className="flex items-center justify-between px-1 py-2 text-sm">
+                  <Link href={`/employees/${advance.employee.id}`} className="text-foreground hover:underline">
+                    {advance.employee.fullName} ({advance.employee.employeeCode})
+                  </Link>
+                  <span className="font-medium text-foreground">{formatMoney(advance.amount, advance.currency, locale)}</span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <Card className="border-border">
         <CardHeader className="pb-3">

@@ -40,6 +40,7 @@ import {
   UserCog,
   Shield,
   ChevronDown,
+  HandCoins,
 } from "lucide-react";
 import { Logo } from "./Logo";
 import { cn } from "@/lib/utils";
@@ -129,6 +130,7 @@ const tenantManagementNavKeys: NavItem[] = [
   { href: "/hr/assets", labelKey: "assets", icon: Package, permission: "assets.manage", group: "hr" },
   { href: "/hr/onboarding", labelKey: "onboarding", icon: UserPlus, permission: "employees.create", group: "hr" },
   { href: "/hr/offboarding", labelKey: "offboarding", icon: UserMinus, permission: "employees.deactivate", group: "hr" },
+  { href: "/hr/advances", labelKey: "salaryAdvances", icon: HandCoins, permission: "payroll.view", group: "hr" },
   { href: "/hr/payroll-profiles", labelKey: "payrollProfiles", icon: Wallet, permission: "payroll.view", group: "payroll" },
   { href: "/hr/payroll-runs", labelKey: "payrollRuns", icon: CreditCard, permission: "payroll.view", group: "payroll" },
   { href: "/reports", labelKey: "reports", icon: FileBarChart, permission: "reports.view", group: "insights" },
