@@ -90,7 +90,7 @@ const mocks = vi.hoisted(() => {
     db: {
       punch: { findUnique: vi.fn(), findFirst: vi.fn() },
       companySettings: { findUnique: vi.fn() },
-      schedule: { findUnique: vi.fn() },
+      schedule: { findUnique: vi.fn(), findMany: vi.fn(), findFirst: vi.fn() },
       $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
     },
     requireMobileEmployee: vi.fn(),
@@ -175,6 +175,7 @@ describe("POST /api/mobile/clock locationSignals", () => {
     mocks.db.punch.findFirst.mockResolvedValue(null);
     mocks.db.companySettings.findUnique.mockResolvedValue(null);
     mocks.db.schedule.findUnique.mockResolvedValue(null);
+    mocks.db.schedule.findMany.mockResolvedValue([]);
     mocks.tx.punch.create.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({ ...data }));
     mocks.tx.approvalRequest.create.mockResolvedValue({ id: "approval-1" });
   });

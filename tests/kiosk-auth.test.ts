@@ -15,8 +15,9 @@ const dbMock = vi.hoisted(() => ({
   branch: { findFirst: vi.fn() },
   kioskDevice: { findUnique: vi.fn(), findFirst: vi.fn(), update: vi.fn(), updateMany: vi.fn(), create: vi.fn() },
   employee: { findFirst: vi.fn(), findUnique: vi.fn() },
-  schedule: { findUnique: vi.fn() },
+  schedule: { findUnique: vi.fn(), findMany: vi.fn(), findFirst: vi.fn() },
   punch: { findFirst: vi.fn() },
+  companySettings: { findUnique: vi.fn() },
   auditLog: { create: vi.fn() },
   platformAuditLog: { create: vi.fn() },
 }));
@@ -141,6 +142,8 @@ beforeEach(() => {
   });
   dbMock.employee.findUnique.mockResolvedValue(employeeRecord);
   dbMock.schedule.findUnique.mockResolvedValue(null);
+  dbMock.schedule.findMany.mockResolvedValue([]);
+  dbMock.companySettings.findUnique.mockResolvedValue(null);
   dbMock.punch.findFirst.mockResolvedValue(null);
 });
 
@@ -164,7 +167,7 @@ describe("kioskLookupAction — device trust gate (identifier + secret)", () => 
 
     expect(r.ok).toBe(false);
     expect(dbMock.employee.findFirst).not.toHaveBeenCalled();
-    expect(dbMock.schedule.findUnique).not.toHaveBeenCalled();
+    expect(dbMock.schedule.findMany).not.toHaveBeenCalled();
     expect(dbMock.punch.findFirst).not.toHaveBeenCalled();
   });
 
@@ -183,7 +186,7 @@ describe("kioskLookupAction — device trust gate (identifier + secret)", () => 
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error).toContain("not authorized");
     expect(dbMock.employee.findFirst).not.toHaveBeenCalled();
-    expect(dbMock.schedule.findUnique).not.toHaveBeenCalled();
+    expect(dbMock.schedule.findMany).not.toHaveBeenCalled();
   });
 
   it("rejects a wrong device secret with the generic error", async () => {
@@ -366,7 +369,7 @@ describe("kioskLookupAction — PIN verification", () => {
       expect(r.error).not.toContain("EMP001");
     }
     expect(dbMock.employee.findUnique).not.toHaveBeenCalled();
-    expect(dbMock.schedule.findUnique).not.toHaveBeenCalled();
+    expect(dbMock.schedule.findMany).not.toHaveBeenCalled();
   });
 
   it("rejects an employee whose pinHash is missing", async () => {
