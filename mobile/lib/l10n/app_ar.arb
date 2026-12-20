@@ -195,5 +195,10 @@
   "geofenceMapLabel": "نطاق الفرع",
   "geofenceInside": "داخل نطاق الفرع عند بصمة {time}",
   "geofenceOutside": "خارج نطاق الفرع عند بصمة {time}",
-  "geofenceUnknown": "يُتحقَّق من موقعك عند التسجيل"
+  "geofenceUnknown": "يُتحقَّق من موقعك عند التسجيل",
+  "homeConfirmedPunch": "آخر تسجيل مؤكد",
+  "homeNoConfirmedPunch": "مفيش تسجيل حضور مؤكد ظاهر",
+  "homeAttemptRejected": "آخر محاولة اترفضت",
+  "homeAttemptReview": "آخر محاولة تحت المراجعة",
+  "homeAttemptUnconfirmed": "آخر محاولة مش مؤكدة"
 }

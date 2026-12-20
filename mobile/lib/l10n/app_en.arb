@@ -220,5 +220,10 @@
   "@geofenceInside": {"placeholders": {"time": {"type": "String"}}},
   "geofenceOutside": "Outside the branch area at your {time} punch",
   "@geofenceOutside": {"placeholders": {"time": {"type": "String"}}},
-  "geofenceUnknown": "Your location is checked when you clock"
+  "geofenceUnknown": "Your location is checked when you clock",
+  "homeConfirmedPunch": "Last confirmed attendance",
+  "homeNoConfirmedPunch": "No confirmed attendance shown",
+  "homeAttemptRejected": "Latest attempt rejected",
+  "homeAttemptReview": "Latest attempt under review",
+  "homeAttemptUnconfirmed": "Latest attempt not confirmed"
 }

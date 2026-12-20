@@ -654,4 +654,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get geofenceUnknown => 'Your location is checked when you clock';
+
+  @override
+  String get homeConfirmedPunch => 'Last confirmed attendance';
+
+  @override
+  String get homeNoConfirmedPunch => 'No confirmed attendance shown';
+
+  @override
+  String get homeAttemptRejected => 'Latest attempt rejected';
+
+  @override
+  String get homeAttemptReview => 'Latest attempt under review';
+
+  @override
+  String get homeAttemptUnconfirmed => 'Latest attempt not confirmed';
 }

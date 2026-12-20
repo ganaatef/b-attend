@@ -645,4 +645,19 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get geofenceUnknown => 'يُتحقَّق من موقعك عند التسجيل';
+
+  @override
+  String get homeConfirmedPunch => 'آخر تسجيل مؤكد';
+
+  @override
+  String get homeNoConfirmedPunch => 'مفيش تسجيل حضور مؤكد ظاهر';
+
+  @override
+  String get homeAttemptRejected => 'آخر محاولة اترفضت';
+
+  @override
+  String get homeAttemptReview => 'آخر محاولة تحت المراجعة';
+
+  @override
+  String get homeAttemptUnconfirmed => 'آخر محاولة مش مؤكدة';
 }

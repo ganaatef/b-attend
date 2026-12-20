@@ -1192,6 +1192,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your location is checked when you clock'**
   String get geofenceUnknown;
+
+  /// No description provided for @homeConfirmedPunch.
+  ///
+  /// In en, this message translates to:
+  /// **'Last confirmed attendance'**
+  String get homeConfirmedPunch;
+
+  /// No description provided for @homeNoConfirmedPunch.
+  ///
+  /// In en, this message translates to:
+  /// **'No confirmed attendance shown'**
+  String get homeNoConfirmedPunch;
+
+  /// No description provided for @homeAttemptRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest attempt rejected'**
+  String get homeAttemptRejected;
+
+  /// No description provided for @homeAttemptReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest attempt under review'**
+  String get homeAttemptReview;
+
+  /// No description provided for @homeAttemptUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest attempt not confirmed'**
+  String get homeAttemptUnconfirmed;
 }
 
 class _AppLocalizationsDelegate

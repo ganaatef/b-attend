@@ -222,6 +222,103 @@ void main() {
       expect(size.height, greaterThanOrEqualTo(96));
     });
 
+    testWidgets(
+      'Arabic mobile groups shift, branch and action without confirming review',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(390, 900);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        final stamp = DateTime.now().toIso8601String();
+        final harness = Harness(
+          FakeServer({
+            ...routes(),
+            'GET /api/mobile/dashboard': (_) => json({
+              ...dashboardJson(nextAction: 'CLOCK_OUT'),
+              'lastPunch': {
+                'type': 'CLOCK_IN',
+                'status': 'NEEDS_APPROVAL',
+                'timestamp': stamp,
+              },
+              'recentPunches': [
+                {
+                  'type': 'CLOCK_IN',
+                  'status': 'NEEDS_APPROVAL',
+                  'timestamp': stamp,
+                },
+                {'type': 'CLOCK_IN', 'timestamp': stamp},
+              ],
+            }),
+          }),
+          session: validSession(),
+        );
+        await harness.pump(tester);
+        final today = find.byKey(const Key('home.today'));
+        expect(Directionality.of(tester.element(today)), TextDirection.rtl);
+        expect(
+          find.descendant(
+            of: today,
+            matching: find.byKey(const Key('home.branch')),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: today,
+            matching: find.byKey(const Key('clock.button')),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('آخر محاولة تحت المراجعة'), findsOneWidget);
+        expect(find.text('مفيش تسجيل حضور مؤكد ظاهر'), findsOneWidget);
+        expect(find.text('آخر تسجيل مؤكد'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('a rejection stays distinct from an earlier accepted punch', (
+      tester,
+    ) async {
+      final now = DateTime.now();
+      final harness = Harness(
+        FakeServer({
+          ...routes(),
+          'GET /api/mobile/dashboard': (_) => json({
+            ...dashboardJson(),
+            'lastPunch': {
+              'type': 'CLOCK_IN',
+              'status': 'REJECTED',
+              'timestamp': now.toIso8601String(),
+            },
+            'recentPunches': [
+              {
+                'type': 'CLOCK_IN',
+                'status': 'REJECTED',
+                'timestamp': now.toIso8601String(),
+              },
+              {
+                'type': 'CLOCK_OUT',
+                'status': 'ACCEPTED',
+                'timestamp': now
+                    .subtract(const Duration(hours: 2))
+                    .toIso8601String(),
+              },
+            ],
+          }),
+        }),
+        session: validSession(),
+      );
+      await harness.pump(tester);
+      final attempt = find.byKey(const Key('home.attempt'));
+      await tester.scrollUntilVisible(attempt, 200);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: attempt, matching: find.text('آخر محاولة اترفضت')),
+        findsOneWidget,
+      );
+      expect(find.text('آخر تسجيل مؤكد'), findsOneWidget);
+    });
+
     testWidgets('refuses to clock with a mocked location', (tester) async {
       final harness = Harness(FakeServer(routes()), session: validSession());
       harness.location.fix = mockedFix;

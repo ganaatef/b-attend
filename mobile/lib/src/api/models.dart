@@ -25,6 +25,7 @@ class PunchStatus {
   static const String accepted = 'ACCEPTED';
   static const String needsApproval = 'NEEDS_APPROVAL';
   static const String rejected = 'REJECTED';
+  static const String unknown = 'UNKNOWN';
 }
 
 class LoginResult {
@@ -100,7 +101,7 @@ class PunchSummary {
   factory PunchSummary.fromJson(Map<String, dynamic> json) => PunchSummary(
     id: _string(json['id']),
     type: _string(json['type']) ?? PunchType.clockIn,
-    status: _string(json['status']) ?? PunchStatus.accepted,
+    status: _string(json['status']) ?? PunchStatus.unknown,
     timestamp: _date(json['timestamp']),
     insideGeofence: json['insideGeofence'] as bool?,
     distanceMeters: _double(json['distanceMeters']),
@@ -234,7 +235,7 @@ class ClockResult {
 
   factory ClockResult.fromJson(Map<String, dynamic> json) {
     final trust = _map(json['trust']);
-    final status = _string(json['status']) ?? PunchStatus.accepted;
+    final status = _string(json['status']) ?? PunchStatus.unknown;
     return ClockResult(
       id: _string(json['id']),
       type: _string(json['type']) ?? PunchType.clockIn,
