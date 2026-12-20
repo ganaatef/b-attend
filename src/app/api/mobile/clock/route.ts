@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { requireMobileEmployee } from "@/lib/auth/mobile";
 import { recalculateAttendanceDay } from "@/lib/attendance/engine";
 import { resolvePunchRules } from "@/lib/attendance/clock-policy";
+import { geofenceReviewRequired as needsGeofenceReview } from "@/lib/attendance/mission-rules";
 import { canPairClockOut, resolveClockContext } from "@/lib/attendance/clock-context";
 import { assessAttendanceTrust } from "@/lib/attendance/trust-engine";
 import { attendanceTrustPolicyFromSettings } from "@/lib/attendance/trust-policy";
@@ -230,6 +231,9 @@ export async function POST(request: NextRequest) {
   const location = rules.location!;
   const { distanceMeters, insideGeofence } = location;
   const punchBranchId = location.branchId ?? context.employee.branchId;
+  // Outside the geofence on an approved mission day: accepted (the distance
+  // rule is waived for the mission only). A mocked location is still rejected.
+  const missionId = !insideGeofence ? rules.missionId : null;
 
   const mockLocationRisk = resolveMockLocationRisk({
     providerMockLocationRisk: verificationResult?.mockLocationRisk,
@@ -246,9 +250,14 @@ export async function POST(request: NextRequest) {
     mockLocationRisk,
     faceMatchScore: verificationResult?.faceMatchScore ?? null,
     livenessPassed: verificationResult?.livenessPassed ?? null,
+    onApprovedMission: !!missionId,
   }, trustPolicy);
 
-  const geofenceReviewRequired = !insideGeofence && (settings?.requireApprovalOutsideGeofence ?? true);
+  const geofenceReviewRequired = needsGeofenceReview({
+    insideGeofence,
+    onApprovedMission: !!missionId,
+    requireApprovalOutsideGeofence: settings?.requireApprovalOutsideGeofence ?? true,
+  });
   const needsApproval = trust.decision === "REVIEW" || geofenceReviewRequired;
   const punchStatus = trust.decision === "REJECT"
     ? "REJECTED" as const
@@ -318,6 +327,7 @@ export async function POST(request: NextRequest) {
           status: punchStatus,
           deviceInfo,
           userAgent,
+          missionId,
         },
       });
 
@@ -383,6 +393,7 @@ export async function POST(request: NextRequest) {
             atOtherBranch: location.atOtherBranch,
             dayType: rules.dayType,
             workRule: rules.decision,
+            missionId,
           }),
         },
       });
@@ -418,6 +429,12 @@ export async function POST(request: NextRequest) {
     atOtherBranch: location.atOtherBranch,
     dayType: rules.dayType,
     restDayWork: rules.decision === "REST_DAY_WORK" || rules.decision === "HOLIDAY_WORK",
+    missionId,
+    // Outside the work area with no approved mission (and no mocked location):
+    // the app can offer "Request a mission" (POST /api/mobile/missions).
+    ...(!insideGeofence && !missionId && mockLocationRisk !== "HIGH"
+      ? { code: "OUTSIDE_WORK_AREA", suggestedAction: "REQUEST_MISSION" }
+      : {}),
     approvalRequestId,
     verification: sanitizedVerification
       ? { provider: sanitizedVerification.provider, verifiedAt: sanitizedVerification.verifiedAt }

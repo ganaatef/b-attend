@@ -144,7 +144,9 @@
     "platformUsers": "المستخدمون",
     "system": "النظام",
     "users": "المستخدمون والصلاحيات",
-    "workRules": "قواعد العمل والعطلات"
+    "workRules": "قواعد العمل والعطلات",
+    "missions": "المأموريات",
+    "myMissions": "مأمورياتي"
   },
   "navGroups": {
     "company": "الشركة",
@@ -882,7 +884,9 @@
     "notesOptional": "ملاحظات (اختياري)",
     "notesPlaceholder": "ملاحظات مرئية للموظف...",
     "decisionRecorded": "تم تسجيل القرار.",
-    "status": "الحالة"
+    "status": "الحالة",
+    "missionsLink": "مأموريات للمراجعة",
+    "missionsLinkDesc": "طلبات الشغل برّه الفرع من فريقك."
   },
   "attendance": {
     "title": "الحضور",
@@ -940,7 +944,11 @@
     "locationUnavailable": "الموقع غير متاح",
     "locationTimeout": "انتهت مهلة الموقع",
     "locationCaptureFailed": "فشل التقاط الموقع. {message}",
-    "clockFailed": "فشل تسجيل الحضور/الانصراف"
+    "clockFailed": "فشل تسجيل الحضور/الانصراف",
+    "outsideWorkAreaTitle": "إنت برّه نطاق العمل",
+    "outsideWorkAreaBody": "لو شغلك النهارده برّه الفرع، اطلب مأمورية. أول ما مديرك يوافق، تسجيلك من هناك هيتقبل.",
+    "requestMission": "اطلب مأمورية",
+    "continue": "متابعة"
   },
   "today": {
     "title": "يومي",
@@ -1513,7 +1521,9 @@
     "reasonPlaceholder": "اشرح لماذا تحتاج هذا الطلب (5 أحرف على الأقل)",
     "submittedMessage": "تم إرسال الطلب. سيراجعه مديرك.",
     "submitting": "جاري الإرسال...",
-    "submitRequest": "إرسال الطلب"
+    "submitRequest": "إرسال الطلب",
+    "missionLink": "شغّال برّه الفرع؟ اطلب مأمورية",
+    "missionLinkDesc": "في يوم المأمورية المعتمدة تقدر تسجّل حضور من برّه نطاق العمل."
   },
   "myLeave": {
     "title": "إجازتي",
@@ -3457,5 +3467,43 @@
     "restDayToggleLabel": "السماح بالتسجيل في أيام الإجازة لقسم {name}",
     "restDayNoDepartments": "مفيش أقسام لسه.",
     "restDayNoDepartmentNote": "الموظفين اللي مالهمش قسم يقدروا يسجّلوا في أيام الإجازة."
+  },
+  "missions": {
+    "title": "المأموريات",
+    "subtitle": "أيام الشغل برّه الفرع. في يوم المأمورية المعتمدة تقدر تسجّل حضور من برّه نطاق العمل.",
+    "teamTitle": "مأموريات الفريق",
+    "noTeamMissions": "مفيش مأموريات هنا.",
+    "newTitle": "طلب مأمورية",
+    "newDesc": "اطلبها من مديرك قبل اليوم لو هتشتغل بعيد عن الفرع. الموقع المزيّف بيترفض برضه.",
+    "myTitle": "مأمورياتي",
+    "noMissions": "لسه ما طلبتش أي مأمورية.",
+    "noLinkedEmployee": "مفيش ملف موظف مربوط بحسابك.",
+    "startDate": "من يوم",
+    "endDate": "لحد يوم (اختياري)",
+    "endDateHint": "سيبها فاضية لو يوم واحد. أقصى مدة ٣١ يوم.",
+    "location": "المكان (اختياري)",
+    "locationPlaceholder": "مثلًا: المورّد في العبور، أو حدث في فرع الزمالك",
+    "reason": "السبب",
+    "reasonPlaceholder": "المأمورية دي لإيه؟",
+    "submit": "إرسال الطلب",
+    "submitted": "اتبعت الطلب، ومديرك هيراجعه.",
+    "notesPlaceholder": "ملاحظة (اختياري)",
+    "approve": "موافقة",
+    "reject": "رفض",
+    "cancel": "إلغاء الطلب",
+    "cancelConfirm": "تلغي المأمورية دي؟",
+    "managerNotes": "المدير:",
+    "errorInvalid": "راجع التواريخ واكتب سبب من ٣ حروف على الأقل.",
+    "errorEndBeforeStart": "تاريخ النهاية قبل تاريخ البداية.",
+    "errorTooLong": "أقصى مدة للمأمورية ٣١ يوم.",
+    "errorTooOld": "المأمورية ممكن تبدأ من ٧ أيام فاتوا على الأكثر.",
+    "errorTooFarAhead": "المأمورية ممكن تبدأ بعد ٩٠ يوم على الأكثر.",
+    "errorOverlap": "عندك مأمورية بالفعل في الأيام دي.",
+    "errorNoEmployee": "مفيش ملف موظف مربوط بحسابك.",
+    "errorForbidden": "مش عندك صلاحية لده.",
+    "errorOwnRequest": "مينفعش توافق أو ترفض طلبك بنفسك.",
+    "errorNotPending": "الطلب ده اتاخد فيه قرار بالفعل.",
+    "errorNotCancellable": "المأمورية دي مينفعش تتلغي دلوقتي.",
+    "errorGeneric": "حصلت مشكلة. جرّب تاني."
   }
 }

@@ -35,6 +35,12 @@ export interface AttendanceTrustInput {
   faceMatchScore?: number | null;
   livenessPassed?: boolean | null;
   impossibleTravel?: boolean | null;
+  /**
+   * The employee has an APPROVED mission (off-site work) covering this day.
+   * Being outside the geofence, at any distance, is then expected and is not
+   * penalised. Nothing else is relaxed: a mocked location is still rejected.
+   */
+  onApprovedMission?: boolean | null;
 }
 
 export interface AttendanceTrustAssessment {
@@ -92,6 +98,8 @@ export function assessAttendanceTrust(
 
   if (input.insideGeofence) {
     add("geofence", "PASS", 0, "Location is inside the configured geofence");
+  } else if (input.onApprovedMission) {
+    add("geofence", "PASS", 0, "Outside the geofence on an approved mission");
   } else if (input.distanceMeters != null && input.distanceMeters > FAR_FROM_BRANCH_METERS) {
     // A punch this far from the branch is not a GPS wobble: refuse it rather
     // than leave a pending clock-in that blocks the real one.

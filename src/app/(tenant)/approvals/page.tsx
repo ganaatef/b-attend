@@ -52,6 +52,10 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
   return (
     <div className="mx-auto max-w-7xl space-y-4">
       <div><h1 className="text-lg font-bold text-foreground">{t("title")}</h1><p className="text-sm text-muted-foreground">{t("requests", { count: requests.length })}</p></div>
+      <Link href="/missions" className="flex items-center justify-between rounded-xl border border-border bg-card/70 px-3 py-2.5 text-sm transition-colors hover:bg-muted/40">
+        <span><span className="block font-medium text-foreground">{t("missionsLink")}</span><span className="block text-xs text-muted-foreground">{t("missionsLinkDesc")}</span></span>
+        <span aria-hidden className="text-muted-foreground rtl:rotate-180">→</span>
+      </Link>
       <div className="flex flex-wrap gap-1.5">
         {statuses.map((s) => {
           const active = (params.status ?? "ALL") === s || (s === "ALL" && !params.status);

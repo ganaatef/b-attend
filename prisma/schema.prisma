@@ -418,6 +418,7 @@ model Tenant {
   payrollAdjustments               PayrollAdjustment[]
   salaryAdvances                   SalaryAdvance[]
   publicHolidays                   PublicHoliday[]
+  missionRequests                  MissionRequest[]
 
   @@index([status])
   @@index([businessType])
@@ -878,6 +879,7 @@ model Employee {
   payrollRunLines                  PayrollRunLine[]
   payrollAdjustments               PayrollAdjustment[]
   salaryAdvances                   SalaryAdvance[]
+  missionRequests                  MissionRequest[]
 
   @@unique([companyId, employeeCode])
   @@index([companyId])
@@ -960,6 +962,9 @@ model Punch {
   deviceInfo      String?
   ipAddress       String?
   userAgent       String?
+  /// Set when the punch was made outside the geofence on an approved mission.
+  missionId       String?
+  mission         MissionRequest?            @relation(fields: [missionId], references: [id], onDelete: SetNull)
   createdAt       DateTime                   @default(now())
   trustAssessment AttendanceTrustAssessment?
 
@@ -2317,4 +2322,38 @@ model PublicHoliday {
 
   @@unique([companyId, date])
   @@index([companyId])
+}
+
+enum MissionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+/// Off-site work (مأمورية): on an APPROVED mission day a punch outside the
+/// geofence is accepted (mock location is still rejected). date / endDate are
+/// day keys; endDate null = one day.
+model MissionRequest {
+  id            String        @id @default(cuid())
+  companyId     String
+  tenant        Tenant        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employeeId    String
+  employee      Employee      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  date          DateTime
+  endDate       DateTime?
+  reason        String
+  location      String?
+  status        MissionStatus @default(PENDING)
+  requestedById String?
+  decidedById   String?
+  decidedAt     DateTime?
+  decisionNotes String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  punches Punch[]
+
+  @@index([companyId, status])
+  @@index([companyId, employeeId, date])
 }

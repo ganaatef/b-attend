@@ -1,4 +1,5 @@
 /** /requests — employee's own requests + new request form */
+import Link from "next/link";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,6 +36,11 @@ export default async function RequestsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div><h1 className="text-lg font-bold text-foreground">{t("title")}</h1><p className="text-sm text-muted-foreground">{t("subtitle")}</p></div>
+
+      <Link href="/missions" className="flex items-center justify-between rounded-xl border border-border bg-card/70 px-3 py-2.5 text-sm transition-colors hover:bg-muted/40">
+        <span><span className="block font-medium text-foreground">{t("missionLink")}</span><span className="block text-xs text-muted-foreground">{t("missionLinkDesc")}</span></span>
+        <span aria-hidden className="text-muted-foreground rtl:rotate-180">→</span>
+      </Link>
 
       {employee ? (
         <Card>

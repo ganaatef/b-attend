@@ -144,7 +144,9 @@
     "platformUsers": "Users",
     "system": "System",
     "users": "Users & Access",
-    "workRules": "Work rules & holidays"
+    "workRules": "Work rules & holidays",
+    "missions": "Missions",
+    "myMissions": "My missions"
   },
   "navGroups": {
     "company": "Company",
@@ -882,7 +884,9 @@
     "notesOptional": "Notes (optional)",
     "notesPlaceholder": "Notes visible to the employee...",
     "decisionRecorded": "Decision recorded.",
-    "status": "Status"
+    "status": "Status",
+    "missionsLink": "Missions to review",
+    "missionsLinkDesc": "Off-site work requests from your team."
   },
   "attendance": {
     "title": "Attendance",
@@ -940,7 +944,11 @@
     "locationUnavailable": "Location unavailable. Check your GPS / network.",
     "locationTimeout": "Location request timed out. Try again.",
     "locationCaptureFailed": "Failed to capture location. {message}",
-    "clockFailed": "Clock failed"
+    "clockFailed": "Clock failed",
+    "outsideWorkAreaTitle": "You're outside the work area",
+    "outsideWorkAreaBody": "If you're working off-site today, request a mission. Once your manager approves it, clocking in from there is accepted.",
+    "requestMission": "Request a mission",
+    "continue": "Continue"
   },
   "today": {
     "title": "My Day",
@@ -1513,7 +1521,9 @@
     "reasonPlaceholder": "Explain why this request is needed (min 5 chars)",
     "submittedMessage": "Request submitted. Your manager will review it.",
     "submitting": "Submitting...",
-    "submitRequest": "Submit request"
+    "submitRequest": "Submit request",
+    "missionLink": "Working off-site? Request a mission",
+    "missionLinkDesc": "On an approved mission day you can clock in outside the work area."
   },
   "myLeave": {
     "title": "My Leave",
@@ -3457,5 +3467,43 @@
     "restDayToggleLabel": "Allow clocking in on days off for {name}",
     "restDayNoDepartments": "No departments yet.",
     "restDayNoDepartmentNote": "Employees without a department can clock in on days off."
+  },
+  "missions": {
+    "title": "Missions",
+    "subtitle": "Off-site work days. On an approved mission day you can clock in outside the work area.",
+    "teamTitle": "Team missions",
+    "noTeamMissions": "No missions here.",
+    "newTitle": "Request a mission",
+    "newDesc": "Ask your manager before the day if you'll be working away from the branch. A fake location is still refused.",
+    "myTitle": "My missions",
+    "noMissions": "You haven't requested any missions.",
+    "noLinkedEmployee": "No employee profile is linked to your account.",
+    "startDate": "From",
+    "endDate": "To (optional)",
+    "endDateHint": "Leave empty for one day. At most 31 days.",
+    "location": "Where (optional)",
+    "locationPlaceholder": "e.g. supplier in Obour, Zamalek branch event",
+    "reason": "Reason",
+    "reasonPlaceholder": "What's the mission for?",
+    "submit": "Send request",
+    "submitted": "Sent. Your manager will review it.",
+    "notesPlaceholder": "Note (optional)",
+    "approve": "Approve",
+    "reject": "Reject",
+    "cancel": "Cancel request",
+    "cancelConfirm": "Cancel this mission?",
+    "managerNotes": "Manager:",
+    "errorInvalid": "Check the dates and write a reason of at least 3 letters.",
+    "errorEndBeforeStart": "The end date is before the start date.",
+    "errorTooLong": "A mission can be at most 31 days.",
+    "errorTooOld": "A mission can start at most 7 days ago.",
+    "errorTooFarAhead": "A mission can start at most 90 days ahead.",
+    "errorOverlap": "You already have a mission on these days.",
+    "errorNoEmployee": "No employee profile is linked to your account.",
+    "errorForbidden": "You don't have permission for this.",
+    "errorOwnRequest": "You can't decide your own request.",
+    "errorNotPending": "This request was already decided.",
+    "errorNotCancellable": "This mission can no longer be cancelled.",
+    "errorGeneric": "Something went wrong. Try again."
   }
 }

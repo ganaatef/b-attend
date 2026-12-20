@@ -37,7 +37,7 @@ interface RecalcOptions {
   timeZone?: string;
 }
 
-type PunchRow = { type: string; status: string; timestamp: Date; insideGeofence: boolean | null; scheduleId: string | null };
+type PunchRow = { type: string; status: string; timestamp: Date; insideGeofence: boolean | null; scheduleId: string | null; missionId: string | null };
 
 /**
  * Punches that belong to one attendance day. With a timed schedule: punches
@@ -53,7 +53,7 @@ async function loadDayPunches(params: {
   bounds: { start: Date; end: Date };
 }): Promise<PunchRow[]> {
   const { employeeId, schedule, bounds } = params;
-  const select = { type: true, status: true, timestamp: true, insideGeofence: true, scheduleId: true } as const;
+  const select = { type: true, status: true, timestamp: true, insideGeofence: true, scheduleId: true, missionId: true } as const;
   if (schedule?.expectedStart && schedule.expectedEnd) {
     const { from, to } = shiftPunchWindow(schedule.expectedStart, schedule.expectedEnd);
     return db.punch.findMany({

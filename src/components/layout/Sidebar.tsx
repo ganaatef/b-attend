@@ -42,6 +42,7 @@ import {
   ChevronDown,
   HandCoins,
   CalendarHeart,
+  Plane,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Logo } from "./Logo";
@@ -122,6 +123,7 @@ const tenantManagementNavKeys: NavItem[] = [
   { href: "/policies", labelKey: "shiftPolicies", icon: Clock, permission: "schedules.manage", group: "attendance" },
   { href: "/schedules", labelKey: "schedules", icon: CalendarDays, permission: "schedules.team.view", group: "attendance" },
   { href: "/approvals", labelKey: "approvals", icon: CheckSquare, permission: "attendance.approve", group: "attendance" },
+  { href: "/missions", labelKey: "missions", icon: Plane, permission: "attendance.approve", group: "attendance" },
   { href: "/settings/work-rules", labelKey: "workRules", icon: CalendarHeart, permission: "company.settings.manage", group: "attendance" },
   { href: "/kiosk", labelKey: "kiosk", icon: TabletSmartphone, permission: "kiosk.manage", group: "attendance" },
   { href: "/hr", labelKey: "hrDashboard", icon: Briefcase, permission: "employees.view", group: "hr" },
@@ -154,6 +156,7 @@ const tenantEmployeeNavKeys: NavItem[] = [
   { href: "/attendance", labelKey: "myAttendance", icon: ClipboardList, permission: "attendance.self.view" },
   { href: "/my-leave", labelKey: "myLeave", icon: CalendarDays, permission: "leave.self.view" },
   { href: "/requests", labelKey: "myRequests", icon: CheckSquare, permission: "leave.self.request" },
+  { href: "/missions", labelKey: "myMissions", icon: Plane, permission: "attendance.self.request" },
   { href: "/my-training", labelKey: "myTraining", icon: GraduationCap, permission: "training.self.view" },
   { href: "/my-assets", labelKey: "myAssets", icon: Package, permission: "assets.self.view" },
   { href: "/my-warnings", labelKey: "myWarnings", icon: AlertTriangle, permission: "attendance.self.view" },

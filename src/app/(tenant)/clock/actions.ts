@@ -12,6 +12,7 @@ import { evaluatePermission } from "@/lib/auth/authorization";
 import { logTenantEvent } from "@/lib/auth/audit";
 import { recalculateAttendanceDay } from "@/lib/attendance/engine";
 import { resolvePunchRules } from "@/lib/attendance/clock-policy";
+import { geofenceReviewRequired as needsGeofenceReview } from "@/lib/attendance/mission-rules";
 import { assessAttendanceTrust } from "@/lib/attendance/trust-engine";
 import { attendanceTrustPolicyFromSettings } from "@/lib/attendance/trust-policy";
 import { persistAttendanceTrustAssessment } from "@/lib/attendance/trust-persistence";
@@ -128,6 +129,7 @@ export async function clockAction(prev: any, formData: FormData) {
     const distanceMeters = location?.distanceMeters ?? 0;
     const insideGeofence = location?.insideGeofence ?? true;
     const punchBranchId = location?.branchId ?? employee.branchId;
+    const missionId = !insideGeofence ? rules.missionId : null;
 
     // Rejected punches are forensic records, not part of the employee's valid
     // clock sequence. Pending-review punches remain sequence-active to prevent
@@ -146,8 +148,13 @@ export async function clockAction(prev: any, formData: FormData) {
       distanceMeters,
       accuracyMeters: d.source === "MOBILE_WEB" ? (d.accuracyMeters ?? null) : null,
       deviceTrusted: d.source === "KIOSK" ? true : null,
+      onApprovedMission: !!missionId,
     }, trustPolicy);
-    const geofenceReviewRequired = !insideGeofence && (settings?.requireApprovalOutsideGeofence ?? true);
+    const geofenceReviewRequired = needsGeofenceReview({
+      insideGeofence,
+      onApprovedMission: !!missionId,
+      requireApprovalOutsideGeofence: settings?.requireApprovalOutsideGeofence ?? true,
+    });
     const needsApproval = trust.decision === "REVIEW" || geofenceReviewRequired;
     const punchStatus = trust.decision === "REJECT"
       ? "REJECTED" as const
@@ -185,6 +192,7 @@ export async function clockAction(prev: any, formData: FormData) {
             trust: persistedTrust,
           }),
           userAgent: "server-action",
+          missionId,
         },
       });
 
@@ -247,6 +255,7 @@ export async function clockAction(prev: any, formData: FormData) {
         atBranchId: punchBranchId,
         atOtherBranch: location?.atOtherBranch ?? false,
         dayType: rules.dayType,
+        missionId,
       },
     });
 
@@ -263,6 +272,8 @@ export async function clockAction(prev: any, formData: FormData) {
       distanceMeters,
       atOtherBranch: location?.atOtherBranch ?? false,
       restDayWork: rules.decision === "REST_DAY_WORK" || rules.decision === "HOLIDAY_WORK",
+      onMission: !!missionId,
+      suggestMission: !insideGeofence && !missionId,
       status: punch.status,
       type: d.type,
       trust: {

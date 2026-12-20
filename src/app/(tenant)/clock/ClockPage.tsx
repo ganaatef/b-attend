@@ -36,6 +36,8 @@ export function ClockPage({ employee, schedule, lastPunch, nextAction, timeZone 
   const [state, formAction] = useActionState(clockAction, { ok: false } as { ok: boolean; error?: string; punchId?: string; insideGeofence?: boolean; distanceMeters?: number; status?: string; type?: string });
   const [pending, setPending] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
+  // Outside the work area with no approved mission: offer to request one.
+  const [missionHint, setMissionHint] = useState(false);
 
   if (!employee) {
     return (
@@ -66,6 +68,7 @@ export function ClockPage({ employee, schedule, lastPunch, nextAction, timeZone 
       formData.set("source", "MOBILE_WEB");
       const result = await clockAction({}, formData);
       if (!result.ok) setGeoError(result.error ?? t("clockFailed"));
+      else if ("suggestMission" in result && result.suggestMission) setMissionHint(true);
       else window.location.reload();
     } catch (err: any) {
       if (err?.code === 1) setGeoError(t("locationPermissionDenied"));
@@ -132,6 +135,16 @@ export function ClockPage({ employee, schedule, lastPunch, nextAction, timeZone 
             <div className="mt-3 flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/5 p-2 text-xs text-destructive">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>{geoError}</span>
+            </div>
+          )}
+          {missionHint && (
+            <div className="mt-3 rounded-md border border-amber-300/70 bg-amber-50/70 p-3 text-xs text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
+              <p className="font-medium">{t("outsideWorkAreaTitle")}</p>
+              <p className="mt-1">{t("outsideWorkAreaBody")}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <a href="/missions" className="inline-flex items-center rounded-md bg-primary px-3 py-1.5 font-semibold text-primary-foreground hover:bg-primary/90">{t("requestMission")}</a>
+                <button type="button" onClick={() => window.location.reload()} className="rounded-md border border-border bg-card px-3 py-1.5 text-foreground hover:bg-muted">{t("continue")}</button>
+              </div>
             </div>
           )}
           {state.ok && (
