@@ -32,9 +32,9 @@ export function Header({ user, onLogout }: { user: SidebarUser; onLogout: () => 
         className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#1e88e5]/35 to-transparent"
       />
       <Logo className="h-7 w-7 shrink-0 rounded-lg md:hidden" />
-      <p className="min-w-0 truncate text-sm font-bold text-foreground sm:text-base">{title}</p>
+      <p className="min-w-0 truncate text-base font-bold text-foreground">{title}</p>
       <div className="ms-auto flex items-center gap-2">
-        <LanguageSwitcher />
+        <div className="hidden md:block"><LanguageSwitcher /></div>
         <button
           type="button"
           aria-label={t("notifications")}
@@ -53,7 +53,7 @@ export function Header({ user, onLogout }: { user: SidebarUser; onLogout: () => 
         <button
           type="button"
           onClick={onLogout}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:border-destructive/30 hover:bg-destructive/5 hover:text-destructive"
+          className="hidden items-center gap-1.5 whitespace-nowrap rounded-lg border border-border/80 bg-card px-3 py-1.5 text-xs font-medium md:inline-flex text-foreground shadow-xs transition-colors hover:border-destructive/30 hover:bg-destructive/5 hover:text-destructive"
         >
           <LogOut className="h-3.5 w-3.5 rtl:rotate-180" />
           {t("logout")}

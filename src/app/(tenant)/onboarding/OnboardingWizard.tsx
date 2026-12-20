@@ -22,6 +22,7 @@ import { EmployeeForm } from "../employees/EmployeeForm";
 import { DEFAULT_WEEKEND_DAYS } from "@/lib/weekdays";
 import type { Branch, Department, Employee, ShiftPolicy, Tenant, CompanySettings } from "@prisma/client";
 import { ServerError } from "@/components/forms/ServerError";
+import { LocationFields } from "@/components/branches/LocationFields";
 
 export function OnboardingWizard({
   tenant, settings, branches, departments, policies, employees,
@@ -162,10 +163,8 @@ function Step2Branch({ branches }: { branches: Branch[] }) {
         <div><Label htmlFor="code">{t("codeLabel")}</Label><Input id="code" name="code" required placeholder={t("codePlaceholder")} /></div>
         <div><Label htmlFor="address">{t("addressLabel")}</Label><Input id="address" name="address" placeholder={t("addressPlaceholder")} /></div>
         <div><Label htmlFor="city">{t("cityLabel")}</Label><Input id="city" name="city" placeholder={t("cityPlaceholder")} /></div>
-        <div><Label htmlFor="latitude">{t("latitudeLabel")}</Label><Input id="latitude" name="latitude" type="number" step="any" placeholder={t("latitudePlaceholder")} /></div>
-        <div><Label htmlFor="longitude">{t("longitudeLabel")}</Label><Input id="longitude" name="longitude" type="number" step="any" placeholder={t("longitudePlaceholder")} /></div>
-        <div><Label htmlFor="geofenceRadius">{t("geofenceRadiusLabel")}</Label><Input id="geofenceRadius" name="geofenceRadius" type="number" min={50} max={2000} defaultValue={150} /></div>
-        <div className="sm:col-span-2"><Button type="submit" size="sm">{t("addBranch")}</Button></div>
+        <LocationFields />
+        <div className="sm:col-span-2"><Button type="submit" className="w-full sm:w-auto">{t("addBranch")}</Button></div>
       </form>
     </div>
   );

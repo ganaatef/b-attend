@@ -35,7 +35,7 @@ export default async function HrDocumentsPage() {
           <div className="pt-6 pb-6 text-center">
             <Lock className="mx-auto h-8 w-8 text-amber-500" />
             <h3 className="mt-2 text-sm font-semibold text-foreground">{t("featureGateTitle")}</h3>
-            <p className="mt-1 text-xs text-muted-foreground">{featureCheck.reason ?? t("upgradeMessage")}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t("upgradeMessage")}</p>
           </div>
         </Card>
       </div>

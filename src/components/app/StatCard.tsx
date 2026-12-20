@@ -58,9 +58,9 @@ export function StatCard({
   const body = (
     <>
       <div className="flex items-start justify-between gap-3">
-        <p className="text-xs font-medium leading-snug text-muted-foreground">{label}</p>
+        <p className="text-sm font-semibold leading-snug text-muted-foreground">{label}</p>
         {Icon ? (
-          <span className={cn("ba-tile h-9 w-9 rounded-xl", toneTile[tone])} aria-hidden="true">
+          <span className={cn("ba-tile h-10 w-10 shrink-0 rounded-xl", toneTile[tone])} aria-hidden="true">
             <Icon className="h-4 w-4" />
           </span>
         ) : null}
@@ -68,13 +68,13 @@ export function StatCard({
       <p
         className={cn(
           "mt-2 font-bold leading-tight tracking-tight [overflow-wrap:anywhere]",
-          typeof value === "number" ? "text-2xl sm:text-[1.75rem]" : "text-xl sm:text-2xl",
+          typeof value === "number" ? "text-3xl" : "text-xl sm:text-2xl",
           toneValue[tone],
         )}
       >
         {typeof value === "number" ? <CountUp value={value} suffix={suffix} duration={1.1} /> : value}
       </p>
-      {hint ? <p className="mt-2 text-xs text-muted-foreground">{hint}</p> : null}
+      {hint ? <p className="mt-1.5 text-[13px] leading-snug text-muted-foreground">{hint}</p> : null}
     </>
   );
 

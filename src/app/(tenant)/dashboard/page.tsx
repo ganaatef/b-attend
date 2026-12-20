@@ -214,10 +214,10 @@ export default async function DashboardPage() {
           const Icon = c.icon;
           return (
             <div key={c.label} className="ba-enter" style={{ "--d": `${100 + i * 60}ms` } as React.CSSProperties}>
-              <Card className={cn("ba-hover-lift h-full hover:shadow-[var(--shadow-lift)]", c.highlight ? "border-amber-300 bg-amber-50/60" : "border-border/80")}>
-                <CardHeader className="pb-2">
+              <Card className={cn("ba-hover-lift h-full gap-2 hover:shadow-[var(--shadow-lift)]", c.highlight ? "border-amber-300 bg-amber-50/60" : "border-border/80")}>
+                <CardHeader className="pb-0">
                   <div className="flex items-center justify-between gap-3">
-                    <CardTitle className="text-xs font-medium text-muted-foreground">{c.label}</CardTitle>
+                    <CardTitle className="text-sm font-semibold text-muted-foreground">{c.label}</CardTitle>
                     <span
                       className={cn(
                         "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white shadow-md",
@@ -234,7 +234,7 @@ export default async function DashboardPage() {
                   <p className="text-3xl font-bold tracking-tight text-foreground">
                     <CountUp value={c.value} duration={1.1} />
                   </p>
-                  <p className="mt-1 text-xs text-muted-foreground">{c.sub}</p>
+                  <p className="mt-1 text-[13px] text-muted-foreground">{c.sub}</p>
                 </CardContent>
               </Card>
             </div>

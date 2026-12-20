@@ -53,8 +53,8 @@ export function AppShell({ session, children }: { session: AppShellSession; chil
             <Header user={session} onLogout={handleLogout} />
             {SHOW_DEMO_BANNER ? <DemoBanner /> : null}
           </div>
-          <main className="flex-1 px-4 py-6 pb-24 sm:px-6 md:pb-6 print:p-0">{children}</main>
-          <div className="print:hidden"><MobileBottomNav /></div>
+          <main className="flex-1 px-4 py-6 pb-28 sm:px-6 md:pb-6 print:p-0">{children}</main>
+          <div className="print:hidden"><MobileBottomNav user={session} onLogout={handleLogout} /></div>
         </div>
       </div>
     </MotionConfig>

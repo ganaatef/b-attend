@@ -87,13 +87,13 @@ html[lang="en"] {
   --secondary: #E2E8F0;
   --secondary-foreground: #0B2545;
   --muted: #F1F5F9;
-  --muted-foreground: #64748B;
+  --muted-foreground: #556378;
   --accent: #E6F1FB;
   --accent-foreground: #0B2545;
   --destructive: #DC2626;
   --destructive-foreground: #FFFFFF;
   --border: #E2E8F0;
-  --input: #E2E8F0;
+  --input: #CBD5E1;
   --ring: #1E88E5;
   --chart-1: #0B2545;
   --chart-2: #1E88E5;
@@ -158,30 +158,30 @@ html[lang="en"] {
   }
   html[lang="ar"] body {
     font-family: var(--font-cairo), system-ui, sans-serif;
-    font-size: 15px;
-    line-height: 1.7;
+    font-size: 16px;
+    line-height: 1.75;
   }
   html[lang="en"] body {
     font-family: var(--font-inter), system-ui, sans-serif;
-    font-size: 14px;
+    font-size: 15px;
     line-height: 1.6;
   }
 
   /* Typography scale — Arabic-first professional sizing (element defaults
      only; utility classes always decide size and weight on their own). */
-  h1 { font-size: 1.75rem; line-height: 1.3; font-weight: 700; }
-  h2 { font-size: 1.25rem; line-height: 1.4; font-weight: 700; }
-  h3 { font-size: 1rem; line-height: 1.5; font-weight: 600; }
+  h1 { font-size: 1.875rem; line-height: 1.3; font-weight: 800; letter-spacing: -0.01em; }
+  h2 { font-size: 1.375rem; line-height: 1.4; font-weight: 700; }
+  h3 { font-size: 1.0625rem; line-height: 1.5; font-weight: 700; }
 
   /* Sidebar text — readable */
   aside a span { font-size: 0.875rem; font-weight: 500; }
 
   /* Table body — readable */
-  table td { font-size: 0.875rem; line-height: 1.5; }
-  table th { font-size: 0.875rem; font-weight: 600; line-height: 1.4; }
+  table td { font-size: 0.9375rem; line-height: 1.55; }
+  table th { font-size: 0.875rem; font-weight: 700; line-height: 1.4; }
 
   /* Form labels — clear */
-  label { font-size: 0.875rem; font-weight: 600; }
+  label { font-size: 0.9375rem; font-weight: 600; }
 
   /* Buttons — readable */
   button, [role="button"] { font-size: 0.875rem; font-weight: 600; }
@@ -563,6 +563,10 @@ html[lang="en"] {
   from { opacity: 0; transform: translate3d(0, 8px, 0); }
   to { opacity: 1; transform: none; }
 }
+@keyframes ba-sheet-up {
+  from { transform: translate3d(0, 24px, 0); opacity: 0.6; }
+  to { transform: none; opacity: 1; }
+}
 @keyframes ba-fade-down {
   from { opacity: 0; transform: translate3d(0, -4px, 0); }
   to { opacity: 1; transform: none; }
@@ -588,6 +592,7 @@ html[lang="en"] {
   .ba-spin-slow { animation: ba-spin 14s linear infinite; }
   .ba-page-enter { animation: ba-page-enter 0.35s var(--ba-ease-out) both; }
   .ba-fade-down { animation: ba-fade-down 0.25s var(--ba-ease-out) both; }
+  .ba-fade-up { animation: ba-sheet-up 0.28s var(--ba-ease-out) both; }
 
   .ba-btn-glow:hover { transform: translateY(-2px); }
   .ba-btn-glow::after { animation: ba-sheen 4.5s ease-in-out infinite; }
@@ -986,4 +991,35 @@ a.ba-row:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
     color: HighlightText;
   }
 }
+}
+
+/* ===================================================================
+   Phone legibility floor (unlayered on purpose so it wins over the
+   many hand-written h-9 / text-sm field classes across pages).
+   16px text stops iOS from zooming into a field; 44px is the minimum
+   comfortable touch height.
+   =================================================================== */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
+  select {
+    min-height: 44px;
+  }
+  select {
+    width: 100%;
+  }
+  input[type="checkbox"], input[type="radio"] {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+/* Cards built by hand (direct children instead of CardHeader/CardContent)
+   space their own children with margins; the slot gap would double it. */
+[data-slot="card"]:not(:has(> [data-slot^="card-"])):not(:has(> .ba-table-wrap)) {
+  gap: 0;
 }

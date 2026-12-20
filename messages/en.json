@@ -145,7 +145,8 @@
     "demoBanner": "Demo environment: this is a demonstration with sample data",
     "dismissDemoBanner": "Dismiss demo banner",
     "approve": "Approve",
-    "reject": "Reject"
+    "reject": "Reject",
+    "aiUpgradeMessage": "AI features are not included in your current plan. Upgrade to unlock them."
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -230,7 +231,20 @@
     "today": "Today",
     "schedules": "Schedules",
     "requests": "Requests",
-    "profile": "Profile"
+    "profile": "Profile",
+    "live": "Live",
+    "approvals": "Approvals",
+    "employees": "Employees",
+    "clock": "Clock",
+    "myRequests": "Requests",
+    "mySchedule": "Schedule",
+    "tenants": "Tenants",
+    "support": "Support",
+    "invoices": "Invoices",
+    "more": "More",
+    "menuTitle": "All pages",
+    "close": "Close",
+    "language": "Language"
   },
   "auth": {
     "signIn": "Sign in",
@@ -755,7 +769,7 @@
     "geolocationFailed": "Could not get the location. Try again, or paste a Google Maps link.",
     "geolocationUnsupported": "This browser cannot share its location. Paste a Google Maps link instead.",
     "mapsLinkLabel": "Or paste a Google Maps link",
-    "mapsLinkRead": "Coordinates read from the link. Check them on the map before saving.",
+    "mapsLinkRead": "Branch location set from the link. Check the pin and circle on the map before saving.",
     "mapsLinkShort": "Short links (maps.app.goo.gl) can't be read. Open the link, then copy the full address from the browser bar, or use your current location.",
     "mapsLinkInvalid": "No coordinates found in that text. Paste a Google Maps link or \"latitude, longitude\".",
     "viewOnMap": "View on map",
@@ -776,7 +790,21 @@
       "FAILED": "Could not save the branch. Please try again."
     },
     "limitReached": "Your plan allows {max, plural, one {one branch} other {# branches}}, and you've reached it.",
-    "upgradePlan": "Change plan"
+    "upgradePlan": "Change plan",
+    "locationHelpLink": "Open the branch on Google Maps, tap \"Share\", copy the link and paste it here. Or, if you are standing in the branch now, use your current location.",
+    "mapsLinkLabelPrimary": "Branch link on Google Maps",
+    "mapsLinkResolving": "Reading the link…",
+    "mapsLinkShortFailed": "We could not read coordinates from this link. Open it in the browser and copy the full address, or use your current location.",
+    "orDivider": "or",
+    "useMyLocationInBranch": "I'm in the branch now, use my location",
+    "clockInRadiusLabel": "Clock-in radius around the branch",
+    "metersUnit": "meters",
+    "clockInRadiusHint": "Employees can clock in inside a {radius} m radius around the branch (a circle {diameter} m across). 150–300 m suits most branches.",
+    "viewOnGoogleMaps": "Open on Google Maps",
+    "noLocationYet": "No branch location yet. Paste the link or use your location to see the map.",
+    "manualCoordinates": "Enter coordinates manually",
+    "mapPreviewLabel": "Branch map with a {radius} m clock-in circle",
+    "mapPreviewCaption": "Blue circle = where clock-in is allowed ({radius} m)"
   },
   "departments": {
     "title": "Departments",
@@ -1212,9 +1240,9 @@
     "currentSubscription": "Current subscription",
     "freeTrial": "Free trial",
     "customPlan": "Custom",
-    "perMonth": "/mo",
-    "perYear": "/yr",
-    "periodLabel": "Period:",
+    "perMonth": "mo",
+    "perYear": "yr",
+    "periodLabel": "Period",
     "trialEndsOn": "Trial ends on {date}",
     "noActiveSubscription": "No active subscription.",
     "planUsage": "Plan usage",
@@ -1265,7 +1293,10 @@
       "NO_SEAT_PLAN": "Per-employee pricing is not available right now. Contact billing.",
       "FAILED": "Something went wrong. Please try again."
     },
-    "inactiveNotice": "Operational access is paused until the subscription is active. You can still review invoices and contact billing support from this page."
+    "inactiveNotice": "Operational access is paused until the subscription is active. You can still review invoices and contact billing support from this page.",
+    "cycleMONTHLY": "Monthly",
+    "cycleANNUAL": "Yearly",
+    "cycleYEARLY": "Yearly"
   },
   "support": {
     "title": "Support",
@@ -1315,7 +1346,8 @@
     "yourReply": "Your reply",
     "replyPlaceholder": "Type your reply...",
     "replySent": "Reply sent.",
-    "sendReplyBtn": "Send reply"
+    "sendReplyBtn": "Send reply",
+    "categoryPlaceholder": "Choose a category"
   },
   "users": {
     "title": "Users",

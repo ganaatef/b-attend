@@ -23,7 +23,7 @@ export function TicketForm() {
         <div>
           <Label htmlFor="category">{t("category")}</Label>
           <Select name="category">
-            <SelectTrigger id="category"><SelectValue placeholder="Select" /></SelectTrigger>
+            <SelectTrigger id="category"><SelectValue placeholder={t("categoryPlaceholder")} /></SelectTrigger>
             <SelectContent>
               <SelectItem value="GENERAL">{t("categoryGeneral")}</SelectItem>
               <SelectItem value="BILLING">{t("categoryBilling")}</SelectItem>

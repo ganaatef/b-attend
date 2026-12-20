@@ -42,7 +42,7 @@ export default async function TeamCoachPage() {
           <CardContent className="pt-6 text-center">
             <Lock className="mx-auto h-10 w-10 text-muted-foreground" />
             <h2 className="mt-3 text-base font-semibold text-foreground">{t("notAvailable")}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{gate.reason}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{(await getTranslations("common"))("aiUpgradeMessage")}</p>
             <Link href="/billing" className="ba-action mt-4">
               {t("viewPlans")}
             </Link>

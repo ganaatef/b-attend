@@ -77,6 +77,13 @@ export function displayDayPart(part: string, locale?: string): string {
 
 /* ── Status display (supplements status-labels.ts for extra statuses) ── */
 export const approvalTypeLabelsAr: Record<string, string> = {
+  MANUAL_CLOCK_IN: "تسجيل حضور يدوي",
+  MANUAL_CLOCK_OUT: "تسجيل انصراف يدوي",
+  OUTSIDE_GEOFENCE: "بصمة خارج النطاق",
+  MISSING_CLOCK_OUT: "انصراف غير مسجل",
+  ATTENDANCE_ADJUSTMENT: "تعديل حضور",
+  LEAVE_REQUEST: "طلب إجازة",
+  PERMISSION_REQUEST: "طلب إذن",
   LEAVE: "إجازة",
   OVERTIME: "عمل إضافي",
   SHIFT_CHANGE: "تغيير وردية",
@@ -85,6 +92,13 @@ export const approvalTypeLabelsAr: Record<string, string> = {
 };
 
 export const approvalTypeLabelsEn: Record<string, string> = {
+  MANUAL_CLOCK_IN: "Manual clock-in",
+  MANUAL_CLOCK_OUT: "Manual clock-out",
+  OUTSIDE_GEOFENCE: "Outside geofence",
+  MISSING_CLOCK_OUT: "Missing clock-out",
+  ATTENDANCE_ADJUSTMENT: "Attendance adjustment",
+  LEAVE_REQUEST: "Leave request",
+  PERMISSION_REQUEST: "Permission request",
   LEAVE: "Leave",
   OVERTIME: "Overtime",
   SHIFT_CHANGE: "Shift Change",

@@ -66,7 +66,7 @@ export default async function BillingPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <PlanBadge name={plan.name} isTrial={plan.isTrial} isCustom={plan.isCustom} />
                 <SubscriptionBadge status={subscription.status} />
-                <Badge variant="outline" className="text-xs">{subscription.billingCycle}</Badge>
+                <Badge variant="outline" className="text-xs">{t.has(`cycle${subscription.billingCycle}` as never) ? t(`cycle${subscription.billingCycle}` as never) : subscription.billingCycle}</Badge>
               </div>
               <div className="text-3xl font-bold tracking-tight text-foreground">
                 {plan.isTrial ? t("freeTrial") : plan.isCustom ? t("customPlan") : money(subscription.billingCycle === "MONTHLY" ? subscription.monthlyAmount : subscription.annualAmount, subscription.currency)}
@@ -75,7 +75,7 @@ export default async function BillingPage() {
                 )}
               </div>
               <div className="text-xs text-muted-foreground">
-                {t("periodLabel")}: {subscription.currentPeriodStart ? new Date(subscription.currentPeriodStart).toLocaleDateString() : "—"} → {subscription.currentPeriodEnd ? new Date(subscription.currentPeriodEnd).toLocaleDateString() : "—"}
+                {t("periodLabel")}: {subscription.currentPeriodStart ? new Date(subscription.currentPeriodStart).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-GB") : "—"} → {subscription.currentPeriodEnd ? new Date(subscription.currentPeriodEnd).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-GB") : "—"}
               </div>
               {subscription.trialEndsAt && (
                 <div className="rounded-md border border-amber-300 bg-amber-50/40 p-2 text-xs text-amber-800">
