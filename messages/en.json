@@ -451,6 +451,11 @@
     "menuLabel": "Main menu"
   },
   "dashboard": {
+    "actionTitle": "Needs attention",
+    "actionDescription": "Open the queues available to you to review attendance and pending requests.",
+    "actionLive": "Review today’s attendance",
+    "actionApprovals": "Pending attendance approvals",
+    "actionMissions": "Pending team missions",
     "title": "Dashboard",
     "welcome": "Welcome, {name}",
     "activeEmployees": "Active employees",

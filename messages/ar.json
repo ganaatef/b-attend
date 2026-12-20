@@ -451,6 +451,11 @@
     "menuLabel": "القائمة الرئيسية"
   },
   "dashboard": {
+    "actionTitle": "محتاج إجراء",
+    "actionDescription": "افتح القوائم المتاحة ليك لمراجعة الحضور والطلبات المعلّقة.",
+    "actionLive": "متابعة الحضور اليوم",
+    "actionApprovals": "طلبات الحضور المعلّقة",
+    "actionMissions": "مأموريات الفريق المعلّقة",
     "title": "لوحة التحكم",
     "welcome": "مرحباً، {name}",
     "activeEmployees": "الموظفون النشطون",
