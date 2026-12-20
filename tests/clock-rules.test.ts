@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canPairClockOut, hasCurrentOpenClockIn, punchTarget } from "@/lib/attendance/clock-rules";
+import { canPairClockOut, hasCurrentOpenClockIn, manualPunchInstant, punchTarget } from "@/lib/attendance/clock-rules";
 import { dayKeyFromYmd, pickScheduleForInstant, shiftInstants, zonedDateTime } from "@/lib/time/tenant-time";
 
 const CAIRO = "Africa/Cairo";
@@ -72,5 +72,26 @@ describe("clock rules", () => {
     expect(hasCurrentOpenClockIn({ lastPunch: clockIn, lastPunchSchedule: night, now: zonedDateTime(next, "12:01", CAIRO) })).toBe(false);
     expect(hasCurrentOpenClockIn({ lastPunch: clockIn, lastPunchSchedule: null, now: zonedDateTime(next, "21:00", CAIRO) })).toBe(true);
     expect(hasCurrentOpenClockIn({ lastPunch: clockIn, lastPunchSchedule: null, now: zonedDateTime(next, "22:00", CAIRO) })).toBe(false);
+  });
+});
+
+describe("manual punch instants", () => {
+  it("stamps a manual clock-in at the Cairo wall time of the request date", () => {
+    expect(manualPunchInstant({ type: "CLOCK_IN", ymd: "2026-12-21", hm: "09:00", timeZone: CAIRO }).toISOString())
+      .toBe("2026-12-21T07:00:00.000Z");
+    expect(manualPunchInstant({ type: "CLOCK_IN", ymd: "2026-07-15", hm: "09:00", timeZone: CAIRO }).toISOString())
+      .toBe("2026-07-15T06:00:00.000Z");
+  });
+
+  it("puts an overnight manual clock-out on the next morning", () => {
+    const { expectedStart } = shiftInstants("2026-12-21", "22:00", "06:00", CAIRO);
+    expect(manualPunchInstant({ type: "CLOCK_OUT", ymd: "2026-12-21", hm: "06:00", timeZone: CAIRO, reference: expectedStart }).toISOString())
+      .toBe("2026-12-22T04:00:00.000Z");
+  });
+
+  it("keeps a same-day manual clock-out on that day", () => {
+    const { expectedStart } = shiftInstants("2026-12-21", "09:00", "17:00", CAIRO);
+    expect(manualPunchInstant({ type: "CLOCK_OUT", ymd: "2026-12-21", hm: "17:00", timeZone: CAIRO, reference: expectedStart }).toISOString())
+      .toBe("2026-12-21T15:00:00.000Z");
   });
 });

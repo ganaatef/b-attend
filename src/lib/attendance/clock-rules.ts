@@ -3,7 +3,7 @@
  * mobile clock paths. Tolerances live in SHIFT_WINDOW.
  */
 
-import { SHIFT_WINDOW, normalizeDayKey, tenantDayKey } from "@/lib/time/tenant-time";
+import { SHIFT_WINDOW, addDaysYmd, normalizeDayKey, tenantDayKey, zonedDateTime } from "@/lib/time/tenant-time";
 
 export interface OpenClockInInput {
   lastPunch: { type: string; timestamp: Date } | null;
@@ -62,4 +62,25 @@ export function punchTarget<S extends { date: Date }>(input: PunchTargetInput<S>
   }
   if (currentSchedule) return { dayKey: normalizeDayKey(currentSchedule.date), schedule: currentSchedule };
   return { dayKey: todayKey, schedule: todaySchedule };
+}
+
+/**
+ * The instant of a manually requested punch: `hm` on the tenant date `ymd`.
+ * A clock-out at or before `reference` (the shift's expectedStart, or the
+ * day's clock-in) is on the next tenant date, so "06:00" closes a 22:00 night
+ * shift the following morning.
+ */
+export function manualPunchInstant(params: {
+  type: "CLOCK_IN" | "CLOCK_OUT";
+  ymd: string;
+  hm: string;
+  timeZone: string;
+  reference?: Date | null;
+}): Date {
+  const { type, ymd, hm, timeZone, reference } = params;
+  const sameDay = zonedDateTime(ymd, hm, timeZone);
+  if (type === "CLOCK_OUT" && reference && sameDay.getTime() <= reference.getTime()) {
+    return zonedDateTime(addDaysYmd(ymd, 1), hm, timeZone);
+  }
+  return sameDay;
 }

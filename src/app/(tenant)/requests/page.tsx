@@ -8,6 +8,8 @@ import { RequestForm } from "./RequestForm";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { displayApprovalType } from "@/lib/locale-display";
+import { formatDayKey, tenantYmd } from "@/lib/time/tenant-time";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +22,8 @@ export default async function RequestsPage() {
   // Find employee for this user
   const user = await db.user.findUnique({ where: { id: session.sub }, include: { employee: true } });
   const employee = user?.employee;
+
+  const todayYmd = tenantYmd(new Date(), await getCompanyTimeZone(session.tenantId));
 
   const requests = employee ? await db.approvalRequest.findMany({
     where: { employeeId: employee.id },
@@ -35,7 +39,7 @@ export default async function RequestsPage() {
       {employee ? (
         <Card>
           <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("newRequest")}</CardTitle></CardHeader>
-          <CardContent><RequestForm employeeId={employee.id} branchId={employee.branchId ?? undefined} /></CardContent>
+          <CardContent><RequestForm employeeId={employee.id} branchId={employee.branchId ?? undefined} today={todayYmd} /></CardContent>
         </Card>
       ) : (
         <Card><CardContent className="py-6"><p className="text-center text-sm text-muted-foreground">{t("noLinkedEmployee")}</p></CardContent></Card>
@@ -53,7 +57,7 @@ export default async function RequestsPage() {
                     <Badge variant={r.status === "PENDING" ? "secondary" : r.status === "APPROVED" ? "default" : r.status === "REJECTED" ? "destructive" : "outline"} className={r.status === "PENDING" ? "bg-amber-100 text-amber-800 border-transparent text-xs" : r.status === "APPROVED" ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>{getStatusLabel(r.status, locale)}</Badge>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">{r.reason}</p>
-                  {r.date && <p className="text-xs text-muted-foreground">{t("for")} <bdi dir="ltr">{new Date(r.date).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US")}</bdi></p>}
+                  {r.date && <p className="text-xs text-muted-foreground">{t("for")} <bdi dir="ltr">{formatDayKey(r.date, locale === "ar" ? "ar-EG" : "en-US", { year: "numeric", month: "numeric", day: "numeric" })}</bdi></p>}
                   {r.managerNotes && <p className="mt-1 text-xs text-foreground">{t("manager")} {r.managerNotes}</p>}
                 </div>
               ))}

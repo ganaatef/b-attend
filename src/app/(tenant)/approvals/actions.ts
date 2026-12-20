@@ -14,6 +14,9 @@ import { evaluatePermission } from "@/lib/auth/authorization";
 import { logTenantEvent } from "@/lib/auth/audit";
 import { recalculateAttendanceDay } from "@/lib/attendance/engine";
 import { getManagedBranchIds } from "@/lib/hr/permissions";
+import { manualPunchInstant } from "@/lib/attendance/clock-rules";
+import { addDaysYmd, dayKeyFromYmd, isYmd, normalizeDayKey, tenantDayKey, ymdFromDayKey } from "@/lib/time/tenant-time";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 
 async function requireTenant() {
   const s = await getSession();
@@ -73,6 +76,12 @@ export async function submitRequestAction(prev: any, formData: FormData) {
     });
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message };
     const d = parsed.data;
+    // Request dates are tenant calendar dates, stored as their UTC-midnight key.
+    if (!isYmd(d.date) || (d.dateTo && !isYmd(d.dateTo))) return { ok: false, error: "Invalid date" };
+    const hmRe = /^([01]?\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
+    if ([d.requestedClockIn, d.requestedClockOut, d.fromTime, d.toTime].some((v) => v && !hmRe.test(v))) {
+      return { ok: false, error: "Invalid time" };
+    }
 
     const employee = await db.employee.findFirst({
       where: { id: d.employeeId, companyId: s.tenantId, deletedAt: null },
@@ -118,7 +127,7 @@ export async function submitRequestAction(prev: any, formData: FormData) {
         companyId: s.tenantId,
         employeeId: d.employeeId,
         branchId: employee.branchId,
-        date: new Date(d.date),
+        date: dayKeyFromYmd(d.date),
         type: d.type,
         reason: d.reason,
         requestedData: Object.keys(requestedData).length > 0 ? JSON.stringify(requestedData) : null,
@@ -211,8 +220,11 @@ export async function decideRequestAction(prev: any, formData: FormData) {
       },
     });
 
-    const dayStart = new Date(req.date ?? new Date());
-    dayStart.setHours(0, 0, 0, 0);
+    // The request's attendance day: its stored key (UTC midnight of the tenant
+    // date; legacy local-midnight keys are normalised), else the tenant's today.
+    const timeZone = await getCompanyTimeZone(s.tenantId);
+    const dayStart = req.date ? normalizeDayKey(req.date) : tenantDayKey(new Date(), timeZone);
+    const dayYmd = ymdFromDayKey(dayStart);
 
     // Trust/geofence reviews point to the original Punch. Resolve that Punch on
     // both approval and rejection so it can never remain stuck in
@@ -243,35 +255,56 @@ export async function decideRequestAction(prev: any, formData: FormData) {
             },
           }),
         ]);
-        await recalculateAttendanceDay({ employeeId: req.employeeId, date: dayStart });
+        await recalculateAttendanceDay({ employeeId: req.employeeId, date: dayStart, timeZone });
         relatedPunchResolved = true;
       }
     }
 
     if (decision === "APPROVED") {
-      if (req.type === "MANUAL_CLOCK_IN") {
+      if (req.type === "MANUAL_CLOCK_IN" || req.type === "MANUAL_CLOCK_OUT" || req.type === "MISSING_CLOCK_OUT") {
+        const type = req.type === "MANUAL_CLOCK_IN" ? "CLOCK_IN" as const : "CLOCK_OUT" as const;
         const data = req.requestedData ? JSON.parse(req.requestedData) : {};
-        const ts = data.clockIn ? new Date(`${dayStart.toISOString().split("T")[0]}T${data.clockIn}:00`) : new Date();
-        await db.punch.create({ data: { companyId: s.tenantId, employeeId: req.employeeId, branchId: req.branchId, type: "CLOCK_IN", timestamp: ts, source: "MANUAL_ADJUSTMENT", status: "ACCEPTED", insideGeofence: true, distanceMeters: 0 } });
-        await recalculateAttendanceDay({ employeeId: req.employeeId, date: dayStart });
-      } else if (req.type === "MANUAL_CLOCK_OUT" || req.type === "MISSING_CLOCK_OUT") {
-        const data = req.requestedData ? JSON.parse(req.requestedData) : {};
-        const ts = data.clockOut ? new Date(`${dayStart.toISOString().split("T")[0]}T${data.clockOut}:00`) : new Date();
-        await db.punch.create({ data: { companyId: s.tenantId, employeeId: req.employeeId, branchId: req.branchId, type: "CLOCK_OUT", timestamp: ts, source: "MANUAL_ADJUSTMENT", status: "ACCEPTED", insideGeofence: true, distanceMeters: 0 } });
-        await recalculateAttendanceDay({ employeeId: req.employeeId, date: dayStart });
+        const hm: unknown = type === "CLOCK_IN" ? data.clockIn : data.clockOut;
+        // The punch is stamped with that day's schedule so the recalc finds it
+        // even outside the shift window; an overnight clock-out goes on the
+        // next morning (see manualPunchInstant).
+        const schedule = await db.schedule.findUnique({
+          where: { companyId_employeeId_date: { companyId: s.tenantId, employeeId: req.employeeId, date: dayStart } },
+          select: { id: true, expectedStart: true },
+        });
+        let reference: Date | null = schedule?.expectedStart ?? null;
+        if (!reference && type === "CLOCK_OUT") {
+          const day = await db.attendanceDay.findUnique({
+            where: { companyId_employeeId_date: { companyId: s.tenantId, employeeId: req.employeeId, date: dayStart } },
+            select: { actualClockIn: true },
+          });
+          reference = day?.actualClockIn ?? null;
+        }
+        let ts = new Date();
+        if (typeof hm === "string" && hm) {
+          try {
+            ts = manualPunchInstant({ type, ymd: dayYmd, hm, timeZone, reference });
+          } catch {
+            // A malformed legacy time falls back to the approval instant.
+          }
+        }
+        await db.punch.create({ data: { companyId: s.tenantId, employeeId: req.employeeId, branchId: req.branchId, scheduleId: schedule?.id ?? null, type, timestamp: ts, source: "MANUAL_ADJUSTMENT", status: "ACCEPTED", insideGeofence: true, distanceMeters: 0 } });
+        await recalculateAttendanceDay({ employeeId: req.employeeId, date: dayStart, timeZone });
       } else if (req.type === "OUTSIDE_GEOFENCE" && !relatedPunchResolved) {
         // Legacy requests may not have a relatedPunchId. Keep their historical
         // behavior without allowing a cross-tenant punch lookup.
-        await recalculateAttendanceDay({ employeeId: req.employeeId, date: dayStart });
+        await recalculateAttendanceDay({ employeeId: req.employeeId, date: dayStart, timeZone });
       } else if (req.type === "LEAVE_REQUEST") {
         const data = req.requestedData ? JSON.parse(req.requestedData) : {};
-        const dateTo = data.dateTo ? new Date(data.dateTo) : dayStart;
-        for (let dt = new Date(dayStart); dt <= dateTo; dt.setDate(dt.getDate() + 1)) {
-          await db.schedule.updateMany({ where: { companyId: s.tenantId, employeeId: req.employeeId, date: new Date(dt) }, data: { status: "LEAVE" } });
+        const lastYmd = typeof data.dateTo === "string" && isYmd(data.dateTo) ? data.dateTo : dayYmd;
+        const capYmd = addDaysYmd(dayYmd, 365);
+        for (let ymd = dayYmd; ymd <= lastYmd && ymd <= capYmd; ymd = addDaysYmd(ymd, 1)) {
+          const date = dayKeyFromYmd(ymd);
+          await db.schedule.updateMany({ where: { companyId: s.tenantId, employeeId: req.employeeId, date }, data: { status: "LEAVE" } });
           await db.attendanceDay.upsert({
-            where: { companyId_employeeId_date: { companyId: s.tenantId, employeeId: req.employeeId, date: new Date(dt) } },
+            where: { companyId_employeeId_date: { companyId: s.tenantId, employeeId: req.employeeId, date } },
             update: { status: "LEAVE" },
-            create: { companyId: s.tenantId, employeeId: req.employeeId, date: new Date(dt), status: "LEAVE" },
+            create: { companyId: s.tenantId, employeeId: req.employeeId, date, status: "LEAVE" },
           });
         }
       }

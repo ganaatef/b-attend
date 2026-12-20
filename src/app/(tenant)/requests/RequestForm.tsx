@@ -13,7 +13,8 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ServerError } from "@/components/forms/ServerError";
 
-export function RequestForm({ employeeId, branchId }: { employeeId: string; branchId?: string }) {
+/** `today` is the tenant's calendar date ("YYYY-MM-DD"), used as the default request date. */
+export function RequestForm({ employeeId, branchId, today }: { employeeId: string; branchId?: string; today: string }) {
   const [state, formAction] = useActionState(submitRequestAction, { ok: false });
   const { pending } = useFormStatus();
   const [type, setType] = useState("MANUAL_CLOCK_IN");
@@ -42,7 +43,7 @@ export function RequestForm({ employeeId, branchId }: { employeeId: string; bran
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <Label htmlFor="date">{t("dateLabel")}</Label>
-          <Input id="date" name="date" type="date" required defaultValue={new Date().toISOString().split("T")[0]} />
+          <Input id="date" name="date" type="date" required defaultValue={today} />
         </div>
         {(type === "LEAVE_REQUEST") && (
           <div>
