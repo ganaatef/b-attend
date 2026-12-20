@@ -7,6 +7,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { Calculator } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,26 +35,41 @@ export function SeatPricingTiers() {
   });
 
   return (
-    <div className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-3">
-        {rows.map((row) => (
-          <div key={row.from} className="rounded-lg border border-border bg-card p-4 text-center">
-            <p className="text-xs font-medium text-muted-foreground">
+    <div className="space-y-5">
+      <div className="grid gap-4 sm:grid-cols-3">
+        {rows.map((row, index) => (
+          <div
+            key={row.from}
+            className="ba-surface ba-gradient-border ba-hover-lift relative flex flex-col border-transparent items-center rounded-2xl px-5 pb-5 pt-6 text-center"
+          >
+            <p className="rounded-full bg-brand-accent/10 px-3 py-1 text-xs font-semibold text-[#0b5cab]">
               {row.to === null
                 ? t("tierFrom", { from: formatNumber(row.from) })
                 : t("tierRange", { from: formatNumber(row.from), to: formatNumber(row.to) })}
             </p>
-            <p className="mt-2 text-2xl font-bold text-foreground">
-              {formatNumber(row.unitPrice)} <span className="text-sm font-normal text-muted-foreground">{t("currency")}</span>
+            <p className="mt-4 flex items-baseline justify-center gap-1.5">
+              <span className="ba-gradient-text--brand text-5xl font-bold leading-none tracking-tight">{formatNumber(row.unitPrice)}</span>
+              <span className="text-sm font-semibold text-muted-foreground">{t("currency")}</span>
             </p>
-            <p className="text-xs text-muted-foreground">{t("perEmployeePerMonth")}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{t("perEmployeePerMonth")}</p>
+            <span aria-hidden="true" className="mt-5 flex h-6 items-end gap-1">
+              {rows.map((_, bar) => (
+                <span
+                  key={bar}
+                  className={bar <= index ? "w-2 rounded-sm bg-gradient-to-t from-[#1e88e5] to-[#22d3ee]" : "w-2 rounded-sm bg-muted"}
+                  style={{ height: `${(bar + 1) * 33}%` }}
+                />
+              ))}
+            </span>
           </div>
         ))}
       </div>
-      <p className="text-center text-xs text-muted-foreground">
-        {t("minimumNote", { amount: formatNumber(SEAT_PRICING.minimumMonthly), seats: formatNumber(seatsCoveredByMinimum()) })}
-      </p>
-      <p className="text-center text-xs text-muted-foreground">{t("graduatedNote")}</p>
+      <div className="mx-auto max-w-3xl space-y-1.5 text-center">
+        <p className="text-sm font-medium text-foreground/80">
+          {t("minimumNote", { amount: formatNumber(SEAT_PRICING.minimumMonthly), seats: formatNumber(seatsCoveredByMinimum()) })}
+        </p>
+        <p className="text-xs text-muted-foreground">{t("graduatedNote")}</p>
+      </div>
     </div>
   );
 }
@@ -94,9 +110,14 @@ export function SeatPriceCalculator({ initialSeats = 30, showSignupLink = true }
   const seats = clampSeats(Number(raw));
 
   return (
-    <div className="rounded-xl border border-border bg-card p-5">
-      <h3 className="text-sm font-semibold text-foreground">{t("calculatorTitle")}</h3>
-      <div className="mt-3 max-w-xs">
+    <div className="ba-surface rounded-2xl p-6">
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#0b2545] to-[#1e88e5] text-white shadow-lg shadow-sky-700/25">
+          <Calculator className="h-5 w-5" />
+        </span>
+        <h3 className="text-base font-bold text-foreground">{t("calculatorTitle")}</h3>
+      </div>
+      <div className="mt-5 max-w-xs">
         <Label htmlFor="seat-calculator">{t("employeesLabel")}</Label>
         <Input
           id="seat-calculator"
@@ -106,15 +127,16 @@ export function SeatPriceCalculator({ initialSeats = 30, showSignupLink = true }
           max={MAX_SEATS}
           value={raw}
           onChange={(event) => setRaw(event.target.value)}
+          className="mt-1.5 h-11 text-base"
         />
       </div>
-      <div className="mt-4">
+      <div className="mt-5 rounded-xl bg-muted/50 p-4">
         <SeatQuoteBreakdown seats={seats} />
       </div>
       {showSignupLink ? (
         <Link
           href={`/signup?plan=${SEAT_PLAN_SLUG}&employees=${seats}`}
-          className="mt-4 inline-flex w-full items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 sm:w-auto"
+          className="ba-btn-glow mt-5 inline-flex w-full items-center justify-center rounded-xl px-5 py-3 text-sm font-bold sm:w-auto"
         >
           {t("subscribeFor", { count: formatNumber(seats) })}
         </Link>
