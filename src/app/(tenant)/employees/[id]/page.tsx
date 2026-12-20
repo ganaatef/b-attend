@@ -4,7 +4,8 @@ import { formatMoney } from "@/lib/money";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
-import { evaluatePermission } from "@/lib/auth/authorization";
+import { evaluatePermission, getPermissionAccessScopes } from "@/lib/auth/authorization";
+import { employeeDirectoryWhere } from "@/lib/auth/employee-directory-scope";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -37,17 +38,21 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
   const locale = await getLocale();
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "EMPLOYEE") return null;
   const { id } = await params;
   const tid = session.tenantId;
-  const timeZone = await getTenantTimeZone(session.tenantId);
   const role = session.role;
+  const scopes = await getPermissionAccessScopes({
+    companyId: tid, userId: session.sub, legacyRole: role, permission: "employees.view",
+  });
+  const where = employeeDirectoryWhere(tid, session.sub, scopes);
+  if (!where) notFound();
 
   const employee = await db.employee.findFirst({
-    where: { id, companyId: tid, deletedAt: null },
-    include: { branch: true, department: true, jobTitleRef: true, defaultShiftPolicy: true, user: true },
+    where: { ...where, id },
+    include: { branch: true, department: true, jobTitleRef: true, defaultShiftPolicy: true },
   });
   if (!employee) notFound();
+  const timeZone = await getTenantTimeZone(tid);
 
   const biometricAccess = await evaluatePermission({
     companyId: tid,
@@ -57,7 +62,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
     scope: {
       branchId: employee.branchId,
       departmentId: employee.departmentId,
-      targetUserId: employee.user?.id ?? null,
+      targetUserId: employee.userId,
     },
   });
 

@@ -2,6 +2,9 @@
  * /admin — Real Super Admin dashboard with DB-backed metrics.
  */
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { requirePlatformRole } from "@/lib/auth/session";
+import { platformDashboardDestination } from "@/lib/auth/platform-pages";
 import { db } from "@/lib/db";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +25,10 @@ export async function generateMetadata() {
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboard() {
+  const session = await requirePlatformRole();
+  const destination = platformDashboardDestination(session.role);
+  if (destination) redirect(destination);
+
   const t = await getTranslations("admin");
   const locale = await getLocale();
   const money = (amount: number, currency?: string) => formatMoney(amount, currency, locale);

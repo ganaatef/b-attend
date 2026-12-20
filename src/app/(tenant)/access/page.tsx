@@ -1,9 +1,11 @@
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { getSession } from "@/lib/auth/session";
+import { redirect } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Shield, UserCheck, UserPlus, UsersRound } from "lucide-react";
 import { db } from "@/lib/db";
-import { ensureSystemRoles, getEffectivePermissions, requirePermission } from "@/lib/auth/authorization";
+import { ensureSystemRoles, getEffectivePermissions, evaluatePermission } from "@/lib/auth/authorization";
 import { AccessClient } from "./AccessClient";
 import { OwnershipTransferCard } from "./OwnershipTransferCard";
 import { RevokeInvitationAction, UserStatusAction } from "./AccessRowActions";
@@ -23,8 +25,16 @@ function scopeLabel(scopeType: string, scopeId: string | null, branches: Map<str
 export default async function AccessPage() {
   const locale = await getLocale();
   const isArabic = locale === "ar";
-  const { session } = await requirePermission("users.view");
-  const companyId = session.tenantId!;
+  const session = await getSession();
+  if (!session || session.kind !== "tenant" || !session.tenantId) redirect("/dashboard");
+  const companyId = session.tenantId;
+  const decision = await evaluatePermission({
+    companyId, userId: session.sub, legacyRole: session.role, permission: "users.view",
+  });
+  if (!decision.allowed) {
+    const auth = await getTranslations("auth");
+    return <div className="mx-auto max-w-3xl rounded-lg border border-border p-5" role="alert">{auth("noPermission")}</div>;
+  }
 
   const systemRoleCount = await db.tenantRole.count({ where: { companyId, isSystem: true, deletedAt: null } });
   if (systemRoleCount < 4) await ensureSystemRoles(companyId);

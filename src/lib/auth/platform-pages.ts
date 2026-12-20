@@ -19,3 +19,14 @@ export type PlatformPage = keyof typeof PLATFORM_PAGE_ROLES;
 export function canViewPlatformPage(page: PlatformPage, role: string | null | undefined): boolean {
   return !!role && (PLATFORM_PAGE_ROLES[page] as readonly string[]).includes(role);
 }
+
+/** Non-super platform users land directly on their own work area. */
+export function platformDashboardDestination(role: string): string | null {
+  switch (role) {
+    case "SUPER_ADMIN": return null;
+    case "SALES_ADMIN": return "/admin/leads";
+    case "SUPPORT_AGENT": return "/admin/support";
+    case "BILLING_ADMIN": return "/admin/invoices";
+    default: return "/";
+  }
+}

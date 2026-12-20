@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PLATFORM_PAGE_ROLES, canViewPlatformPage } from "@/lib/auth/platform-pages";
+import { PLATFORM_PAGE_ROLES, canViewPlatformPage, platformDashboardDestination } from "@/lib/auth/platform-pages";
 
 describe("restricted admin pages", () => {
   it("shows payments to billing, usage reports to billing and sales, users and system to super admins", () => {
@@ -17,5 +17,15 @@ describe("restricted admin pages", () => {
     for (const page of Object.keys(PLATFORM_PAGE_ROLES) as Array<keyof typeof PLATFORM_PAGE_ROLES>) {
       expect(canViewPlatformPage(page, "SUPER_ADMIN")).toBe(true);
     }
+  });
+});
+
+describe("platform dashboard landing pages", () => {
+  it("reserves the shared executive dashboard for the super admin", () => {
+    expect(platformDashboardDestination("SUPER_ADMIN")).toBeNull();
+    expect(platformDashboardDestination("SALES_ADMIN")).toBe("/admin/leads");
+    expect(platformDashboardDestination("SUPPORT_AGENT")).toBe("/admin/support");
+    expect(platformDashboardDestination("BILLING_ADMIN")).toBe("/admin/invoices");
+    expect(platformDashboardDestination("UNKNOWN")).toBe("/");
   });
 });
