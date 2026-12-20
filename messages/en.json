@@ -2321,7 +2321,7 @@
     "lineCountPlural": "{count} lines",
     "approvedPrefix": "Approved",
     "lockedPrefix": "Locked",
-    "featureGateTitle": "Payroll requires Pro plan or higher",
+    "featureGateTitle": "Payroll is not included in your current plan",
     "upgradeMessage": "Upgrade to access payroll.",
     "january": "January",
     "february": "February",

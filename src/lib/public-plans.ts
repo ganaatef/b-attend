@@ -44,7 +44,7 @@ const planDefinitions = [
     priceMonthly: 0, priceAnnual: 0, maxBranches: 1, maxEmployees: 10, maxManagers: 1, maxKiosks: 1,
     reportsLevel: "BASIC" as const, auditRetentionDays: 30, supportLevel: "SELF_SERVICE" as const,
     isTrial: true, isCustom: false, sortOrder: 1,
-    enabled: ["mobile_clock", "kiosk", "csv_export", "approvals", "audit_log", "notifications", "support_tickets", "permission_requests"],
+    enabled: ["mobile_clock", "kiosk", "csv_export", "approvals", "audit_log", "notifications", "support_tickets", "leave_requests", "permission_requests"],
   },
   {
     // Price comes from src/lib/billing/seat-pricing.ts, not from priceMonthly.

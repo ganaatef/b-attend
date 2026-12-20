@@ -2,7 +2,9 @@
  * HR feature gates.
  *
  * Plan availability:
- * - Trial: hr_core limited
+ * - Trial: every HR feature, like per-employee, so a company can try leave,
+ *   documents and payroll during its trial (pricing is per employee with
+ *   everything included; the trial only limits branches and employees)
  * - Starter: hr_core + basic documents + basic leave
  * - Growth: hr_core + documents + leave + training + assets + excel_export
  * - Pro: all HR features + payroll + advanced Excel
@@ -23,14 +25,17 @@ export type HrFeatureKey =
   | "hr_excel_export"
   | "excel_export";
 
+const ALL_HR_FEATURES: HrFeatureKey[] = ["hr_core", "hr_documents", "hr_leave", "hr_training", "hr_assets", "hr_payroll", "excel_export", "hr_excel_export"];
+
 const PLAN_HR_FEATURES: Record<string, HrFeatureKey[]> = {
-  trial: ["hr_core"],
+  // The trial includes everything the per-employee plan includes.
+  trial: [...ALL_HR_FEATURES],
   starter: ["hr_core", "hr_documents", "hr_leave"],
   growth: ["hr_core", "hr_documents", "hr_leave", "hr_training", "hr_assets", "excel_export", "hr_excel_export"],
   pro: ["hr_core", "hr_documents", "hr_leave", "hr_training", "hr_assets", "hr_payroll", "excel_export", "hr_excel_export"],
   // Per-employee pricing (src/lib/billing/seat-pricing.ts) includes every HR feature.
-  "per-employee": ["hr_core", "hr_documents", "hr_leave", "hr_training", "hr_assets", "hr_payroll", "excel_export", "hr_excel_export"],
-  enterprise: ["hr_core", "hr_documents", "hr_leave", "hr_training", "hr_assets", "hr_payroll", "excel_export", "hr_excel_export"],
+  "per-employee": [...ALL_HR_FEATURES],
+  enterprise: [...ALL_HR_FEATURES],
 };
 
 export async function getTenantPlanSlug(tenantId: string): Promise<string | null> {

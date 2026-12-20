@@ -91,7 +91,7 @@ async function main() {
       priceMonthly: 0, priceAnnual: 0, maxBranches: 1, maxEmployees: 10, maxManagers: 1, maxKiosks: 1,
       reportsLevel: "BASIC" as const, auditRetentionDays: 30, supportLevel: "SELF_SERVICE" as const,
       isTrial: true, isCustom: false, sortOrder: 1,
-      features: { mobile_clock: true, kiosk: true, csv_export: true, approvals: true, audit_log: true, notifications: true, support_tickets: true, leave_requests: false, permission_requests: true, bulk_schedules: false, multi_branch: false, advanced_reports: false, advanced_geofence: false, api_access: false } },
+      features: { mobile_clock: true, kiosk: true, csv_export: true, approvals: true, audit_log: true, notifications: true, support_tickets: true, leave_requests: true, permission_requests: true, bulk_schedules: false, multi_branch: false, advanced_reports: false, advanced_geofence: false, api_access: false } },
     // Per-employee pricing: the price is computed per seat in src/lib/billing/seat-pricing.ts.
     { slug: "per-employee", name: "Per employee", nameAr: "بالموظف", description: "Pay per active employee per month. All attendance and HR features included.",
       priceMonthly: 0, priceAnnual: 0, maxBranches: 100, maxEmployees: 10000, maxManagers: 500, maxKiosks: 200,

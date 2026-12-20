@@ -2321,7 +2321,7 @@
     "lineCountPlural": "{count} بنود",
     "approvedPrefix": "تمت الموافقة",
     "lockedPrefix": "مقفل",
-    "featureGateTitle": "الرواتب تتطلب باقة Pro أو أعلى",
+    "featureGateTitle": "الرواتب غير متاحة في باقتك الحالية",
     "upgradeMessage": "قم بالترقية للوصول للرواتب.",
     "january": "يناير",
     "february": "فبراير",
