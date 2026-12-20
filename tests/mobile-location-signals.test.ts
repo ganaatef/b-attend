@@ -63,9 +63,9 @@ describe("resolveMockLocationRisk", () => {
 
   it("produces a critical trust signal for a mocked punch", () => {
     const risk = resolveMockLocationRisk({ providerMockLocationRisk: null, deviceTrusted: null, locationSignals: { isMocked: true } });
-    const reviewFirst = assessAttendanceTrust({ source: "MOBILE_APP", insideGeofence: true, accuracyMeters: 5, mockLocationRisk: risk });
-    expect(reviewFirst.criticalRisk).toBe(true);
-    expect(reviewFirst.decision).toBe("REVIEW");
+    const byDefault = assessAttendanceTrust({ source: "MOBILE_APP", insideGeofence: true, accuracyMeters: 5, mockLocationRisk: risk });
+    expect(byDefault.criticalRisk).toBe(true);
+    expect(byDefault.decision).toBe("REJECT");
 
     const blocking = assessAttendanceTrust(
       { source: "MOBILE_APP", insideGeofence: true, accuracyMeters: 5, mockLocationRisk: risk },
@@ -199,11 +199,12 @@ describe("POST /api/mobile/clock locationSignals", () => {
     expect(mockSignal()?.state).toBe("UNKNOWN");
   });
 
-  it("sends a self-reported mocked punch to manager review under the default policy", async () => {
+  it("rejects a self-reported mocked punch under the default policy", async () => {
     const response = await POST(clockRequest(baseBody({ locationSignals: { isMocked: true } })));
     expect(response.status).toBe(201);
     const body = await response.json();
-    expect(body.status).toBe("NEEDS_APPROVAL");
+    expect(body.status).toBe("REJECTED");
+    expect(body.trust.decision).toBe("REJECT");
     expect(body.trust.riskLevel).toBe("CRITICAL");
     expect(body.trust.reasons).toContain("High mock-location risk signal detected");
     expect(mockSignal()?.state).toBe("FAIL");
@@ -275,7 +276,7 @@ describe("POST /api/mobile/clock locationSignals", () => {
       },
     })));
     const body = await response.json();
-    expect(body.status).toBe("NEEDS_APPROVAL");
+    expect(body.status).toBe("REJECTED");
     expect(mockSignal()?.state).toBe("FAIL");
   });
 });

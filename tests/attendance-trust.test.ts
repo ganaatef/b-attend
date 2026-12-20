@@ -44,7 +44,7 @@ describe("Attendance Trust Engine", () => {
     expect(result.signals.find((signal) => signal.key === "gps_accuracy")?.state).toBe("FAIL");
   });
 
-  it("treats high mock-location risk as critical but review-first by default", () => {
+  it("rejects high mock-location risk under the default policy", () => {
     const result = assessAttendanceTrust({
       source: "MOBILE_APP",
       insideGeofence: true,
@@ -54,7 +54,7 @@ describe("Attendance Trust Engine", () => {
 
     expect(result.criticalRisk).toBe(true);
     expect(result.riskLevel).toBe("CRITICAL");
-    expect(result.decision).toBe("REVIEW");
+    expect(result.decision).toBe("REJECT");
   });
 
   it("can hard-reject critical risk when a strict tenant policy is enabled", () => {
@@ -167,5 +167,12 @@ describe("Attendance Trust Engine", () => {
     expect(result.score).toBe(100);
     expect(result.riskLevel).toBe("LOW");
     expect(result.decision).toBe("ACCEPT");
+  });
+
+  it("rejects a punch far from the branch but only reviews a near miss", () => {
+    const far = assessAttendanceTrust({ source: "MOBILE_APP", insideGeofence: false, distanceMeters: 23_000, accuracyMeters: 10 });
+    expect(far.decision).toBe("REJECT");
+    const near = assessAttendanceTrust({ source: "MOBILE_APP", insideGeofence: false, distanceMeters: 260, accuracyMeters: 10 });
+    expect(near.decision).toBe("REVIEW");
   });
 });

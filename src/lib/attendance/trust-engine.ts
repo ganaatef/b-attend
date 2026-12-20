@@ -22,6 +22,9 @@ export interface AttendanceTrustPolicy {
   requireLiveness: boolean;
 }
 
+/** Beyond this distance from the branch a punch is rejected, whatever the policy. */
+export const FAR_FROM_BRANCH_METERS = 1000;
+
 export interface AttendanceTrustInput {
   source: AttendanceSource;
   insideGeofence: boolean;
@@ -71,6 +74,9 @@ export function assessAttendanceTrust(
   const signals: AttendanceTrustSignal[] = [];
   let score = 100;
   let criticalRisk = false;
+  // A phone that reports a faked location is rejected under every tenant
+  // policy: the owner asked that fake-GPS apps are refused, not reviewed.
+  let alwaysReject = false;
 
   const add = (
     key: string,
@@ -86,6 +92,11 @@ export function assessAttendanceTrust(
 
   if (input.insideGeofence) {
     add("geofence", "PASS", 0, "Location is inside the configured geofence");
+  } else if (input.distanceMeters != null && input.distanceMeters > FAR_FROM_BRANCH_METERS) {
+    // A punch this far from the branch is not a GPS wobble: refuse it rather
+    // than leave a pending clock-in that blocks the real one.
+    add("geofence", "FAIL", 60, "Location is far from the branch", true);
+    alwaysReject = true;
   } else {
     add("geofence", "FAIL", 40, "Location is outside the configured geofence");
   }
@@ -136,6 +147,7 @@ export function assessAttendanceTrust(
     add("mock_location", "WARN", 25, "Medium mock-location risk signal detected");
   } else if (mockRisk === "HIGH") {
     add("mock_location", "FAIL", 50, "High mock-location risk signal detected", true);
+    alwaysReject = true;
   } else {
     add("mock_location", "UNKNOWN", 0, "Mock-location verification is not available yet");
   }
@@ -193,6 +205,7 @@ export function assessAttendanceTrust(
   else if (finalScore < policy.reviewBelow || criticalRisk) decision = "REVIEW";
 
   if (policy.blockCriticalRisk && finalScore < policy.rejectBelow) decision = "REJECT";
+  if (alwaysReject) decision = "REJECT";
 
   return {
     policyVersion: policy.version,
