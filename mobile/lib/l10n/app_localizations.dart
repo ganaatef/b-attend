@@ -1192,6 +1192,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your location is checked when you clock'**
   String get geofenceUnknown;
+
+  /// No description provided for @loginUsePhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in by phone'**
+  String get loginUsePhone;
+
+  /// No description provided for @loginUsePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Use email and password instead'**
+  String get loginUsePassword;
+
+  /// No description provided for @loginPhoneNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Egyptian mobile number'**
+  String get loginPhoneNumber;
+
+  /// No description provided for @loginSendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send verification code'**
+  String get loginSendCode;
+
+  /// No description provided for @loginCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code'**
+  String get loginCode;
+
+  /// No description provided for @loginCodeInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code sent to your mobile number.'**
+  String get loginCodeInstructions;
+
+  /// No description provided for @loginVerifyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify code'**
+  String get loginVerifyCode;
+
+  /// No description provided for @loginResendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send another code'**
+  String get loginResendCode;
+
+  /// No description provided for @loginResendAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Send again in {seconds} s'**
+  String loginResendAfter(int seconds);
+
+  /// No description provided for @loginChangeNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Change mobile number'**
+  String get loginChangeNumber;
+
+  /// No description provided for @loginChooseWorkspace.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your workspace'**
+  String get loginChooseWorkspace;
+
+  /// No description provided for @errPhoneUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone sign-in is unavailable. Use email and password.'**
+  String get errPhoneUnavailable;
+
+  /// No description provided for @errPhoneInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an Egyptian mobile number starting with 01 or +20.'**
+  String get errPhoneInvalid;
+
+  /// No description provided for @errPhoneWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Please wait before requesting another code.'**
+  String get errPhoneWait;
+
+  /// No description provided for @errPhoneCodeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the correct six-digit code.'**
+  String get errPhoneCodeInvalid;
+
+  /// No description provided for @errPhoneExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The code or sign-in session expired. Request a new code.'**
+  String get errPhoneExpired;
+
+  /// No description provided for @homeConfirmedPunch.
+  ///
+  /// In en, this message translates to:
+  /// **'Last confirmed attendance'**
+  String get homeConfirmedPunch;
+
+  /// No description provided for @homeNoConfirmedPunch.
+  ///
+  /// In en, this message translates to:
+  /// **'No confirmed attendance shown'**
+  String get homeNoConfirmedPunch;
+
+  /// No description provided for @homeAttemptRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest attempt rejected'**
+  String get homeAttemptRejected;
+
+  /// No description provided for @homeAttemptReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest attempt under review'**
+  String get homeAttemptReview;
+
+  /// No description provided for @homeAttemptUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest attempt not confirmed'**
+  String get homeAttemptUnconfirmed;
 }
 
 class _AppLocalizationsDelegate

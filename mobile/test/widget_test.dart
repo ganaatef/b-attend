@@ -102,6 +102,108 @@ void main() {
       );
     });
 
+    testWidgets('phone first only when enabled; password remains available', (
+      tester,
+    ) async {
+      final harness = Harness(
+        FakeServer({
+          'GET /api/mobile/auth/phone': (_) => json({'enabled': true}),
+        }),
+      );
+      await harness.pump(tester);
+      expect(find.byKey(const Key('login.phone.number')), findsOneWidget);
+      expect(find.byKey(const Key('login.email')), findsNothing);
+
+      final password = find.byKey(const Key('login.usePassword'));
+      await tester.ensureVisible(password);
+      await tester.tap(password);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('login.email')), findsOneWidget);
+      expect(find.byKey(const Key('login.password')), findsOneWidget);
+      expect(find.byKey(const Key('login.usePhone')), findsOneWidget);
+    });
+
+    testWidgets('disabled feature keeps the password form', (tester) async {
+      final harness = Harness(
+        FakeServer({
+          'GET /api/mobile/auth/phone': (_) => json({'enabled': false}),
+        }),
+      );
+      await harness.pump(tester);
+      expect(find.byKey(const Key('login.email')), findsOneWidget);
+      expect(find.byKey(const Key('login.usePhone')), findsNothing);
+    });
+
+    testWidgets('manual code retry and workspace selection complete login', (
+      tester,
+    ) async {
+      var verificationAttempts = 0;
+      final harness = Harness(
+        FakeServer({
+          'GET /api/mobile/auth/phone': (_) => json({'enabled': true}),
+          'POST /api/mobile/auth/phone/start': (request) {
+            expect(request.body, {'phone': '+201012345678'});
+            return json({'requestId': 'r1', 'retryAfterSeconds': 30});
+          },
+          'POST /api/mobile/auth/phone/verify': (request) {
+            expect(request.body!['requestId'], 'r1');
+            expect(request.body!['code'], '123456');
+            if (++verificationAttempts == 1) {
+              return json({'error': 'PHONE_CODE_INVALID'}, 400);
+            }
+            return json({
+              'selectionToken': 's1',
+              'workspaces': [
+                {'id': 'w1', 'name': 'North'},
+                {'id': 'w2', 'name': 'South'},
+              ],
+            });
+          },
+          'POST /api/mobile/auth/phone/select': (request) {
+            expect(request.body, {'selectionToken': 's1', 'workspaceId': 'w2'});
+            return json({
+              'token': 'jwt',
+              'expiresInSeconds': 604800,
+              'workspace': 'south',
+              'employee': {'id': 'e1', 'name': 'Mona Adel'},
+            });
+          },
+          'GET /api/mobile/dashboard': (_) => json(dashboardJson()),
+        }),
+      );
+      await harness.pump(tester);
+      final phone = find.byKey(const Key('login.phone.number'));
+      final send = find.byKey(const Key('login.phone.send'));
+      await tester.enterText(phone, '٠١٠١٢٣٤٥٦٧٨');
+      await tester.ensureVisible(send);
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+
+      final code = find.byKey(const Key('login.phone.code'));
+      final verify = find.byKey(const Key('login.phone.verify'));
+      final resend = find.byKey(const Key('login.phone.resend'));
+      expect(tester.widget<TextButton>(resend).onPressed, isNull);
+      expect(find.text('South'), findsNothing);
+      await tester.enterText(code, '١٢٣٤٥٦');
+      await tester.ensureVisible(verify);
+      await tester.tap(verify);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('اكتب كود التحقق الصحيح المكوّن من ٦ أرقام.'),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(verify);
+      await tester.tap(verify);
+      await tester.pumpAndSettle();
+
+      final workspace = find.byKey(const ValueKey('login.phone.workspace.w2'));
+      await tester.ensureVisible(workspace);
+      await tester.tap(workspace);
+      await tester.pumpAndSettle();
+      expect(harness.auth.status, AuthStatus.signedIn);
+      expect(harness.auth.session?.workspace, 'south');
+    });
+
     testWidgets('asks for the workspace code when the server requires it', (
       tester,
     ) async {
@@ -220,6 +322,103 @@ void main() {
       expect(find.text('تسجيل الحضور'), findsOneWidget);
       final size = tester.getSize(find.byKey(const Key('clock.button')));
       expect(size.height, greaterThanOrEqualTo(96));
+    });
+
+    testWidgets(
+      'Arabic mobile groups shift, branch and action without confirming review',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(390, 900);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        final stamp = DateTime.now().toIso8601String();
+        final harness = Harness(
+          FakeServer({
+            ...routes(),
+            'GET /api/mobile/dashboard': (_) => json({
+              ...dashboardJson(nextAction: 'CLOCK_OUT'),
+              'lastPunch': {
+                'type': 'CLOCK_IN',
+                'status': 'NEEDS_APPROVAL',
+                'timestamp': stamp,
+              },
+              'recentPunches': [
+                {
+                  'type': 'CLOCK_IN',
+                  'status': 'NEEDS_APPROVAL',
+                  'timestamp': stamp,
+                },
+                {'type': 'CLOCK_IN', 'timestamp': stamp},
+              ],
+            }),
+          }),
+          session: validSession(),
+        );
+        await harness.pump(tester);
+        final today = find.byKey(const Key('home.today'));
+        expect(Directionality.of(tester.element(today)), TextDirection.rtl);
+        expect(
+          find.descendant(
+            of: today,
+            matching: find.byKey(const Key('home.branch')),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: today,
+            matching: find.byKey(const Key('clock.button')),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('آخر محاولة تحت المراجعة'), findsOneWidget);
+        expect(find.text('مفيش تسجيل حضور مؤكد ظاهر'), findsOneWidget);
+        expect(find.text('آخر تسجيل مؤكد'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('a rejection stays distinct from an earlier accepted punch', (
+      tester,
+    ) async {
+      final now = DateTime.now();
+      final harness = Harness(
+        FakeServer({
+          ...routes(),
+          'GET /api/mobile/dashboard': (_) => json({
+            ...dashboardJson(),
+            'lastPunch': {
+              'type': 'CLOCK_IN',
+              'status': 'REJECTED',
+              'timestamp': now.toIso8601String(),
+            },
+            'recentPunches': [
+              {
+                'type': 'CLOCK_IN',
+                'status': 'REJECTED',
+                'timestamp': now.toIso8601String(),
+              },
+              {
+                'type': 'CLOCK_OUT',
+                'status': 'ACCEPTED',
+                'timestamp': now
+                    .subtract(const Duration(hours: 2))
+                    .toIso8601String(),
+              },
+            ],
+          }),
+        }),
+        session: validSession(),
+      );
+      await harness.pump(tester);
+      final attempt = find.byKey(const Key('home.attempt'));
+      await tester.scrollUntilVisible(attempt, 200);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: attempt, matching: find.text('آخر محاولة اترفضت')),
+        findsOneWidget,
+      );
+      expect(find.text('آخر تسجيل مؤكد'), findsOneWidget);
     });
 
     testWidgets('refuses to clock with a mocked location', (tester) async {

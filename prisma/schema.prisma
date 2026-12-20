@@ -702,6 +702,9 @@ model User {
   lastPasswordChangeAt DateTime?
   employeeId           String?              @unique
   employee             Employee?            @relation(fields: [employeeId], references: [id])
+  mobilePhoneOnly      Boolean              @default(false)
+  mobileLoginPhone     String?              @db.VarChar(16)
+  mobilePhoneBoundAt   DateTime?
   passwordResetTokens  PasswordResetToken[]
   roleAssignments      UserRoleAssignment[]
   biometricVerificationSessions BiometricVerificationSession[]
@@ -710,9 +713,29 @@ model User {
   deletedAt            DateTime?
 
   @@unique([companyId, email])
+  @@unique([companyId, mobileLoginPhone])
+  @@index([mobileLoginPhone])
   @@index([companyId])
   @@index([role])
   @@index([status])
+}
+
+/// Short-lived, mobile-only verification request. Never stores a one-time code.
+model MobilePhoneChallenge {
+  id                String    @id @db.Uuid
+  phone             String    @db.VarChar(16)
+  providerSid       String    @db.VarChar(34)
+  candidateUserIds  String[]
+  attempts          Int       @default(0)
+  checkingUntil     DateTime?
+  verifiedAt        DateTime?
+  selectionDigest   String?   @unique @db.VarChar(64)
+  selectionExpiresAt DateTime?
+  consumedAt        DateTime?
+  createdAt         DateTime  @default(now())
+  expiresAt         DateTime
+
+  @@index([expiresAt])
 }
 
 model CompanySettings {

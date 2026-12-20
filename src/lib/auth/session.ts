@@ -40,6 +40,7 @@ export interface SessionPayload {
   email: string;
   tenantId?: string;
   sessionVersion?: number;
+  phoneBindingVersion?: string; // Native phone-login token only.
 }
 
 export interface SessionTokenPayload extends SessionPayload {

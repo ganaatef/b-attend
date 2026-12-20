@@ -645,4 +645,71 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get geofenceUnknown => 'يُتحقَّق من موقعك عند التسجيل';
+
+  @override
+  String get loginUsePhone => 'الدخول برقم الموبايل';
+
+  @override
+  String get loginUsePassword => 'استخدم الإيميل وكلمة السر بدلًا من كده';
+
+  @override
+  String get loginPhoneNumber => 'رقم الموبايل المصري';
+
+  @override
+  String get loginSendCode => 'إرسال كود التحقق';
+
+  @override
+  String get loginCode => 'كود التحقق';
+
+  @override
+  String get loginCodeInstructions => 'اكتب الكود اللي اتبعت على رقم موبايلك.';
+
+  @override
+  String get loginVerifyCode => 'تأكيد الكود';
+
+  @override
+  String get loginResendCode => 'إرسال كود جديد';
+
+  @override
+  String loginResendAfter(int seconds) {
+    return 'إرسال تاني بعد $seconds ثانية';
+  }
+
+  @override
+  String get loginChangeNumber => 'تغيير رقم الموبايل';
+
+  @override
+  String get loginChooseWorkspace => 'اختار جهة العمل';
+
+  @override
+  String get errPhoneUnavailable =>
+      'الدخول بالموبايل مش متاح دلوقتي. استخدم الإيميل وكلمة السر.';
+
+  @override
+  String get errPhoneInvalid => 'اكتب رقم موبايل مصري يبدأ بـ 01 أو +20.';
+
+  @override
+  String get errPhoneWait => 'استنى شوية قبل ما تطلب كود جديد.';
+
+  @override
+  String get errPhoneCodeInvalid =>
+      'اكتب كود التحقق الصحيح المكوّن من ٦ أرقام.';
+
+  @override
+  String get errPhoneExpired => 'الكود أو جلسة الدخول انتهت. اطلب كود جديد.';
+
+  @override
+  String get homeConfirmedPunch => 'آخر تسجيل مؤكد';
+
+  @override
+  String get homeNoConfirmedPunch => 'مفيش تسجيل حضور مؤكد ظاهر';
+
+  @override
+  String get homeAttemptRejected => 'آخر محاولة اترفضت';
+
+  @override
+  String get homeAttemptReview => 'آخر محاولة تحت المراجعة';
+
+  @override
+  String get homeAttemptUnconfirmed => 'آخر محاولة مش مؤكدة';
 }

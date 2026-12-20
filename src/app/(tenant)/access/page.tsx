@@ -8,6 +8,8 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { StatCard, StatGrid } from "@/components/app/StatCard";
 import { db } from "@/lib/db";
 import { ensureSystemRoles, getEffectivePermissions, evaluatePermission } from "@/lib/auth/authorization";
+import { MobilePhoneAccessCard } from "./MobilePhoneAccessCard";
+import { isMobilePhoneLoginEnabled } from "@/lib/auth/mobile-sms-provider";
 import { AccessClient } from "./AccessClient";
 import { OwnershipTransferCard } from "./OwnershipTransferCard";
 import { RevokeInvitationAction, UserStatusAction } from "./AccessRowActions";
@@ -50,7 +52,7 @@ export default async function AccessPage() {
     db.user.findMany({
       where: { companyId, deletedAt: null },
       include: {
-        employee: { select: { id: true, employeeCode: true, fullName: true } },
+        employee: { select: { id: true, employeeCode: true, fullName: true, status: true, deletedAt: true } },
         roleAssignments: {
           where: { revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
           include: { role: { select: { id: true, code: true, name: true, isSystem: true } } },
@@ -115,7 +117,18 @@ export default async function AccessPage() {
       />
 
       {session.role === "COMPANY_OWNER" ? (
-        <OwnershipTransferCard candidates={ownershipCandidates} isArabic={isArabic} />
+        <>
+          <MobilePhoneAccessCard isArabic={isArabic} serviceEnabled={isMobilePhoneLoginEnabled()} staff={[...users.flatMap(user =>
+            user.role === "EMPLOYEE" && user.employee ? [{
+              id: user.id, name: user.name, code: user.employee.employeeCode,
+              phone: user.mobileLoginPhone,
+              enabledUser: user.status === "ACTIVE" && !user.forcePasswordChange && user.employee.status === "ACTIVE" && !user.employee.deletedAt,
+            }] : []), ...unlinkedEmployees.filter(e => e.status === "ACTIVE").map(employee => ({
+              id: employee.id, name: employee.fullName, code: employee.employeeCode, phone: null,
+              enabledUser: true, needsAccount: true,
+            }))]} />
+          <OwnershipTransferCard candidates={ownershipCandidates} isArabic={isArabic} />
+        </>
       ) : null}
 
       <section className="rounded-xl border border-border bg-card shadow-sm">
@@ -137,7 +150,7 @@ export default async function AccessPage() {
             <tbody>
               {users.map((user) => (
                 <tr key={user.id}>
-                  <td className="px-5 py-4"><p className="font-medium text-foreground">{user.name}</p><p className="text-xs text-muted-foreground">{user.email}</p></td>
+                  <td className="px-5 py-4"><p className="font-medium text-foreground">{user.name}</p><p className="text-xs text-muted-foreground">{user.mobilePhoneOnly ? (isArabic ? "دخول بالموبايل فقط" : "Phone sign-in only") : user.email}</p></td>
                   <td className="px-5 py-4 text-muted-foreground">{user.employee ? `${user.employee.employeeCode} — ${user.employee.fullName}` : (isArabic ? "حساب إداري" : "Administrative account")}</td>
                   <td className="px-5 py-4">
                     <div className="flex max-w-xl flex-wrap gap-1.5">

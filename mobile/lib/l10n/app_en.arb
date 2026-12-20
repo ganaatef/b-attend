@@ -2,8 +2,9 @@
   "@@locale": "en",
   "appTitle": "B-Attend Staff",
   "switchLanguage": "العربية",
-  "@switchLanguage": { "description": "Label of the button that switches to the other language; always the other language's own name." },
-
+  "@switchLanguage": {
+    "description": "Label of the button that switches to the other language; always the other language's own name."
+  },
   "loginTitle": "Sign in",
   "loginSubtitle": "Use the email and password your company gave you.",
   "email": "Email",
@@ -19,25 +20,43 @@
   "retry": "Try again",
   "fieldRequired": "Required",
   "invalidEmail": "Enter a valid email",
-
   "errInvalidCredentials": "Wrong email or password.",
   "errWorkspaceRequired": "This email belongs to more than one company. Enter your company workspace code.",
   "errSubscriptionInactive": "Your company's B-Attend subscription is not active. Please contact HR.",
   "errSessionExpired": "Your session ended. Please sign in again.",
   "errNetwork": "No connection to the server. Check your internet and try again.",
   "errUnknown": "Something went wrong ({code}). Please try again.",
-  "@errUnknown": { "placeholders": { "code": { "type": "String" } } },
-
+  "@errUnknown": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
   "navHome": "Home",
   "navHistory": "History",
   "navRequests": "Requests",
-
   "hello": "Hello, {name}",
-  "@hello": { "placeholders": { "name": { "type": "String" } } },
+  "@hello": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "todayShift": "Today's shift",
   "noShiftToday": "No shift scheduled today",
   "shiftTime": "{start} – {end}",
-  "@shiftTime": { "placeholders": { "start": { "type": "String" }, "end": { "type": "String" } } },
+  "@shiftTime": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
   "upcomingShifts": "Upcoming shifts",
   "noUpcomingShifts": "No upcoming shifts",
   "scheduleOff": "Day off",
@@ -45,15 +64,19 @@
   "statusClockedIn": "You are clocked in",
   "statusClockedOut": "You are not clocked in",
   "lastPunchAt": "Last punch: {time}",
-  "@lastPunchAt": { "placeholders": { "time": { "type": "String" } } },
+  "@lastPunchAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "clockIn": "Clock in",
   "clockOut": "Clock out",
   "mobileClockDisabledBanner": "Your company has turned off clocking in from the app.",
-
   "stageLocating": "Getting your precise location…",
   "stageVerifying": "Verifying this device…",
   "stageSending": "Recording your attendance…",
-
   "locServiceOff": "Location is turned off. Turn on location (GPS) and try again.",
   "locPermissionDenied": "B-Attend needs location permission to record attendance.",
   "locPermissionDeniedForever": "Location permission is blocked. Allow it from the app settings.",
@@ -62,25 +85,40 @@
   "openSettings": "Open settings",
   "mockLocationTitle": "Fake location detected",
   "mockLocationBody": "Your phone is reporting a fake (mock) location. Turn off any fake-GPS app and developer mock location, then try again. Attendance was not recorded.",
-
   "resultAcceptedTitle": "Attendance recorded",
   "resultReviewTitle": "Sent to your manager for review",
   "resultRejectedTitle": "Attendance rejected",
   "resultClockIn": "Clock in at {time}",
-  "@resultClockIn": { "placeholders": { "time": { "type": "String" } } },
+  "@resultClockIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "resultClockOut": "Clock out at {time}",
-  "@resultClockOut": { "placeholders": { "time": { "type": "String" } } },
+  "@resultClockOut": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "resultDistance": "Distance from your branch: {meters} m",
-  "@resultDistance": { "placeholders": { "meters": { "type": "int" } } },
+  "@resultDistance": {
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
   "resultOutsideGeofence": "You are outside your branch area.",
   "resultReasons": "Why",
-
   "reasonOutsideGeofence": "Location is outside your branch area",
   "reasonMockLocation": "A fake (mock) location was detected",
   "reasonWeakGps": "GPS accuracy was weak",
   "reasonDeviceIntegrityFailed": "Device verification failed",
   "reasonDeviceIntegrityRequired": "Device verification is required but was not completed",
-
   "errAlreadyClockedIn": "You are already clocked in.",
   "errClockInRequired": "You need to clock in first.",
   "errNoSchedule": "You have no shift today. Ask your manager to add one.",
@@ -91,7 +129,6 @@
   "errChallengeExpired": "The verification took too long. Please try again.",
   "errIntegrityUnavailable": "This phone could not be verified with Google Play. Install the app from Google Play and keep Google Play services up to date.",
   "errInvalidRequest": "The app sent an invalid request. Please update the app.",
-
   "historyTitle": "Recent punches",
   "noPunches": "No punches yet",
   "punchClockIn": "Clock in",
@@ -99,10 +136,18 @@
   "statusAccepted": "Accepted",
   "statusNeedsApproval": "Pending review",
   "statusRejected": "Rejected",
-
   "balancesTitle": "Leave balances",
   "balanceRemaining": "{remaining} of {total} days left",
-  "@balanceRemaining": { "placeholders": { "remaining": { "type": "String" }, "total": { "type": "String" } } },
+  "@balanceRemaining": {
+    "placeholders": {
+      "remaining": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "myRequests": "My leave requests",
   "noRequests": "No leave requests yet",
   "newLeaveRequest": "New leave request",
@@ -112,7 +157,14 @@
   "leaveReason": "Reason (optional)",
   "submit": "Submit",
   "daysCount": "{count, plural, =1{1 day} =2{2 days} other{{count} days}}",
-  "@daysCount": { "placeholders": { "count": { "type": "num", "format": "compact" } } },
+  "@daysCount": {
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "compact"
+      }
+    }
+  },
   "leavePending": "Pending",
   "leaveApproved": "Approved",
   "leaveRejected": "Rejected",
@@ -124,16 +176,33 @@
   "errLeaveUnavailable": "Leave requests are not enabled for your company.",
   "errLeaveTypeNotFound": "This leave type is no longer available.",
   "errInvalidDateRange": "Check the dates: the end date must be on or after the start date.",
-
   "navAdvances": "Advances",
   "currencyEgp": "EGP",
-  "@currencyEgp": {"description": "Short label for Egyptian pounds shown after amounts."},
+  "@currencyEgp": {
+    "description": "Short label for Egyptian pounds shown after amounts."
+  },
   "moneyAmount": "{amount} {currency}",
-  "@moneyAmount": {"description": "An amount with its currency, e.g. 1,500 EGP.", "placeholders": {"amount": {"type": "String"}, "currency": {"type": "String"}}},
+  "@moneyAmount": {
+    "description": "An amount with its currency, e.g. 1,500 EGP.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
   "advancesAvailableTitle": "You can request up to",
   "advancesNoLimit": "Your company reviews each request.",
   "advancesOutstanding": "Not yet deducted from your salary: {amount}",
-  "@advancesOutstanding": {"placeholders": {"amount": {"type": "String"}}},
+  "@advancesOutstanding": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "advancesNoneAvailable": "You can't request a new advance until your current advances are deducted from your salary.",
   "myAdvances": "My advances",
   "noAdvances": "No advance requests yet",
@@ -141,16 +210,46 @@
   "advanceAmount": "Amount",
   "advanceAmountHelper": "Whole Egyptian pounds, no piasters",
   "advanceMaxHint": "Available to you: {amount}",
-  "@advanceMaxHint": {"placeholders": {"amount": {"type": "String"}}},
+  "@advanceMaxHint": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "advanceReason": "Reason (optional)",
   "advanceRequestedOn": "Requested {date}",
-  "@advanceRequestedOn": {"placeholders": {"date": {"type": "String"}}},
+  "@advanceRequestedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "advanceDeductIn": "To be deducted from {month} payroll",
-  "@advanceDeductIn": {"placeholders": {"month": {"type": "String"}}},
+  "@advanceDeductIn": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
   "advanceDeductedIn": "Deducted from {month} payroll",
-  "@advanceDeductedIn": {"placeholders": {"month": {"type": "String"}}},
+  "@advanceDeductedIn": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
   "advanceDecisionNote": "HR note: {note}",
-  "@advanceDecisionNote": {"placeholders": {"note": {"type": "String"}}},
+  "@advanceDecisionNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
   "advancePending": "Pending",
   "advanceApproved": "Approved",
   "advanceRejected": "Rejected",
@@ -160,11 +259,16 @@
   "errAdvanceAmountInvalid": "Enter a whole amount above zero.",
   "errAdvanceAmountTooLarge": "This amount is too large.",
   "errAdvanceAboveLimit": "The most you can request right now is {amount}.",
-  "@errAdvanceAboveLimit": {"placeholders": {"amount": {"type": "String"}}},
+  "@errAdvanceAboveLimit": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "errAdvanceAboveSalary": "This amount is more than your monthly salary allows.",
   "errAdvancesUnavailable": "Salary advances are not enabled for your company.",
   "errInvalidAdvance": "Check the amount: it must be a whole number of pounds above zero.",
-
   "errOnlyPublicHolidays": "Every day you picked is a public holiday, so you don't need leave for them.",
   "navMissions": "Missions",
   "missionsIntro": "A mission lets you clock in away from your branch on the days your manager approves.",
@@ -172,16 +276,34 @@
   "noMissions": "No mission requests yet",
   "newMission": "Request a mission",
   "missionStartDate": "Date: {date}",
-  "@missionStartDate": {"placeholders": {"date": {"type": "String"}}},
+  "@missionStartDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "missionEndDate": "Until: {date}",
-  "@missionEndDate": {"placeholders": {"date": {"type": "String"}}},
+  "@missionEndDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "missionAddEndDate": "Add an end date (more than one day)",
   "missionRemoveEndDate": "Remove the end date",
   "missionReason": "Reason",
   "missionReasonHint": "e.g. Visiting a client in Maadi",
   "missionLocation": "Place (optional)",
   "missionDecisionNote": "Manager's note: {note}",
-  "@missionDecisionNote": {"placeholders": {"note": {"type": "String"}}},
+  "@missionDecisionNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
   "missionPending": "Pending",
   "missionApproved": "Approved",
   "missionRejected": "Rejected",
@@ -194,7 +316,13 @@
   "missionTodayTitle": "Approved mission today",
   "missionTodayBody": "You can clock in from outside your branch today.",
   "missionTodayPlace": "Place: {place}",
-  "@missionTodayPlace": {"placeholders": {"place": {"type": "String"}}},
+  "@missionTodayPlace": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
   "errMissionReasonShort": "Write at least 3 characters.",
   "errMissionInvalidDate": "This date is not valid.",
   "errMissionEndBeforeStart": "The end date must be on or after the start date.",
@@ -217,8 +345,48 @@
   "nowLabel": "Now",
   "geofenceMapLabel": "Branch area",
   "geofenceInside": "Inside the branch area at your {time} punch",
-  "@geofenceInside": {"placeholders": {"time": {"type": "String"}}},
+  "@geofenceInside": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "geofenceOutside": "Outside the branch area at your {time} punch",
-  "@geofenceOutside": {"placeholders": {"time": {"type": "String"}}},
-  "geofenceUnknown": "Your location is checked when you clock"
+  "@geofenceOutside": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "geofenceUnknown": "Your location is checked when you clock",
+  "loginUsePhone": "Sign in by phone",
+  "loginUsePassword": "Use email and password instead",
+  "loginPhoneNumber": "Egyptian mobile number",
+  "loginSendCode": "Send verification code",
+  "loginCode": "Verification code",
+  "loginCodeInstructions": "Enter the code sent to your mobile number.",
+  "loginVerifyCode": "Verify code",
+  "loginResendCode": "Send another code",
+  "loginResendAfter": "Send again in {seconds} s",
+  "loginChangeNumber": "Change mobile number",
+  "loginChooseWorkspace": "Choose your workspace",
+  "errPhoneUnavailable": "Phone sign-in is unavailable. Use email and password.",
+  "errPhoneInvalid": "Enter an Egyptian mobile number starting with 01 or +20.",
+  "errPhoneWait": "Please wait before requesting another code.",
+  "errPhoneCodeInvalid": "Enter the correct six-digit code.",
+  "errPhoneExpired": "The code or sign-in session expired. Request a new code.",
+  "@loginResendAfter": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "homeConfirmedPunch": "Last confirmed attendance",
+  "homeNoConfirmedPunch": "No confirmed attendance shown",
+  "homeAttemptRejected": "Latest attempt rejected",
+  "homeAttemptReview": "Latest attempt under review",
+  "homeAttemptUnconfirmed": "Latest attempt not confirmed"
 }

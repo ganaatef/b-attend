@@ -2,7 +2,6 @@
   "@@locale": "ar",
   "appTitle": "B-Attend للموظفين",
   "switchLanguage": "English",
-
   "loginTitle": "تسجيل الدخول",
   "loginSubtitle": "استخدم البريد الإلكتروني وكلمة المرور التي حصلت عليهما من شركتك.",
   "email": "البريد الإلكتروني",
@@ -18,18 +17,15 @@
   "retry": "حاول مرة أخرى",
   "fieldRequired": "مطلوب",
   "invalidEmail": "اكتب بريدًا إلكترونيًا صحيحًا",
-
   "errInvalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
   "errWorkspaceRequired": "هذا البريد مسجل في أكثر من شركة. اكتب كود الشركة.",
   "errSubscriptionInactive": "اشتراك شركتك في B-Attend غير مفعّل. تواصل مع الموارد البشرية.",
   "errSessionExpired": "انتهت الجلسة. سجّل الدخول مرة أخرى.",
   "errNetwork": "لا يوجد اتصال بالخادم. تأكد من الإنترنت وحاول مرة أخرى.",
   "errUnknown": "حدث خطأ ({code}). حاول مرة أخرى.",
-
   "navHome": "الرئيسية",
   "navHistory": "السجل",
   "navRequests": "الطلبات",
-
   "hello": "أهلًا، {name}",
   "todayShift": "وردية اليوم",
   "noShiftToday": "لا توجد وردية اليوم",
@@ -44,11 +40,9 @@
   "clockIn": "تسجيل الحضور",
   "clockOut": "تسجيل الانصراف",
   "mobileClockDisabledBanner": "شركتك أوقفت تسجيل الحضور من التطبيق.",
-
   "stageLocating": "جارٍ تحديد موقعك بدقة…",
   "stageVerifying": "جارٍ التحقق من الجهاز…",
   "stageSending": "جارٍ تسجيل البصمة…",
-
   "locServiceOff": "خدمة الموقع مغلقة. شغّل الموقع (GPS) وحاول مرة أخرى.",
   "locPermissionDenied": "يحتاج B-Attend إذن الموقع لتسجيل الحضور.",
   "locPermissionDeniedForever": "إذن الموقع مرفوض. اسمح به من إعدادات التطبيق.",
@@ -57,7 +51,6 @@
   "openSettings": "فتح الإعدادات",
   "mockLocationTitle": "تم اكتشاف موقع مزيّف",
   "mockLocationBody": "هاتفك يُبلغ عن موقع مزيّف. أغلق أي تطبيق لتزييف الموقع وخيار الموقع الوهمي في إعدادات المطوّر، ثم حاول مرة أخرى. لم يتم تسجيل البصمة.",
-
   "resultAcceptedTitle": "تم تسجيل البصمة",
   "resultReviewTitle": "أُرسلت البصمة لمديرك للمراجعة",
   "resultRejectedTitle": "تم رفض البصمة",
@@ -66,13 +59,11 @@
   "resultDistance": "المسافة من الفرع: {meters} متر",
   "resultOutsideGeofence": "أنت خارج نطاق الفرع.",
   "resultReasons": "الأسباب",
-
   "reasonOutsideGeofence": "الموقع خارج نطاق الفرع",
   "reasonMockLocation": "تم اكتشاف موقع مزيّف",
   "reasonWeakGps": "دقة الـ GPS ضعيفة",
   "reasonDeviceIntegrityFailed": "فشل التحقق من الجهاز",
   "reasonDeviceIntegrityRequired": "التحقق من الجهاز مطلوب ولم يكتمل",
-
   "errAlreadyClockedIn": "أنت مسجّل حضور بالفعل.",
   "errClockInRequired": "يجب تسجيل الحضور أولًا.",
   "errNoSchedule": "لا توجد لك وردية اليوم. اطلب من مديرك إضافتها.",
@@ -83,7 +74,6 @@
   "errChallengeExpired": "استغرق التحقق وقتًا طويلًا. حاول مرة أخرى.",
   "errIntegrityUnavailable": "تعذّر التحقق من هذا الهاتف عبر Google Play. ثبّت التطبيق من Google Play وحدّث خدمات Google Play.",
   "errInvalidRequest": "أرسل التطبيق طلبًا غير صحيح. حدّث التطبيق.",
-
   "historyTitle": "آخر البصمات",
   "noPunches": "لا توجد بصمات بعد",
   "punchClockIn": "حضور",
@@ -91,7 +81,6 @@
   "statusAccepted": "مقبولة",
   "statusNeedsApproval": "قيد المراجعة",
   "statusRejected": "مرفوضة",
-
   "balancesTitle": "رصيد الإجازات",
   "balanceRemaining": "متبقٍ {remaining} من {total} يوم",
   "myRequests": "طلبات الإجازة",
@@ -114,7 +103,6 @@
   "errLeaveUnavailable": "طلبات الإجازة غير مفعّلة لشركتك.",
   "errLeaveTypeNotFound": "نوع الإجازة هذا لم يعد متاحًا.",
   "errInvalidDateRange": "راجع التواريخ: يجب أن يكون تاريخ النهاية في يوم البداية أو بعده.",
-
   "navAdvances": "السلف",
   "currencyEgp": "ج.م",
   "moneyAmount": "{amount} {currency}",
@@ -145,7 +133,6 @@
   "errAdvanceAboveSalary": "المبلغ أكبر مما يسمح به راتبك الشهري.",
   "errAdvancesUnavailable": "السلف غير مفعّلة لشركتك.",
   "errInvalidAdvance": "راجع المبلغ: يجب أن يكون عددًا صحيحًا من الجنيهات أكبر من صفر.",
-
   "errOnlyPublicHolidays": "كل الأيام التي اخترتها عطلات رسمية، فلا تحتاج إجازة فيها.",
   "navMissions": "المأموريات",
   "missionsIntro": "المأمورية تسمح لك بتسجيل الحضور من خارج الفرع في الأيام التي يوافق عليها مديرك.",
@@ -195,5 +182,26 @@
   "geofenceMapLabel": "نطاق الفرع",
   "geofenceInside": "داخل نطاق الفرع عند بصمة {time}",
   "geofenceOutside": "خارج نطاق الفرع عند بصمة {time}",
-  "geofenceUnknown": "يُتحقَّق من موقعك عند التسجيل"
+  "geofenceUnknown": "يُتحقَّق من موقعك عند التسجيل",
+  "loginUsePhone": "الدخول برقم الموبايل",
+  "loginUsePassword": "استخدم الإيميل وكلمة السر بدلًا من كده",
+  "loginPhoneNumber": "رقم الموبايل المصري",
+  "loginSendCode": "إرسال كود التحقق",
+  "loginCode": "كود التحقق",
+  "loginCodeInstructions": "اكتب الكود اللي اتبعت على رقم موبايلك.",
+  "loginVerifyCode": "تأكيد الكود",
+  "loginResendCode": "إرسال كود جديد",
+  "loginResendAfter": "إرسال تاني بعد {seconds} ثانية",
+  "loginChangeNumber": "تغيير رقم الموبايل",
+  "loginChooseWorkspace": "اختار جهة العمل",
+  "errPhoneUnavailable": "الدخول بالموبايل مش متاح دلوقتي. استخدم الإيميل وكلمة السر.",
+  "errPhoneInvalid": "اكتب رقم موبايل مصري يبدأ بـ 01 أو +20.",
+  "errPhoneWait": "استنى شوية قبل ما تطلب كود جديد.",
+  "errPhoneCodeInvalid": "اكتب كود التحقق الصحيح المكوّن من ٦ أرقام.",
+  "errPhoneExpired": "الكود أو جلسة الدخول انتهت. اطلب كود جديد.",
+  "homeConfirmedPunch": "آخر تسجيل مؤكد",
+  "homeNoConfirmedPunch": "مفيش تسجيل حضور مؤكد ظاهر",
+  "homeAttemptRejected": "آخر محاولة اترفضت",
+  "homeAttemptReview": "آخر محاولة تحت المراجعة",
+  "homeAttemptUnconfirmed": "آخر محاولة مش مؤكدة"
 }
