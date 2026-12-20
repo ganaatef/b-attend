@@ -8,6 +8,7 @@
  */
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { getSubscriptionBannerStatus } from "@/lib/auth/subscription-state";
 import { getSessionAllowInactive } from "@/lib/auth/session";
 import { getEffectivePermissions } from "@/lib/auth/authorization";
 import { AppShell, type AppShellSession } from "@/components/layout/AppShell";
@@ -64,7 +65,7 @@ export default async function TenantLayout({ children }: { children: React.React
     role: session.role,
     kind: "tenant",
     permissions,
-    subscriptionStatus: tenant.subscription?.status,
+    subscriptionStatus: getSubscriptionBannerStatus(tenant),
     trialEndsAt: tenant.subscription?.trialEndsAt?.toISOString() ?? null,
   };
 
