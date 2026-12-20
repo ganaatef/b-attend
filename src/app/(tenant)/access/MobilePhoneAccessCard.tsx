@@ -4,14 +4,15 @@ import { useId, useState, useTransition } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { createEmployeePhoneAccount, updateEmployeeMobileLogin } from "./mobile-phone-actions";
+import { createEmployeePhoneAccount, resetEmployeeMobilePilotPassword, updateEmployeeMobileLogin } from "./mobile-phone-actions";
 
-type EmployeeLogin = { id: string; name: string; code: string; phone: string | null; enabledUser: boolean; needsAccount?: boolean };
-type Props = { isArabic: boolean; serviceEnabled: boolean; staff: EmployeeLogin[] };
+type EmployeeLogin = { id: string; name: string; code: string; phone: string | null; enabledUser: boolean; needsAccount?: boolean; canReset?: boolean };
+type Props = { isArabic: boolean; serviceEnabled: boolean; passwordPilot: boolean; staff: EmployeeLogin[] };
 
-export function MobilePhoneAccessCard({ isArabic: ar, serviceEnabled, staff }: Props) {
+export function MobilePhoneAccessCard({ isArabic: ar, serviceEnabled, passwordPilot, staff }: Props) {
   const [userId, setUserId] = useState("");
   const [phone, setPhone] = useState("");
+  const [temporaryPassword, setTemporaryPassword] = useState("");
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
   const id = useId();
@@ -22,16 +23,16 @@ export function MobilePhoneAccessCard({ isArabic: ar, serviceEnabled, staff }: P
     startTransition(async () => {
       try {
         const result = selected.needsAccount && next !== null
-          ? await createEmployeePhoneAccount(selected.id, next)
+          ? await createEmployeePhoneAccount(selected.id, next, passwordPilot ? temporaryPassword : undefined)
           : await updateEmployeeMobileLogin(selected.id, next);
         if (result.ok) {
           if (next === null || selected.needsAccount) setPhone("");
-          if (selected.needsAccount) setUserId("");
+          if (selected.needsAccount) { setUserId(""); setTemporaryPassword(""); }
           setMessage(next === null ? (ar ? "اتلغى الدخول بالرقم." : "Phone sign-in removed.") : (ar ? "رقم الدخول اتحفظ." : "Sign-in number saved."));
         } else if (result.error === "duplicate") {
           setMessage(ar ? "الرقم مربوط بموظف تاني في الشركة." : "This number is linked to another employee in your company.");
         } else if (result.error === "invalid") {
-          setMessage(ar ? "اتأكد من رقم الموبايل المصري ومن تفعيل الخدمة." : "Check the Egyptian mobile number and make sure SMS is enabled.");
+          setMessage(ar ? "راجع رقم الموبايل، وتأكد إن الباسورد المؤقت ١٢ حرف أو أكتر وفيه رقم." : "Check the number and use a temporary password with at least 12 characters and one digit.");
         } else if (result.error === "changed") {
           setMessage(ar ? "راجع حالة الحساب والدعوات المعلّقة، وبعدين جرّب تاني." : "Check the account and any pending invitation, then try again.");
         } else {
@@ -39,6 +40,22 @@ export function MobilePhoneAccessCard({ isArabic: ar, serviceEnabled, staff }: P
         }
       } catch {
         setMessage(ar ? "التعديل ما اتحفظش. جرّب تاني." : "Change not saved. Try again.");
+      }
+    });
+  };
+
+  const reset = () => {
+    if (!selected || pending || !selected.canReset) return;
+    setMessage("");
+    startTransition(async () => {
+      try {
+        const result = await resetEmployeeMobilePilotPassword(selected.id, temporaryPassword);
+        if (result.ok) setTemporaryPassword("");
+        setMessage(result.ok
+          ? (ar ? "الباسورد المؤقت الجديد اتحفظ. الموظف لازم يغيّره في الدخول الجاي." : "Temporary password reset. The employee must change it at next sign-in.")
+          : (ar ? "التغيير ما اتحفظش. اختار باسورد جديد وبعدين جرّب تاني." : "Not reset. Choose a different password and try again."));
+      } catch {
+        setMessage(ar ? "التغيير ما اتحفظش." : "Password not reset.");
       }
     });
   };
@@ -54,7 +71,7 @@ export function MobilePhoneAccessCard({ isArabic: ar, serviceEnabled, staff }: P
         <label htmlFor={id + "-staff"} className="block text-sm font-medium">{ar ? "الموظف" : "Employee"}</label>
         <select id={id + "-staff"} className="min-h-10 max-w-full rounded-md border bg-background px-2 text-sm" value={userId} disabled={pending} onChange={e => {
           const target = staff.find(u => u.id === e.target.value);
-          setUserId(e.target.value); setPhone(target?.phone ?? ""); setMessage("");
+          setUserId(e.target.value); setPhone(target?.phone ?? ""); setTemporaryPassword(""); setMessage("");
         }}>
           <option value="">{ar ? "اختار الموظف" : "Choose employee"}</option>
           {staff.map(u => <option value={u.id} key={u.id}>{u.name} · {u.code}{u.needsAccount ? (ar ? " · حساب جديد" : " · New account") : ""}</option>)}
@@ -63,8 +80,14 @@ export function MobilePhoneAccessCard({ isArabic: ar, serviceEnabled, staff }: P
           <label htmlFor={id + "-phone"} className="block text-sm font-medium">{ar ? "رقم الموبايل لتسجيل الدخول" : "Sign-in mobile number"}</label>
           <Input id={id + "-phone"} className="max-w-sm" dir="ltr" type="tel" placeholder="01XXXXXXXXX" value={phone} maxLength={40} disabled={!serviceEnabled || pending || !selected.enabledUser} onChange={e => setPhone(e.target.value)} />
           {!selected.enabledUser && <p className="text-xs text-muted-foreground">{ar ? "لازم الموظف يكمّل تفعيل حسابه الأول." : "The employee must activate their account first."}</p>}
+          {passwordPilot && (selected.needsAccount || (selected.canReset && selected.phone)) && <>
+            <label htmlFor={id + "-password"} className="block text-sm font-medium">{ar ? "باسورد مؤقت للموظف" : "Temporary employee password"}</label>
+            <Input id={id + "-password"} className="max-w-sm" dir="ltr" type="password" autoComplete="new-password" value={temporaryPassword} maxLength={72} disabled={pending} onChange={e => setTemporaryPassword(e.target.value)} />
+            <p className="text-xs text-muted-foreground">{ar ? "١٢ حرف أو أكتر وفيه رقم. سلّمه للموظف بشكل خاص؛ لازم يغيّره أول ما يدخل." : "At least 12 characters and a digit. Give it privately to the employee, who must change it on first sign-in."}</p>
+          </>}
           <div className="flex flex-wrap gap-2">
-            <Button type="button" disabled={!serviceEnabled || !selected.enabledUser || pending || !phone.trim()} onClick={() => submit(phone)}>{selected.needsAccount ? (ar ? "إنشاء حساب بالموبايل" : "Create phone account") : (ar ? "حفظ رقم الدخول" : "Save sign-in number")}</Button>
+            <Button type="button" disabled={!serviceEnabled || !selected.enabledUser || pending || !phone.trim() || (passwordPilot && selected.needsAccount && temporaryPassword.length < 12)} onClick={() => submit(phone)}>{selected.needsAccount ? (ar ? "إنشاء حساب بالموبايل" : "Create phone account") : (ar ? "حفظ رقم الدخول" : "Save sign-in number")}</Button>
+            {passwordPilot && selected.canReset && selected.phone && <Button type="button" variant="outline" disabled={pending || temporaryPassword.length < 12} onClick={reset}>{ar ? "تعيين باسورد مؤقت جديد" : "Reset temporary password"}</Button>}
             {selected.phone && <Button type="button" variant="outline" disabled={pending} onClick={() => submit(null)}>{ar ? "إلغاء الدخول بالرقم" : "Remove phone sign-in"}</Button>}
           </div>
         </>}

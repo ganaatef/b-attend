@@ -1318,6 +1318,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Latest attempt not confirmed'**
   String get homeAttemptUnconfirmed;
+
+  /// No description provided for @loginPilotUseEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Use email and password'**
+  String get loginPilotUseEmail;
+
+  /// No description provided for @loginPilotUseMobile.
+  ///
+  /// In en, this message translates to:
+  /// **'Use mobile number and password'**
+  String get loginPilotUseMobile;
+
+  /// No description provided for @loginPilotFirstSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'First sign-in: replace the temporary password before continuing.'**
+  String get loginPilotFirstSignIn;
+
+  /// No description provided for @loginPilotNewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get loginPilotNewPassword;
+
+  /// No description provided for @loginPilotPasswordRequirements.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a different password with at least 12 characters and a digit (0–9).'**
+  String get loginPilotPasswordRequirements;
+
+  /// No description provided for @loginPilotPasswordExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The temporary password expired. Ask your company owner for a new one.'**
+  String get loginPilotPasswordExpired;
 }
 
 class _AppLocalizationsDelegate

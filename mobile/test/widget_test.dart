@@ -102,6 +102,70 @@ void main() {
       );
     });
 
+    testWidgets(
+      'pilot puts phone first and rotates the password before entering the app',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        var calls = 0;
+        final harness = Harness(
+          FakeServer({
+            'GET /api/mobile/auth/phone': (_) =>
+                json({'enabled': false, 'passwordPilot': true}),
+            'POST /api/mobile/auth/login': (request) {
+              calls++;
+              expect(request.body?['phone'], '٠١٠١٢٣٤٥٦٧٨');
+              expect(request.body?['email'], isNull);
+              if (calls == 1) {
+                return json({'error': 'PASSWORD_CHANGE_REQUIRED'}, 409);
+              }
+              expect(request.body?['newPassword'], 'QA-Different3!');
+              return json({
+                'token': 'pilot-fixture-token',
+                'expiresInSeconds': 604800,
+                'workspace': 'qa',
+                'employee': {'id': 'e1', 'name': 'Test'},
+              });
+            },
+            'GET /api/mobile/dashboard': (_) => json(dashboardJson()),
+          }),
+        );
+        await harness.pump(tester);
+        final phone = find.byKey(const Key('login.phonePasswordNumber'));
+        final email = find.byKey(const Key('login.email'));
+        final toggle = find.byKey(const Key('login.togglePhonePassword'));
+        expect(phone, findsOneWidget);
+        expect(email, findsNothing);
+        await tester.ensureVisible(toggle);
+        await tester.tap(toggle);
+        await tester.pumpAndSettle();
+        expect(email, findsOneWidget);
+        await tester.tap(toggle);
+        await tester.pumpAndSettle();
+        await tester.enterText(phone, '٠١٠١٢٣٤٥٦٧٨');
+        await tester.enterText(
+          find.byKey(const Key('login.password')),
+          'QA-Temporary1!',
+        );
+        final submit = find.byKey(const Key('login.submit'));
+        await tester.ensureVisible(submit);
+        await tester.tap(submit);
+        await tester.pumpAndSettle();
+        final newPassword = find.byKey(const Key('login.newPassword'));
+        expect(newPassword, findsOneWidget);
+        expect(harness.auth.status, AuthStatus.signedOut);
+        await tester.enterText(newPassword, 'QA-Different3!');
+        await tester.ensureVisible(submit);
+        await tester.tap(submit);
+        await tester.pumpAndSettle();
+        expect(harness.auth.status, AuthStatus.signedIn);
+        expect(calls, 2);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
     testWidgets('phone first only when enabled; password remains available', (
       tester,
     ) async {

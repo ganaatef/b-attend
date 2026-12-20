@@ -723,4 +723,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeAttemptUnconfirmed => 'Latest attempt not confirmed';
+
+  @override
+  String get loginPilotUseEmail => 'Use email and password';
+
+  @override
+  String get loginPilotUseMobile => 'Use mobile number and password';
+
+  @override
+  String get loginPilotFirstSignIn =>
+      'First sign-in: replace the temporary password before continuing.';
+
+  @override
+  String get loginPilotNewPassword => 'New password';
+
+  @override
+  String get loginPilotPasswordRequirements =>
+      'Choose a different password with at least 12 characters and a digit (0–9).';
+
+  @override
+  String get loginPilotPasswordExpired =>
+      'The temporary password expired. Ask your company owner for a new one.';
 }

@@ -40,6 +40,7 @@ export async function requireMobileEmployee(request: NextRequest): Promise<Mobil
         companyId: session.tenantId,
         role: "EMPLOYEE",
         status: "ACTIVE",
+        forcePasswordChange: false,
         deletedAt: null,
         employeeId: { not: null },
       },
