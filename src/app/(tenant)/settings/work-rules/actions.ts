@@ -177,3 +177,53 @@ export async function setDepartmentRestDayClockAction(departmentId: string, allo
     return { ok: false, error: "An unexpected error occurred. Please try again." };
   }
 }
+
+const rate = z.coerce.number().min(1).max(5);
+const PayRulesSchema = z.object({
+  overtimeEnabled: z.boolean(),
+  requireApprovalOvertime: z.boolean(),
+  overtimeMinMinutes: z.coerce.number().int().min(0).max(240),
+  dayOvertimeRate: rate,
+  nightOvertimeRate: rate,
+  restDayWorkRate: rate,
+  restDayCompensation: z.enum(["NONE", "COMP_DAY"]),
+  holidayWorkRate: rate,
+  holidayCompensation: z.enum(["NONE", "COMP_DAY"]),
+});
+
+/** The company's overtime and holiday-work pay rules (used by payroll). */
+export async function updateWorkPayRulesAction(_prev: WorkRulesActionState, formData: FormData): Promise<WorkRulesActionState> {
+  try {
+    const s = await requireSettingsManager();
+    const parsed = PayRulesSchema.safeParse({
+      overtimeEnabled: formData.get("overtimeEnabled") === "true",
+      requireApprovalOvertime: formData.get("requireApprovalOvertime") === "true",
+      overtimeMinMinutes: formData.get("overtimeMinMinutes"),
+      dayOvertimeRate: formData.get("dayOvertimeRate"),
+      nightOvertimeRate: formData.get("nightOvertimeRate"),
+      restDayWorkRate: formData.get("restDayWorkRate"),
+      restDayCompensation: formData.get("restDayCompensation"),
+      holidayWorkRate: formData.get("holidayWorkRate"),
+      holidayCompensation: formData.get("holidayCompensation"),
+    });
+    if (!parsed.success) return { ok: false, errorCode: "INVALID_RULES", error: parsed.error.issues[0]?.message };
+    const before = await db.companySettings.findUnique({ where: { companyId: s.tenantId } });
+    await db.companySettings.upsert({
+      where: { companyId: s.tenantId },
+      update: parsed.data,
+      create: { companyId: s.tenantId, ...parsed.data },
+    });
+    const keys = Object.keys(parsed.data) as (keyof typeof parsed.data)[];
+    await logTenantEvent({
+      companyId: s.tenantId, actorId: s.sub, actorEmail: s.email, action: "WORK_PAY_RULES_UPDATED", entityType: "CompanySettings",
+      beforeData: before ? Object.fromEntries(keys.map((k) => [k, before[k]])) : null,
+      afterData: parsed.data,
+    });
+    revalidatePath("/settings/work-rules");
+    revalidatePath("/settings");
+    return { ok: true };
+  } catch (e) {
+    console.error("[work-rules] updateWorkPayRulesAction failed:", e);
+    return { ok: false, error: "An unexpected error occurred. Please try again." };
+  }
+}

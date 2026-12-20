@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/db", () => ({
   db: {
     payrollProfile: { findFirst: mocks.profile },
+    // Company work rules: none saved, so the Egyptian-law defaults apply.
+    companySettings: { findUnique: async () => null },
     attendanceDay: { findMany: mocks.attendance },
     schedule: { findMany: mocks.schedule },
     payrollAdjustment: { findMany: mocks.adjustments },

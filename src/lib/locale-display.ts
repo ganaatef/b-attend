@@ -487,6 +487,7 @@ export const auditActionLabelsAr: Record<string, string> = {
   MISSION_REJECTED: "رفض مأمورية",
   MISSION_CANCELLED: "إلغاء مأمورية",
   ATTENDANCE_RECORDED_BY_MANAGER: "تسجيل حضور بواسطة المدير",
+  WORK_PAY_RULES_UPDATED: "تعديل قواعد الأوفر تايم وأجر الإجازات",
 };
 
 export const auditActionLabelsEn: Record<string, string> = {
@@ -514,6 +515,7 @@ export const auditActionLabelsEn: Record<string, string> = {
   MISSION_REJECTED: "Mission rejected",
   MISSION_CANCELLED: "Mission cancelled",
   ATTENDANCE_RECORDED_BY_MANAGER: "Attendance recorded by manager",
+  WORK_PAY_RULES_UPDATED: "Overtime and holiday pay rules updated",
 };
 
 /** "BRANCH_CREATED" -> "Branch created", for actions without an explicit label. */

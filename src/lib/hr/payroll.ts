@@ -14,6 +14,14 @@ import type { Prisma } from "@prisma/client";
 import { loadRuleForMonth } from "./payroll-rules";
 import { calcOvertime, classifyOvertimeDay, computeStatutory, sumOvertime, type OvertimeDayInput } from "./payroll-statutory";
 import { sumAdvanceDeductions } from "./salary-advance-rules";
+import {
+  applyCompanyOvertimeRule,
+  companyPayRulesFrom,
+  eligibleOvertimeDays,
+  overtimeHourlyRate,
+  premiumWorkPay,
+  type CompanyPayRules,
+} from "./work-pay-rules";
 import { claimAdvancesForPayrollRun } from "./salary-advances";
 
 // ─────────────────────────────────────────────
@@ -33,6 +41,11 @@ export interface AttendanceSummary {
   earlyLeaveMinutes: number;
   /** Days with overtime, for tiered overtime pay. */
   overtimeDays?: OvertimeDayInput[];
+  /** Work on weekly days off (REST_DAY_WORK) and public holidays (HOLIDAY_WORK). */
+  restDayWorkDays?: number;
+  restDayWorkMinutes?: number;
+  holidayWorkDays?: number;
+  holidayWorkMinutes?: number;
 }
 
 export interface PayrollCalcResult {
@@ -96,6 +109,10 @@ export async function summarizeAttendanceForPayroll(
   let totalOvertimeMinutes = 0;
   let totalLateMinutes = 0;
   let totalEarlyLeaveMinutes = 0;
+  let restDayWorkDays = 0;
+  let restDayWorkMinutes = 0;
+  let holidayWorkDays = 0;
+  let holidayWorkMinutes = 0;
   const overtimeDays: OvertimeDayInput[] = [];
 
   for (const ad of attendanceDays) {
@@ -114,7 +131,16 @@ export async function summarizeAttendanceForPayroll(
         leaveDays++;
         break;
       case "OFF":
+      case "HOLIDAY":
         offDays++;
+        break;
+      case "REST_DAY_WORK":
+        restDayWorkDays++;
+        restDayWorkMinutes += ad.workedMinutes;
+        break;
+      case "HOLIDAY_WORK":
+        holidayWorkDays++;
+        holidayWorkMinutes += ad.workedMinutes;
         break;
       default:
         break;
@@ -140,6 +166,29 @@ export async function summarizeAttendanceForPayroll(
     lateMinutes: totalLateMinutes,
     earlyLeaveMinutes: totalEarlyLeaveMinutes,
     overtimeDays,
+    restDayWorkDays,
+    restDayWorkMinutes,
+    holidayWorkDays,
+    holidayWorkMinutes,
+  };
+}
+
+/**
+ * The attendance figures base pay is computed from. Premium work days (weekly
+ * day off, public holiday) paid at the company's rate are paid in full by
+ * that premium, so daily/hourly base pay leaves them out; when the company
+ * compensates with a day off instead, they count as ordinary worked days.
+ * Monthly base pay is the salary either way.
+ */
+export function baseSummaryForPay(summary: AttendanceSummary, company: CompanyPayRules): AttendanceSummary {
+  const restComp = company.restDayCompensation === "COMP_DAY";
+  const holidayComp = company.holidayCompensation === "COMP_DAY";
+  const compDays = (restComp ? summary.restDayWorkDays ?? 0 : 0) + (holidayComp ? summary.holidayWorkDays ?? 0 : 0);
+  const premiumMinutes = (restComp ? 0 : summary.restDayWorkMinutes ?? 0) + (holidayComp ? 0 : summary.holidayWorkMinutes ?? 0);
+  return {
+    ...summary,
+    presentDays: summary.presentDays + compDays,
+    workedHours: Math.max(0, Math.round((summary.workedHours - premiumMinutes / 60) * 100) / 100),
   };
 }
 
@@ -292,9 +341,11 @@ export async function calculatePayrollLine(
   payrollRunId?: string,
   client: Prisma.TransactionClient = db
 ): Promise<PayrollCalcResult> {
-  const profile = await client.payrollProfile.findFirst({
-    where: { employeeId, companyId, active: true },
-  });
+  const [profile, companySettings] = await Promise.all([
+    client.payrollProfile.findFirst({ where: { employeeId, companyId, active: true } }),
+    client.companySettings.findUnique({ where: { companyId } }),
+  ]);
+  const company = companyPayRulesFrom(companySettings);
 
   const summary = await summarizeAttendanceForPayroll(employeeId, companyId, year, month, client);
   const notes: string[] = [];
@@ -323,22 +374,57 @@ export async function calculatePayrollLine(
 
   notes.push(`Salary type: ${profile.salaryType}`);
 
-  const basePay = calculateBasePay(profile, summary, notes);
+  const basePay = calculateBasePay(profile, baseSummaryForPay(summary, company), notes);
   let overtimePay: number;
   let overtimeFlag = false;
   const statutoryOn = !!(profile as { statutoryEnabled?: boolean }).statutoryEnabled;
-  const otRule = statutoryOn && summary.overtimeHours > 0 && summary.overtimeDays?.length ? await loadRuleForMonth("overtime", year, month, client) : null;
-  if (otRule) {
-    const tiers = sumOvertime(summary.overtimeDays!.map((d) => classifyOvertimeDay(d, otRule.value)));
-    overtimePay = Math.round(calcOvertime(overtimeMonthlyWage(profile), tiers, otRule.value).pay);
-    notes.push(`Overtime = day ${tiers.day}h x${otRule.value.dayMultiplier}, night ${tiers.night}h x${otRule.value.nightMultiplier}, rest-day ${tiers.restDay}h x${otRule.value.restDayMultiplier} = ${overtimePay}`);
-    if (tiers.excessHours > 0) notes.push(`WARNING: ${tiers.excessHours}h exceed the ${otRule.value.maxHoursPerDay}h daily cap and are unpaid`);
+
+  // Company overtime rules: off entirely, or only days whose extra time
+  // reaches the company's minimum count.
+  const rawOvertimeHours = summary.overtimeHours;
+  const otDays = eligibleOvertimeDays(summary.overtimeDays ?? [], company);
+  summary.overtimeHours = Math.round((otDays.reduce((m, d) => m + d.overtimeMinutes, 0) / 60) * 100) / 100;
+  if (!company.overtimeEnabled && rawOvertimeHours > 0) notes.push(`Overtime is turned off for this company (${rawOvertimeHours}h not paid)`);
+  else if (summary.overtimeHours < rawOvertimeHours) {
+    notes.push(`Overtime under ${company.overtimeMinMinutes} minutes on a day is not counted (${Math.round((rawOvertimeHours - summary.overtimeHours) * 100) / 100}h)`);
+  }
+
+  const otRule = statutoryOn && (summary.overtimeHours > 0 || (summary.restDayWorkMinutes ?? 0) + (summary.holidayWorkMinutes ?? 0) > 0)
+    ? await loadRuleForMonth("overtime", year, month, client)
+    : null;
+  if (otRule && summary.overtimeHours > 0) {
+    const rule = applyCompanyOvertimeRule(otRule.value, company);
+    const tiers = sumOvertime(otDays.map((d) => classifyOvertimeDay(d, rule)));
+    overtimePay = Math.round(calcOvertime(overtimeMonthlyWage(profile), tiers, rule).pay);
+    notes.push(`Overtime = day ${tiers.day}h x${rule.dayMultiplier}, night ${tiers.night}h x${rule.nightMultiplier}, rest-day ${tiers.restDay}h x${rule.restDayMultiplier} = ${overtimePay}`);
+    if (tiers.excessHours > 0) notes.push(`WARNING: ${tiers.excessHours}h exceed the ${rule.maxHoursPerDay}h daily cap and are unpaid`);
     for (const a of tiers.assumptions) notes.push(`Overtime assumption: ${a}`);
     overtimeFlag = !otRule.verifiedByAccountant;
     if (overtimeFlag) notes.push("NEEDS ACCOUNTANT: overtime tiers/night window not accountant-verified");
   } else {
     overtimePay = calculateOvertimePay(profile, summary.overtimeHours, notes);
   }
+
+  // Work on weekly days off and public holidays, at the company's rates on
+  // the same hourly wage overtime uses (or a compensatory day off instead).
+  const premium = premiumWorkPay({
+    hourlyRate: overtimeHourlyRate(profile, otRule?.value.dailyHours ?? 8),
+    restDayMinutes: summary.restDayWorkMinutes ?? 0,
+    restDays: summary.restDayWorkDays ?? 0,
+    holidayMinutes: summary.holidayWorkMinutes ?? 0,
+    holidayDays: summary.holidayWorkDays ?? 0,
+  }, company);
+  if ((summary.restDayWorkMinutes ?? 0) > 0) {
+    notes.push(company.restDayCompensation === "COMP_DAY"
+      ? `Rest-day work: ${summary.restDayWorkDays} day(s), compensatory day(s) off owed instead of pay`
+      : `Rest-day work = ${Math.round(((summary.restDayWorkMinutes ?? 0) / 60) * 100) / 100}h x${company.restDayWorkRate} = ${premium.restDayPay}`);
+  }
+  if ((summary.holidayWorkMinutes ?? 0) > 0) {
+    notes.push(company.holidayCompensation === "COMP_DAY"
+      ? `Public holiday work: ${summary.holidayWorkDays} day(s), compensatory day(s) off owed instead of pay`
+      : `Public holiday work = ${Math.round(((summary.holidayWorkMinutes ?? 0) / 60) * 100) / 100}h x${company.holidayWorkRate} = ${premium.holidayPay}`);
+  }
+  overtimePay += premium.restDayPay + premium.holidayPay;
   const absenceDeduction = calculateAbsenceDeduction(profile, summary.absentDays, notes);
   const lateDeduction = calculateLateDeduction(profile, summary.lateMinutes, notes);
 

@@ -265,6 +265,14 @@ enum AttendanceDayStatus {
   HOLIDAY_WORK
 }
 
+/// How work on a day off / public holiday is compensated.
+enum WorkCompensation {
+  /// Paid at the company's rate.
+  NONE
+  /// A compensatory day off instead of the premium.
+  COMP_DAY
+}
+
 enum ScheduleStatus {
   SCHEDULED
   OFF
@@ -735,6 +743,19 @@ model CompanySettings {
   trustRequireLiveness            Boolean  @default(false)
   biometricRetentionHours         Int      @default(24)
   payrollIntegration              String?
+  /// Company overtime and holiday-work pay rules (Egyptian-law defaults).
+  /// Overtime shorter than overtimeMinMinutes on a day is not overtime.
+  overtimeEnabled                 Boolean          @default(true)
+  overtimeMinMinutes              Int              @default(30)
+  dayOvertimeRate                 Float            @default(1.35)
+  nightOvertimeRate               Float            @default(1.7)
+  /// Work on a weekly day off: paid at restDayWorkRate x hourly wage, or a
+  /// compensatory day off instead (COMP_DAY).
+  restDayWorkRate                 Float            @default(2)
+  restDayCompensation             WorkCompensation @default(NONE)
+  /// Work on a public holiday (Egyptian law: double pay).
+  holidayWorkRate                 Float            @default(2)
+  holidayCompensation             WorkCompensation @default(NONE)
   whatsappNotifications           Boolean  @default(false)
   emailNotifications              Boolean  @default(true)
   createdAt                       DateTime @default(now())

@@ -12,6 +12,8 @@ import { formatDayKey, tenantYmd, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { AddHolidayForm, EditHolidayForm, EgyptPresetButton } from "./HolidayForms";
 import { DepartmentRestDayToggle } from "./DepartmentRestDayToggle";
+import { PayRulesForm } from "./PayRulesForm";
+import { companyPayRulesFrom } from "@/lib/hr/work-pay-rules";
 
 export const dynamic = "force-dynamic";
 
@@ -36,13 +38,15 @@ export default async function WorkRulesPage({ searchParams }: { searchParams: Pr
   const year = Number.isInteger(requested) && requested >= 2000 && requested <= 2100 ? requested : currentYear;
   const years = [...new Set([currentYear - 1, currentYear, currentYear + 1, 2027])].sort();
 
-  const [holidays, departments] = await Promise.all([
+  const [holidays, departments, settings] = await Promise.all([
     db.publicHoliday.findMany({
       where: { companyId: tid, date: { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) } },
       orderBy: { date: "asc" },
     }),
     db.department.findMany({ where: { companyId: tid, active: true }, select: { id: true, name: true, allowClockOnDaysOff: true }, orderBy: { name: "asc" } }),
+    db.companySettings.findUnique({ where: { companyId: tid } }),
   ]);
+  const payRules = companyPayRulesFrom(settings);
   const dateLocale = locale === "ar" ? "ar-EG" : "en-US";
   const estimatedCount = holidays.filter((h) => h.estimated).length;
 
@@ -134,6 +138,16 @@ export default async function WorkRulesPage({ searchParams }: { searchParams: Pr
             </div>
           )}
           <p className="mt-2 text-xs text-muted-foreground">{t("restDayNoDepartmentNote")}</p>
+        </CardContent>
+      </Card>
+
+      <Card id="pay-rules">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-semibold text-foreground">{t("payRulesTitle")}</CardTitle>
+          <p className="mt-1 text-xs text-muted-foreground">{t("payRulesDesc")}</p>
+        </CardHeader>
+        <CardContent>
+          <PayRulesForm values={{ ...payRules, requireApprovalOvertime: settings?.requireApprovalOvertime ?? true }} />
         </CardContent>
       </Card>
     </div>
