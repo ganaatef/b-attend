@@ -500,6 +500,25 @@ html[lang="en"] {
     0 50px 90px -30px rgba(0, 0, 0, 0.9),
     0 0 80px -20px rgba(30, 136, 229, 0.55);
 }
+/* Pointer tilt (see components/motion/Tilt.tsx). */
+.ba-tilt {
+  transform-style: preserve-3d;
+  transition: transform 0.6s var(--ba-ease-out);
+}
+.ba-tilt__glare {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.ba-tilt__spot {
+  position: absolute;
+  inset: -50%;
+  background: radial-gradient(circle at center, rgba(255, 255, 255, 0.32), transparent 38%);
+  opacity: 0;
+  transition: opacity 0.4s ease, transform 0.6s var(--ba-ease-out);
+}
 .ba-map {
   background-color: #e8f1fb;
   background-image:

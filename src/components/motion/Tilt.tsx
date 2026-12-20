@@ -1,25 +1,20 @@
 "use client";
 
 /**
- * Pointer-driven 3D tilt. The children are rendered on the server and simply
- * passed through, so this adds only a small client wrapper.
+ * Pointer-driven 3D tilt with an optional soft glare.
+ *
+ * Deliberately tiny (no animation library) so the landing page stays light:
+ * pointer moves write a transform once per frame and a CSS transition eases
+ * it, which reads like a spring. The children are rendered on the server and
+ * passed through untouched.
  *
  * - Mouse only: touch scrolling never tilts anything.
  * - Visitors who prefer reduced motion get a flat, still element.
- * - Only transform (and the glare's opacity) change.
+ * - Only transform and opacity change.
  */
-import { useRef } from "react";
-import {
-  motion,
-  useMotionTemplate,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-  useTransform,
-} from "framer-motion";
+import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
-
-const SPRING = { stiffness: 150, damping: 18, mass: 0.6 };
+import { prefersReducedMotion } from "./reduced-motion";
 
 export function Tilt({
   children,
@@ -41,56 +36,52 @@ export function Tilt({
   /** Pixels to raise the element towards the viewer while hovered. */
   lift?: number;
 }) {
-  const reduce = useReducedMotion();
-  const ref = useRef<HTMLDivElement>(null);
-  const px = useMotionValue(0.5);
-  const py = useMotionValue(0.5);
-  const active = useMotionValue(0);
+  const outerRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const spotRef = useRef<HTMLSpanElement>(null);
+  const frame = useRef(0);
 
-  const rotateX = useSpring(useTransform(py, [0, 1], [max, -max]), SPRING);
-  const rotateY = useSpring(useTransform(px, [0, 1], [-max, max]), SPRING);
-  const z = useSpring(useTransform(active, [0, 1], [0, lift]), SPRING);
-  const glareOpacity = useSpring(active, SPRING);
-  const gx = useTransform(px, (v) => `${v * 100}%`);
-  const gy = useTransform(py, (v) => `${v * 100}%`);
-  const glareBg = useMotionTemplate`radial-gradient(420px circle at ${gx} ${gy}, rgba(255,255,255,0.35), transparent 45%)`;
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+
+  function apply(x: number, y: number, active: boolean) {
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => {
+      const inner = innerRef.current;
+      if (inner) {
+        inner.style.transform = active
+          ? `rotateX(${((0.5 - y) * 2 * max).toFixed(2)}deg) rotateY(${((x - 0.5) * 2 * max).toFixed(2)}deg) translateZ(${lift}px)`
+          : "";
+      }
+      const spot = spotRef.current;
+      if (spot) {
+        spot.style.opacity = active ? "1" : "0";
+        spot.style.transform = `translate(${((x - 0.5) * 50).toFixed(1)}%, ${((y - 0.5) * 50).toFixed(1)}%)`;
+      }
+    });
+  }
 
   function onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
-    if (reduce || event.pointerType !== "mouse" || !ref.current) return;
-    const rect = ref.current.getBoundingClientRect();
-    px.set((event.clientX - rect.left) / rect.width);
-    py.set((event.clientY - rect.top) / rect.height);
-    active.set(1);
+    const outer = outerRef.current;
+    if (!outer || event.pointerType !== "mouse" || prefersReducedMotion()) return;
+    const rect = outer.getBoundingClientRect();
+    apply((event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height, true);
   }
 
-  function onPointerLeave() {
-    px.set(0.5);
-    py.set(0.5);
-    active.set(0);
-  }
-
-  // One markup for server and client (the preference is only known in the
-  // browser); with reduced motion the handlers do nothing and it stays flat.
   return (
     <div
-      ref={ref}
+      ref={outerRef}
       className={cn("ba-perspective", className)}
       onPointerMove={onPointerMove}
-      onPointerLeave={onPointerLeave}
+      onPointerLeave={() => apply(0.5, 0.5, false)}
     >
-      <motion.div
-        className={cn("ba-preserve relative h-full", innerClassName)}
-        style={{ rotateX, rotateY, z }}
-      >
+      <div ref={innerRef} className={cn("ba-tilt relative h-full", innerClassName)}>
         {children}
         {glare ? (
-          <motion.div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-[inherit]"
-            style={{ background: glareBg, opacity: glareOpacity }}
-          />
+          <span aria-hidden="true" className="ba-tilt__glare">
+            <span ref={spotRef} className="ba-tilt__spot" />
+          </span>
         ) : null}
-      </motion.div>
+      </div>
     </div>
   );
 }

@@ -4,9 +4,10 @@
  * A number that counts up the first time it scrolls into view.
  * The real value is rendered on the server and stays put for visitors who
  * prefer reduced motion, so nothing depends on JavaScript to be readable.
+ * No animation library: an IntersectionObserver and requestAnimationFrame.
  */
 import { useEffect, useRef } from "react";
-import { animate, useInView, useReducedMotion } from "framer-motion";
+import { prefersReducedMotion } from "./reduced-motion";
 
 const format = (value: number) => new Intl.NumberFormat("en-US").format(value);
 
@@ -17,32 +18,51 @@ export function CountUp({
   className,
 }: {
   value: number;
+  /** Seconds. */
   duration?: number;
   suffix?: string;
   className?: string;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: "0px 0px -10% 0px" });
-  const reduce = useReducedMotion();
+  const finalText = `${format(value)}${suffix}`;
 
   useEffect(() => {
     const node = ref.current;
-    if (!node || !inView || reduce || value === 0) return;
-    const controls = animate(0, value, {
-      duration,
-      ease: [0.16, 1, 0.3, 1],
-      onUpdate: (latest) => {
-        // Write into React's own text node so later renders stay in sync.
-        const text = node.firstChild;
-        if (text && text.nodeType === Node.TEXT_NODE) text.nodeValue = `${format(Math.round(latest))}${suffix}`;
+    const text = node?.firstChild;
+    if (!node || !text || text.nodeType !== Node.TEXT_NODE || value === 0) return;
+    if (prefersReducedMotion() || typeof IntersectionObserver === "undefined") return;
+
+    let raf = 0;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        let start = 0;
+        const step = (now: number) => {
+          if (!start) start = now;
+          const progress = Math.min(1, (now - start) / (duration * 1000));
+          const eased = 1 - Math.pow(1 - progress, 4);
+          text.nodeValue = `${format(Math.round(value * eased))}${suffix}`;
+          if (progress < 1) raf = requestAnimationFrame(step);
+        };
+        raf = requestAnimationFrame(step);
       },
-    });
-    return () => controls.stop();
-  }, [inView, reduce, value, duration, suffix]);
+      { rootMargin: "0px 0px -10% 0px" },
+    );
+    observer.observe(node);
+
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(raf);
+      // Always leave the latest real value on screen (React has already
+      // written the new one into data-value by the time this runs).
+      text.nodeValue = node.dataset.value ?? text.nodeValue;
+    };
+  }, [value, duration, suffix]);
 
   return (
-    <span ref={ref} className={className} style={{ fontVariantNumeric: "tabular-nums" }}>
-      {`${format(value)}${suffix}`}
+    <span ref={ref} data-value={finalText} className={className} style={{ fontVariantNumeric: "tabular-nums" }}>
+      {finalText}
     </span>
   );
 }
