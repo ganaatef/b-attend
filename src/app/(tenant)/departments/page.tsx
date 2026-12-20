@@ -10,6 +10,8 @@ import { DepartmentNumberingEditor, DepartmentNumberingIntro, DepartmentNumberin
 import { suggestEmployeeCodes } from "@/lib/employee-codes-server";
 import { deleteDepartmentAction, createDepartmentAction, updateDepartmentCodesAction } from "../actions";
 import { Trash2, Layers } from "lucide-react";
+import { PageHeader } from "@/components/app/PageHeader";
+import { FolderTree as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +31,11 @@ export default async function DepartmentsPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <div><h1 className="text-lg font-bold text-foreground">{t("title")}</h1><p className="text-sm text-muted-foreground">{departments.length} {t("title").toLowerCase()}.</p></div>
+      <PageHeader
+        title={t("title")}
+        description={<>{departments.length} {t("title").toLowerCase()}.</>}
+        icon={PageIcon}
+      />
       <Card className="border-border p-4">
         <h2 className="mb-3 text-sm font-semibold text-foreground">{t("addDepartmentBtn")}</h2>
         <DepartmentNumberingIntro />

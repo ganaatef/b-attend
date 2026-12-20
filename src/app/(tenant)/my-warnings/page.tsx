@@ -119,7 +119,7 @@ export default async function MyWarningsPage() {
                         await acknowledgeWarningAction(warningId);
                       }}>
                         <input type="hidden" name="warningId" value={w.id} />
-                        <button type="submit" className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
+                        <button type="submit" className="ba-action ba-action--ghost">
                           {t("acknowledge")}
                         </button>
                       </form>

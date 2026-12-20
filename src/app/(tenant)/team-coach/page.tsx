@@ -18,6 +18,8 @@ import { Brain, AlertCircle, TrendingUp, Trophy, Sunrise, ListChecks, Lock } fro
 import { generateTeamCoachSnapshot, type DateRange } from "@/lib/ai/coach-engine";
 import { canUseAiFeature } from "@/lib/ai/feature-gates";
 import { getProviderDisplayName } from "@/lib/ai/provider";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Brain as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +43,7 @@ export default async function TeamCoachPage() {
             <Lock className="mx-auto h-10 w-10 text-muted-foreground" />
             <h2 className="mt-3 text-base font-semibold text-foreground">{t("notAvailable")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{gate.reason}</p>
-            <Link href="/billing" className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+            <Link href="/billing" className="ba-action mt-4">
               {t("viewPlans")}
             </Link>
           </CardContent>
@@ -112,10 +114,11 @@ export default async function TeamCoachPage() {
     <div className="mx-auto max-w-6xl space-y-4">
       <div className="flex items-center gap-2">
         <Brain className="h-5 w-5 text-brand-accent" />
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">{branchName ? t("branchLabel", { name: branchName }) : t("allBranches")} · {t("employeesReviewed", { count: employees.length })}</p>
-        </div>
+        <PageHeader
+          title={t("title")}
+          description={<>{branchName ? t("branchLabel", { name: branchName }) : t("allBranches")} · {t("employeesReviewed", { count: employees.length })}</>}
+          icon={PageIcon}
+        />
       </div>
 
       {/* Summary */}

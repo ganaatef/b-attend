@@ -15,6 +15,8 @@ import { getStatusLabel } from "@/lib/status-labels";
 import { formatDayKey, formatTenantDate, tenantToday } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { AdvanceDecisionForm, CancelAdvanceButton, RecordAdvanceForm } from "./AdvanceForms";
+import { PageHeader } from "@/components/app/PageHeader";
+import { HandCoins as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -90,10 +92,11 @@ export default async function SalaryAdvancesPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        icon={PageIcon}
+      />
 
       {!payrollEnabled && (
         <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">

@@ -11,6 +11,8 @@ import { formatDateTime } from "@/lib/utils";
 import { getTranslations, getLocale } from "next-intl/server";
 import { displayTicketStatus, displayAuthorRole } from "@/lib/locale-display";
 import { adminPageMetadata } from "@/lib/admin-metadata";
+import { PageHeader } from "@/components/app/PageHeader";
+import { LifeBuoy as PageIcon } from "lucide-react";
 
 export async function generateMetadata() {
   return adminPageMetadata("adminSupport");
@@ -27,12 +29,14 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <div>
-        <Link href="/admin/support" className="text-xs text-muted-foreground hover:text-foreground">← {t("back")}</Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">{ticket.subject}</h1>
-        <p className="text-sm text-muted-foreground">{ticket.tenant?.name ?? ticket.createdByEmail} · {ticket.category ?? "Uncategorized"} · {ticket.priority} priority</p>
-        <Badge variant="outline" className="mt-2 text-xs">{displayTicketStatus(ticket.status, locale)}</Badge>
-      </div>
+      <PageHeader
+        title={ticket.subject}
+        description={<>{ticket.tenant?.name ?? ticket.createdByEmail} · {ticket.category ?? "Uncategorized"} · {ticket.priority} priority</>}
+        icon={PageIcon}
+        back={{ href: "/admin/support", label: t("back") }}
+      >
+        <Badge variant="outline">{displayTicketStatus(ticket.status, locale)}</Badge>
+      </PageHeader>
 
       <Card>
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("conversation")}</CardTitle></CardHeader>

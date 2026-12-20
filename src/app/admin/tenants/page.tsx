@@ -10,6 +10,8 @@ import { Building2 } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { adminPageMetadata } from "@/lib/admin-metadata";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Building2 as PageIcon } from "lucide-react";
 
 export async function generateMetadata() {
   return adminPageMetadata("adminTenants");
@@ -40,12 +42,11 @@ export default async function TenantsPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("companyCount", { count: tenants.length })}</p>
-        </div>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("companyCount", { count: tenants.length })}
+        icon={PageIcon}
+      />
 
       <div className="flex flex-wrap gap-1.5">
         {statusFilters.map((s) => {
@@ -54,7 +55,7 @@ export default async function TenantsPage({ searchParams }: { searchParams: Prom
             <Link
               key={s}
               href={s === "ALL" ? "/admin/tenants" : `/admin/tenants?status=${s}`}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium ${active ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground hover:bg-muted"}`}
+              className="ba-pill" data-active={active} aria-current={active ? "page" : undefined}
             >
               {s === "ALL" ? t("all") : getStatusLabel(s, locale)}
             </Link>
@@ -66,9 +67,9 @@ export default async function TenantsPage({ searchParams }: { searchParams: Prom
         {tenants.length === 0 ? (
           <EmptyState title={t("noResults")} description={t("noResultsDesc")} icon={Building2} />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b border-border text-xs text-muted-foreground">
+          <div className="ba-table-wrap">
+            <table className="ba-table">
+              <thead>
                 <tr>
                   <th className="px-4 py-3 text-start font-medium">{t("company")}</th>
                   <th className="px-4 py-3 text-start font-medium">{t("owner")}</th>
@@ -80,7 +81,7 @@ export default async function TenantsPage({ searchParams }: { searchParams: Prom
               </thead>
               <tbody>
                 {tenants.map((t_item) => (
-                  <tr key={t_item.id} className="border-b border-border/60 last:border-0 hover:bg-muted/30">
+                  <tr key={t_item.id}>
                     <td className="px-4 py-3">
                       <Link href={`/admin/tenants/${t_item.id}`} className="font-medium text-foreground hover:text-brand-accent">{t_item.name}</Link>
                       <p className="text-xs text-muted-foreground">{t_item.slug}</p>

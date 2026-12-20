@@ -10,6 +10,8 @@ import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { getRolePermissions, type HrPermission } from "@/lib/hr/permissions";
 import { AlertTriangle, Eye, Plus, Lock } from "lucide-react";
+import { PageHeader } from "@/components/app/PageHeader";
+import { AlertTriangle as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -113,17 +115,20 @@ export default async function WarningsListPage({ searchParams }: { searchParams:
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("listTitle")}</h1>
-          <p className="text-sm text-muted-foreground">{openCount} open · {ackCount} acknowledged · {criticalCount} critical</p>
-        </div>
-        {canManage && (
-          <Link href="/hr/warnings/new" className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90">
-            <Plus className="h-3.5 w-3.5" /> {t("newWarning")}
-          </Link>
-        )}
-      </div>
+      <PageHeader
+        title={t("listTitle")}
+        description={<>{openCount} open · {ackCount} acknowledged · {criticalCount} critical</>}
+        icon={PageIcon}
+        actions={
+          <>
+            {canManage && (
+              <Link href="/hr/warnings/new" className="ba-action">
+                <Plus className="h-3.5 w-3.5" /> {t("newWarning")}
+              </Link>
+            )}
+          </>
+        }
+      />
 
       <div className="grid gap-4 sm:grid-cols-5">
         <Card className="border-border p-4">
@@ -194,8 +199,8 @@ export default async function WarningsListPage({ searchParams }: { searchParams:
           {warnings.length === 0 ? (
             <EmptyState title={t("noWarningsFound")} icon={AlertTriangle} />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+            <div className="ba-table-wrap">
+              <table className="ba-table">
                 <thead>
                   <tr className="border-b border-border text-start text-xs font-medium text-muted-foreground">
                     <th className="pb-2 pe-4">{t("tableEmployee")}</th>

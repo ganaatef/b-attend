@@ -11,6 +11,8 @@ import { getStatusLabel } from "@/lib/status-labels";
 import { displayApprovalType } from "@/lib/locale-display";
 import { formatDayKey, tenantYmd } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Inbox as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +37,11 @@ export default async function RequestsPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <div><h1 className="text-lg font-bold text-foreground">{t("title")}</h1><p className="text-sm text-muted-foreground">{t("subtitle")}</p></div>
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        icon={PageIcon}
+      />
 
       <Link href="/missions" className="flex items-center justify-between rounded-xl border border-border bg-card/70 px-3 py-2.5 text-sm transition-colors hover:bg-muted/40">
         <span><span className="block font-medium text-foreground">{t("missionLink")}</span><span className="block text-xs text-muted-foreground">{t("missionLinkDesc")}</span></span>

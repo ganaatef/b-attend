@@ -7,6 +7,8 @@ import { formatNumber } from "@/lib/utils";
 import { adminPageMetadata } from "@/lib/admin-metadata";
 import { getTranslations } from "next-intl/server";
 import { requirePlatformPage } from "@/lib/auth/platform-page-guard";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Server as PageIcon } from "lucide-react";
 
 export async function generateMetadata() {
   return adminPageMetadata("adminSystem");
@@ -47,10 +49,11 @@ export default async function SystemPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("healthTitle")}</h1>
-        <p className="text-sm text-muted-foreground">{t("healthSubtitle")}</p>
-      </div>
+      <PageHeader
+        title={t("healthTitle")}
+        description={t("healthSubtitle")}
+        icon={PageIcon}
+      />
 
       <div className="grid gap-4 sm:grid-cols-2">
         {checks.map((c) => {

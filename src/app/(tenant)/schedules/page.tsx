@@ -15,6 +15,8 @@ import { getManagedBranchIds } from "@/lib/hr/permissions";
 import { TimeRange } from "@/components/LtrValue";
 import { addDaysYmd, dayKeyFromYmd, formatDayKey, formatTenantTime, isYmd, tenantYmd } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
+import { PageHeader } from "@/components/app/PageHeader";
+import { CalendarClock as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -65,10 +67,16 @@ export default async function SchedulesPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
-      <div className="flex items-center justify-between">
-        <div><h1 className="text-lg font-bold text-foreground">{t("title")}</h1><p className="text-sm text-muted-foreground">{t("count", { count: schedules.length, date: formatDayKey(date, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) })}</p></div>
-        {!isBranchManager && <Link href="/schedules/bulk" className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90"><Plus className="h-3.5 w-3.5" /> {t("bulkGenerate")}</Link>}
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={<>{t("count", { count: schedules.length, date: formatDayKey(date, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) })}</>}
+        icon={PageIcon}
+        actions={
+          <>
+            {!isBranchManager && <Link href="/schedules/bulk" className="ba-action"><Plus className="h-3.5 w-3.5" /> {t("bulkGenerate")}</Link>}
+          </>
+        }
+      />
       <div className="flex items-center gap-2">
         <Link href={`/schedules?date=${prevDay}`} className="rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted">{t("previousDay")}</Link>
         <DateNavigator defaultValue={dayStr} />
@@ -89,9 +97,9 @@ export default async function SchedulesPage({ searchParams }: { searchParams: Pr
       </Card>
       <Card className="border-border">
         {schedules.length === 0 ? <EmptyState title={t("noSchedulesForDay")} icon={CalendarClock} /> : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b border-border text-xs text-muted-foreground">
+          <div className="ba-table-wrap">
+            <table className="ba-table">
+              <thead>
                 <tr>
                   <th className="px-4 py-3 text-start font-medium">{t("employee")}</th>
                   <th className="px-4 py-3 text-start font-medium">{t("branch")}</th>
@@ -103,7 +111,7 @@ export default async function SchedulesPage({ searchParams }: { searchParams: Pr
               </thead>
               <tbody>
                 {schedules.map((s) => (
-                  <tr key={s.id} className="border-b border-border/60 last:border-0 hover:bg-muted/30">
+                  <tr key={s.id}>
                     <td className="px-4 py-3"><Link href={`/employees/${s.employeeId}`} className="font-medium text-foreground hover:text-brand-accent">{s.employee?.fullName}</Link><p className="text-xs text-muted-foreground">{s.employee?.employeeCode}</p></td>
                     <td className="px-4 py-3 text-muted-foreground">{s.branch?.name ?? "—"}</td>
                     <td className="px-4 py-3 text-muted-foreground">{s.shiftPolicy?.name ?? "—"}</td>

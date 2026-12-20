@@ -11,6 +11,8 @@ import { createLeaveRequestAction } from "../../actions";
 import { useTranslations } from "next-intl";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ServerError } from "@/components/forms/ServerError";
+import { PageHeader } from "@/components/app/PageHeader";
+import { CalendarDays as PageIcon } from "lucide-react";
 
 type Option = { id: string; label: string };
 
@@ -37,10 +39,11 @@ export default function NewLeaveRequestClient({ employees, leaveTypes }: { emplo
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <div>
-        <Link href="/hr/leaves" className="text-xs text-muted-foreground hover:text-foreground">{t("backToLeave")}</Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">{t("newLeaveRequest")}</h1>
-      </div>
+      <PageHeader
+        title={t("newLeaveRequest")}
+        icon={PageIcon}
+        back={{ href: "/hr/leaves", label: t("backToLeave") }}
+      />
 
       <Card className="border-border">
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("leaveDetails")}</CardTitle></CardHeader>

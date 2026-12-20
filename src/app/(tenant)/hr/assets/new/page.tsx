@@ -12,6 +12,8 @@ import { createAssetAction } from "../../actions";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ServerError } from "@/components/forms/ServerError";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Package as PageIcon } from "lucide-react";
 
 export default function NewAssetPage() {
   const t = useTranslations("hrAssets");
@@ -26,10 +28,11 @@ export default function NewAssetPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <div>
-        <Link href="/hr/assets" className="text-xs text-muted-foreground hover:text-foreground">← Assets</Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">{t("addAsset")}</h1>
-      </div>
+      <PageHeader
+        title={t("addAsset")}
+        icon={PageIcon}
+        back={{ href: "/hr/assets", label: "Assets" }}
+      />
 
       <Card className="border-border">
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("assetDetails")}</CardTitle></CardHeader>

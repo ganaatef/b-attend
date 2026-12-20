@@ -19,6 +19,8 @@ import {
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { UserMinus, CheckCircle2, XCircle, AlertTriangle, ArrowLeft } from "lucide-react";
+import { PageHeader } from "@/components/app/PageHeader";
+import { UserMinus as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -70,8 +72,10 @@ export default async function OffboardingDetailPage({ params }: { params: Promis
           <ArrowLeft className="h-3 w-3 rtl:rotate-180" /> Offboarding
         </Link>
         <div className="mt-1 flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-bold text-foreground">{employee.fullName}</h1>
+          <PageHeader
+            title={employee.fullName}
+            icon={PageIcon}
+          >
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <span>{employee.employeeCode}</span>
               <span>&middot;</span>
@@ -79,7 +83,7 @@ export default async function OffboardingDetailPage({ params }: { params: Promis
               <span>&middot;</span>
               <span>{employee.branch?.name ?? "—"}</span>
             </div>
-          </div>
+          </PageHeader>
           {total > 0 && (
             <div className="text-end">
               <p className="text-xs font-medium text-foreground">{done}/{total} ({pct}%)</p>

@@ -9,6 +9,8 @@ import { updateTrainingCourseAction } from "../../../actions";
 import { GraduationCap, BookOpen } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { displayTrainingCategory } from "@/lib/locale-display";
+import { PageHeader } from "@/components/app/PageHeader";
+import { GraduationCap as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -40,10 +42,11 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ i
       <div>
         <Link href="/hr/training/courses" className="text-xs text-muted-foreground hover:text-foreground">← {t("trainingCourses")}</Link>
         <div className="mt-1 flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-bold text-foreground">{course.title}</h1>
-            <p className="text-sm text-muted-foreground">{displayTrainingCategory(course.category, locale)}</p>
-          </div>
+          <PageHeader
+            title={course.title}
+            description={displayTrainingCategory(course.category, locale)}
+            icon={PageIcon}
+          />
           <Badge variant={course.active ? "default" : "outline"} className="text-xs">{course.active ? t("active") : t("inactive")}</Badge>
         </div>
       </div>

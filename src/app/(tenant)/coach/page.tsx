@@ -80,7 +80,7 @@ export default async function CoachPage() {
             <Lock className="mx-auto h-10 w-10 text-muted-foreground" />
             <h2 className="mt-3 text-base font-semibold text-foreground">{t("notAvailable")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{coachGate.reason}</p>
-            <Link href="/billing" className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+            <Link href="/billing" className="ba-action mt-4">
               {t("viewPlans")}
             </Link>
           </CardContent>

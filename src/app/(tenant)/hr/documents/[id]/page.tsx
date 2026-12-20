@@ -11,6 +11,8 @@ import { CheckCircle2, XCircle, AlertTriangle, HelpCircle } from "lucide-react";
 import { getStatusLabel } from "@/lib/status-labels";
 import { displayDocumentType } from "@/lib/locale-display";
 import { getLocaleCode } from "@/lib/locale";
+import { PageHeader } from "@/components/app/PageHeader";
+import { ClipboardList as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -57,10 +59,11 @@ export default async function DocumentDetailPage({ params }: { params: Promise<{
       <div>
         <Link href="/hr/documents" className="text-xs text-muted-foreground hover:text-foreground">{t("backToDocuments")}</Link>
         <div className="mt-1 flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-bold text-foreground">{displayDocumentType(doc.documentType, locale)}</h1>
-            <p className="text-sm text-muted-foreground">{doc.employee.fullName} ({doc.employee.employeeCode})</p>
-          </div>
+          <PageHeader
+            title={displayDocumentType(doc.documentType, locale)}
+            description={<>{doc.employee.fullName} ({doc.employee.employeeCode})</>}
+            icon={PageIcon}
+          />
           <Badge variant={doc.status === "VALID" ? "default" : "outline"} className={`text-xs ${statusColor(doc.status)}`}>{getStatusLabel(doc.status, locale)}</Badge>
         </div>
       </div>

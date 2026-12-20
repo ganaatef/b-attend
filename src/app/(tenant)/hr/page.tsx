@@ -13,6 +13,8 @@ import {
   GraduationCap, Package, UserPlus, Wallet, CreditCard, Lock,
   Briefcase, FolderTree, Download, UserMinus,
 } from "lucide-react";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Briefcase as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -139,22 +141,25 @@ export default async function HrDashboardPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">{isBranchManager ? t("branchScopedView") : t("allBranches")} · {t("activeCount", { count: activeEmployees })}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Link href="/employees" className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
-            <Users className="h-3.5 w-3.5" /> {t("employeesButton")}
-          </Link>
-          {canExportExcel && (
-            <Link href="/api/tenant/hr/employees/excel" className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
-              <Download className="h-3.5 w-3.5" /> {t("exportExcel")}
-            </Link>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={<>{isBranchManager ? t("branchScopedView") : t("allBranches")} · {t("activeCount", { count: activeEmployees })}</>}
+        icon={PageIcon}
+        actions={
+          <>
+            <div className="flex items-center gap-2">
+              <Link href="/employees" className="ba-action ba-action--ghost">
+                <Users className="h-3.5 w-3.5" /> {t("employeesButton")}
+              </Link>
+              {canExportExcel && (
+                <Link href="/api/tenant/hr/employees/excel" className="ba-action ba-action--ghost">
+                  <Download className="h-3.5 w-3.5" /> {t("exportExcel")}
+                </Link>
+              )}
+            </div>
+          </>
+        }
+      />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {visibleCards.map((c) => {

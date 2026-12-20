@@ -29,6 +29,8 @@ import { parseWeekendDays } from "@/lib/weekdays";
 import { resolveWeeklyDaysOff } from "@/lib/attendance/work-rules";
 import { weekdayLabelsAr, weekdayLabelsEn } from "@/lib/locale-display";
 import { displayEmploymentType, displayPunchType, displayDocumentType, displayContractType, displayWarningType, displayPaymentMethod, displayAuditAction } from "@/lib/locale-display";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Users as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -143,11 +145,13 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <div>
-        <Link href="/employees" className="text-xs text-muted-foreground hover:text-foreground">{t("backToList")}</Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">{employee.fullName}</h1>
-        <p className="text-sm text-muted-foreground">{employee.employeeCode} · {employee.jobTitleRef?.title ?? employee.jobTitle ?? "—"}</p>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+      <PageHeader
+        title={employee.fullName}
+        description={<>{employee.employeeCode} · {employee.jobTitleRef?.title ?? employee.jobTitle ?? "—"}</>}
+        icon={PageIcon}
+        back={{ href: "/employees", label: t("backToList") }}
+      >
+        <div className="flex flex-wrap items-center gap-2">
           <Badge variant={employee.status === "ACTIVE" ? "success" : "danger"}>{getStatusLabel(employee.status, locale)}</Badge>
           <Badge variant="outline">{displayEmploymentType(employee.employmentType, locale)}</Badge>
           {biometricAccess.allowed && (
@@ -160,7 +164,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
             </Link>
           )}
         </div>
-      </div>
+      </PageHeader>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">{t("branch")}</p><p className="text-sm font-semibold text-foreground">{employee.branch?.name ?? "—"}</p></CardContent></Card>

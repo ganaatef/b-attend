@@ -10,6 +10,8 @@ import { GraduationCap } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { displayTrainingCategory } from "@/lib/locale-display";
+import { PageHeader } from "@/components/app/PageHeader";
+import { GraduationCap as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -54,10 +56,11 @@ export default async function AssignmentDetailPage({ params }: { params: Promise
       <div>
         <Link href="/hr/training/assignments" className="text-xs text-muted-foreground hover:text-foreground">← {t("trainingAssignments")}</Link>
         <div className="mt-1 flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-bold text-foreground">{t("trainingAssignment")}</h1>
-            <p className="text-sm text-muted-foreground">{assignment.employee.fullName} ({assignment.employee.employeeCode})</p>
-          </div>
+          <PageHeader
+            title={t("trainingAssignment")}
+            description={<>{assignment.employee.fullName} ({assignment.employee.employeeCode})</>}
+            icon={PageIcon}
+          />
           <Badge variant={assignment.status === "COMPLETED" ? "default" : "outline"} className={`text-xs ${statusColor(assignment.status)}`}>{getStatusLabel(assignment.status, locale)}</Badge>
         </div>
       </div>

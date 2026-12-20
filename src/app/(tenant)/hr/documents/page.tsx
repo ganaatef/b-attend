@@ -11,6 +11,8 @@ import { FileText, Download, Lock, Plus, AlertTriangle, Eye } from "lucide-react
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { displayDocumentType } from "@/lib/locale-display";
+import { PageHeader } from "@/components/app/PageHeader";
+import { ClipboardList as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -67,24 +69,27 @@ export default async function HrDocumentsPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("summary", { total: documents.length, expiring: expiringDocs.length, missing: missingDocs.length })}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          {canExport && (
-            <Link href="/api/tenant/hr/documents/excel" className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
-              <Download className="h-3.5 w-3.5" /> {t("exportExcel")}
-            </Link>
-          )}
-          {canManage && (
-            <Link href="/hr/documents/new" className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90">
-              <Plus className="h-3.5 w-3.5" /> {t("addDocument")}
-            </Link>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("summary", { total: documents.length, expiring: expiringDocs.length, missing: missingDocs.length })}
+        icon={PageIcon}
+        actions={
+          <>
+            <div className="flex items-center gap-2">
+              {canExport && (
+                <Link href="/api/tenant/hr/documents/excel" className="ba-action ba-action--ghost">
+                  <Download className="h-3.5 w-3.5" /> {t("exportExcel")}
+                </Link>
+              )}
+              {canManage && (
+                <Link href="/hr/documents/new" className="ba-action">
+                  <Plus className="h-3.5 w-3.5" /> {t("addDocument")}
+                </Link>
+              )}
+            </div>
+          </>
+        }
+      />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card className="border-border p-4">

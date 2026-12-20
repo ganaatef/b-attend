@@ -13,6 +13,8 @@ import { formatNumber } from "@/lib/utils";
 import { getTranslations } from "next-intl/server";
 import { displayPaymentMethod } from "@/lib/locale-display";
 import { getLocaleCode } from "@/lib/locale";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Wallet as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -58,10 +60,11 @@ export default async function PayrollProfileDetailPage({
       <div>
         <Link href="/hr/payroll-profiles" className="text-xs text-muted-foreground hover:text-foreground">{t("backToProfiles")}</Link>
         <div className="mt-1 flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-bold text-foreground">{t("payrollProfile")}</h1>
-            <p className="text-sm text-muted-foreground">{profile.employee.fullName} ({profile.employee.employeeCode})</p>
-          </div>
+          <PageHeader
+            title={t("payrollProfile")}
+            description={<>{profile.employee.fullName} ({profile.employee.employeeCode})</>}
+            icon={PageIcon}
+          />
           <div className="flex items-center gap-2">
             {profile.active ? (
               <Badge variant="default" className="text-xs bg-emerald-50 text-emerald-600 border-emerald-200">{t("activeBadge")}</Badge>

@@ -122,9 +122,9 @@ export default async function AccessPage() {
           <h2 className="font-semibold text-foreground">{isArabic ? "حسابات المستخدمين" : "User accounts"}</h2>
           <p className="mt-1 text-xs text-muted-foreground">{isArabic ? "تعطيل الحساب يوقف تسجيل الدخول ولا يحذف سجل الموظف" : "Suspending a login does not delete the employee HR record."}</p>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[850px] text-sm">
-            <thead className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
+        <div className="ba-table-wrap">
+          <table className="ba-table min-w-[850px]">
+            <thead>
               <tr>
                 <th className="px-5 py-3 text-start font-medium">{isArabic ? "المستخدم" : "User"}</th>
                 <th className="px-5 py-3 text-start font-medium">{isArabic ? "الموظف المرتبط" : "Employee link"}</th>
@@ -135,7 +135,7 @@ export default async function AccessPage() {
             </thead>
             <tbody>
               {users.map((user) => (
-                <tr key={user.id} className="border-b border-border/60 last:border-0">
+                <tr key={user.id}>
                   <td className="px-5 py-4"><p className="font-medium text-foreground">{user.name}</p><p className="text-xs text-muted-foreground">{user.email}</p></td>
                   <td className="px-5 py-4 text-muted-foreground">{user.employee ? `${user.employee.employeeCode} — ${user.employee.fullName}` : (isArabic ? "حساب إداري" : "Administrative account")}</td>
                   <td className="px-5 py-4">

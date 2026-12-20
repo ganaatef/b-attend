@@ -12,6 +12,8 @@ import { createTrainingCourseAction } from "../../../actions";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ServerError } from "@/components/forms/ServerError";
+import { PageHeader } from "@/components/app/PageHeader";
+import { GraduationCap as PageIcon } from "lucide-react";
 
 export default function NewCoursePage() {
   const t = useTranslations("hrTraining");
@@ -26,10 +28,11 @@ export default function NewCoursePage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <div>
-        <Link href="/hr/training/courses" className="text-xs text-muted-foreground hover:text-foreground">← {t("trainingCourses")}</Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">{t("newTrainingCourse")}</h1>
-      </div>
+      <PageHeader
+        title={t("newTrainingCourse")}
+        icon={PageIcon}
+        back={{ href: "/hr/training/courses", label: t("trainingCourses") }}
+      />
 
       <Card className="border-border">
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("courseDetails")}</CardTitle></CardHeader>

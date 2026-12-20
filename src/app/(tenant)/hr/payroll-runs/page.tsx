@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { getRolePermissions, type HrPermission } from "@/lib/hr/permissions";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { CreditCard, Plus, Lock, CheckCircle, Clock, XCircle, Eye } from "lucide-react";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Banknote as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -83,20 +85,24 @@ export default async function PayrollRunsPage({
       <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-800 mb-4">
         Payroll Preparation — This is a payroll-ready calculation tool. All amounts require accountant review before payment. Taxes and social insurance are not calculated.
       </div>
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("totalRuns")} · {latestRun && `${t(monthKeys[latestRun.month])} ${latestRun.year}`}
-          </p>
-        </div>
-        <Link
-          href="/hr/payroll-runs/new"
-          className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90"
-        >
-          <Plus className="h-3.5 w-3.5" /> {t("newRun")}
-        </Link>
-      </div>
+      <PageHeader
+        title={t("title")}
+        icon={PageIcon}
+        actions={
+          <>
+            <Link
+              href="/hr/payroll-runs/new"
+              className="ba-action"
+            >
+              <Plus className="h-3.5 w-3.5" /> {t("newRun")}
+            </Link>
+          </>
+        }
+      >
+        <p className="text-sm text-muted-foreground">
+          {t("totalRuns")} · {latestRun && `${t(monthKeys[latestRun.month])} ${latestRun.year}`}
+        </p>
+      </PageHeader>
 
       <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
         <Card className="border-border p-4">

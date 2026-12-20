@@ -19,6 +19,8 @@ import { hasHrPermission, getManagedBranchIds } from "@/lib/hr/permissions";
 import { approveLeaveRequestAction, rejectLeaveRequestAction, cancelLeaveRequestAction, createLeaveTypeAction, deleteLeaveTypeAction } from "../actions";
 import { CalendarDays, Download, Lock, Plus, CheckCircle2, XCircle, Clock, Trash2, Eye } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
+import { PageHeader } from "@/components/app/PageHeader";
+import { CalendarDays as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -105,19 +107,22 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("pendingRequests", { count: pendingCount })} · {t("onLeaveToday", { count: onLeaveToday })}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          {canExport && (
-            <Link href="/api/tenant/hr/leaves/excel" className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
-              <Download className="h-3.5 w-3.5" /> {t("exportExcel")}
-            </Link>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={<>{t("pendingRequests", { count: pendingCount })} · {t("onLeaveToday", { count: onLeaveToday })}</>}
+        icon={PageIcon}
+        actions={
+          <>
+            <div className="flex items-center gap-2">
+              {canExport && (
+                <Link href="/api/tenant/hr/leaves/excel" className="ba-action ba-action--ghost">
+                  <Download className="h-3.5 w-3.5" /> {t("exportExcel")}
+                </Link>
+              )}
+            </div>
+          </>
+        }
+      />
 
       <div className="grid gap-4 sm:grid-cols-4">
         <Card className="border-border p-4">
@@ -150,7 +155,7 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-semibold text-foreground">{t("leaveRequests")}</CardTitle>
-                <Link href="/hr/leaves/new" className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90">
+                <Link href="/hr/leaves/new" className="ba-action">
                   <Plus className="h-3.5 w-3.5" /> {t("newRequest")}
                 </Link>
               </div>

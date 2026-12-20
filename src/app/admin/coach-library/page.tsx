@@ -12,6 +12,8 @@ import { toggleSystemTipAction, deleteSystemTipAction } from "./actions";
 import { displayCoachTheme, displayCoachAudience } from "@/lib/locale-display";
 import { adminPageMetadata } from "@/lib/admin-metadata";
 import { defaultCoachTips } from "@/lib/coach/default-tips";
+import { PageHeader } from "@/components/app/PageHeader";
+import { BookOpen as PageIcon } from "lucide-react";
 
 export async function generateMetadata() {
   return adminPageMetadata("adminCoachLibrary");
@@ -29,10 +31,11 @@ export default async function AdminCoachLibraryPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("summary", { count: tips.length })}</p>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("summary", { count: tips.length })}
+        icon={PageIcon}
+      />
 
       <Card>
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("addTip")}</CardTitle></CardHeader>

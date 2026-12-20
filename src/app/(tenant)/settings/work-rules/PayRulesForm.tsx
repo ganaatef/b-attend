@@ -49,7 +49,7 @@ function CompensationField({ name, value, label }: { name: string; value: "NONE"
             role="radio"
             aria-checked={current === option}
             onClick={() => setCurrent(option)}
-            className={`rounded-full border px-3 py-1 text-xs transition-colors ${current === option ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"}`}
+            className="ba-pill" data-active={current === option}
           >
             {option === "NONE" ? t("compPay") : t("compDay")}
           </button>

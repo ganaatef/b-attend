@@ -8,6 +8,8 @@ import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { GraduationCap, Plus, Eye } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { displayTrainingCategory } from "@/lib/locale-display";
+import { PageHeader } from "@/components/app/PageHeader";
+import { GraduationCap as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -40,17 +42,20 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("trainingCourses")}</h1>
-          <p className="text-sm text-muted-foreground">{totalCourses} {t("totalCourses")} · {activeCourses} {t("activeCourses")} · {inactiveCourses} {t("inactive")}</p>
-        </div>
-        {canManage && (
-          <Link href="/hr/training/courses/new" className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90">
-            <Plus className="h-3.5 w-3.5" /> {t("newCourse")}
-          </Link>
-        )}
-      </div>
+      <PageHeader
+        title={t("trainingCourses")}
+        description={<>{totalCourses} {t("totalCourses")} · {activeCourses} {t("activeCourses")} · {inactiveCourses} {t("inactive")}</>}
+        icon={PageIcon}
+        actions={
+          <>
+            {canManage && (
+              <Link href="/hr/training/courses/new" className="ba-action">
+                <Plus className="h-3.5 w-3.5" /> {t("newCourse")}
+              </Link>
+            )}
+          </>
+        }
+      />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card className="border-border p-4">
@@ -68,18 +73,18 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <Link href="/hr/training/courses" className={`inline-flex items-center rounded-md px-3 py-1.5 text-xs font-medium ${!params.category && params.active === undefined ? "bg-brand-accent text-white" : "border border-border bg-card text-foreground hover:bg-muted/40"}`}>
+        <Link href="/hr/training/courses" className="ba-pill" data-active={!params.category && params.active === undefined}>
            {t("all")}
         </Link>
         {categories.map((cat) => (
-          <Link key={cat} href={`/hr/training/courses?category=${cat}`} className={`inline-flex items-center rounded-md px-3 py-1.5 text-xs font-medium ${params.category === cat ? "bg-brand-accent text-white" : "border border-border bg-card text-foreground hover:bg-muted/40"}`}>
+          <Link key={cat} href={`/hr/training/courses?category=${cat}`} className="ba-pill" data-active={params.category === cat}>
             {displayTrainingCategory(cat, locale)}
           </Link>
         ))}
-        <Link href="/hr/training/courses?active=true" className={`inline-flex items-center rounded-md px-3 py-1.5 text-xs font-medium ${params.active === "true" ? "bg-brand-accent text-white" : "border border-border bg-card text-foreground hover:bg-muted/40"}`}>
+        <Link href="/hr/training/courses?active=true" className="ba-pill" data-active={params.active === "true"}>
           {t("active")}
         </Link>
-        <Link href="/hr/training/courses?active=false" className={`inline-flex items-center rounded-md px-3 py-1.5 text-xs font-medium ${params.active === "false" ? "bg-brand-accent text-white" : "border border-border bg-card text-foreground hover:bg-muted/40"}`}>
+        <Link href="/hr/training/courses?active=false" className="ba-pill" data-active={params.active === "false"}>
           {t("inactive")}
         </Link>
       </div>

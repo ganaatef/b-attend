@@ -8,6 +8,8 @@ import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { GraduationCap, Plus, Eye } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
+import { PageHeader } from "@/components/app/PageHeader";
+import { GraduationCap as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -62,17 +64,20 @@ export default async function AssignmentsPage({ searchParams }: { searchParams: 
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("trainingAssignments")}</h1>
-          <p className="text-sm text-muted-foreground">{total} {t("total")} · {assignedCount} {t("assigned")} · {overdueCount} {t("overdue")}</p>
-        </div>
-        {canManage && (
-          <Link href="/hr/training/assignments/new" className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90">
-            <Plus className="h-3.5 w-3.5" /> {t("assignTraining")}
-          </Link>
-        )}
-      </div>
+      <PageHeader
+        title={t("trainingAssignments")}
+        description={<>{total} {t("total")} · {assignedCount} {t("assigned")} · {overdueCount} {t("overdue")}</>}
+        icon={PageIcon}
+        actions={
+          <>
+            {canManage && (
+              <Link href="/hr/training/assignments/new" className="ba-action">
+                <Plus className="h-3.5 w-3.5" /> {t("assignTraining")}
+              </Link>
+            )}
+          </>
+        }
+      />
 
       <div className="grid gap-4 sm:grid-cols-5">
         <Card className="border-border p-4">
@@ -98,11 +103,11 @@ export default async function AssignmentsPage({ searchParams }: { searchParams: 
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <Link href="/hr/training/assignments" className={`inline-flex items-center rounded-md px-3 py-1.5 text-xs font-medium ${!params.status ? "bg-brand-accent text-white" : "border border-border bg-card text-foreground hover:bg-muted/40"}`}>
+        <Link href="/hr/training/assignments" className="ba-pill" data-active={!params.status}>
            {t("all")}
         </Link>
         {["ASSIGNED", "IN_PROGRESS", "COMPLETED", "OVERDUE", "CANCELLED"].map((s) => (
-          <Link key={s} href={`/hr/training/assignments?status=${s}`} className={`inline-flex items-center rounded-md px-3 py-1.5 text-xs font-medium ${params.status === s ? "bg-brand-accent text-white" : "border border-border bg-card text-foreground hover:bg-muted/40"}`}>
+          <Link key={s} href={`/hr/training/assignments?status=${s}`} className="ba-pill" data-active={params.status === s}>
             {getStatusLabel(s, locale)}
           </Link>
         ))}

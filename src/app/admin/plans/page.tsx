@@ -8,6 +8,8 @@ import { formatMoney } from "@/lib/money";
 import { getTranslations, getLocale } from "next-intl/server";
 import { displaySupportLevel } from "@/lib/locale-display";
 import { adminPageMetadata } from "@/lib/admin-metadata";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Layers as PageIcon } from "lucide-react";
 
 export async function generateMetadata() {
   return adminPageMetadata("adminPlans");
@@ -26,10 +28,11 @@ export default async function PlansPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("planCount", { count: plans.length })}</p>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("planCount", { count: plans.length })}
+        icon={PageIcon}
+      />
       <div className="grid gap-4 lg:grid-cols-5">
         {plans.map((p) => (
           <Card key={p.id} className="border-border p-4">
@@ -52,7 +55,7 @@ export default async function PlansPage() {
               ))}
               {p.features.filter((f) => f.enabled).length > 5 && <span className="text-xs text-muted-foreground">{t("more", { count: p.features.filter((f) => f.enabled).length - 5 })}</span>}
             </div>
-            <Link href={`/admin/plans/${p.id}`} className="mt-3 block rounded-md bg-primary px-3 py-1.5 text-center text-xs font-semibold text-primary-foreground hover:bg-primary/90">{t("editPlan")}</Link>
+            <Link href={`/admin/plans/${p.id}`} className="ba-action mt-3 flex w-full">{t("editPlan")}</Link>
           </Card>
         ))}
       </div>

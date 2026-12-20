@@ -11,6 +11,8 @@ import { getTranslations } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { getLocaleCode } from "@/lib/locale";
 import { Duration, TimeRange } from "@/components/LtrValue";
+import { PageHeader } from "@/components/app/PageHeader";
+import { ClipboardList as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +42,11 @@ export default async function AttendancePage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <div><h1 className="text-lg font-bold text-foreground">{t("myAttendance")}</h1><p className="text-sm text-muted-foreground">{employee.fullName} · <bdi dir="ltr">{formatTenantDate(now, timeZone, locale === "ar" ? "ar-EG" : "en-US", { month: "long", year: "numeric" })}</bdi></p></div>
+      <PageHeader
+        title={t("myAttendance")}
+        description={<>{employee.fullName} · <bdi dir="ltr">{formatTenantDate(now, timeZone, locale === "ar" ? "ar-EG" : "en-US", { month: "long", year: "numeric" })}</bdi></>}
+        icon={PageIcon}
+      />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Card className="border-border p-3"><p className="text-2xl font-bold text-foreground">{stats.present}</p><p className="text-xs text-muted-foreground">{t("present")}</p></Card>
         <Card className="border-border p-3"><p className="text-2xl font-bold text-foreground">{stats.absent}</p><p className="text-xs text-muted-foreground">{t("absent")}</p></Card>

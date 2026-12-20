@@ -8,6 +8,8 @@ import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { hasHrPermission, getManagedBranchIds } from "@/lib/hr/permissions";
 import { ArrowRightLeft, Plus, ArrowLeftRight } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Package as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -66,19 +68,22 @@ export default async function AssetAssignmentsPage({ searchParams }: { searchPar
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("assignmentsTitle")}</h1>
-          <p className="text-sm text-muted-foreground">{totalCount} total · {activeCount} active · {returnedCount} returned</p>
-        </div>
-        <div className="flex items-center gap-2">
-          {canManage && (
-            <Link href="/hr/assets/assignments/new" className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90">
-              <Plus className="h-3.5 w-3.5" /> {t("newAssignment")}
-            </Link>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title={t("assignmentsTitle")}
+        description={<>{totalCount} total · {activeCount} active · {returnedCount} returned</>}
+        icon={PageIcon}
+        actions={
+          <>
+            <div className="flex items-center gap-2">
+              {canManage && (
+                <Link href="/hr/assets/assignments/new" className="ba-action">
+                  <Plus className="h-3.5 w-3.5" /> {t("newAssignment")}
+                </Link>
+              )}
+            </div>
+          </>
+        }
+      />
 
       <div className="grid gap-4 sm:grid-cols-5">
         <Card className="border-border p-4">

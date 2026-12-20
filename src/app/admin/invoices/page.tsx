@@ -11,6 +11,8 @@ import { formatMoney } from "@/lib/money";
 import { formatInvoiceDate } from "@/lib/billing/invoice-view";
 import { OUTSTANDING_INVOICE_STATUSES, effectiveInvoiceStatus, invoiceStatusFilterWhere } from "@/lib/billing/invoice-status";
 import { adminPageMetadata } from "@/lib/admin-metadata";
+import { PageHeader } from "@/components/app/PageHeader";
+import { FileBarChart as PageIcon } from "lucide-react";
 
 export async function generateMetadata() {
   return adminPageMetadata("adminInvoices");
@@ -50,17 +52,16 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("invoiceCount", { count: invoices.length, paid: money(totalPaid), outstanding: money(totalOutstanding) })}</p>
-        </div>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("invoiceCount", { count: invoices.length, paid: money(totalPaid), outstanding: money(totalOutstanding) })}
+        icon={PageIcon}
+      />
       <div className="flex flex-wrap gap-1.5">
         {statusFilters.map((s) => {
           const active = (params.status ?? "ALL") === s || (s === "ALL" && !params.status);
           return (
-            <Link key={s} href={s === "ALL" ? "/admin/invoices" : `/admin/invoices?status=${s}`} className={`rounded-md px-3 py-1.5 text-xs font-medium ${active ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground hover:bg-muted"}`}>
+            <Link key={s} href={s === "ALL" ? "/admin/invoices" : `/admin/invoices?status=${s}`} className="ba-pill" data-active={active} aria-current={active ? "page" : undefined}>
               {statusLabels[s]}
             </Link>
           );
@@ -68,9 +69,9 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
       </div>
       <Card className="border-border">
         {invoices.length === 0 ? <EmptyState title={t("noInvoices")} icon={CreditCard} /> : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b border-border text-xs text-muted-foreground">
+          <div className="ba-table-wrap">
+            <table className="ba-table">
+              <thead>
                 <tr>
                   <th className="px-4 py-3 text-start font-medium">{t("invoice")}</th>
                   <th className="px-4 py-3 text-start font-medium">{t("tenant")}</th>
@@ -82,7 +83,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
               </thead>
               <tbody>
                 {invoices.map((inv) => (
-                  <tr key={inv.id} className="border-b border-border/60 last:border-0 hover:bg-muted/30">
+                  <tr key={inv.id}>
                     <td className="px-4 py-3">
                       <Link href={`/admin/invoices/${inv.id}`} className="font-medium text-foreground hover:text-brand-accent hover:underline" dir="ltr">{inv.number}</Link>
                       <p className="text-xs text-muted-foreground">{inv.plan?.name ?? "—"}</p>

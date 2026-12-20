@@ -12,6 +12,8 @@ import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { hasHrPermission, getManagedBranchIds } from "@/lib/hr/permissions";
 import { createDefaultOnboardingChecklistAction } from "../actions";
 import { ClipboardList, CheckCircle2, Clock, AlertTriangle, Lock } from "lucide-react";
+import { PageHeader } from "@/components/app/PageHeader";
+import { UserPlus as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -93,11 +95,12 @@ export default async function OnboardingPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <div>
-        <Link href="/hr" className="text-xs text-muted-foreground hover:text-foreground">&larr; {t("backToHR")}</Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">{t("onboardingTitle")}</h1>
-        <p className="text-sm text-muted-foreground">{totalEmployees} {t("employeesWithTasks")}</p>
-      </div>
+      <PageHeader
+        title={t("onboardingTitle")}
+        description={<>{totalEmployees} {t("employeesWithTasks")}</>}
+        icon={PageIcon}
+        back={{ href: "/hr", label: <>&larr; {t("backToHR")}</> }}
+      />
 
       <div className="grid gap-4 sm:grid-cols-4">
         <Card className="border-border p-4">

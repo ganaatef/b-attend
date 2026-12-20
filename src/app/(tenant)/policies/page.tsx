@@ -12,6 +12,8 @@ import { TimeRange, Duration } from "@/components/LtrValue";
 import { displayWeekendDays, displayShiftName } from "@/lib/locale-display";
 import { getStatusLabel } from "@/lib/status-labels";
 import { getLocaleCode } from "@/lib/locale";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Clock as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -31,14 +33,11 @@ export default async function PoliciesPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 md:p-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">{t("title")}</h1>
-          <p className="mt-1 text-base text-muted-foreground">
-            {t("count", { count: policies.length })}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("count", { count: policies.length })}
+        icon={PageIcon}
+      />
 
       <Card className="border-border p-6">
         <h2 className="mb-4 text-lg font-bold text-foreground">{t("addShiftPolicy")}</h2>
@@ -49,9 +48,9 @@ export default async function PoliciesPage() {
         {policies.length === 0 ? (
           <EmptyState title={t("noPolicies")} icon={Clock} />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="border-b border-border bg-muted/30">
+          <div className="ba-table-wrap">
+            <table className="ba-table">
+              <thead>
                 <tr>
                   <th className="px-4 py-3 text-start text-sm font-semibold text-muted-foreground">{t("name")}</th>
                   <th className="px-4 py-3 text-start text-sm font-semibold text-muted-foreground">{t("startEnd")}</th>
@@ -64,7 +63,7 @@ export default async function PoliciesPage() {
               </thead>
               <tbody>
                 {policies.map((p) => (
-                  <tr key={p.id} className="border-b border-border/60 last:border-0 hover:bg-muted/30">
+                  <tr key={p.id}>
                     <td className="px-4 py-3">
                       <p className="font-semibold text-foreground">{displayShiftName(p.name, locale)}</p>
                       <Badge variant="outline" className="mt-1 text-xs">

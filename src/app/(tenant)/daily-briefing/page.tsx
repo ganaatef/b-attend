@@ -11,6 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { Lock, Sunrise, ListChecks, AlertCircle, Heart } from "lucide-react";
 import { generateDailyBriefing } from "@/lib/ai/provider";
 import { canUseAiFeature } from "@/lib/ai/feature-gates";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Sunrise as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +34,7 @@ export default async function DailyBriefingPage() {
             <Lock className="mx-auto h-10 w-10 text-muted-foreground" />
             <h2 className="mt-3 text-base font-semibold text-foreground">{t("notAvailable")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{gate.reason}</p>
-            <Link href="/billing" className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+            <Link href="/billing" className="ba-action mt-4">
               {t("viewPlans")}
             </Link>
           </CardContent>
@@ -62,10 +64,11 @@ export default async function DailyBriefingPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}{branchName ? ` · ${branchName}` : ""}</p>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={<>{new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}{branchName ? ` · ${branchName}` : ""}</>}
+        icon={PageIcon}
+      />
 
       <Card className="border-brand-accent/30 bg-gradient-to-br from-brand-accent/5 to-brand-navy/5">
         <CardHeader className="pb-3">

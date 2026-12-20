@@ -12,6 +12,8 @@ import { assignTrainingAction } from "../../../actions";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ServerError } from "@/components/forms/ServerError";
+import { PageHeader } from "@/components/app/PageHeader";
+import { GraduationCap as PageIcon } from "lucide-react";
 
 export function NewAssignmentForm({ employees, courses }: { employees: { id: string; fullName: string; employeeCode: string }[]; courses: { id: string; title: string }[] }) {
   const t = useTranslations("hrTraining");
@@ -26,10 +28,11 @@ export function NewAssignmentForm({ employees, courses }: { employees: { id: str
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <div>
-        <Link href="/hr/training/assignments" className="text-xs text-muted-foreground hover:text-foreground">← {t("trainingAssignments")}</Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">{t("newTrainingAssignment")}</h1>
-      </div>
+      <PageHeader
+        title={t("newTrainingAssignment")}
+        icon={PageIcon}
+        back={{ href: "/hr/training/assignments", label: t("trainingAssignments") }}
+      />
 
       <Card className="border-border">
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("assignmentDetails")}</CardTitle></CardHeader>

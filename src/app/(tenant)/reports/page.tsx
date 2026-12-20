@@ -11,6 +11,8 @@ import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { Download, FileBarChart, FileText, CalendarClock, AlertTriangle, Clock, Building2, Wallet } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/app/PageHeader";
+import { FileBarChart as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +46,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
-      <div><h1 className="text-lg font-bold text-foreground">{t("title")}</h1><p className="text-sm text-muted-foreground">{t("csvExportInfo")}</p></div>
+      <PageHeader
+        title={t("title")}
+        description={t("csvExportInfo")}
+        icon={PageIcon}
+      />
 
       <Card>
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("filters")}</CardTitle></CardHeader>
@@ -94,7 +100,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                 </div>
               </div>
               <div className="mt-4 flex gap-2">
-                <a href={`/api/tenant/reports/csv?type=${r.key}&${queryParams.toString()}`} className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90">
+                <a href={`/api/tenant/reports/csv?type=${r.key}&${queryParams.toString()}`} className="ba-action">
                   <Download className="h-3.5 w-3.5" /> {t("exportCSV")}
                 </a>
               </div>

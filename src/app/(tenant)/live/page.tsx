@@ -190,9 +190,9 @@ export default async function LivePage() {
       <Card className="border-border">
         <div className="border-b border-border px-4 py-3 text-sm font-semibold text-foreground">{t("recentPunchesToday")}</div>
         {punches.length === 0 ? <EmptyState title={t("noPunchesToday")} icon={Activity} /> : (
-          <div className="max-h-[60vh] overflow-y-auto battend-scroll">
-            <table className="w-full text-sm">
-              <thead className="sticky top-0 border-b border-border bg-card text-xs text-muted-foreground">
+          <div className="ba-table-wrap">
+            <table className="ba-table">
+              <thead>
                 <tr>
                   <th className="px-4 py-2.5 text-start font-medium">{t("time")}</th>
                   <th className="px-4 py-2.5 text-start font-medium">{t("employee")}</th>
@@ -209,7 +209,7 @@ export default async function LivePage() {
                     ? { score: p.trustAssessment.score, riskLevel: p.trustAssessment.riskLevel, decision: p.trustAssessment.decision }
                     : parseStoredTrust(p.deviceInfo);
                   return (
-                    <tr key={p.id} className="border-b border-border/60 last:border-0">
+                    <tr key={p.id}>
                       <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">{formatTenantTime(p.timestamp, timeZone)}</td>
                       <td className="px-4 py-2.5"><p className="font-medium text-foreground">{employeeDisplayName(p.employee, locale)}</p><p className="text-xs text-muted-foreground">{p.employee?.employeeCode}</p></td>
                       <td className="hidden px-4 py-2.5 text-muted-foreground sm:table-cell">{p.branch?.name ?? "—"}</td>

@@ -51,7 +51,7 @@ export function OnboardingWizard({
             { key: "schedules", label: t("tabSchedules") },
             { key: "review", label: t("tabReview") },
           ].map((tabItem) => (
-            <button key={tabItem.key} onClick={() => setTab(tabItem.key)} className={`rounded-md px-3 py-1.5 text-xs font-medium ${tab === tabItem.key ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground hover:bg-muted"}`}>
+            <button key={tabItem.key} onClick={() => setTab(tabItem.key)} className="ba-pill" data-active={tab === tabItem.key}>
               {tabItem.label}
             </button>
           ))}
@@ -324,7 +324,7 @@ function Step7Review({ branches, departments, policies, employees }: { branches:
           </li>
         ))}
       </ul>
-      <Link href="/dashboard" className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+      <Link href="/dashboard" className="ba-action">
         {t("goToDashboard")}
       </Link>
     </div>

@@ -6,6 +6,8 @@ import { OnboardingWizard } from "./OnboardingWizard";
 import { onboardingProgress } from "@/lib/onboarding/progress";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Rocket as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -49,10 +51,11 @@ export default async function OnboardingPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("welcome", { name: session.name })}</h1>
-        <p className="text-sm text-muted-foreground">{t("intro", { company: (locale === "ar" ? (tenant?.nameAr || tenant?.name) : tenant?.name) ?? "" })}</p>
-      </div>
+      <PageHeader
+        title={t("welcome", { name: session.name })}
+        description={t("intro", { company: (locale === "ar" ? (tenant?.nameAr || tenant?.name) : tenant?.name) ?? "" })}
+        icon={PageIcon}
+      />
       <Card>
         <CardContent className="pt-4">
           <ol className="space-y-2">

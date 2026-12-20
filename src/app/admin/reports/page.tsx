@@ -10,6 +10,8 @@ import { employeeCap } from "@/lib/billing/seat-pricing";
 import { getLocale, getTranslations } from "next-intl/server";
 import { adminPageMetadata } from "@/lib/admin-metadata";
 import { requirePlatformPage } from "@/lib/auth/platform-page-guard";
+import { PageHeader } from "@/components/app/PageHeader";
+import { PieChart as PageIcon } from "lucide-react";
 
 export async function generateMetadata() {
   return adminPageMetadata("adminReports");
@@ -32,15 +34,16 @@ export default async function AdminReportsPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("summary", { tenants: tenants.length, employees: totalEmployees, branches: totalBranches, punches: totalPunches })}</p>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("summary", { tenants: tenants.length, employees: totalEmployees, branches: totalBranches, punches: totalPunches })}
+        icon={PageIcon}
+      />
       <Card className="border-border">
         {tenants.length === 0 ? <EmptyState title={t("noData")} icon={FileBarChart} /> : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b border-border text-xs text-muted-foreground">
+          <div className="ba-table-wrap">
+            <table className="ba-table">
+              <thead>
                 <tr>
                   <th className="px-4 py-3 text-start font-medium">{t("tenant")}</th>
                   <th className="px-4 py-3 text-start font-medium">{t("plan")}</th>
@@ -57,7 +60,7 @@ export default async function AdminReportsPage() {
                   // Same MRR rule as the admin dashboard: only active subscriptions count.
                   const mrr = subscriptionMrr(t.subscription);
                   return (
-                    <tr key={t.id} className="border-b border-border/60 last:border-0 hover:bg-muted/30">
+                    <tr key={t.id}>
                       <td className="px-4 py-3 font-medium text-foreground">{t.name}</td>
                       <td className="px-4 py-3">{plan ? <PlanBadge name={plan.name} isTrial={plan.isTrial} isCustom={plan.isCustom} /> : "—"}</td>
                       <td className="px-4 py-3"><TenantStatusBadge status={t.status} /></td>

@@ -18,6 +18,8 @@ import {
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { ClipboardList, CheckCircle2, XCircle, Clock, AlertTriangle, ArrowLeft } from "lucide-react";
+import { PageHeader } from "@/components/app/PageHeader";
+import { UserPlus as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -68,10 +70,11 @@ export default async function OnboardingDetailPage({ params }: { params: Promise
           <ArrowLeft className="h-3 w-3 rtl:rotate-180" /> Onboarding
         </Link>
         <div className="mt-1 flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-bold text-foreground">{employee.fullName}</h1>
-            <p className="text-sm text-muted-foreground">{employee.employeeCode} &middot; {employee.branch?.name ?? "—"} &middot; {employee.department?.name ?? "—"}</p>
-          </div>
+          <PageHeader
+            title={employee.fullName}
+            description={<>{employee.employeeCode} &middot; {employee.branch?.name ?? "—"} &middot; {employee.department?.name ?? "—"}</>}
+            icon={PageIcon}
+          />
           {total > 0 && (
             <div className="text-end">
               <p className="text-xs font-medium text-foreground">{done}/{total} ({pct}%)</p>
@@ -97,7 +100,7 @@ export default async function OnboardingDetailPage({ params }: { params: Promise
           <CardContent className="pt-6">
             <p className="text-xs text-muted-foreground mb-3">No onboarding tasks yet.</p>
             <form action={async () => { "use server"; await createDefaultOnboardingChecklistAction(employeeId); }}>
-              <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90">
+              <button type="submit" className="ba-action">
                 <ClipboardList className="h-3.5 w-3.5" /> {t("createDefaultChecklist")}
               </button>
             </form>

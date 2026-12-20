@@ -14,6 +14,8 @@ import { TipForm } from "./TipForm";
 import { toggleTipAction, deleteTipAction } from "./actions";
 import { canUseAiFeature } from "@/lib/ai/feature-gates";
 import { defaultCoachTips } from "@/lib/coach/default-tips";
+import { PageHeader } from "@/components/app/PageHeader";
+import { BookOpen as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +37,7 @@ export default async function CoachLibraryPage() {
             <Lock className="mx-auto h-10 w-10 text-muted-foreground" />
             <h2 className="mt-3 text-base font-semibold text-foreground">{t("libraryNotAvailable")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{gate.reason}</p>
-            <Link href="/billing" className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90">{t("viewPlans")}</Link>
+            <Link href="/billing" className="ba-action mt-4">{t("viewPlans")}</Link>
           </CardContent>
         </Card>
       </div>
@@ -54,10 +56,11 @@ export default async function CoachLibraryPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("libraryTitle")}</h1>
-        <p className="text-sm text-muted-foreground">{t("librarySubtitle", { customCount: customTips.length, systemCount: systemTips.length })}</p>
-      </div>
+      <PageHeader
+        title={t("libraryTitle")}
+        description={t("librarySubtitle", { customCount: customTips.length, systemCount: systemTips.length })}
+        icon={PageIcon}
+      />
 
       <Card>
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("addCustomTip")}</CardTitle></CardHeader>

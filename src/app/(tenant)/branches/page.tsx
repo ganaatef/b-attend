@@ -9,6 +9,8 @@ import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { Building2, Plus, MapPin } from "lucide-react";
 import { BranchForm } from "./BranchForm";
 import { getTranslations, getLocale } from "next-intl/server";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Building2 as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -32,12 +34,11 @@ export default async function BranchesPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("count", { count: branches.length })}</p>
-        </div>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("count", { count: branches.length })}
+        icon={PageIcon}
+      />
       <Card className="border-border p-4">
         <h2 className="mb-3 text-sm font-semibold text-foreground">{t("addNewBranch")}</h2>
         {atLimit ? (

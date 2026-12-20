@@ -316,7 +316,7 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
         <div className="flex items-center gap-2">
           <Link
             href={`/api/tenant/hr/payroll-runs/${run.id}/excel`}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40"
+            className="ba-action ba-action--ghost"
           >
             <Download className="h-3.5 w-3.5" /> {t("exportExcel")}
           </Link>
@@ -333,8 +333,8 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
           {run.lines.length === 0 ? (
             <EmptyState title={t("noLines")} icon={CreditCard} />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
+            <div className="ba-table-wrap">
+              <table className="ba-table text-xs">
                 <thead>
                   <tr className="border-b border-border text-start text-muted-foreground">
                     <th className="pb-2 pe-4 font-medium">{t("tableEmployee")}</th>
@@ -357,7 +357,7 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
                 </thead>
                 <tbody className="divide-y divide-border/40">
                   {run.lines.map((line) => (
-                    <tr key={line.id} className="hover:bg-muted/20">
+                    <tr key={line.id}>
                       <td className="py-2 pe-4 font-medium text-foreground">{line.employee.fullName}</td>
                       <td className="py-2 pe-4 text-muted-foreground">{line.employee.employeeCode}</td>
                       <td className="py-2 pe-4 text-muted-foreground">{line.employee.branch?.name ?? "—"}</td>
@@ -474,7 +474,7 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
                 <Input id="adj-reason" name="reason" required placeholder={t("formReason")} className="h-8 text-xs" />
               </div>
               <div>
-                <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90">
+                <button type="submit" className="ba-action">
                   {t("addAdjustment")}
                 </button>
               </div>

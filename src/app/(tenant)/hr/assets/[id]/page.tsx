@@ -10,6 +10,8 @@ import { returnAssetAction, markAssetLostAction, markAssetDamagedAction, retireA
 import { Package, ArrowLeft, ArrowRightLeft } from "lucide-react";
 import { AssignAssetForm } from "./AssignAssetForm";
 import { getTranslations, getLocale } from "next-intl/server";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Package as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -58,10 +60,11 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
       <div>
         <Link href="/hr/assets" className="text-xs text-muted-foreground hover:text-foreground">{t("backToAssets")}</Link>
         <div className="mt-1 flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-bold text-foreground">{asset.name}</h1>
-            <p className="text-sm text-muted-foreground">{asset.code ?? t("noCode")} · {getStatusLabel(asset.type, statusLocale)}</p>
-          </div>
+          <PageHeader
+            title={asset.name}
+            description={<>{asset.code ?? t("noCode")} · {getStatusLabel(asset.type, statusLocale)}</>}
+            icon={PageIcon}
+          />
           <Badge variant={asset.status === "AVAILABLE" ? "default" : "outline"} className={`text-xs ${statusColor(asset.status)}`}>{getStatusLabel(asset.status, statusLocale)}</Badge>
         </div>
       </div>

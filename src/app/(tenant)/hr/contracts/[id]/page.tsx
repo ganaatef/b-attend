@@ -12,6 +12,8 @@ import { formatNumber } from "@/lib/utils";
 import { getStatusLabel } from "@/lib/status-labels";
 import { displayContractType } from "@/lib/locale-display";
 import { getLocaleCode } from "@/lib/locale";
+import { PageHeader } from "@/components/app/PageHeader";
+import { FileText as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -57,10 +59,11 @@ export default async function ContractDetailPage({ params }: { params: Promise<{
       <div>
         <Link href="/hr/contracts" className="text-xs text-muted-foreground hover:text-foreground">{t("backToContracts")}</Link>
         <div className="mt-1 flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-bold text-foreground">{contract.contractNumber}</h1>
-            <p className="text-sm text-muted-foreground">{contract.employee.fullName} ({contract.employee.employeeCode})</p>
-          </div>
+          <PageHeader
+            title={contract.contractNumber}
+            description={<>{contract.employee.fullName} ({contract.employee.employeeCode})</>}
+            icon={PageIcon}
+          />
           <Badge variant={contract.status === "ACTIVE" ? "default" : "outline"} className={`text-xs ${statusColor(contract.status)}`}>{getStatusLabel(contract.status, locale)}</Badge>
         </div>
       </div>

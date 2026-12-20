@@ -17,6 +17,8 @@ import { formatTenantTime } from "@/lib/time/tenant-time";
 import { useTranslations, useLocale } from "next-intl";
 import { employeeDisplayName } from "@/lib/employee-display";
 import { displayPunchType } from "@/lib/locale-display";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Clock as PageIcon } from "lucide-react";
 
 type EmployeeWithRelations = Employee & { branch: Branch | null; defaultShiftPolicy: ShiftPolicy | null };
 
@@ -84,10 +86,11 @@ export function ClockPage({ employee, schedule, lastPunch, nextAction, timeZone 
 
   return (
     <div className="mx-auto max-w-md space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{formatDateTime(new Date(), "en-US", timeZone)}</p>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={formatDateTime(new Date(), "en-US", timeZone)}
+        icon={PageIcon}
+      />
 
       <Card>
         <CardContent className="pt-4">
@@ -142,7 +145,7 @@ export function ClockPage({ employee, schedule, lastPunch, nextAction, timeZone 
               <p className="font-medium">{t("outsideWorkAreaTitle")}</p>
               <p className="mt-1">{t("outsideWorkAreaBody")}</p>
               <div className="mt-2 flex flex-wrap gap-2">
-                <a href="/missions" className="inline-flex items-center rounded-md bg-primary px-3 py-1.5 font-semibold text-primary-foreground hover:bg-primary/90">{t("requestMission")}</a>
+                <a href="/missions" className="ba-action">{t("requestMission")}</a>
                 <button type="button" onClick={() => window.location.reload()} className="rounded-md border border-border bg-card px-3 py-1.5 text-foreground hover:bg-muted">{t("continue")}</button>
               </div>
             </div>

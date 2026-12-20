@@ -12,6 +12,8 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { employeeDisplayName } from "@/lib/employee-display";
 import { getStatusLabel } from "@/lib/status-labels";
 import { TimeRange, Duration } from "@/components/LtrValue";
+import { PageHeader } from "@/components/app/PageHeader";
+import { CalendarDays as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -81,10 +83,11 @@ export default async function MySchedulePage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{employeeDisplayName(employee, locale)} · {employee.branch?.name ?? t("noBranch")}</p>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={<>{employeeDisplayName(employee, locale)} · {employee.branch?.name ?? t("noBranch")}</>}
+        icon={PageIcon}
+      />
 
       <Card className="border-border">
         <CardHeader className="pb-2">

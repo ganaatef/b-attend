@@ -17,6 +17,8 @@ import { formatMoney } from "@/lib/money";
 import { MRR_SUBSCRIPTION_STATUSES, totalMrr } from "@/lib/billing/mrr";
 import { effectiveInvoiceStatus, invoiceStatusFilterWhere, overdueInvoiceWhere } from "@/lib/billing/invoice-status";
 import { adminPageMetadata } from "@/lib/admin-metadata";
+import { PageHeader } from "@/components/app/PageHeader";
+import { LayoutDashboard as PageIcon } from "lucide-react";
 
 export async function generateMetadata() {
   return adminPageMetadata("nav", "dashboard");
@@ -77,10 +79,11 @@ export default async function AdminDashboard() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("superAdminTitle")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t("superAdminSubtitle")}</p>
-      </div>
+      <PageHeader
+        title={t("superAdminTitle")}
+        description={t("superAdminSubtitle")}
+        icon={PageIcon}
+      />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((s) => {

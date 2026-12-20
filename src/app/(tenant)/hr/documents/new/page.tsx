@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createDocumentAction } from "../../actions";
+import { PageHeader } from "@/components/app/PageHeader";
+import { ClipboardList as PageIcon } from "lucide-react";
 
 export default function NewDocumentPage() {
   const router = useRouter();
@@ -34,10 +36,11 @@ export default function NewDocumentPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <div>
-        <Link href="/hr/documents" className="text-xs text-muted-foreground hover:text-foreground">{t("backToDocuments")}</Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">{t("addDocument")}</h1>
-      </div>
+      <PageHeader
+        title={t("addDocument")}
+        icon={PageIcon}
+        back={{ href: "/hr/documents", label: t("backToDocuments") }}
+      />
 
       <Card className="border-border">
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("documentDetails")}</CardTitle></CardHeader>

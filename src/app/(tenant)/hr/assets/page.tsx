@@ -10,6 +10,8 @@ import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { hasHrPermission, getManagedBranchIds } from "@/lib/hr/permissions";
 import { Package, Lock, Plus, Eye, ArrowRightLeft } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Package as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -87,24 +89,27 @@ export default async function HrAssetsPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("assetsAndUniforms")}</h1>
-          <p className="text-sm text-muted-foreground">{t("totalSummary", { total: totalCount, available: availableCount, assigned: activeAssignments })}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          {canManage && (
-            <>
-              <Link href="/hr/assets/assignments/new" className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
-                <ArrowRightLeft className="h-3.5 w-3.5" /> {t("newAssignment")}
-              </Link>
-              <Link href="/hr/assets/new" className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90">
-                <Plus className="h-3.5 w-3.5" /> {t("addAsset")}
-              </Link>
-            </>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title={t("assetsAndUniforms")}
+        description={t("totalSummary", { total: totalCount, available: availableCount, assigned: activeAssignments })}
+        icon={PageIcon}
+        actions={
+          <>
+            <div className="flex items-center gap-2">
+              {canManage && (
+                <>
+                  <Link href="/hr/assets/assignments/new" className="ba-action ba-action--ghost">
+                    <ArrowRightLeft className="h-3.5 w-3.5" /> {t("newAssignment")}
+                  </Link>
+                  <Link href="/hr/assets/new" className="ba-action">
+                    <Plus className="h-3.5 w-3.5" /> {t("addAsset")}
+                  </Link>
+                </>
+              )}
+            </div>
+          </>
+        }
+      />
 
       <div className="grid gap-4 sm:grid-cols-6">
         <Card className="border-border p-4">
@@ -145,7 +150,7 @@ export default async function HrAssetsPage({ searchParams }: { searchParams: Pro
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-semibold text-foreground">{t("assetCatalog")}</CardTitle>
                 {canManage && (
-                  <Link href="/hr/assets/new" className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90">
+                  <Link href="/hr/assets/new" className="ba-action">
                     <Plus className="h-3.5 w-3.5" /> {t("addAsset")}
                   </Link>
                 )}
@@ -185,7 +190,7 @@ export default async function HrAssetsPage({ searchParams }: { searchParams: Pro
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-semibold text-foreground">{t("assignmentsTitle")} ({filteredAssignments.length})</CardTitle>
                 {canManage && (
-                  <Link href="/hr/assets/assignments/new" className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90">
+                  <Link href="/hr/assets/assignments/new" className="ba-action">
                     <Plus className="h-3.5 w-3.5" /> {t("newAssignment")}
                   </Link>
                 )}

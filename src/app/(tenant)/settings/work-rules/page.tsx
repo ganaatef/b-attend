@@ -14,6 +14,8 @@ import { AddHolidayForm, EditHolidayForm, EgyptPresetButton } from "./HolidayFor
 import { DepartmentRestDayToggle } from "./DepartmentRestDayToggle";
 import { PayRulesForm } from "./PayRulesForm";
 import { companyPayRulesFrom } from "@/lib/hr/work-pay-rules";
+import { PageHeader } from "@/components/app/PageHeader";
+import { CalendarHeart as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -52,11 +54,12 @@ export default async function WorkRulesPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <div>
-        <Link href="/settings" className="text-xs text-muted-foreground hover:text-foreground">{t("backToSettings")}</Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        icon={PageIcon}
+        back={{ href: "/settings", label: t("backToSettings") }}
+      />
 
       <Card id="holidays">
         <CardHeader className="pb-3">
@@ -72,7 +75,7 @@ export default async function WorkRulesPage({ searchParams }: { searchParams: Pr
                   href={`/settings/work-rules?year=${y}#holidays`}
                   role="tab"
                   aria-selected={y === year}
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium ${y === year ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground hover:bg-muted"}`}
+                  className="ba-pill" data-active={y === year}
                 >
                   <bdi dir="ltr">{y}</bdi>
                 </Link>

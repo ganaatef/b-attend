@@ -5,6 +5,8 @@ import { getRolePermissions, getManagedBranchIds, type HrPermission } from "@/li
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { NewAssignmentForm } from "./NewAssignmentForm";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Package as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -39,10 +41,11 @@ export default async function NewAssignmentPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <div>
-        <Link href="/hr/assets/assignments" className="text-xs text-muted-foreground hover:text-foreground">{t("backToAssets")}</Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">{t("newAssignment")}</h1>
-      </div>
+      <PageHeader
+        title={t("newAssignment")}
+        icon={PageIcon}
+        back={{ href: "/hr/assets/assignments", label: t("backToAssets") }}
+      />
 
       <Card className="border-border">
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("assignmentDetails")}</CardTitle></CardHeader>

@@ -12,6 +12,8 @@ import { getPublicTrialDays } from "@/lib/public-plans";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { Users } from "lucide-react";
 import { adminPageMetadata } from "@/lib/admin-metadata";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Users as PageIcon } from "lucide-react";
 
 export async function generateMetadata() {
   return adminPageMetadata("adminLeads");
@@ -38,16 +40,17 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("leadCount", { count: leads.length })}</p>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("leadCount", { count: leads.length })}
+        icon={PageIcon}
+      />
       <div className="flex flex-wrap gap-1.5">
         {statusFilters.map((s) => {
           const active = (params.status ?? "ALL") === s || (s === "ALL" && !params.status);
           const label = s === "ALL" ? t("all") : s === "NEW" ? t("new") : s === "CONTACTED" ? t("contacted") : s === "QUALIFIED" ? t("qualified") : s === "WON" ? t("won") : t("lost");
           return (
-            <Link key={s} href={s === "ALL" ? "/admin/leads" : `/admin/leads?status=${s}`} className={`rounded-md px-3 py-1.5 text-xs font-medium ${active ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground hover:bg-muted"}`}>
+            <Link key={s} href={s === "ALL" ? "/admin/leads" : `/admin/leads?status=${s}`} className="ba-pill" data-active={active} aria-current={active ? "page" : undefined}>
               {label}
             </Link>
           );
@@ -55,9 +58,9 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       </div>
       <Card className="border-border">
         {leads.length === 0 ? <EmptyState title={t("noLeads")} description={t("noLeadsDesc")} icon={Users} /> : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b border-border text-xs text-muted-foreground">
+          <div className="ba-table-wrap">
+            <table className="ba-table">
+              <thead>
                 <tr>
                   <th className="px-4 py-3 text-start font-medium">{t("name")}</th>
                   <th className="px-4 py-3 text-start font-medium">{t("company")}</th>
@@ -69,7 +72,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
               </thead>
               <tbody>
                 {leads.map((l) => (
-                  <tr key={l.id} className="border-b border-border/60 last:border-0 hover:bg-muted/30">
+                  <tr key={l.id}>
                     <td className="px-4 py-3">
                       <Link href={`/admin/leads/${l.id}`} className="font-medium text-foreground hover:text-brand-accent hover:underline">{l.name}</Link>
                       <p className="text-xs text-muted-foreground">{l.email ?? "—"} · <bdi dir="ltr">{l.phone ?? "—"}</bdi></p>

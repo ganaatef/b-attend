@@ -11,6 +11,8 @@ import { GraduationCap, BookOpen, Plus, AlertTriangle, CheckCircle2, Clock, Eye,
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { displayTrainingCategory } from "@/lib/locale-display";
+import { PageHeader } from "@/components/app/PageHeader";
+import { GraduationCap as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -82,22 +84,25 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("totalCourses")}: {totalCourses} · {t("totalAssignments")}: {totalAssignments} · {t("overdueCount", { count: overdueAssignments })}</p>
-        </div>
-        {canManage && (
-          <div className="flex items-center gap-2">
-            <Link href="/hr/training/courses/new" className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
-              <Plus className="h-3.5 w-3.5" /> {t("newCourse")}
-            </Link>
-            <Link href="/hr/training/assignments/new" className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90">
-              <Plus className="h-3.5 w-3.5" /> {t("assignTraining")}
-            </Link>
-          </div>
-        )}
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={<>{t("totalCourses")}: {totalCourses} · {t("totalAssignments")}: {totalAssignments} · {t("overdueCount", { count: overdueAssignments })}</>}
+        icon={PageIcon}
+        actions={
+          <>
+            {canManage && (
+              <div className="flex items-center gap-2">
+                <Link href="/hr/training/courses/new" className="ba-action ba-action--ghost">
+                  <Plus className="h-3.5 w-3.5" /> {t("newCourse")}
+                </Link>
+                <Link href="/hr/training/assignments/new" className="ba-action">
+                  <Plus className="h-3.5 w-3.5" /> {t("assignTraining")}
+                </Link>
+              </div>
+            )}
+          </>
+        }
+      />
 
       <div className="grid gap-4 sm:grid-cols-5">
         <Card className="border-border p-4">
@@ -134,7 +139,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-semibold text-foreground">{t("trainingCourses")}</CardTitle>
                 {canManage && (
-                  <Link href="/hr/training/courses" className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
+                  <Link href="/hr/training/courses" className="ba-action ba-action--ghost">
                     {t("viewAll")}
                   </Link>
                 )}
@@ -173,7 +178,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-semibold text-foreground">{t("trainingAssignments")}</CardTitle>
-                <Link href="/hr/training/assignments" className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
+                <Link href="/hr/training/assignments" className="ba-action ba-action--ghost">
                   {t("viewAll")}
                 </Link>
               </div>

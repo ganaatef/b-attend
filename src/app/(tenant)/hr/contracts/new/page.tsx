@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { createContractAction } from "../../actions";
+import { PageHeader } from "@/components/app/PageHeader";
+import { FileText as PageIcon } from "lucide-react";
 
 export default function NewContractPage() {
   const t = useTranslations("hrContracts");
@@ -34,10 +36,11 @@ export default function NewContractPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <div>
-        <Link href="/hr/contracts" className="text-xs text-muted-foreground hover:text-foreground">{t("backToContracts")}</Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">{t("newContract")}</h1>
-      </div>
+      <PageHeader
+        title={t("newContract")}
+        icon={PageIcon}
+        back={{ href: "/hr/contracts", label: t("backToContracts") }}
+      />
 
       <Card className="border-border">
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("contractDetails")}</CardTitle></CardHeader>

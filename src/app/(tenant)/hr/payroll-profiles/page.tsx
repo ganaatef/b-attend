@@ -12,6 +12,8 @@ import { Wallet, Plus, Lock } from "lucide-react";
 import { formatNumber } from "@/lib/utils";
 import { displayPaymentMethod } from "@/lib/locale-display";
 import { getLocaleCode } from "@/lib/locale";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Wallet as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -116,17 +118,20 @@ export default async function PayrollProfilesListPage({
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("profilesSummary", { total: totalCount, active: activeCount })}</p>
-        </div>
-        {canManage && (
-          <Link href="/hr/payroll-profiles/new" className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90">
-            <Plus className="h-3.5 w-3.5" /> {t("newProfile")}
-          </Link>
-        )}
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("profilesSummary", { total: totalCount, active: activeCount })}
+        icon={PageIcon}
+        actions={
+          <>
+            {canManage && (
+              <Link href="/hr/payroll-profiles/new" className="ba-action">
+                <Plus className="h-3.5 w-3.5" /> {t("newProfile")}
+              </Link>
+            )}
+          </>
+        }
+      />
 
       <div className="grid gap-4 sm:grid-cols-5">
         <Card className="border-border p-4">
@@ -195,8 +200,8 @@ export default async function PayrollProfilesListPage({
           {profiles.length === 0 ? (
             <EmptyState title={t("noProfilesYet")} description={t("noProfilesDesc")} icon={Wallet} />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+            <div className="ba-table-wrap">
+              <table className="ba-table">
                 <thead>
                   <tr className="border-b border-border text-start text-xs font-medium text-muted-foreground">
                     <th className="pb-2 pe-4">{t("employee")}</th>
