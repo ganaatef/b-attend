@@ -13,6 +13,7 @@ import { clockAction } from "./actions";
 import type { Employee, Schedule, ShiftPolicy, Punch, Branch } from "@prisma/client";
 import { Loader2, MapPin, LogIn, LogOut, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
+import { formatTenantTime } from "@/lib/time/tenant-time";
 import { useTranslations, useLocale } from "next-intl";
 import { employeeDisplayName } from "@/lib/employee-display";
 import { displayPunchType } from "@/lib/locale-display";
@@ -23,9 +24,13 @@ interface ClockPageProps {
   employee: EmployeeWithRelations | null;
   schedule: (Schedule & { shiftPolicy: ShiftPolicy | null }) | null;
   lastPunch: Punch | null;
+  /** Decided on the server from the open clock-in (night shifts span midnight). */
+  nextAction: "CLOCK_IN" | "CLOCK_OUT";
+  /** The company's zone; times are shown in it. */
+  timeZone: string;
 }
 
-export function ClockPage({ employee, schedule, lastPunch }: ClockPageProps) {
+export function ClockPage({ employee, schedule, lastPunch, nextAction, timeZone }: ClockPageProps) {
   const t = useTranslations("clock");
   const locale = useLocale();
   const [state, formAction] = useActionState(clockAction, { ok: false } as { ok: boolean; error?: string; punchId?: string; insideGeofence?: boolean; distanceMeters?: number; status?: string; type?: string });
@@ -39,8 +44,6 @@ export function ClockPage({ employee, schedule, lastPunch }: ClockPageProps) {
       </CardContent></Card>
     );
   }
-
-  const nextAction = !lastPunch || lastPunch.type === "CLOCK_OUT" ? "CLOCK_IN" : "CLOCK_OUT";
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -80,7 +83,7 @@ export function ClockPage({ employee, schedule, lastPunch }: ClockPageProps) {
     <div className="mx-auto max-w-md space-y-4">
       <div>
         <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{formatDateTime(new Date())}</p>
+        <p className="text-sm text-muted-foreground">{formatDateTime(new Date(), "en-US", timeZone)}</p>
       </div>
 
       <Card>
@@ -98,7 +101,7 @@ export function ClockPage({ employee, schedule, lastPunch }: ClockPageProps) {
             <div className="mt-4 rounded-md border border-border bg-card/50 p-3 text-xs">
               <p className="font-medium text-foreground">{t("todayShift", { shift: schedule.shiftPolicy?.name ?? "—" })}</p>
               <p className="text-muted-foreground">
-                {schedule.expectedStart ? new Date(schedule.expectedStart).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"} → {schedule.expectedEnd ? new Date(schedule.expectedEnd).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}
+                {schedule.expectedStart ? formatTenantTime(schedule.expectedStart, timeZone) : "—"} → {schedule.expectedEnd ? formatTenantTime(schedule.expectedEnd, timeZone) : "—"}
               </p>
             </div>
           ) : (
@@ -109,7 +112,7 @@ export function ClockPage({ employee, schedule, lastPunch }: ClockPageProps) {
 
           {lastPunch && (
             <div className="mt-3 text-xs text-muted-foreground">
-              {t("lastAction")}: <span className="font-medium text-foreground">{displayPunchType(lastPunch.type, locale)}</span> {locale === "ar" ? "الساعة" : "at"} {new Date(lastPunch.timestamp).toLocaleTimeString()}
+              {t("lastAction")}: <span className="font-medium text-foreground">{displayPunchType(lastPunch.type, locale)}</span> {locale === "ar" ? "الساعة" : "at"} {formatTenantTime(lastPunch.timestamp, timeZone)}
             </div>
           )}
         </CardContent>

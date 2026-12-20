@@ -276,6 +276,8 @@ export type KioskLookupResult =
       schedule: { policyName: string | null; expectedStart: Date | null; expectedEnd: Date | null } | null;
       lastPunch: { type: string; timestamp: Date } | null;
       nextAction: "CLOCK_IN" | "CLOCK_OUT";
+      /** The company's zone, for showing shift times. */
+      timeZone: string;
     }
   | { ok: false; error: string };
 
@@ -332,6 +334,7 @@ export async function kioskLookupAction(prev: any, formData: FormData): Promise<
       } : null,
       lastPunch: lastPunch ? { type: lastPunch.type, timestamp: lastPunch.timestamp } : null,
       nextAction,
+      timeZone: clock.timeZone,
     };
   } catch (e) {
     console.error("[actions] kioskLookupAction failed:", e);

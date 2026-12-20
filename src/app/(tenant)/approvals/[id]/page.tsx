@@ -9,6 +9,7 @@ import { DecideForm } from "./DecideForm";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { formatDateTime } from "@/lib/utils";
 import { getTenantTimeZone } from "@/lib/auth/tenant";
+import { formatDayKey, formatTenantTime, normalizeDayKey, shiftPunchWindow, tenantDayBounds, tenantToday, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { displayApprovalType, displayPunchType } from "@/lib/locale-display";
@@ -29,8 +30,20 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
   if (!req) notFound();
 
   const canDecide = session.role === "COMPANY_OWNER" || session.role === "HR_ADMIN" || session.role === "BRANCH_MANAGER";
+  // The request's attendance day: the shift's punch window when that day has a
+  // timed schedule (so a night shift's next-morning clock-out shows), else the
+  // tenant's local day.
+  const dayKey = req.date ? normalizeDayKey(req.date) : tenantToday(timeZone).key;
+  const daySchedule = await db.schedule.findUnique({
+    where: { companyId_employeeId_date: { companyId: session.tenantId, employeeId: req.employeeId, date: dayKey } },
+    select: { expectedStart: true, expectedEnd: true },
+  });
+  const dayBounds = tenantDayBounds(ymdFromDayKey(dayKey), timeZone);
+  const punchWindow = daySchedule?.expectedStart && daySchedule.expectedEnd
+    ? shiftPunchWindow(daySchedule.expectedStart, daySchedule.expectedEnd)
+    : { from: dayBounds.start, to: dayBounds.end };
   const punches = req.employee ? await db.punch.findMany({
-    where: { employeeId: req.employeeId, timestamp: { gte: req.date ?? new Date(0), lt: req.date ? new Date(new Date(req.date).getTime() + 86400000) : new Date(Date.now() + 86400000) } },
+    where: { companyId: session.tenantId, employeeId: req.employeeId, timestamp: { gte: punchWindow.from, lte: punchWindow.to } },
     orderBy: { timestamp: "asc" },
   }) : [];
 
@@ -42,7 +55,7 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
         <p className="text-sm text-muted-foreground">{req.employee?.fullName} · {req.employee?.employeeCode}</p>
         <div className="mt-2 flex items-center gap-2">
           <Badge variant={req.status === "PENDING" ? "secondary" : req.status === "APPROVED" ? "default" : req.status === "REJECTED" ? "destructive" : "outline"} className={req.status === "PENDING" ? "bg-amber-100 text-amber-800 border-transparent text-xs" : req.status === "APPROVED" ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>{getStatusLabel(req.status, locale)}</Badge>
-          {req.date && <span className="text-xs text-muted-foreground">{t("forLabel")} {new Date(req.date).toLocaleDateString()}</span>}
+          {req.date && <span className="text-xs text-muted-foreground">{t("forLabel")} {formatDayKey(req.date, "en-US", { year: "numeric", month: "numeric", day: "numeric" })}</span>}
         </div>
       </div>
 
@@ -67,7 +80,7 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
               {punches.map((p) => (
                 <div key={p.id} className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
                    <span className="font-medium text-foreground">{displayPunchType(p.type, locale)}</span>
-                  <span className="text-muted-foreground">{new Date(p.timestamp).toLocaleTimeString()} · {p.source} · {p.insideGeofence ? t("inLabel") : t("outLabel")}</span>
+                  <span className="text-muted-foreground">{formatTenantTime(p.timestamp, timeZone)} · {p.source} · {p.insideGeofence ? t("inLabel") : t("outLabel")}</span>
                 </div>
               ))}
             </div>

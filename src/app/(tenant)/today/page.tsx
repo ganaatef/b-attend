@@ -11,6 +11,9 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { employeeDisplayName } from "@/lib/employee-display";
 import { displayPunchType } from "@/lib/locale-display";
 import { TimeRange, Duration } from "@/components/LtrValue";
+import { resolveClockContext } from "@/lib/attendance/clock-context";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
+import { addDaysYmd, dayKeyFromYmd, formatDayKey, formatTenantDate, formatTenantTime, monthRangeYmd, tenantYmd } from "@/lib/time/tenant-time";
 
 export const dynamic = "force-dynamic";
 
@@ -19,31 +22,41 @@ export default async function TodayPage() {
   if (!session?.tenantId) return null;
   const t = await getTranslations("today");
   const locale = await getLocale();
+  const dateLocale = locale === "ar" ? "ar-EG" : "en-US";
   const user = await db.user.findUnique({ where: { id: session.sub }, include: { employee: { include: { branch: true } } } });
   const employee = user?.employee;
 
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
-  const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-  const nextWeek = new Date(today); nextWeek.setDate(nextWeek.getDate() + 7);
+  // "Today" is the tenant's calendar date; the shift shown is the one the next
+  // punch belongs to (a night shift that started yesterday included).
+  const timeZone = await getCompanyTimeZone(session.tenantId);
+  const now = new Date();
+  const todayYmd = tenantYmd(now, timeZone);
+  const today = dayKeyFromYmd(todayYmd);
+  const monthStart = dayKeyFromYmd(monthRangeYmd(todayYmd).start);
+  const nextWeek = dayKeyFromYmd(addDaysYmd(todayYmd, 7));
 
-  let schedule: any = null, punches: any[] = [], attendanceMonth: any[] = [], pendingRequests: any[] = [], nextSchedule: any = null;
+  let schedule: any = null, attendanceMonth: any[] = [], pendingRequests: any[] = [], nextSchedule: any = null;
+  let lastPunch: { type: string; timestamp: Date } | null = null;
+  let nextAction: "CLOCK_IN" | "CLOCK_OUT" = "CLOCK_IN";
   if (employee) {
-    [schedule, punches, attendanceMonth, pendingRequests, nextSchedule] = await Promise.all([
-      db.schedule.findUnique({ where: { companyId_employeeId_date: { companyId: session.tenantId, employeeId: employee.id, date: today } }, include: { shiftPolicy: true, branch: true } }),
-      db.punch.findMany({ where: { employeeId: employee.id, timestamp: { gte: today, lt: tomorrow } }, orderBy: { timestamp: "desc" } }),
+    let clock;
+    [clock, attendanceMonth, pendingRequests, nextSchedule] = await Promise.all([
+      resolveClockContext({ companyId: session.tenantId, employeeId: employee.id, now, timeZone }),
       db.attendanceDay.findMany({ where: { employeeId: employee.id, date: { gte: monthStart } }, orderBy: { date: "desc" } }),
       db.approvalRequest.findMany({ where: { employeeId: employee.id, status: "PENDING" } }),
       db.schedule.findFirst({ where: { companyId: session.tenantId, employeeId: employee.id, date: { gt: today, lt: nextWeek } }, include: { shiftPolicy: true, branch: true }, orderBy: { date: "asc" } }),
     ]);
+    nextAction = clock.onTheClock ? "CLOCK_OUT" : "CLOCK_IN";
+    lastPunch = clock.lastPunch;
+    const target = clock.forType(nextAction).schedule;
+    schedule = target
+      ? { ...target, branch: target.branchId ? await db.branch.findFirst({ where: { id: target.branchId, companyId: session.tenantId } }) : null }
+      : null;
   }
 
   if (!employee) {
     return <EmptyState title={t("noEmployeeTitle")} description={t("noEmployeeDesc")} icon={Clock} />;
   }
-
-  const lastPunch = punches[0];
-  const nextAction = !lastPunch || lastPunch.type === "CLOCK_OUT" ? "CLOCK_IN" : "CLOCK_OUT";
 
   const present = attendanceMonth.filter((a) => ["ON_TIME", "LATE", "OVERTIME", "EARLY_LEAVE", "LATE_AND_EARLY_LEAVE"].includes(a.status)).length;
   const absent = attendanceMonth.filter((a) => a.status === "ABSENT").length;
@@ -52,7 +65,7 @@ export default async function TodayPage() {
 
   function formatTime(d: Date | null) {
     if (!d) return "—";
-    return new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return formatTenantTime(d, timeZone);
   }
 
   function calcMins(start: Date | null, end: Date | null) {
@@ -73,7 +86,7 @@ export default async function TodayPage() {
 
       <Card>
         <CardContent className="pt-4">
-          <p className="text-xs text-muted-foreground">{new Date().toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}</p>
+          <p className="text-xs text-muted-foreground">{formatTenantDate(now, timeZone, dateLocale, { weekday: "long", year: "numeric", month: "long", day: "numeric" })}</p>
           {schedule ? (
             <div className="mt-2 space-y-1">
               <p className="text-sm font-medium text-foreground">{t("todaysShift", { shift: schedule.shiftPolicy?.name ?? "" })}</p>
@@ -96,11 +109,11 @@ export default async function TodayPage() {
           {nextSchedule && (
             <div className="mt-2 rounded-md bg-muted/30 px-3 py-2">
               <p className="text-xs font-medium text-foreground">{t("nextShift")}: {nextSchedule.shiftPolicy?.name ?? "—"}</p>
-              <p className="text-xs text-muted-foreground">{new Date(nextSchedule.date).toLocaleDateString()} · <TimeRange start={formatTime(nextSchedule.expectedStart)} end={formatTime(nextSchedule.expectedEnd)} /></p>
+              <p className="text-xs text-muted-foreground">{formatDayKey(nextSchedule.date, "en-US", { year: "numeric", month: "numeric", day: "numeric" })} · <TimeRange start={formatTime(nextSchedule.expectedStart)} end={formatTime(nextSchedule.expectedEnd)} /></p>
             </div>
           )}
           {lastPunch && (
-            <p className="mt-2 text-xs text-muted-foreground">{t("lastActionAt", { action: displayPunchType(lastPunch.type, locale), time: new Date(lastPunch.timestamp).toLocaleTimeString() })}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{t("lastActionAt", { action: displayPunchType(lastPunch.type, locale), time: formatTenantTime(lastPunch.timestamp, timeZone) })}</p>
           )}
           <Link href="/clock" className="mt-4 block">
             <Button size="lg" className="w-full">

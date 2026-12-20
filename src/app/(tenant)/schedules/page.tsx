@@ -13,6 +13,8 @@ import { DateNavigator } from "./DateNavigator";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getManagedBranchIds } from "@/lib/hr/permissions";
 import { TimeRange } from "@/components/LtrValue";
+import { addDaysYmd, dayKeyFromYmd, formatDayKey, formatTenantTime, isYmd, tenantYmd } from "@/lib/time/tenant-time";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 
 export const dynamic = "force-dynamic";
 
@@ -23,9 +25,10 @@ export default async function SchedulesPage({ searchParams }: { searchParams: Pr
   if (!session?.tenantId || session.kind !== "tenant") return null;
   if (session.role === "EMPLOYEE") return null;
   const params = await searchParams;
-  const date = params.date ? new Date(params.date) : new Date();
-  date.setHours(0, 0, 0, 0);
-  const next = new Date(date); next.setDate(next.getDate() + 1);
+  const timeZone = await getCompanyTimeZone(session.tenantId);
+  const dayStr = params.date && isYmd(params.date) ? params.date : tenantYmd(new Date(), timeZone);
+  const date = dayKeyFromYmd(dayStr);
+  const next = dayKeyFromYmd(addDaysYmd(dayStr, 1));
 
   const isBranchManager = session.role === "BRANCH_MANAGER";
   const canManage = !isBranchManager || session.role === "BRANCH_MANAGER";
@@ -51,25 +54,24 @@ export default async function SchedulesPage({ searchParams }: { searchParams: Pr
     db.shiftPolicy.findMany({ where: { companyId: session.tenantId } }),
   ]);
 
-  const dayStr = date.toISOString().split("T")[0];
-  const prevDate = new Date(date); prevDate.setDate(prevDate.getDate() - 1);
-  const nextDate = new Date(date); nextDate.setDate(nextDate.getDate() + 1);
+  const prevDay = addDaysYmd(dayStr, -1);
+  const nextDay = addDaysYmd(dayStr, 1);
 
   function formatTime(d: Date | null) {
     if (!d) return "—";
-    return new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return formatTenantTime(d, timeZone);
   }
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
       <div className="flex items-center justify-between">
-        <div><h1 className="text-lg font-bold text-foreground">{t("title")}</h1><p className="text-sm text-muted-foreground">{t("count", { count: schedules.length, date: new Date(date).toLocaleDateString() })}</p></div>
+        <div><h1 className="text-lg font-bold text-foreground">{t("title")}</h1><p className="text-sm text-muted-foreground">{t("count", { count: schedules.length, date: formatDayKey(date, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) })}</p></div>
         {!isBranchManager && <Link href="/schedules/bulk" className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90"><Plus className="h-3.5 w-3.5" /> {t("bulkGenerate")}</Link>}
       </div>
       <div className="flex items-center gap-2">
-        <Link href={`/schedules?date=${prevDate.toISOString().split("T")[0]}`} className="rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted">{t("previousDay")}</Link>
+        <Link href={`/schedules?date=${prevDay}`} className="rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted">{t("previousDay")}</Link>
         <DateNavigator defaultValue={dayStr} />
-        <Link href={`/schedules?date=${nextDate.toISOString().split("T")[0]}`} className="rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted">{t("nextDay")}</Link>
+        <Link href={`/schedules?date=${nextDay}`} className="rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted">{t("nextDay")}</Link>
       </div>
       <Card className="border-border p-4">
         <h2 className="mb-3 text-sm font-semibold text-foreground">{t("addSingleSchedule")}</h2>

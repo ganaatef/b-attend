@@ -284,3 +284,23 @@ export function formatDayKey(
   if (Number.isNaN(d.getTime())) return "";
   return d.toLocaleDateString(locale, { ...options, timeZone: "UTC" });
 }
+
+/**
+ * The tenant's "today" at `now`: its calendar date, the day keys of today and
+ * tomorrow (for Schedule/AttendanceDay `date` ranges) and the instants of
+ * local midnight (for Punch `timestamp` ranges).
+ */
+export function tenantToday(timeZone: string, now: Date = new Date()): {
+  ymd: string;
+  key: Date;
+  nextKey: Date;
+  bounds: { start: Date; end: Date };
+} {
+  const ymd = tenantYmd(now, timeZone);
+  return {
+    ymd,
+    key: dayKeyFromYmd(ymd),
+    nextKey: dayKeyFromYmd(addDaysYmd(ymd, 1)),
+    bounds: tenantDayBounds(ymd, timeZone),
+  };
+}

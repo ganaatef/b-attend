@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { Activity } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
 import { getTenantTimeZone } from "@/lib/auth/tenant";
+import { addDaysYmd, dayKeyFromYmd, formatTenantTime, tenantToday } from "@/lib/time/tenant-time";
 import { getTranslations, getLocale } from "next-intl/server";
 import { employeeDisplayName } from "@/lib/employee-display";
 import { displayPunchType } from "@/lib/locale-display";
@@ -78,18 +79,25 @@ export default async function LivePage() {
   if (!scopes.tenant && scopedOr.length === 0) return null;
   const accessFilter: any = scopes.tenant ? {} : { OR: scopedOr };
 
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
+  // Today is the tenant's calendar date; punches are instants in its local day.
+  // Yesterday's shifts still running (a 22:00–06:00 night shift) count as live too.
+  const now = new Date();
+  const { ymd: todayYmd, key: today, bounds: todayBounds } = tenantToday(timeZone, now);
+  const yesterday = dayKeyFromYmd(addDaysYmd(todayYmd, -1));
 
   const [punches, attendance] = await Promise.all([
     db.punch.findMany({
-      where: { companyId: session.tenantId, timestamp: { gte: today, lt: tomorrow }, ...accessFilter },
+      where: { companyId: session.tenantId, timestamp: { gte: todayBounds.start, lt: todayBounds.end }, ...accessFilter },
       include: { employee: true, branch: true, trustAssessment: true },
       orderBy: { timestamp: "desc" },
       take: 100,
     }),
     db.attendanceDay.findMany({
-      where: { companyId: session.tenantId, date: today, ...accessFilter },
+      where: {
+        companyId: session.tenantId,
+        ...accessFilter,
+        AND: [{ OR: [{ date: today }, { date: yesterday, scheduledEnd: { gt: now } }] }],
+      },
       include: { employee: true, branch: true },
     }),
   ]);
@@ -153,7 +161,7 @@ export default async function LivePage() {
                     : parseStoredTrust(p.deviceInfo);
                   return (
                     <tr key={p.id} className="border-b border-border/60 last:border-0">
-                      <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">{new Date(p.timestamp).toLocaleTimeString()}</td>
+                      <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">{formatTenantTime(p.timestamp, timeZone)}</td>
                       <td className="px-4 py-2.5"><p className="font-medium text-foreground">{employeeDisplayName(p.employee, locale)}</p><p className="text-xs text-muted-foreground">{p.employee?.employeeCode}</p></td>
                       <td className="hidden px-4 py-2.5 text-muted-foreground sm:table-cell">{p.branch?.name ?? "—"}</td>
                       <td className="px-4 py-2.5"><Badge variant="outline" className="text-xs">{displayPunchType(p.type, locale)}</Badge></td>

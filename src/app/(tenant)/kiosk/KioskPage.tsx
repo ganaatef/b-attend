@@ -15,6 +15,7 @@ import type { Branch } from "@prisma/client";
 import { Loader2, LogIn, LogOut, Search, RotateCcw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { employeeDisplayName } from "@/lib/employee-display";
+import { formatTenantTime } from "@/lib/time/tenant-time";
 
 interface KioskProps {
   branches: Branch[];
@@ -60,7 +61,7 @@ export function KioskPage({ branches, deviceIdentifier: deviceProp }: KioskProps
   const locale = useLocale();
   const t = useTranslations("kiosk");
   const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
-  const [lookup, setLookup] = useState<{ ok: boolean; error?: string; employee?: any; schedule?: any; lastPunch?: any; nextAction?: string } | null>(null);
+  const [lookup, setLookup] = useState<{ ok: boolean; error?: string; employee?: any; schedule?: any; lastPunch?: any; nextAction?: string; timeZone?: string } | null>(null);
   const [pending, setPending] = useState(false);
   const [clockResult, setClockResult] = useState<{ ok: boolean; error?: string; insideGeofence?: boolean; distanceMeters?: number; type?: string } | null>(null);
   const [code, setCode] = useState("");
@@ -169,7 +170,7 @@ export function KioskPage({ branches, deviceIdentifier: deviceProp }: KioskProps
                 <p className="text-xs text-muted-foreground">{lookup.employee.branchName ?? "—"}</p>
                 {lookup.schedule && (
                   <p className="mt-2 text-xs text-muted-foreground">
-                    {t("shiftLabel")} {lookup.schedule.policyName} · {lookup.schedule.expectedStart ? new Date(lookup.schedule.expectedStart).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"} → {lookup.schedule.expectedEnd ? new Date(lookup.schedule.expectedEnd).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}
+                    {t("shiftLabel")} {lookup.schedule.policyName} · {lookup.schedule.expectedStart ? formatTenantTime(lookup.schedule.expectedStart, lookup.timeZone ?? "") : "—"} → {lookup.schedule.expectedEnd ? formatTenantTime(lookup.schedule.expectedEnd, lookup.timeZone ?? "") : "—"}
                   </p>
                 )}
               </div>
@@ -177,7 +178,7 @@ export function KioskPage({ branches, deviceIdentifier: deviceProp }: KioskProps
               {clockResult?.ok ? (
                 <div className="rounded-lg border border-brand-success/30 bg-brand-success/5 p-4 text-center">
                   <p className="text-lg font-semibold text-brand-success">{clockResult.type === "CLOCK_IN" ? t("clockedIn") : t("clockedOut")}</p>
-                  <p className="text-sm text-muted-foreground">{new Date().toLocaleTimeString()}</p>
+                  <p className="text-sm text-muted-foreground">{formatTenantTime(new Date(), lookup.timeZone ?? "")}</p>
                 </div>
               ) : (
                 <Button

@@ -1,5 +1,7 @@
 /** /my-schedule — employee self-service schedule view */
 import { db } from "@/lib/db";
+import { addDaysYmd, dayKeyFromYmd, formatDayKey, formatTenantTime, monthRangeYmd, tenantToday, weekdayOfYmd, ymdFromDayKey } from "@/lib/time/tenant-time";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { getSession } from "@/lib/auth/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -31,10 +33,13 @@ export default async function MySchedulePage() {
     );
   }
 
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
-  const weekEnd = new Date(today); weekEnd.setDate(weekEnd.getDate() + 7);
-  const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+  // Dates are the tenant's calendar dates (schedule keys are UTC midnight of them).
+  const timeZone = await getCompanyTimeZone(session.tenantId);
+  const { ymd: todayYmd, key: today } = tenantToday(timeZone);
+  const weekEnd = dayKeyFromYmd(addDaysYmd(todayYmd, 7));
+  const month = monthRangeYmd(todayYmd);
+  const daysInMonth = Number(addDaysYmd(month.endExclusive, -1).slice(8, 10));
+  const todayOfMonth = Number(todayYmd.slice(8, 10));
 
   const [todaySchedule, upcomingSchedules, monthlySchedules, lastPunch] = await Promise.all([
     db.schedule.findUnique({
@@ -47,7 +52,7 @@ export default async function MySchedulePage() {
       orderBy: { date: "asc" },
     }),
     db.schedule.findMany({
-      where: { companyId: session.tenantId, employeeId: employee.id, date: { gte: new Date(today.getFullYear(), today.getMonth(), 1), lt: monthEnd } },
+      where: { companyId: session.tenantId, employeeId: employee.id, date: { gte: dayKeyFromYmd(month.start), lt: dayKeyFromYmd(month.endExclusive) } },
       include: { shiftPolicy: true },
       orderBy: { date: "asc" },
     }),
@@ -59,7 +64,7 @@ export default async function MySchedulePage() {
 
   function formatTime(d: Date | null) {
     if (!d) return "—";
-    return new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    return formatTenantTime(d, timeZone);
   }
 
   function calcMins(start: Date | null, end: Date | null) {
@@ -104,7 +109,7 @@ export default async function MySchedulePage() {
               {lastPunch && (
                 <div className="mt-2 text-sm text-muted-foreground">
                   Last action: {lastPunch.type === "CLOCK_IN" ? "Clocked in" : "Clocked out"} at{" "}
-                  {new Date(lastPunch.timestamp).toLocaleTimeString(locale === "ar" ? "ar-EG" : "en-US", { hour: "2-digit", minute: "2-digit" })}
+                  {formatTenantTime(lastPunch.timestamp, timeZone, locale === "ar" ? "ar-EG" : "en-US")}
                 </div>
               )}
               <div className="mt-2">
@@ -129,7 +134,7 @@ export default async function MySchedulePage() {
               {upcomingSchedules.map((s) => (
                 <div key={s.id} className="flex items-center justify-between rounded-md border border-border px-3 py-2">
                   <div>
-                    <p className="text-sm font-medium text-foreground">{dayNames[new Date(s.date).getDay()]} {new Date(s.date).toLocaleDateString()}</p>
+                    <p className="text-sm font-medium text-foreground">{dayNames[weekdayOfYmd(ymdFromDayKey(s.date))]} {formatDayKey(s.date, "en-US", { year: "numeric", month: "numeric", day: "numeric" })}</p>
                     <p className="text-xs text-muted-foreground">{s.shiftPolicy?.name ?? "—"}</p>
                   </div>
                   <div className="text-right">
@@ -157,10 +162,9 @@ export default async function MySchedulePage() {
               {dayNames.map((d) => (
                 <div key={d} className="text-center text-xs font-medium text-muted-foreground py-1">{d}</div>
               ))}
-              {Array.from({ length: monthEnd.getDate() }, (_, i) => {
-                const d = new Date(today.getFullYear(), today.getMonth(), i + 1);
-                const hasSchedule = monthlySchedules.some((s) => new Date(s.date).getDate() === i + 1);
-                const isToday = d.getDate() === today.getDate();
+              {Array.from({ length: daysInMonth }, (_, i) => {
+                const hasSchedule = monthlySchedules.some((s) => Number(ymdFromDayKey(s.date).slice(8, 10)) === i + 1);
+                const isToday = i + 1 === todayOfMonth;
                 return (
                   <div key={i} className={`text-center text-xs py-1.5 rounded ${isToday ? "bg-brand-accent text-white font-bold" : hasSchedule ? "bg-brand-accent/10 text-brand-accent" : "text-muted-foreground"}`}>
                     {i + 1}

@@ -10,6 +10,8 @@ import { getTranslations } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { displayApprovalType } from "@/lib/locale-display";
 import { getLocaleCode } from "@/lib/locale";
+import { formatDayKey, formatTenantDate } from "@/lib/time/tenant-time";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +29,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
   const t = await getTranslations("approvals");
   const locale = await getLocaleCode();
   const params = await searchParams;
+  const timeZone = await getCompanyTimeZone(session.tenantId);
   const where: any = { companyId: session.tenantId };
   if (params.status) where.status = params.status;
 
@@ -75,10 +78,10 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
                   <tr key={r.id} className="border-b border-border/60 last:border-0 hover:bg-muted/30">
                     <td className="px-4 py-3"><Link href={`/employees/${r.employeeId}`} className="font-medium text-foreground hover:text-brand-accent">{r.employee?.fullName}</Link><p className="text-xs text-muted-foreground">{r.branch?.name ?? "—"}</p></td>
                     <td className="px-4 py-3"><Badge variant="outline" className="text-xs">{displayApprovalType(r.type, locale)}</Badge></td>
-                    <td className="hidden px-4 py-3 text-xs text-muted-foreground sm:table-cell"><bdi dir="ltr">{r.date ? new Date(r.date).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US") : "—"}</bdi></td>
+                    <td className="hidden px-4 py-3 text-xs text-muted-foreground sm:table-cell"><bdi dir="ltr">{r.date ? formatDayKey(r.date, locale === "ar" ? "ar-EG" : "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "—"}</bdi></td>
                     <td className="hidden px-4 py-3 text-xs text-muted-foreground sm:table-cell max-w-xs truncate">{r.reason}</td>
                     <td className="px-4 py-3">{statusBadge(r.status, locale)}</td>
-                    <td className="hidden px-4 py-3 text-xs text-muted-foreground sm:table-cell"><bdi dir="ltr">{new Date(r.createdAt).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US")}</bdi></td>
+                    <td className="hidden px-4 py-3 text-xs text-muted-foreground sm:table-cell"><bdi dir="ltr">{formatTenantDate(r.createdAt, timeZone, locale === "ar" ? "ar-EG" : "en-US", { year: "numeric", month: "numeric", day: "numeric" })}</bdi></td>
                   </tr>
                 ))}
               </tbody>

@@ -1,5 +1,7 @@
 /** /attendance — employee's own attendance history */
 import { db } from "@/lib/db";
+import { dayKeyFromYmd, formatDayKey, formatTenantDate, formatTenantTime, monthRangeYmd, tenantYmd } from "@/lib/time/tenant-time";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { getSession } from "@/lib/auth/session";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -22,7 +24,8 @@ export default async function AttendancePage() {
   if (!employee) return <EmptyState title={t("noEmployeeTitle")} icon={ClipboardList} />;
 
   const now = new Date();
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const timeZone = await getCompanyTimeZone(session.tenantId);
+  const monthStart = dayKeyFromYmd(monthRangeYmd(tenantYmd(now, timeZone)).start);
   const days = await db.attendanceDay.findMany({
     where: { employeeId: employee.id, date: { gte: monthStart } },
     orderBy: { date: "desc" },
@@ -37,7 +40,7 @@ export default async function AttendancePage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <div><h1 className="text-lg font-bold text-foreground">{t("myAttendance")}</h1><p className="text-sm text-muted-foreground">{employee.fullName} · <bdi dir="ltr">{new Date().toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US", { month: "long", year: "numeric" })}</bdi></p></div>
+      <div><h1 className="text-lg font-bold text-foreground">{t("myAttendance")}</h1><p className="text-sm text-muted-foreground">{employee.fullName} · <bdi dir="ltr">{formatTenantDate(now, timeZone, locale === "ar" ? "ar-EG" : "en-US", { month: "long", year: "numeric" })}</bdi></p></div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Card className="border-border p-3"><p className="text-2xl font-bold text-foreground">{stats.present}</p><p className="text-xs text-muted-foreground">{t("present")}</p></Card>
         <Card className="border-border p-3"><p className="text-2xl font-bold text-foreground">{stats.absent}</p><p className="text-xs text-muted-foreground">{t("absent")}</p></Card>
@@ -50,9 +53,9 @@ export default async function AttendancePage() {
             {days.map((d) => (
               <div key={d.id} className="flex items-center justify-between px-4 py-3 text-sm">
                 <div>
-                  <p className="font-medium text-foreground"><bdi dir="ltr">{new Date(d.date).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US", { weekday: "short", month: "short", day: "numeric" })}</bdi></p>
+                  <p className="font-medium text-foreground"><bdi dir="ltr">{formatDayKey(d.date, locale === "ar" ? "ar-EG" : "en-US", { weekday: "short", month: "short", day: "numeric" })}</bdi></p>
                   <p className="text-xs text-muted-foreground">
-                    <TimeRange start={d.actualClockIn ? new Date(d.actualClockIn).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"} end={d.actualClockOut ? new Date(d.actualClockOut).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"} />
+                    <TimeRange start={d.actualClockIn ? formatTenantTime(d.actualClockIn, timeZone) : "—"} end={d.actualClockOut ? formatTenantTime(d.actualClockOut, timeZone) : "—"} />
                     {" · "}<Duration minutes={d.workedMinutes} locale={locale} />
                   </p>
                 </div>

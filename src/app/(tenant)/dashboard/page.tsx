@@ -1,5 +1,7 @@
 /** /dashboard — customer owner/HR/manager operational dashboard */
 import Link from "next/link";
+import { tenantToday } from "@/lib/time/tenant-time";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { getEffectivePermissions, getPermissionAccessScopes, type PermissionAccessScopes } from "@/lib/auth/authorization";
@@ -60,8 +62,8 @@ export default async function DashboardPage() {
   const attendanceFilter = employeeRelationScopeFilter(attendanceScopes, session.sub);
   const approvalFilter = employeeRelationScopeFilter(approvalScopes, session.sub);
 
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
+  // Schedules are keyed by tenant date; punches are instants inside the tenant's local day.
+  const { key: today, nextKey: tomorrow, bounds: todayBounds } = tenantToday(await getCompanyTimeZone(tid));
 
   const [
     employees, visibleEmployees, policies, schedulesToday, punchesToday,
@@ -74,12 +76,12 @@ export default async function DashboardPage() {
     }),
     db.shiftPolicy.count({ where: { companyId: tid } }),
     db.schedule.count({ where: { companyId: tid, date: { gte: today, lt: tomorrow }, ...scheduleFilter } }),
-    db.punch.count({ where: { companyId: tid, timestamp: { gte: today, lt: tomorrow }, ...attendanceFilter } }),
+    db.punch.count({ where: { companyId: tid, timestamp: { gte: todayBounds.start, lt: todayBounds.end }, ...attendanceFilter } }),
     db.approvalRequest.count({ where: { companyId: tid, status: "PENDING", ...approvalFilter } }),
     db.punch.findMany({
       where: {
         companyId: tid,
-        timestamp: { gte: today, lt: tomorrow },
+        timestamp: { gte: todayBounds.start, lt: todayBounds.end },
         status: "NEEDS_APPROVAL",
         ...attendanceFilter,
       },
