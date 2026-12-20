@@ -1,15 +1,20 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { verifyPassword } from "@/lib/auth/password";
+import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { createMobileSessionToken } from "@/lib/auth/session";
 import { requireActiveSubscription } from "@/lib/auth/tenant";
 
+import { normalizeEgyptianMobile } from "@/lib/auth/egypt-mobile-number";
+import { isMobilePasswordPilotEnabled, isValidMobilePilotPassword } from "@/lib/auth/mobile-password-pilot";
+
 const LoginSchema = z.object({
-  email: z.string().email().transform((value) => value.toLowerCase()),
+  email: z.string().email().transform((value) => value.toLowerCase()).optional(),
+  phone: z.string().max(40).optional(),
+  newPassword: z.string().max(72).optional(),
   password: z.string().min(1).max(256),
   workspace: z.string().trim().min(1).max(100).optional(),
-});
+}).refine(value => Boolean(value.email) !== Boolean(value.phone) && (!value.newPassword || Boolean(value.phone)));
 
 const LOCK_AFTER_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;
@@ -18,17 +23,21 @@ export async function POST(request: NextRequest) {
   const parsed = LoginSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "INVALID_CREDENTIALS" }, { status: 400 });
 
+  const phone = parsed.data.phone ? normalizeEgyptianMobile(parsed.data.phone) : null;
+  if (parsed.data.phone && (!phone || !isMobilePasswordPilotEnabled())) {
+    return NextResponse.json({ error: "INVALID_CREDENTIALS" }, { status: 401 });
+  }
+
   const candidates = await db.user.findMany({
     where: {
-      email: parsed.data.email,
+      ...(phone ? { mobileLoginPhone: phone, mobilePhoneBoundAt: { not: null } } : { email: parsed.data.email, mobilePhoneOnly: false, forcePasswordChange: false }),
       role: "EMPLOYEE",
-      mobilePhoneOnly: false,
       status: "ACTIVE",
       deletedAt: null,
       employeeId: { not: null },
       ...(parsed.data.workspace
         ? { tenant: { slug: parsed.data.workspace, deletedAt: null } }
-        : {}),
+        : { tenant: { deletedAt: null } }),
     },
     include: {
       employee: true,
@@ -45,19 +54,21 @@ export async function POST(request: NextRequest) {
   const validCandidates = [] as typeof candidates;
   for (const candidate of candidates) {
     if (candidate.lockedUntil && candidate.lockedUntil > now) continue;
-    if (!candidate.employee || candidate.employee.status !== "ACTIVE" || candidate.employee.deletedAt) continue;
+    if (!candidate.employee || candidate.employee.companyId !== candidate.companyId || candidate.employee.status !== "ACTIVE" || candidate.employee.deletedAt) continue;
     if (await verifyPassword(parsed.data.password, candidate.passwordHash)) validCandidates.push(candidate);
   }
 
   if (validCandidates.length === 0) {
-    if (candidates.length === 1) {
-      const candidate = candidates[0];
-      const attempts = candidate.failedLoginAttempts + 1;
-      await db.user.update({
-        where: { id: candidate.id },
-        data: attempts >= LOCK_AFTER_ATTEMPTS
-          ? { failedLoginAttempts: 0, lockedUntil: new Date(Date.now() + LOCK_MINUTES * 60_000) }
-          : { failedLoginAttempts: attempts },
+    const failed = phone ? candidates : candidates.length === 1 ? candidates : [];
+    for (const candidate of failed) {
+      await db.$transaction(async tx => {
+        const where = { id: candidate.id, passwordHash: candidate.passwordHash,
+          OR: [{ lockedUntil: null }, { lockedUntil: { lte: now } }] };
+        await tx.user.updateMany({ where, data: { failedLoginAttempts: { increment: 1 } } });
+        await tx.user.updateMany({
+          where: { ...where, failedLoginAttempts: { gte: LOCK_AFTER_ATTEMPTS } },
+          data: { failedLoginAttempts: 0, lockedUntil: new Date(now.getTime() + LOCK_MINUTES * 60_000) },
+        });
       });
     }
     return NextResponse.json({ error: "INVALID_CREDENTIALS" }, { status: 401 });
@@ -66,13 +77,42 @@ export async function POST(request: NextRequest) {
   if (validCandidates.length > 1 && !parsed.data.workspace) {
     return NextResponse.json({
       error: "WORKSPACE_REQUIRED",
-      message: "This email belongs to more than one workspace. Enter your company workspace code.",
+      message: "More than one workspace matches. Enter your company workspace code.",
     }, { status: 409 });
   }
 
   const user = validCandidates[0];
   const subscriptionActive = await requireActiveSubscription(user.companyId);
   if (!subscriptionActive) return NextResponse.json({ error: "SUBSCRIPTION_INACTIVE" }, { status: 403 });
+
+  if (phone && user.forcePasswordChange) {
+    if (user.mobilePhoneOnly && user.mobilePhoneBoundAt &&
+        now.getTime() - user.mobilePhoneBoundAt.getTime() >= 48 * 3600_000) {
+      return NextResponse.json({ error: "TEMP_PASSWORD_EXPIRED" }, { status: 403 });
+    }
+    const next = parsed.data.newPassword;
+    if (!next) return NextResponse.json({ error: "PASSWORD_CHANGE_REQUIRED" }, { status: 409 });
+    if (!isValidMobilePilotPassword(next) || await verifyPassword(next, user.passwordHash)) {
+      return NextResponse.json({ error: "INVALID_NEW_PASSWORD" }, { status: 400 });
+    }
+    const passwordHash = await hashPassword(next);
+    const changed = await db.$transaction(async tx => {
+      const updated = await tx.user.updateMany({
+        where: { id: user.id, companyId: user.companyId, passwordHash: user.passwordHash,
+          mobileLoginPhone: phone, mobilePhoneBoundAt: user.mobilePhoneBoundAt,
+          forcePasswordChange: true, status: "ACTIVE", deletedAt: null,
+          employee: { companyId: user.companyId, status: "ACTIVE", deletedAt: null } },
+        data: { passwordHash, forcePasswordChange: false, lastPasswordChangeAt: new Date(), failedLoginAttempts: 0, lockedUntil: null },
+      });
+      if (!updated.count) return false;
+      await tx.auditLog.create({ data: { companyId: user.companyId, actorId: user.id,
+        actorEmail: user.email, entityId: user.id, entityType: "User", action: "EMPLOYEE_TEMP_PASSWORD_CHANGED" } });
+      return true;
+    });
+    if (!changed) return NextResponse.json({ error: "INVALID_CREDENTIALS" }, { status: 401 });
+  } else if (parsed.data.newPassword !== undefined) {
+    return NextResponse.json({ error: "INVALID_CREDENTIALS" }, { status: 401 });
+  }
 
   const token = await createMobileSessionToken({
     sub: user.id,
@@ -81,6 +121,7 @@ export async function POST(request: NextRequest) {
     name: user.name,
     email: user.email,
     tenantId: user.companyId,
+    ...(phone && user.mobilePhoneBoundAt ? { phoneBindingVersion: user.mobilePhoneBoundAt.toISOString() } : {}),
   });
 
   await Promise.all([

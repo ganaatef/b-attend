@@ -203,5 +203,11 @@
   "homeNoConfirmedPunch": "مفيش تسجيل حضور مؤكد ظاهر",
   "homeAttemptRejected": "آخر محاولة اترفضت",
   "homeAttemptReview": "آخر محاولة تحت المراجعة",
-  "homeAttemptUnconfirmed": "آخر محاولة مش مؤكدة"
+  "homeAttemptUnconfirmed": "آخر محاولة مش مؤكدة",
+  "loginPilotUseEmail": "الدخول بالإيميل والباسورد",
+  "loginPilotUseMobile": "الدخول بالموبايل والباسورد",
+  "loginPilotFirstSignIn": "ده أول دخول. غيّر الباسورد المؤقت قبل ما تكمّل.",
+  "loginPilotNewPassword": "الباسورد الجديد",
+  "loginPilotPasswordRequirements": "اختار باسورد مختلف فيه ١٢ حرف أو أكتر ورقم من 0 لـ9.",
+  "loginPilotPasswordExpired": "الباسورد المؤقت انتهت صلاحيته. اطلب واحد جديد من صاحب الشركة."
 }

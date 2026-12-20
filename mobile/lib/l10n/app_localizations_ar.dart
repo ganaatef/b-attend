@@ -712,4 +712,25 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get homeAttemptUnconfirmed => 'آخر محاولة مش مؤكدة';
+
+  @override
+  String get loginPilotUseEmail => 'الدخول بالإيميل والباسورد';
+
+  @override
+  String get loginPilotUseMobile => 'الدخول بالموبايل والباسورد';
+
+  @override
+  String get loginPilotFirstSignIn =>
+      'ده أول دخول. غيّر الباسورد المؤقت قبل ما تكمّل.';
+
+  @override
+  String get loginPilotNewPassword => 'الباسورد الجديد';
+
+  @override
+  String get loginPilotPasswordRequirements =>
+      'اختار باسورد مختلف فيه ١٢ حرف أو أكتر ورقم من 0 لـ9.';
+
+  @override
+  String get loginPilotPasswordExpired =>
+      'الباسورد المؤقت انتهت صلاحيته. اطلب واحد جديد من صاحب الشركة.';
 }

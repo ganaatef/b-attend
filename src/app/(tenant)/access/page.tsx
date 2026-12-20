@@ -9,6 +9,7 @@ import { StatCard, StatGrid } from "@/components/app/StatCard";
 import { db } from "@/lib/db";
 import { ensureSystemRoles, getEffectivePermissions, evaluatePermission } from "@/lib/auth/authorization";
 import { MobilePhoneAccessCard } from "./MobilePhoneAccessCard";
+import { isMobilePasswordPilotEnabled } from "@/lib/auth/mobile-password-pilot";
 import { isMobilePhoneLoginEnabled } from "@/lib/auth/mobile-sms-provider";
 import { AccessClient } from "./AccessClient";
 import { OwnershipTransferCard } from "./OwnershipTransferCard";
@@ -118,10 +119,11 @@ export default async function AccessPage() {
 
       {session.role === "COMPANY_OWNER" ? (
         <>
-          <MobilePhoneAccessCard isArabic={isArabic} serviceEnabled={isMobilePhoneLoginEnabled()} staff={[...users.flatMap(user =>
+          <MobilePhoneAccessCard isArabic={isArabic} serviceEnabled={isMobilePhoneLoginEnabled() || isMobilePasswordPilotEnabled()} passwordPilot={isMobilePasswordPilotEnabled()} staff={[...users.flatMap(user =>
             user.role === "EMPLOYEE" && user.employee ? [{
               id: user.id, name: user.name, code: user.employee.employeeCode,
               phone: user.mobileLoginPhone,
+              canReset: user.mobilePhoneOnly && user.status === "ACTIVE" && user.employee.status === "ACTIVE" && !user.employee.deletedAt,
               enabledUser: user.status === "ACTIVE" && !user.forcePasswordChange && user.employee.status === "ACTIVE" && !user.employee.deletedAt,
             }] : []), ...unlinkedEmployees.filter(e => e.status === "ACTIVE").map(employee => ({
               id: employee.id, name: employee.fullName, code: employee.employeeCode, phone: null,

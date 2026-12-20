@@ -21,6 +21,29 @@ class BAttendApi {
     return LoginResult.fromJson(json);
   }
 
+  Future<LoginResult> loginWithPhonePassword({
+    required String phone,
+    required String password,
+    String? newPassword,
+    String? workspace,
+  }) async => LoginResult.fromJson(
+    await client.post('/api/mobile/auth/login', {
+      'phone': phone.trim(),
+      'password': password,
+      'newPassword': ?newPassword,
+      if (workspace != null && workspace.trim().isNotEmpty)
+        'workspace': workspace.trim(),
+    }, auth: false),
+  );
+
+  Future<({bool sms, bool password})> phoneLoginModes() async {
+    final json = await client.get('/api/mobile/auth/phone', auth: false);
+    return (
+      sms: json['enabled'] == true,
+      password: json['passwordPilot'] == true,
+    );
+  }
+
   Future<bool> phoneLoginEnabled() async {
     final json = await client.get('/api/mobile/auth/phone', auth: false);
     return json['enabled'] == true;

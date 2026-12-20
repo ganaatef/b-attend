@@ -388,5 +388,11 @@
   "homeNoConfirmedPunch": "No confirmed attendance shown",
   "homeAttemptRejected": "Latest attempt rejected",
   "homeAttemptReview": "Latest attempt under review",
-  "homeAttemptUnconfirmed": "Latest attempt not confirmed"
+  "homeAttemptUnconfirmed": "Latest attempt not confirmed",
+  "loginPilotUseEmail": "Use email and password",
+  "loginPilotUseMobile": "Use mobile number and password",
+  "loginPilotFirstSignIn": "First sign-in: replace the temporary password before continuing.",
+  "loginPilotNewPassword": "New password",
+  "loginPilotPasswordRequirements": "Choose a different password with at least 12 characters and a digit (0–9).",
+  "loginPilotPasswordExpired": "The temporary password expired. Ask your company owner for a new one."
 }
