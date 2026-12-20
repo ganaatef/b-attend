@@ -1,0 +1,86 @@
+import { afterAll, expect, it, vi } from "vitest";
+import { randomUUID } from "node:crypto";
+import { PrismaClient } from "@prisma/client";
+import { SignJWT } from "jose";
+import { NextRequest } from "next/server";
+import ExcelJS from "exceljs";
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
+vi.mock("next/headers", () => ({ cookies: vi.fn() }));
+import { cookies } from "next/headers";
+import { approveLeaveRequestAction, rejectLeaveRequestAction, movePayrollRunToReviewAction, approvePayrollRunAction, lockPayrollRunAction } from "@/app/(tenant)/hr/actions";
+import { approveSalaryAdvanceAction } from "@/app/(tenant)/hr/advances/actions";
+import { GET as exportPayroll } from "@/app/api/tenant/hr/payroll-runs/[id]/excel/route";
+import { POST as requestAdvance } from "@/app/api/mobile/advances/route";
+import { POST as requestLeave } from "@/app/api/mobile/requests/route";
+import { createMobileSessionToken } from "@/lib/auth/session";
+import { ensureDefaultLeaveTypes, ensureLeaveBalances } from "@/lib/hr/leave-balances";
+import { generatePayrollRun } from "@/lib/hr/payroll";
+import { tenantToday } from "@/lib/time/tenant-time";
+const db=new PrismaClient();
+let fixtureCompany: string | undefined;
+afterAll(async () => {
+  if (fixtureCompany) {
+    await db.auditLog.deleteMany({where:{companyId:fixtureCompany}});
+    await db.salaryAdvance.deleteMany({where:{companyId:fixtureCompany}});
+    await db.payrollRun.deleteMany({where:{companyId:fixtureCompany}});
+    await db.tenant.deleteMany({where:{id:fixtureCompany}});
+  }
+  await db.$disconnect();
+});
+const secret="synthetic-payroll-close-qa-only-not-real-2026";
+const setWeb=async (user:{ id:string;companyId:string;role:string;name:string;email:string })=>{
+  const value=await new SignJWT({ sub:user.id,kind:"tenant",tenantId:user.companyId,role:user.role,name:user.name,email:user.email }).setProtectedHeader({alg:"HS256"}).setIssuedAt().setExpirationTime("1h").sign(new TextEncoder().encode(secret));
+  vi.mocked(cookies).mockResolvedValue({get:vi.fn((name:string)=>name==="battend_session"?{name,value}:undefined)} as any);
+};
+const mobile=(path:string,token:string,body:unknown)=>new NextRequest("http://localhost/api/mobile/"+path,{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+token},body:JSON.stringify(body)});
+it("moves approved/rejected leave into balances and a staff advance into next month's locked workbook with Arabic data",async()=>{
+  process.env.SESSION_SECRET=secret;
+  const plan=await db.plan.findFirstOrThrow({where:{slug:"per-employee"}});
+  const suffix=randomUUID();
+  const ownerEmail=`owner-close-${suffix}@example.com`;
+  const tenant=await db.tenant.create({data:{name:"مطعم اختبار الإقفال",slug:`qa-payroll-close-${suffix}`,ownerName:"QA",ownerEmail,ownerPhone:"00000000000",status:"ACTIVE"}});
+  const companyId=tenant.id;
+  fixtureCompany=companyId;
+  await db.subscription.create({data:{tenantId:companyId,planId:plan.id,status:"ACTIVE",billingCycle:"MONTHLY",currentPeriodStart:new Date(Date.now()-3600_000),currentPeriodEnd:new Date(Date.now()+86400_000*30),monthlyAmount:100,annualAmount:0,seats:3}});
+  const owner=await db.user.create({data:{companyId,name:"QA Owner",email:ownerEmail,passwordHash:"UNUSED_SYNTHETIC_HASH",role:"COMPANY_OWNER"}});
+  const worker=await db.employee.create({data:{companyId,employeeCode:"QA-CLOSE01",fullName:"موظف اختبار المرتبات",status:"ACTIVE"}});
+  const staff=await db.user.create({data:{companyId,name:"QA Staff",email:`staff-close-${suffix}@example.com`,passwordHash:"UNUSED_SYNTHETIC_HASH",role:"EMPLOYEE",employeeId:worker.id}});
+  await db.employee.update({where:{id:worker.id},data:{userId:staff.id}});
+  await db.payrollProfile.create({data:{companyId,employeeId:worker.id,baseSalary:6000,salaryType:"MONTHLY",currency:"EGP"}});
+  const token=await createMobileSessionToken({sub:staff.id,kind:"tenant",role:"EMPLOYEE",name:staff.name,email:staff.email,tenantId:companyId});
+  const here=tenantToday("Africa/Cairo").ymd;
+  const current=new Date(here+"T00:00:00Z");
+  const next=new Date(Date.UTC(current.getUTCFullYear(),current.getUTCMonth()+1,1));
+  const leaveDate=(day:number)=>new Date(Date.UTC(current.getUTCFullYear(),current.getUTCMonth(),day)).toISOString().slice(0,10);
+  await ensureDefaultLeaveTypes(companyId);
+  await ensureLeaveBalances(companyId,worker.id,current.getUTCFullYear());
+  const type=await db.leaveType.findFirstOrThrow({where:{companyId,code:"ANNUAL"}});
+  const l=[];
+  for(const offset of [2,3]){
+    const response=await requestLeave(mobile("requests",token,{leaveTypeId:type.id,startDate:leaveDate(offset),endDate:leaveDate(offset),reason:"QA"}));
+    expect(response.status).toBe(201);l.push(await response.json());
+  }
+  await setWeb(owner);
+  expect((await approveLeaveRequestAction(l[0].id)).ok).toBe(true);
+  expect((await rejectLeaveRequestAction(l[1].id,"QA rejected")).ok).toBe(true);
+  const balance=await db.leaveBalance.findFirstOrThrow({where:{companyId,employeeId:worker.id,leaveTypeId:type.id}});
+  expect(balance).toMatchObject({pending:0,used:1});
+  const advance=await requestAdvance(mobile("advances",token,{amount:100,reason:"QA"}));
+  expect(advance.status).toBe(201);
+  expect((await approveSalaryAdvanceAction((await advance.json()).id,{ok:false,error:""},new FormData())).ok).toBe(true);
+  const thisMonth=await generatePayrollRun({companyId,month:current.getUTCMonth()+1,year:current.getUTCFullYear(),createdById:owner.id});
+  const nextMonth=await generatePayrollRun({companyId,month:next.getUTCMonth()+1,year:next.getUTCFullYear(),createdById:owner.id});
+  expect(await db.payrollRunLine.findFirstOrThrow({where:{payrollRunId:thisMonth.runId,employeeId:worker.id}})).toMatchObject({grossDeductions:0,netAmount:6000});
+  expect(await db.payrollRunLine.findFirstOrThrow({where:{payrollRunId:nextMonth.runId,employeeId:worker.id}})).toMatchObject({grossDeductions:100,netAmount:5900});
+  expect((await movePayrollRunToReviewAction(nextMonth.runId)).ok).toBe(true);
+  expect((await approvePayrollRunAction(nextMonth.runId)).ok).toBe(true);
+  expect((await lockPayrollRunAction(nextMonth.runId)).ok).toBe(true);
+  const route=new NextRequest("http://localhost/export?lang=ar");
+  const exported=await exportPayroll(route,{params:Promise.resolve({id:nextMonth.runId})});
+  expect(exported.status).toBe(200);
+  const book=new ExcelJS.Workbook();
+  await book.xlsx.load(Buffer.from(await exported.arrayBuffer()) as any);
+  expect(JSON.stringify(book.worksheets.map(sheet=>sheet.getSheetValues()))).toContain("موظف اختبار المرتبات");
+  expect((await db.payrollRun.findUniqueOrThrow({where:{id:nextMonth.runId}})).status).toBe("LOCKED");
+});
