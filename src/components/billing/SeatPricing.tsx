@@ -51,7 +51,7 @@ export function SeatPricingTiers() {
               <span className="ba-gradient-text--brand text-5xl font-bold leading-none tracking-tight">{formatNumber(row.unitPrice)}</span>
               <span className="text-sm font-semibold text-muted-foreground">{t("currency")}</span>
             </p>
-            <p className="mt-2 text-xs text-muted-foreground">{t("perEmployeePerMonth")}</p>
+            <p className="mt-2 text-xs text-slate-600">{t("perEmployeePerMonth")}</p>
             <span aria-hidden="true" className="mt-5 flex h-6 items-end gap-1">
               {rows.map((_, bar) => (
                 <span
@@ -68,7 +68,7 @@ export function SeatPricingTiers() {
         <p className="text-sm font-medium text-foreground/80">
           {t("minimumNote", { amount: formatNumber(SEAT_PRICING.minimumMonthly), seats: formatNumber(seatsCoveredByMinimum()) })}
         </p>
-        <p className="text-xs text-muted-foreground">{t("graduatedNote")}</p>
+        <p className="text-xs text-slate-600">{t("graduatedNote")}</p>
       </div>
     </div>
   );

@@ -52,7 +52,7 @@ function SectionHeading({
         {title}
       </h2>
       {description ? (
-        <p className="mt-4 text-pretty text-base text-muted-foreground sm:text-lg">{description}</p>
+        <p className="mt-4 text-pretty text-base text-slate-600 sm:text-lg">{description}</p>
       ) : null}
     </div>
   );
@@ -189,7 +189,7 @@ export default async function HomePage() {
             <h2 className="mt-4 text-balance text-3xl font-bold tracking-tight text-foreground sm:text-4xl" style={{ lineHeight: 1.25 }}>
               {t("oneDashboard")}
             </h2>
-            <p className="mt-4 text-pretty text-base text-muted-foreground sm:text-lg">{t("costDesc2")}</p>
+            <p className="mt-4 text-pretty text-base text-slate-600 sm:text-lg">{t("costDesc2")}</p>
             <ul className="mx-auto mt-8 max-w-md space-y-3 text-start lg:mx-0">
               {[t("solutionPoint1"), t("solutionPoint2"), t("solutionPoint3")].map((point) => (
                 <li key={point} className="flex items-start gap-3">
@@ -211,7 +211,7 @@ export default async function HomePage() {
                 </div>
               </div>
             </Tilt>
-            <p className="mt-3 text-center text-xs font-medium text-muted-foreground">{t("mockExample")}</p>
+            <p className="mt-3 text-center text-xs font-medium text-slate-600">{t("mockExample")}</p>
           </div>
         </div>
       </section>
@@ -268,7 +268,7 @@ export default async function HomePage() {
                       </span>
                     </div>
                     <h3 className="mt-5 text-lg font-bold text-foreground">{s.title}</h3>
-                    <p className="mx-auto mt-2 max-w-xs text-sm text-muted-foreground">{s.body}</p>
+                    <p className="mx-auto mt-2 max-w-xs text-sm text-slate-600">{s.body}</p>
                   </li>
                 );
               })}
