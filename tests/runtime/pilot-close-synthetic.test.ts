@@ -56,7 +56,7 @@ it("moves approved/rejected leave into balances and a staff advance into next mo
   await ensureDefaultLeaveTypes(companyId);
   await ensureLeaveBalances(companyId,worker.id,current.getUTCFullYear());
   const type=await db.leaveType.findFirstOrThrow({where:{companyId,code:"ANNUAL"}});
-  const l=[];
+  const l: Array<{ id: string }> = [];
   for(const offset of [2,3]){
     const response=await requestLeave(mobile("requests",token,{leaveTypeId:type.id,startDate:leaveDate(offset),endDate:leaveDate(offset),reason:"QA"}));
     expect(response.status).toBe(201);l.push(await response.json());
