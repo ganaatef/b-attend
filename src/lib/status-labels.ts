@@ -145,6 +145,7 @@ export const statusLabelsAr: Record<string, string> = {
   REST_DAY_WORK: "عمل في يوم الراحة",
   HOLIDAY: "عطلة رسمية",
   HOLIDAY_WORK: "عمل في عطلة رسمية",
+  MANAGER: "بواسطة المدير",
 };
 
 export const statusLabelsEn: Record<string, string> = {
@@ -279,6 +280,7 @@ export const statusLabelsEn: Record<string, string> = {
   REST_DAY_WORK: "Rest-day work",
   HOLIDAY: "Public holiday",
   HOLIDAY_WORK: "Holiday work",
+  MANAGER: "Recorded by manager",
 };
 
 export function getStatusLabel(status: string, locale?: string): string {

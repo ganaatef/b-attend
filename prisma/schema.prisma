@@ -193,6 +193,8 @@ enum PunchSource {
   KIOSK
   MANUAL_ADJUSTMENT
   ADMIN
+  /// Recorded by the employee's manager on their behalf (e.g. at another branch).
+  MANAGER
 }
 
 enum PunchStatus {
@@ -965,6 +967,8 @@ model Punch {
   /// Set when the punch was made outside the geofence on an approved mission.
   missionId       String?
   mission         MissionRequest?            @relation(fields: [missionId], references: [id], onDelete: SetNull)
+  /// The manager (User id) who recorded this punch for the employee (source MANAGER).
+  recordedById    String?
   createdAt       DateTime                   @default(now())
   trustAssessment AttendanceTrustAssessment?
 

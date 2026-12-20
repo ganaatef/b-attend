@@ -486,6 +486,7 @@ export const auditActionLabelsAr: Record<string, string> = {
   MISSION_APPROVED: "اعتماد مأمورية",
   MISSION_REJECTED: "رفض مأمورية",
   MISSION_CANCELLED: "إلغاء مأمورية",
+  ATTENDANCE_RECORDED_BY_MANAGER: "تسجيل حضور بواسطة المدير",
 };
 
 export const auditActionLabelsEn: Record<string, string> = {
@@ -512,6 +513,7 @@ export const auditActionLabelsEn: Record<string, string> = {
   MISSION_APPROVED: "Mission approved",
   MISSION_REJECTED: "Mission rejected",
   MISSION_CANCELLED: "Mission cancelled",
+  ATTENDANCE_RECORDED_BY_MANAGER: "Attendance recorded by manager",
 };
 
 /** "BRANCH_CREATED" -> "Branch created", for actions without an explicit label. */

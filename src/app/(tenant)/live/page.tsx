@@ -13,6 +13,8 @@ import { addDaysYmd, dayKeyFromYmd, formatTenantTime, tenantToday } from "@/lib/
 import { getTranslations, getLocale } from "next-intl/server";
 import { employeeDisplayName } from "@/lib/employee-display";
 import { displayPunchType } from "@/lib/locale-display";
+import { Plane } from "lucide-react";
+import { RecordPunchForm } from "./RecordPunchForm";
 
 export const dynamic = "force-dynamic";
 
@@ -102,6 +104,33 @@ export default async function LivePage() {
     }),
   ]);
 
+  // Managers can record a clock-in/out for an employee in their approval scope
+  // (e.g. sent to another branch). Never for themselves.
+  const approveScopes = await getPermissionAccessScopes({
+    companyId: session.tenantId,
+    userId: session.sub,
+    legacyRole: session.role,
+    permission: "attendance.approve",
+  });
+  const canRecord = approveScopes.tenant || approveScopes.branchIds.length > 0 || approveScopes.departmentIds.length > 0;
+  const [recordEmployees, recordBranches] = canRecord
+    ? await Promise.all([
+        db.employee.findMany({
+          where: {
+            companyId: session.tenantId,
+            deletedAt: null,
+            status: "ACTIVE",
+            NOT: { userId: session.sub },
+            ...(approveScopes.tenant ? {} : { OR: [{ branchId: { in: approveScopes.branchIds } }, { departmentId: { in: approveScopes.departmentIds } }] }),
+          },
+          select: { id: true, fullName: true, arabicName: true, employeeCode: true, branchId: true },
+          orderBy: { fullName: "asc" },
+          take: 500,
+        }),
+        db.branch.findMany({ where: { companyId: session.tenantId, deletedAt: null, status: "ACTIVE" }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+      ])
+    : [[], []];
+
   const stats = {
     scheduled: attendance.length,
     present: attendance.filter((a) => ["ON_TIME", "LATE", "OVERTIME", "EARLY_LEAVE", "LATE_AND_EARLY_LEAVE"].includes(a.status)).length,
@@ -138,6 +167,26 @@ export default async function LivePage() {
         ))}
       </div>
 
+      {canRecord && recordEmployees.length > 0 && (
+        <Card className="border-border">
+          <details className="group">
+            <summary className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3">
+              <span>
+                <span className="block text-sm font-semibold text-foreground">{t("recordTitle")}</span>
+                <span className="block text-xs text-muted-foreground">{t("recordDesc")}</span>
+              </span>
+              <span className="text-xs text-brand-accent group-open:hidden">{t("recordOpen")}</span>
+            </summary>
+            <div className="border-t border-border px-4 py-4">
+              <RecordPunchForm
+                employees={recordEmployees.map((e) => ({ id: e.id, name: employeeDisplayName(e, locale), code: e.employeeCode, branchId: e.branchId }))}
+                branches={recordBranches}
+              />
+            </div>
+          </details>
+        </Card>
+      )}
+
       <Card className="border-border">
         <div className="border-b border-border px-4 py-3 text-sm font-semibold text-foreground">{t("recentPunchesToday")}</div>
         {punches.length === 0 ? <EmptyState title={t("noPunchesToday")} icon={Activity} /> : (
@@ -165,7 +214,7 @@ export default async function LivePage() {
                       <td className="px-4 py-2.5"><p className="font-medium text-foreground">{employeeDisplayName(p.employee, locale)}</p><p className="text-xs text-muted-foreground">{p.employee?.employeeCode}</p></td>
                       <td className="hidden px-4 py-2.5 text-muted-foreground sm:table-cell">{p.branch?.name ?? "—"}</td>
                       <td className="px-4 py-2.5"><Badge variant="outline" className="text-xs">{displayPunchType(p.type, locale)}</Badge></td>
-                      <td className="hidden px-4 py-2.5 text-xs text-muted-foreground sm:table-cell">{getStatusLabel(p.source, locale)}</td>
+                      <td className="hidden px-4 py-2.5 text-xs text-muted-foreground sm:table-cell">{getStatusLabel(p.source, locale)}{p.missionId && <span className="ms-1 inline-flex items-center gap-0.5 text-brand-accent"><Plane className="h-3 w-3" />{t("onMission")}</span>}</td>
                       <td className="px-4 py-2.5">
                         {p.insideGeofence ? (
                           <Badge variant="outline" className="text-xs bg-brand-success/10 text-brand-success border-transparent">{t("inside")}</Badge>
