@@ -626,4 +626,23 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get errNoScheduleDayOff =>
       'اليوم يوم راحتك، وتسجيل الحضور فيه غير متاح لك. لو مطلوب منك العمل، اطلب من مديرك إضافة وردية.';
+
+  @override
+  String get nowLabel => 'الآن';
+
+  @override
+  String get geofenceMapLabel => 'نطاق الفرع';
+
+  @override
+  String geofenceInside(String time) {
+    return 'داخل نطاق الفرع عند بصمة $time';
+  }
+
+  @override
+  String geofenceOutside(String time) {
+    return 'خارج نطاق الفرع عند بصمة $time';
+  }
+
+  @override
+  String get geofenceUnknown => 'يُتحقَّق من موقعك عند التسجيل';
 }

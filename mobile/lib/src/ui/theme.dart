@@ -188,6 +188,9 @@ abstract final class AppMotion {
   static const Curve standardCurve = Easing.standard;
   static const Curve enterCurve = Easing.emphasizedDecelerate;
 
+  /// A small overshoot, for the verdict badge popping in.
+  static const Curve pop = Curves.easeOutBack;
+
   /// One breath of the clock button / geofence ring.
   static const Duration pulse = Duration(milliseconds: 2400);
 
