@@ -99,7 +99,8 @@ export async function replyToSupportTicketAction(_prev: unknown, formData: FormD
       }),
       db.supportTicket.update({
         where: { id: ticket.id },
-        data: { status: "WAITING_CUSTOMER" },
+        // The customer has replied; the next action is with the support team.
+        data: { status: "IN_PROGRESS" },
       }),
     ]);
 
