@@ -340,7 +340,7 @@ export async function forgotPasswordAction(
 
   // 2. Check tenant users
   const tenantUser = await db.user.findFirst({
-    where: { email, deletedAt: null },
+    where: { email, deletedAt: null, mobilePhoneOnly: false },
   });
   if (tenantUser) {
     try {
@@ -426,9 +426,9 @@ export async function resetPasswordAction(
     return PASSWORD_RESET_DONE;
   }
 
-  // 2. Try tenant user
+  // 2. Try a password-enabled tenant user
   const tenantUser = await db.user.findUnique({
-    where: { id: userId },
+    where: { id: userId, mobilePhoneOnly: false },
   });
   if (tenantUser) {
     const result = await verifyResetToken(token, userId);

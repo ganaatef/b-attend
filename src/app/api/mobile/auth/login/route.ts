@@ -22,6 +22,7 @@ export async function POST(request: NextRequest) {
     where: {
       email: parsed.data.email,
       role: "EMPLOYEE",
+      mobilePhoneOnly: false,
       status: "ACTIVE",
       deletedAt: null,
       employeeId: { not: null },
