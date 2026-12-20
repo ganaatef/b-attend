@@ -87,12 +87,12 @@ export async function POST(request: NextRequest) {
 
   if (phone && user.forcePasswordChange) {
     if (user.mobilePhoneOnly && user.mobilePhoneBoundAt &&
-        now.getTime() - user.mobilePhoneBoundAt.getTime() >= 48 * 3600_000) {
+        now.getTime() - user.mobilePhoneBoundAt.getTime() >= (/^[0-9]{6}$/.test(parsed.data.password) ? 1 : 48) * 3600_000) {
       return NextResponse.json({ error: "TEMP_PASSWORD_EXPIRED" }, { status: 403 });
     }
     const next = parsed.data.newPassword;
     if (!next) return NextResponse.json({ error: "PASSWORD_CHANGE_REQUIRED" }, { status: 409 });
-    if (!isValidMobilePilotPassword(next) || await verifyPassword(next, user.passwordHash)) {
+    if (!isValidMobilePilotPassword(next) || (!user.mobilePhoneOnly && next.length < 12) || await verifyPassword(next, user.passwordHash)) {
       return NextResponse.json({ error: "INVALID_NEW_PASSWORD" }, { status: 400 });
     }
     const passwordHash = await hashPassword(next);

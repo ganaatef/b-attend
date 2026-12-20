@@ -739,9 +739,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginPilotPasswordRequirements =>
-      'Choose a different password with at least 12 characters and a digit (0–9).';
+      'Choose at least 6 characters with a letter and a digit (0–9).';
 
   @override
   String get loginPilotPasswordExpired =>
       'The temporary password expired. Ask your company owner for a new one.';
+
+  @override
+  String get loginPilotMobileSubtitle =>
+      'Enter the mobile number and password from your company.';
+
+  @override
+  String get loginPilotInvalidCredentials =>
+      'The mobile number or password is incorrect.';
 }

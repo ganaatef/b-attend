@@ -121,7 +121,7 @@ void main() {
               if (calls == 1) {
                 return json({'error': 'PASSWORD_CHANGE_REQUIRED'}, 409);
               }
-              expect(request.body?['newPassword'], 'QA-Different3!');
+              expect(request.body?['newPassword'], 'QaT3s7');
               return json({
                 'token': 'pilot-fixture-token',
                 'expiresInSeconds': 604800,
@@ -156,7 +156,7 @@ void main() {
         final newPassword = find.byKey(const Key('login.newPassword'));
         expect(newPassword, findsOneWidget);
         expect(harness.auth.status, AuthStatus.signedOut);
-        await tester.enterText(newPassword, 'QA-Different3!');
+        await tester.enterText(newPassword, 'QaT3s7');
         await tester.ensureVisible(submit);
         await tester.tap(submit);
         await tester.pumpAndSettle();

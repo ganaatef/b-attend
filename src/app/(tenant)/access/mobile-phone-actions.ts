@@ -9,7 +9,7 @@ import { SYSTEM_ROLE_CODES } from "@/lib/auth/permission-catalog";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { getSession } from "@/lib/auth/session";
 import { isMobilePhoneLoginEnabled } from "@/lib/auth/mobile-sms-provider";
-import { isMobilePasswordPilotEnabled, isValidMobilePilotPassword } from "@/lib/auth/mobile-password-pilot";
+import { isMobilePasswordPilotEnabled, isValidMobilePilotTemporaryCode } from "@/lib/auth/mobile-password-pilot";
 import { normalizeEgyptianMobile } from "@/lib/auth/egypt-mobile-number";
 
 type Result = { ok: boolean; error?: "forbidden" | "invalid" | "duplicate" | "notFound" | "changed" | "failed" };
@@ -67,7 +67,7 @@ export async function createEmployeePhoneAccount(employeeId: string, input: stri
   const phone = parsed.success ? normalizeEgyptianMobile(parsed.data.input) : null;
   const pilot = isMobilePasswordPilotEnabled();
   if (!phone || (!isMobilePhoneLoginEnabled() && !pilot) ||
-      (pilot && (typeof temporaryPassword !== "string" || !isValidMobilePilotPassword(temporaryPassword)))) return { ok: false, error: "invalid" };
+      (pilot && (typeof temporaryPassword !== "string" || !isValidMobilePilotTemporaryCode(temporaryPassword)))) return { ok: false, error: "invalid" };
   const companyId = session.tenantId;
   try {
     const roles = await ensureSystemRoles(companyId);
@@ -123,7 +123,7 @@ export async function resetEmployeeMobilePilotPassword(userId: string, temporary
   const session = await getSession();
   if (!session || session.kind !== "tenant" || session.role !== "COMPANY_OWNER" || !session.tenantId) return { ok: false, error: "forbidden" };
   if (!isMobilePasswordPilotEnabled() || typeof temporaryPassword !== "string" ||
-      !isValidMobilePilotPassword(temporaryPassword) || !z.string().min(1).max(128).safeParse(userId).success) return { ok: false, error: "invalid" };
+      !isValidMobilePilotTemporaryCode(temporaryPassword) || !z.string().min(1).max(128).safeParse(userId).success) return { ok: false, error: "invalid" };
   const companyId = session.tenantId;
   const where = { id: userId, companyId, role: "EMPLOYEE" as const, status: "ACTIVE" as const,
     deletedAt: null, mobilePhoneOnly: true, mobileLoginPhone: { not: null }, employee: { companyId, status: "ACTIVE" as const, deletedAt: null } };

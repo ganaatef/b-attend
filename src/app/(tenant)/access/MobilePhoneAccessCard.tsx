@@ -32,7 +32,7 @@ export function MobilePhoneAccessCard({ isArabic: ar, serviceEnabled, passwordPi
         } else if (result.error === "duplicate") {
           setMessage(ar ? "الرقم مربوط بموظف تاني في الشركة." : "This number is linked to another employee in your company.");
         } else if (result.error === "invalid") {
-          setMessage(ar ? "راجع رقم الموبايل، وتأكد إن الباسورد المؤقت ١٢ حرف أو أكتر وفيه رقم." : "Check the number and use a temporary password with at least 12 characters and one digit.");
+          setMessage(ar ? "راجع رقم الموبايل، وتأكد إن الباسورد المؤقت ٦ أرقام غير متوقعة." : "Check the number and use a non-obvious 6-digit temporary code.");
         } else if (result.error === "changed") {
           setMessage(ar ? "راجع حالة الحساب والدعوات المعلّقة، وبعدين جرّب تاني." : "Check the account and any pending invitation, then try again.");
         } else {
@@ -82,12 +82,12 @@ export function MobilePhoneAccessCard({ isArabic: ar, serviceEnabled, passwordPi
           {!selected.enabledUser && <p className="text-xs text-muted-foreground">{ar ? "لازم الموظف يكمّل تفعيل حسابه الأول." : "The employee must activate their account first."}</p>}
           {passwordPilot && (selected.needsAccount || (selected.canReset && selected.phone)) && <>
             <label htmlFor={id + "-password"} className="block text-sm font-medium">{ar ? "باسورد مؤقت للموظف" : "Temporary employee password"}</label>
-            <Input id={id + "-password"} className="max-w-sm" dir="ltr" type="password" autoComplete="new-password" value={temporaryPassword} maxLength={72} disabled={pending} onChange={e => setTemporaryPassword(e.target.value)} />
-            <p className="text-xs text-muted-foreground">{ar ? "١٢ حرف أو أكتر وفيه رقم. سلّمه للموظف بشكل خاص؛ لازم يغيّره أول ما يدخل." : "At least 12 characters and a digit. Give it privately to the employee, who must change it on first sign-in."}</p>
+            <Input id={id + "-password"} className="max-w-sm" dir="ltr" type="password" autoComplete="off" inputMode="numeric" value={temporaryPassword} maxLength={6} disabled={pending} onChange={e => setTemporaryPassword(e.target.value)} />
+            <p className="text-xs text-muted-foreground">{ar ? "٦ أرقام مختلفة عن الأكواد الشائعة، صالح لمدة ساعة. سلّمه للموظف بشكل خاص." : "Choose a non-obvious 6-digit code. It expires in an hour. Give it privately to the employee."}</p>
           </>}
           <div className="flex flex-wrap gap-2">
-            <Button type="button" disabled={!serviceEnabled || !selected.enabledUser || pending || !phone.trim() || (passwordPilot && selected.needsAccount && temporaryPassword.length < 12)} onClick={() => submit(phone)}>{selected.needsAccount ? (ar ? "إنشاء حساب بالموبايل" : "Create phone account") : (ar ? "حفظ رقم الدخول" : "Save sign-in number")}</Button>
-            {passwordPilot && selected.canReset && selected.phone && <Button type="button" variant="outline" disabled={pending || temporaryPassword.length < 12} onClick={reset}>{ar ? "تعيين باسورد مؤقت جديد" : "Reset temporary password"}</Button>}
+            <Button type="button" disabled={!serviceEnabled || !selected.enabledUser || pending || !phone.trim() || (passwordPilot && selected.needsAccount && temporaryPassword.length !== 6)} onClick={() => submit(phone)}>{selected.needsAccount ? (ar ? "إنشاء حساب بالموبايل" : "Create phone account") : (ar ? "حفظ رقم الدخول" : "Save sign-in number")}</Button>
+            {passwordPilot && selected.canReset && selected.phone && <Button type="button" variant="outline" disabled={pending || temporaryPassword.length !== 6} onClick={reset}>{ar ? "تعيين باسورد مؤقت جديد" : "Reset temporary password"}</Button>}
             {selected.phone && <Button type="button" variant="outline" disabled={pending} onClick={() => submit(null)}>{ar ? "إلغاء الدخول بالرقم" : "Remove phone sign-in"}</Button>}
           </div>
         </>}
