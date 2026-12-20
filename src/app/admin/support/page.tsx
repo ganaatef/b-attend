@@ -8,6 +8,8 @@ import { LifeBuoy } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { displayTicketStatus } from "@/lib/locale-display";
 import { adminPageMetadata } from "@/lib/admin-metadata";
+import { PageHeader } from "@/components/app/PageHeader";
+import { LifeBuoy as PageIcon } from "lucide-react";
 
 export async function generateMetadata() {
   return adminPageMetadata("adminSupport");
@@ -35,10 +37,11 @@ export default async function AdminSupportPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("supportTickets")}</h1>
-        <p className="text-sm text-muted-foreground">{t("ticketCount", { count: tickets.length })}</p>
-      </div>
+      <PageHeader
+        title={t("supportTickets")}
+        description={t("ticketCount", { count: tickets.length })}
+        icon={PageIcon}
+      />
       <div className="flex flex-wrap gap-1.5">
         {statusFilters.map((s) => (
           <Link key={s} href={s === "ALL" ? "/admin/support" : `/admin/support?status=${s}`} className="rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted">{statusLabels[s]}</Link>

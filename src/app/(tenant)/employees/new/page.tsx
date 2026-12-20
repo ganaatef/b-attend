@@ -8,6 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmployeeForm } from "../EmployeeForm";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Users as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -23,10 +25,11 @@ export default async function NewEmployeePage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <div>
-        <Link href="/employees" className="text-xs text-muted-foreground hover:text-foreground">{t("backToList")}</Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">{t("newEmployee")}</h1>
-      </div>
+      <PageHeader
+        title={t("newEmployee")}
+        icon={PageIcon}
+        back={{ href: "/employees", label: t("backToList") }}
+      />
       <Card>
         <CardHeader><CardTitle className="text-sm font-semibold text-foreground">{t("employeeDetails")}</CardTitle></CardHeader>
         <CardContent><EmployeeForm {...formData} /></CardContent>

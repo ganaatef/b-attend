@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -5,8 +6,11 @@ import '../api/models.dart';
 import '../clock/clock_service.dart';
 import '../clock/location_service.dart';
 import 'app_scope.dart';
+import 'clock_widgets.dart';
+import 'fx.dart';
 import 'messages.dart';
 import 'missions_screen.dart';
+import 'theme.dart';
 import 'widgets.dart';
 
 class HomeData {
@@ -32,6 +36,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// The company's today from the last missions answer.
   DateTime? _missionsToday;
+
+  /// The server's answer to this session's last punch, if any.
+  ClockResult? _lastResult;
 
   @override
   void didChangeDependencies() {
@@ -86,7 +93,10 @@ class _HomeScreenState extends State<HomeScreen> {
         },
       );
       if (!mounted) return;
-      setState(() => _stage = null);
+      setState(() {
+        _stage = null;
+        _lastResult = result;
+      });
       final requestMission = await showClockResult(context, result);
       if (requestMission && mounted) await _requestMission();
       if (mounted) await _refresh();
@@ -143,23 +153,60 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return FutureBuilder<HomeData>(
-      future: _future,
-      builder: (context, snapshot) => RefreshIndicator(
-        onRefresh: _refresh,
-        child: AsyncBody<HomeData>(
-          snapshot: snapshot,
-          onRetry: _refresh,
-          errorText: (error) => errorMessage(l, error),
-          builder: (data) => _content(context, data),
+    return Stack(
+      children: [
+        const Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 320,
+          child: IgnorePointer(child: _HeroGlow()),
         ),
-      ),
+        FutureBuilder<HomeData>(
+          future: _future,
+          builder: (context, snapshot) => RefreshIndicator(
+            onRefresh: _refresh,
+            child: AsyncBody<HomeData>(
+              snapshot: snapshot,
+              onRetry: _refresh,
+              errorText: (error) => errorMessage(l, error),
+              builder: (data) => _content(context, data),
+            ),
+          ),
+        ),
+      ],
     );
+  }
+
+  /// Inside or outside the geofence, from this session's punch or from
+  /// today's last punch. Unknown otherwise: nothing is guessed.
+  (GeofenceStatus, DateTime?) _geofence(Dashboard dashboard) {
+    final result = _lastResult;
+    if (result?.insideGeofence != null) {
+      return (
+        result!.insideGeofence!
+            ? GeofenceStatus.inside
+            : GeofenceStatus.outside,
+        result.timestamp,
+      );
+    }
+    final last = dashboard.lastPunch;
+    final at = last?.timestamp;
+    if (last?.insideGeofence != null &&
+        at != null &&
+        DateUtils.isSameDay(at, DateTime.now())) {
+      return (
+        last!.insideGeofence! ? GeofenceStatus.inside : GeofenceStatus.outside,
+        at,
+      );
+    }
+    return (GeofenceStatus.unknown, null);
   }
 
   Widget _content(BuildContext context, HomeData data) {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final locale = Localizations.localeOf(context).toLanguageTag();
     final dashboard = data.dashboard;
     final today = dashboard.todaySchedule;
@@ -167,94 +214,188 @@ class _HomeScreenState extends State<HomeScreen> {
     final canClock =
         dashboard.mobileClockEnabled && (today?.allowsMobileClockIn ?? true);
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    final (geofence, geofenceAt) = _geofence(dashboard);
+    final geofenceText = switch (geofence) {
+      GeofenceStatus.inside => l.geofenceInside(formatTime(locale, geofenceAt)),
+      GeofenceStatus.outside => l.geofenceOutside(
+        formatTime(locale, geofenceAt),
+      ),
+      GeofenceStatus.unknown => l.geofenceUnknown,
+    };
+    final branch = today?.branchName ?? dashboard.branchName;
+    final stageText = switch (_stage) {
+      ClockStage.locating => l.stageLocating,
+      ClockStage.verifying => l.stageVerifying,
+      ClockStage.sending => l.stageSending,
+      null => null,
+    };
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      padding: pagePadding(context, top: Gap.s, bottom: Gap.xxl + Gap.s),
       children: [
-        Text(
-          l.hello(dashboard.displayName(arabic: arabic)),
-          style: theme.textTheme.headlineSmall,
-        ),
-        if (dashboard.jobTitle != null || dashboard.branchName != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              [
-                dashboard.jobTitle,
-                dashboard.branchName,
-              ].whereType<String>().join(' · '),
-              style: theme.textTheme.bodyMedium,
-            ),
+        FadeSlideIn(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l.hello(dashboard.displayName(arabic: arabic)),
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              if (dashboard.jobTitle != null)
+                Text(
+                  dashboard.jobTitle!,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              if (branch != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: Gap.s),
+                  child: Pill(
+                    key: const Key('home.branch'),
+                    icon: Icons.place_outlined,
+                    label: branch,
+                    color: scheme.onSurface,
+                    background: scheme.onSurface.withValues(alpha: 0.06),
+                  ),
+                ),
+            ],
           ),
+        ),
         if (data.missions?.onMissionToday ?? false) ...[
-          const SizedBox(height: 16),
-          MissionTodayBanner(mission: data.missions!.missionToday),
+          const SizedBox(height: Gap.l),
+          FadeSlideIn(
+            index: 1,
+            child: MissionTodayBanner(mission: data.missions!.missionToday),
+          ),
         ],
-        const SizedBox(height: 20),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
+        const SizedBox(height: Gap.l),
+        FadeSlideIn(
+          index: 1,
+          child: SurfaceCard(
+            padding: const EdgeInsets.all(Gap.m + 2),
+            margin: EdgeInsets.zero,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.schedule),
-                    const SizedBox(width: 8),
-                    Text(l.todayShift, style: theme.textTheme.titleMedium),
+                    SizedBox(
+                      width: 128,
+                      height: 128,
+                      child: GeofenceMap(
+                        status: geofence,
+                        semanticLabel: '${l.geofenceMapLabel}. $geofenceText',
+                      ),
+                    ),
+                    const SizedBox(width: Gap.m + 2),
+                    Expanded(
+                      child: _NowAndShift(
+                        shiftText: today == null
+                            ? l.noShiftToday
+                            : l.shiftTime(
+                                formatTime(locale, today.expectedStart),
+                                formatTime(locale, today.expectedEnd),
+                              ),
+                        shiftName: today?.shiftName,
+                        clockedIn: clockedIn,
+                      ),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                if (today == null)
-                  Text(l.noShiftToday, style: theme.textTheme.bodyLarge)
-                else ...[
-                  Text(
-                    l.shiftTime(
-                      formatTime(locale, today.expectedStart),
-                      formatTime(locale, today.expectedEnd),
-                    ),
-                    style: theme.textTheme.headlineSmall,
-                  ),
-                  if (today.shiftName != null || today.branchName != null)
-                    Text(
-                      [
-                        today.shiftName,
-                        today.branchName,
-                      ].whereType<String>().join(' · '),
-                    ),
-                ],
+                const SizedBox(height: Gap.m),
+                GeofencePill(status: geofence, label: geofenceText),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: Gap.xl),
+        if (!canClock)
+          ErrorBanner(message: l.mobileClockDisabledBanner)
+        else
+          FadeSlideIn(
+            index: 2,
+            child: ClockActionButton(
+              clockedIn: clockedIn,
+              busy: _stage != null,
+              label: clockedIn ? l.clockOut : l.clockIn,
+              onPressed: () =>
+                  _clock(clockedIn ? PunchType.clockOut : PunchType.clockIn),
+            ),
+          ),
+        AnimatedSize(
+          duration: AppMotion.reduced(context)
+              ? Duration.zero
+              : AppMotion.standard,
+          curve: AppMotion.standardCurve,
+          child: stageText == null
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(top: Gap.m),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      stageText,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ),
+                ),
+        ),
+        const SizedBox(height: Gap.l),
         _StatusRow(
           clockedIn: clockedIn,
           lastPunch: dashboard.lastPunch,
           locale: locale,
         ),
-        const SizedBox(height: 20),
-        if (!canClock)
-          ErrorBanner(message: l.mobileClockDisabledBanner)
-        else
-          _ClockButton(
-            clockedIn: clockedIn,
-            stage: _stage,
-            onPressed: () =>
-                _clock(clockedIn ? PunchType.clockOut : PunchType.clockIn),
-          ),
-        const SizedBox(height: 28),
-        Text(l.upcomingShifts, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
+        const SizedBox(height: Gap.xl),
+        SectionHeader(l.upcomingShifts, icon: Icons.event_available_outlined),
         if (data.upcoming.isEmpty)
-          Text(l.noUpcomingShifts)
+          EmptyState(
+            icon: Icons.event_busy_outlined,
+            message: l.noUpcomingShifts,
+            compact: true,
+          )
         else
-          for (final day in data.upcoming)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.calendar_today_outlined),
-              title: Text(formatDate(locale, day.date)),
-              subtitle: Text(_scheduleLine(l, locale, day)),
+          for (final (index, day) in data.upcoming.indexed)
+            FadeSlideIn(
+              index: index + 3,
+              child: SurfaceCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Gap.m,
+                  vertical: Gap.m,
+                ),
+                margin: const EdgeInsets.only(bottom: Gap.s + 2),
+                child: Row(
+                  children: [
+                    _DateBadge(date: day.date, locale: locale),
+                    const SizedBox(width: Gap.m),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            formatDate(locale, day.date),
+                            style: theme.textTheme.titleSmall,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _scheduleLine(l, locale, day),
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
       ],
     );
@@ -268,6 +409,165 @@ class _HomeScreenState extends State<HomeScreen> {
       formatTime(locale, day.expectedEnd),
     );
     return [time, day.shiftName].whereType<String>().join(' · ');
+  }
+}
+
+/// Soft blue glow behind the top of the home screen (the web's aurora).
+class _HeroGlow extends StatelessWidget {
+  const _HeroGlow();
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: const AlignmentDirectional(
+            -0.7,
+            -1.1,
+          ).resolve(Directionality.of(context)),
+          radius: 1.1,
+          colors: [
+            BrandColors.glowBlue.withValues(alpha: dark ? 0.22 : 0.13),
+            BrandColors.glowCyan.withValues(alpha: dark ? 0.08 : 0.05),
+            BrandColors.glowCyan.withValues(alpha: 0),
+          ],
+          stops: const [0, 0.5, 1],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Now 9:41", today's shift and a live dot, beside the map.
+class _NowAndShift extends StatelessWidget {
+  const _NowAndShift({
+    required this.shiftText,
+    required this.shiftName,
+    required this.clockedIn,
+  });
+
+  final String shiftText;
+  final String? shiftName;
+  final bool clockedIn;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final brand = BrandTheme.of(context);
+    final muted = theme.textTheme.labelMedium?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text(l.nowLabel, style: muted)),
+            // A live green dot while clocked in, as on the web mockup.
+            AnimatedOpacity(
+              opacity: clockedIn ? 1 : 0,
+              duration: AppMotion.reduced(context)
+                  ? Duration.zero
+                  : AppMotion.standard,
+              child: Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: brand.success,
+                  boxShadow: [
+                    BoxShadow(
+                      color: brand.success.withValues(alpha: 0.5),
+                      blurRadius: 8,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        LiveClock(
+          style: theme.textTheme.displaySmall?.copyWith(
+            fontWeight: FontWeight.w800,
+            height: 1.1,
+          ),
+        ),
+        const SizedBox(height: Gap.s),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(Icons.schedule, size: 16, color: scheme.primary),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l.todayShift, style: muted),
+                  Text(shiftText, style: theme.textTheme.titleSmall),
+                  if (shiftName != null)
+                    Text(
+                      shiftName!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Day number over the short weekday, for the upcoming shifts list.
+class _DateBadge extends StatelessWidget {
+  const _DateBadge({required this.date, required this.locale});
+
+  final DateTime? date;
+  final String locale;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final value = date;
+    return ExcludeSemantics(
+      child: Container(
+        width: 52,
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        decoration: BoxDecoration(
+          color: scheme.primaryContainer,
+          borderRadius: BorderRadius.circular(Radii.m),
+        ),
+        child: Column(
+          children: [
+            Text(
+              value == null ? '—' : DateFormat.d(locale).format(value),
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: scheme.onPrimaryContainer,
+                fontWeight: FontWeight.w800,
+                height: 1.1,
+              ),
+            ),
+            if (value != null)
+              Text(
+                DateFormat.E(locale).format(value),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.onPrimaryContainer,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -285,101 +585,42 @@ class _StatusRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    return Row(
-      children: [
-        Icon(
-          clockedIn ? Icons.check_circle : Icons.radio_button_unchecked,
-          color: clockedIn ? Colors.green.shade700 : scheme.outline,
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                clockedIn ? l.statusClockedIn : l.statusClockedOut,
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              if (lastPunch != null)
-                Text(
-                  '${l.lastPunchAt(formatTime(locale, lastPunch!.timestamp))}'
-                  ' · ${punchStatusLabel(l, lastPunch!.status)}',
-                ),
-            ],
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final brand = BrandTheme.of(context);
+    final color = clockedIn ? brand.success : scheme.onSurfaceVariant;
+    return AnimatedSwitcher(
+      duration: AppMotion.reduced(context) ? Duration.zero : AppMotion.standard,
+      child: Row(
+        key: ValueKey(clockedIn),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            clockedIn ? Icons.check_circle : Icons.radio_button_unchecked,
+            color: color,
           ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ClockButton extends StatelessWidget {
-  const _ClockButton({
-    required this.clockedIn,
-    required this.stage,
-    required this.onPressed,
-  });
-
-  final bool clockedIn;
-  final ClockStage? stage;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final busy = stage != null;
-    final color = clockedIn ? Colors.deepOrange.shade700 : Colors.teal.shade700;
-    final label = clockedIn ? l.clockOut : l.clockIn;
-    final stageText = switch (stage) {
-      ClockStage.locating => l.stageLocating,
-      ClockStage.verifying => l.stageVerifying,
-      ClockStage.sending => l.stageSending,
-      null => null,
-    };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          button: true,
-          label: label,
-          child: FilledButton(
-            key: const Key('clock.button'),
-            style: FilledButton.styleFrom(
-              backgroundColor: color,
-              foregroundColor: Colors.white,
-              minimumSize: const Size.fromHeight(96),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              textStyle: Theme.of(
-                context,
-              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            onPressed: busy ? null : onPressed,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+          const SizedBox(width: Gap.s),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (busy)
-                  const SizedBox(
-                    width: 28,
-                    height: 28,
-                    child: CircularProgressIndicator(strokeWidth: 3),
-                  )
-                else
-                  Icon(clockedIn ? Icons.logout : Icons.login, size: 32),
-                const SizedBox(width: 12),
-                Flexible(child: Text(label)),
+                Text(
+                  clockedIn ? l.statusClockedIn : l.statusClockedOut,
+                  style: theme.textTheme.titleSmall,
+                ),
+                if (lastPunch != null)
+                  Text(
+                    '${l.lastPunchAt(formatTime(locale, lastPunch!.timestamp))}'
+                    ' · ${punchStatusLabel(l, lastPunch!.status)}',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
               ],
             ),
           ),
-        ),
-        if (stageText != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Text(stageText, textAlign: TextAlign.center),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -389,18 +630,19 @@ class _ClockButton extends StatelessWidget {
 Future<bool> showClockResult(BuildContext context, ClockResult result) async {
   final l = AppLocalizations.of(context);
   final locale = Localizations.localeOf(context).toLanguageTag();
+  final brand = BrandTheme.of(context);
   final (title, icon, color) = switch (result.status) {
     PunchStatus.accepted => (
       l.resultAcceptedTitle,
       Icons.check_circle,
-      Colors.green.shade700,
+      brand.success,
     ),
     PunchStatus.rejected => (
       l.resultRejectedTitle,
       Icons.cancel,
       Theme.of(context).colorScheme.error,
     ),
-    _ => (l.resultReviewTitle, Icons.hourglass_top, Colors.amber.shade800),
+    _ => (l.resultReviewTitle, Icons.hourglass_top, brand.warning),
   };
   final time = formatTime(locale, result.timestamp ?? DateTime.now());
   final reasons = result.status == PunchStatus.accepted
@@ -421,91 +663,182 @@ Future<bool> showClockResult(BuildContext context, ClockResult result) async {
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (context) => SafeArea(
-      // Scrolls on short screens, where the verdict, notes and the mission
-      // prompt don't all fit.
-      child: SingleChildScrollView(
-        child: Padding(
-          key: Key('clock.result.${result.status}'),
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Icon(icon, size: 64, color: color),
-              const SizedBox(height: 12),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                result.type == PunchType.clockOut
-                    ? l.resultClockOut(time)
-                    : l.resultClockIn(time),
-                textAlign: TextAlign.center,
-              ),
-              if (result.insideGeofence == false) ...[
-                const SizedBox(height: 8),
-                Text(l.resultOutsideGeofence, textAlign: TextAlign.center),
-              ],
-              if (result.distanceMeters != null && result.distanceMeters! > 0)
+    builder: (context) {
+      final theme = Theme.of(context);
+      final scheme = theme.colorScheme;
+      final facts = <(IconData, String, Key?)>[
+        if (result.insideGeofence == false)
+          (Icons.wrong_location_outlined, l.resultOutsideGeofence, null),
+        if (result.distanceMeters != null && result.distanceMeters! > 0)
+          (
+            Icons.social_distance_outlined,
+            l.resultDistance(result.distanceMeters!.round()),
+            null,
+          ),
+        for (final note in notes)
+          (Icons.info_outline, note, const Key('clock.result.note')),
+      ];
+      return SafeArea(
+        // Scrolls on short screens, where the verdict, notes and the mission
+        // prompt don't all fit.
+        child: SingleChildScrollView(
+          child: Padding(
+            key: Key('clock.result.${result.status}'),
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: _VerdictBadge(icon: icon, color: color),
+                ),
+                const SizedBox(height: Gap.l),
                 Text(
-                  l.resultDistance(result.distanceMeters!.round()),
+                  title,
                   textAlign: TextAlign.center,
+                  style: theme.textTheme.headlineSmall,
                 ),
-              for (final note in notes)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    note,
-                    key: const Key('clock.result.note'),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              if (result.suggestsMission) ...[
-                const SizedBox(height: 16),
-                _OutsideWorkAreaPrompt(
-                  onRequest: () => Navigator.of(context).pop(true),
-                ),
-              ],
-              if (reasons.isNotEmpty) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: Gap.xs),
                 Text(
-                  l.resultReasons,
-                  style: Theme.of(context).textTheme.titleSmall,
+                  result.type == PunchType.clockOut
+                      ? l.resultClockOut(time)
+                      : l.resultClockIn(time),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
-                for (final reason in reasons)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text('• $reason'),
+                if (facts.isNotEmpty) ...[
+                  const SizedBox(height: Gap.l),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Gap.m + 2,
+                      vertical: Gap.s,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainer,
+                      borderRadius: BorderRadius.circular(Radii.m),
+                    ),
+                    child: Column(
+                      children: [
+                        for (final (factIcon, text, key) in facts)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  factIcon,
+                                  size: 20,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: Gap.m),
+                                Expanded(child: Text(text, key: key)),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (result.suggestsMission) ...[
+                  const SizedBox(height: Gap.l),
+                  _OutsideWorkAreaPrompt(
+                    onRequest: () => Navigator.of(context).pop(true),
+                  ),
+                ],
+                if (reasons.isNotEmpty) ...[
+                  const SizedBox(height: Gap.l),
+                  Container(
+                    padding: const EdgeInsets.all(Gap.m + 2),
+                    decoration: BoxDecoration(
+                      color: brand.warningContainer,
+                      borderRadius: BorderRadius.circular(Radii.m),
+                    ),
+                    child: DefaultTextStyle.merge(
+                      style: TextStyle(color: brand.onWarningContainer),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l.resultReasons,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: brand.onWarningContainer,
+                            ),
+                          ),
+                          for (final reason in reasons)
+                            Padding(
+                              padding: const EdgeInsets.only(top: Gap.xs),
+                              child: Text('• $reason'),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: Gap.xl),
+                if (result.suggestsMission)
+                  OutlinedButton(
+                    key: const Key('clock.result.ok'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(56),
+                    ),
+                    onPressed: () => Navigator.of(context).pop(false),
+                    child: Text(l.ok),
+                  )
+                else
+                  BigButton(
+                    key: const Key('clock.result.ok'),
+                    label: l.ok,
+                    icon: Icons.check,
+                    onPressed: () => Navigator.of(context).pop(false),
                   ),
               ],
-              const SizedBox(height: 20),
-              if (result.suggestsMission)
-                OutlinedButton(
-                  key: const Key('clock.result.ok'),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(56),
-                  ),
-                  onPressed: () => Navigator.of(context).pop(false),
-                  child: Text(l.ok),
-                )
-              else
-                BigButton(
-                  key: const Key('clock.result.ok'),
-                  label: l.ok,
-                  icon: Icons.check,
-                  onPressed: () => Navigator.of(context).pop(false),
-                ),
-            ],
+            ),
           ),
         ),
-      ),
-    ),
+      );
+    },
   );
   return choice ?? false;
+}
+
+/// The verdict icon in a tinted, glowing disc that pops in once.
+class _VerdictBadge extends StatelessWidget {
+  const _VerdictBadge({required this.icon, required this.color});
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final badge = Container(
+      width: 88,
+      height: 88,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: color.withValues(alpha: 0.12),
+        border: Border.all(color: color.withValues(alpha: 0.3), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: 0.3),
+            blurRadius: 28,
+            spreadRadius: -4,
+          ),
+        ],
+      ),
+      child: Icon(icon, size: 52, color: color),
+    );
+    if (AppMotion.reduced(context)) return badge;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.6, end: 1),
+      duration: AppMotion.emphasized,
+      curve: AppMotion.pop,
+      builder: (context, scale, child) =>
+          Transform.scale(scale: scale, child: child),
+      child: badge,
+    );
+  }
 }
 
 /// "You're outside the work area" with a button to request a mission.
@@ -524,7 +857,8 @@ class _OutsideWorkAreaPrompt extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: scheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(Radii.l),
+        border: Border.all(color: scheme.primary.withValues(alpha: 0.18)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

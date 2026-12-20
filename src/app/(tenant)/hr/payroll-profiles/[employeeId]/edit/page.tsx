@@ -4,6 +4,8 @@ import { getSession } from "@/lib/auth/session";
 import { getRolePermissions, type HrPermission } from "@/lib/hr/permissions";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { PayrollProfileEditForm } from "./PayrollProfileEditForm";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Wallet } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -38,11 +40,12 @@ export default async function EditPayrollProfilePage({
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <div>
-        <a href={`/hr/payroll-profiles/${profile.employeeId}`} className="text-xs text-muted-foreground hover:text-foreground">← Payroll Profile</a>
-        <h1 className="mt-1 text-lg font-bold text-foreground">Edit Payroll Profile</h1>
-        <p className="text-sm text-muted-foreground">{profile.employee.fullName} ({profile.employee.employeeCode})</p>
-      </div>
+      <PageHeader
+        title="Edit Payroll Profile"
+        description={<>{profile.employee.fullName} ({profile.employee.employeeCode})</>}
+        icon={Wallet}
+        back={{ href: `/hr/payroll-profiles/${profile.employeeId}`, label: "Payroll Profile" }}
+      />
       <PayrollProfileEditForm profile={profile} />
     </div>
   );

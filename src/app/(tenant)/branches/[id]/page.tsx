@@ -12,6 +12,8 @@ import { getTranslations } from "next-intl/server";
 import { hasPermission } from "@/lib/auth/authorization";
 import { BranchLocationForm } from "./BranchLocationForm";
 import { BranchDetailsForm } from "./BranchDetailsForm";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Building2 as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -32,12 +34,13 @@ export default async function BranchDetailPage({ params }: { params: Promise<{ i
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <div>
-        <Link href="/branches" className="text-xs text-muted-foreground hover:text-foreground"><span className="rtl:hidden">←</span><span className="ltr:hidden">→</span> {t("title")}</Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">{branch.name}</h1>
-        <p className="text-sm text-muted-foreground">{branch.code} · {branch.address ?? branch.city ?? t("noAddress")}</p>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <PageHeader
+        title={branch.name}
+        description={<>{branch.code} · {branch.address ?? branch.city ?? t("noAddress")}</>}
+        icon={PageIcon}
+        back={{ href: "/branches", label: <><span className="rtl:hidden">←</span><span className="ltr:hidden">→</span> {t("title")}</> }}
+      />
+      <div className="ba-stagger grid gap-4 sm:grid-cols-3">
         <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">{t("geofenceRadius")}</p><p className="text-lg font-bold text-foreground">{t("geofenceMeters", { radius: branch.geofenceRadius })}</p></CardContent></Card>
         <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">{t("employeesLabel")}</p><p className="text-lg font-bold text-foreground">{employees.length}</p></CardContent></Card>
         <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">{t("scheduledToday")}</p><p className="text-lg font-bold text-foreground">{schedulesToday.length}</p></CardContent></Card>
@@ -69,7 +72,7 @@ export default async function BranchDetailPage({ params }: { params: Promise<{ i
           {employees.length === 0 ? <EmptyState title={t("noEmployees")} icon={Users} /> : (
             <div className="grid gap-2 sm:grid-cols-2">
               {employees.map((e) => (
-                <Link key={e.id} href={`/employees/${e.id}`} className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-sm hover:bg-muted/40">
+                <Link key={e.id} href={`/employees/${e.id}`} className="ba-row flex items-center justify-between px-3 py-2 text-sm">
                   <div><p className="font-medium text-foreground">{e.fullName}</p><p className="text-xs text-muted-foreground">{e.employeeCode} · {e.department?.name ?? "—"}</p></div>
                   <span className="text-xs text-muted-foreground">{e.jobTitle ?? "—"}</span>
                 </Link>

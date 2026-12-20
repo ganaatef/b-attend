@@ -13,6 +13,10 @@ import { FileText, Download, Lock, Plus, AlertTriangle, Eye } from "lucide-react
 import { getStatusLabel } from "@/lib/status-labels";
 import { displayContractType } from "@/lib/locale-display";
 import { getLocaleCode } from "@/lib/locale";
+import { PageHeader } from "@/components/app/PageHeader";
+import { FileText as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
+import { Activity as ActivityIcon, CalendarX as CalendarXIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -63,7 +67,7 @@ export default async function HrContractsPage() {
 
   const statusColor = (status: string) => {
     switch (status) {
-      case "ACTIVE": return "bg-brand-success text-white border-transparent";
+      case "ACTIVE": return "border-emerald-600/20 bg-emerald-50 text-emerald-800";
       case "EXPIRED": return "bg-destructive/10 text-destructive border-destructive/20";
       case "TERMINATED": return "bg-destructive/10 text-destructive border-destructive/20";
       case "DRAFT": return "bg-muted text-muted-foreground border-border";
@@ -74,39 +78,33 @@ export default async function HrContractsPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("contractsTitle")}</h1>
-          <p className="text-sm text-muted-foreground">{contracts.length} {t("totalLabel")} · {activeCount} {t("activeLabel")} · {expiringCount} {t("expiringWithin30")}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          {canExport && (
-            <Link href="/api/tenant/hr/contracts/excel" className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
-              <Download className="h-3.5 w-3.5" /> {t("exportExcel")}
-            </Link>
-          )}
-          {canManage && (
-            <Link href="/hr/contracts/new" className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90">
-              <Plus className="h-3.5 w-3.5" /> {t("newContractBtn")}
-            </Link>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title={t("contractsTitle")}
+        description={<>{contracts.length} {t("totalLabel")} · {activeCount} {t("activeLabel")} · {expiringCount} {t("expiringWithin30")}</>}
+        icon={PageIcon}
+        actions={
+          <>
+            <div className="flex items-center gap-2">
+              {canExport && (
+                <Link href="/api/tenant/hr/contracts/excel" className="ba-action ba-action--ghost">
+                  <Download className="h-3.5 w-3.5" /> {t("exportExcel")}
+                </Link>
+              )}
+              {canManage && (
+                <Link href="/hr/contracts/new" className="ba-action">
+                  <Plus className="h-3.5 w-3.5" /> {t("newContractBtn")}
+                </Link>
+              )}
+            </div>
+          </>
+        }
+      />
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{activeCount}</p>
-          <p className="text-xs text-muted-foreground">{t("activeContracts")}</p>
-        </Card>
-        <Card className={`border-border p-4 ${expiringCount > 0 ? "border-amber-300 bg-amber-50/40" : ""}`}>
-          <p className="text-2xl font-bold text-foreground">{expiringCount}</p>
-          <p className="text-xs text-muted-foreground">{t("expiringIn30")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{expiredCount}</p>
-          <p className="text-xs text-muted-foreground">{t("expiredLabel")}</p>
-        </Card>
-      </div>
+      <StatGrid columns={3}>
+        <StatCard label={t("activeContracts")} value={activeCount} icon={ActivityIcon} />
+        <StatCard label={t("expiringIn30")} value={expiringCount} icon={CalendarXIcon} highlight={expiringCount > 0} />
+        <StatCard label={t("expiredLabel")} value={expiredCount} icon={CalendarXIcon} />
+      </StatGrid>
 
       <Card className="border-border">
         {contracts.length === 0 ? (
@@ -119,7 +117,7 @@ export default async function HrContractsPage() {
                 <Link key={c.id} href={`/hr/contracts/${c.id}`} className="flex items-center justify-between px-4 py-3 hover:bg-muted/20 transition-colors">
                   <div className="flex items-center gap-3">
                     <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${isExpiring ? "bg-amber-100" : "bg-muted"}`}>
-                      <FileText className={`h-4 w-4 ${isExpiring ? "text-amber-600" : "text-muted-foreground"}`} />
+                      <FileText className={`h-4 w-4 ${isExpiring ? "text-amber-700" : "text-muted-foreground"}`} />
                     </div>
                     <div>
                       <p className="font-medium text-foreground">{c.contractNumber}</p>
@@ -130,9 +128,9 @@ export default async function HrContractsPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <div className="text-right text-xs text-muted-foreground">
+                    <div className="text-end text-xs text-muted-foreground">
                       <p><bdi dir="ltr">{new Date(c.startDate).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US")}</bdi> — {c.endDate ? <bdi dir="ltr">{new Date(c.endDate).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US")}</bdi> : t("openLabel")}</p>
-                      {isExpiring && <p className="flex items-center gap-1 text-amber-600 font-medium"><AlertTriangle className="h-3 w-3" /> {t("expiringSoonBadge")}</p>}
+                      {isExpiring && <p className="flex items-center gap-1 text-amber-700 font-medium"><AlertTriangle className="h-3 w-3" /> {t("expiringSoonBadge")}</p>}
                     </div>
                     <Badge variant={c.status === "ACTIVE" ? "default" : "outline"} className={`text-xs ${statusColor(c.status)}`}>{getStatusLabel(c.status, locale)}</Badge>
                     <Eye className="h-4 w-4 text-muted-foreground" />

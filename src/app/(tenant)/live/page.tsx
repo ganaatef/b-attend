@@ -6,7 +6,9 @@ import { getPermissionAccessScopes } from "@/lib/auth/authorization";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
-import { Activity } from "lucide-react";
+import { Activity, CalendarClock, LogOut, MapPinOff, Radio, Timer, UserCheck, UserX } from "lucide-react";
+import { PageHeader } from "@/components/app/PageHeader";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
 import { formatDateTime } from "@/lib/utils";
 import { getTenantTimeZone } from "@/lib/auth/tenant";
 import { addDaysYmd, dayKeyFromYmd, formatTenantTime, tenantToday } from "@/lib/time/tenant-time";
@@ -50,7 +52,7 @@ function trustRiskLabel(riskLevel: string, isArabic: boolean) {
 
 function trustBadgeClass(riskLevel: string) {
   if (riskLevel === "LOW") return "bg-brand-success/10 text-brand-success border-transparent";
-  if (riskLevel === "MEDIUM") return "bg-amber-100 text-amber-800 border-transparent";
+  if (riskLevel === "MEDIUM") return "border-amber-600/25 bg-amber-50 text-amber-900";
   if (riskLevel === "HIGH") return "bg-orange-100 text-orange-800 border-transparent";
   if (riskLevel === "CRITICAL") return "bg-destructive/10 text-destructive border-transparent";
   return "";
@@ -142,30 +144,28 @@ export default async function LivePage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
-      <div className="flex items-center gap-2">
-        <span className="relative flex h-2.5 w-2.5">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-success opacity-75"></span>
-          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-brand-success"></span>
-        </span>
-        <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-        <span className="text-xs text-muted-foreground">{formatDateTime(new Date(), "en-US", timeZone)}</span>
-      </div>
+      <PageHeader
+        title={
+          <span className="inline-flex items-center gap-2.5">
+            <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75 motion-safe:animate-ping"></span>
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+            </span>
+            {t("title")}
+          </span>
+        }
+        description={formatDateTime(new Date(), "en-US", timeZone)}
+        icon={Radio}
+      />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {[
-          { label: t("scheduled"), value: stats.scheduled },
-          { label: t("present"), value: stats.present },
-          { label: t("late"), value: stats.late },
-          { label: t("absent"), value: stats.absent },
-          { label: t("missingOut"), value: stats.missingClockOut },
-          { label: t("outsideGeo"), value: stats.outsideGeofence },
-        ].map((s) => (
-          <Card key={s.label} className="border-border p-3">
-            <p className="text-2xl font-bold text-foreground">{s.value}</p>
-            <p className="text-xs text-muted-foreground">{s.label}</p>
-          </Card>
-        ))}
-      </div>
+      <StatGrid columns={6}>
+        <StatCard label={t("scheduled")} value={stats.scheduled} icon={CalendarClock} />
+        <StatCard label={t("present")} value={stats.present} icon={UserCheck} tone="success" />
+        <StatCard label={t("late")} value={stats.late} icon={Timer} tone="warning" highlight={stats.late > 0} />
+        <StatCard label={t("absent")} value={stats.absent} icon={UserX} tone="danger" />
+        <StatCard label={t("missingOut")} value={stats.missingClockOut} icon={LogOut} tone="neutral" />
+        <StatCard label={t("outsideGeo")} value={stats.outsideGeofence} icon={MapPinOff} tone="info" />
+      </StatGrid>
 
       {canRecord && recordEmployees.length > 0 && (
         <Card className="border-border">
@@ -190,17 +190,17 @@ export default async function LivePage() {
       <Card className="border-border">
         <div className="border-b border-border px-4 py-3 text-sm font-semibold text-foreground">{t("recentPunchesToday")}</div>
         {punches.length === 0 ? <EmptyState title={t("noPunchesToday")} icon={Activity} /> : (
-          <div className="max-h-[60vh] overflow-y-auto battend-scroll">
-            <table className="w-full text-sm">
-              <thead className="sticky top-0 border-b border-border bg-card text-xs text-muted-foreground">
+          <div className="ba-table-wrap">
+            <table className="ba-table">
+              <thead>
                 <tr>
-                  <th className="px-4 py-2.5 text-left font-medium">{t("time")}</th>
-                  <th className="px-4 py-2.5 text-left font-medium">{t("employee")}</th>
-                  <th className="hidden px-4 py-2.5 text-left font-medium sm:table-cell">{t("branch")}</th>
-                  <th className="px-4 py-2.5 text-left font-medium">{t("action")}</th>
-                  <th className="hidden px-4 py-2.5 text-left font-medium sm:table-cell">{t("source")}</th>
-                  <th className="px-4 py-2.5 text-left font-medium">{t("geofence")}</th>
-                  <th className="px-4 py-2.5 text-left font-medium">{isArabic ? "الثقة" : "Trust"}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t("time")}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t("employee")}</th>
+                  <th className="hidden px-4 py-2.5 text-start font-medium sm:table-cell">{t("branch")}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t("action")}</th>
+                  <th className="hidden px-4 py-2.5 text-start font-medium sm:table-cell">{t("source")}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t("geofence")}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{isArabic ? "الثقة" : "Trust"}</th>
                 </tr>
               </thead>
               <tbody>
@@ -209,7 +209,7 @@ export default async function LivePage() {
                     ? { score: p.trustAssessment.score, riskLevel: p.trustAssessment.riskLevel, decision: p.trustAssessment.decision }
                     : parseStoredTrust(p.deviceInfo);
                   return (
-                    <tr key={p.id} className="border-b border-border/60 last:border-0">
+                    <tr key={p.id}>
                       <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">{formatTenantTime(p.timestamp, timeZone)}</td>
                       <td className="px-4 py-2.5"><p className="font-medium text-foreground">{employeeDisplayName(p.employee, locale)}</p><p className="text-xs text-muted-foreground">{p.employee?.employeeCode}</p></td>
                       <td className="hidden px-4 py-2.5 text-muted-foreground sm:table-cell">{p.branch?.name ?? "—"}</td>

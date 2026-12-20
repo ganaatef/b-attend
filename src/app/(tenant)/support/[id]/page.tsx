@@ -11,6 +11,8 @@ import { getTenantTimeZone } from "@/lib/auth/tenant";
 import { getTranslations } from "next-intl/server";
 import { displayTicketStatus, displayAuthorRole } from "@/lib/locale-display";
 import { getLocaleCode } from "@/lib/locale";
+import { PageHeader } from "@/components/app/PageHeader";
+import { LifeBuoy as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -26,12 +28,14 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <div>
-        <Link href="/support" className="text-xs text-muted-foreground hover:text-foreground">← {t("backToSupport")}</Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">{ticket.subject}</h1>
-        <p className="text-sm text-muted-foreground">{ticket.category ?? t("uncategorized")} · {ticket.priority} {t("priorityLabel")}</p>
-        <Badge variant="outline" className="mt-2 text-xs">{displayTicketStatus(ticket.status, locale)}</Badge>
-      </div>
+      <PageHeader
+        title={ticket.subject}
+        description={<>{ticket.category ?? t("uncategorized")} · {ticket.priority} {t("priorityLabel")}</>}
+        icon={PageIcon}
+        back={{ href: "/support", label: t("backToSupport") }}
+      >
+        <Badge variant="outline">{displayTicketStatus(ticket.status, locale)}</Badge>
+      </PageHeader>
       <Card>
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("conversationCard")}</CardTitle></CardHeader>
         <CardContent>

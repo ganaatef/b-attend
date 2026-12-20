@@ -80,7 +80,7 @@ export function PayrollProfileEditForm({ profile }: { profile: Profile }) {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="salaryType">{t("salaryTypeRequired")}</Label>
-              <select id="salaryType" name="salaryType" required defaultValue={profile.salaryType} className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm">
+              <select id="salaryType" name="salaryType" required defaultValue={profile.salaryType} className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm">
                 <option value="MONTHLY">{t("monthly")}</option>
                 <option value="DAILY">{t("daily")}</option>
                 <option value="HOURLY">{t("hourly")}</option>
@@ -95,7 +95,7 @@ export function PayrollProfileEditForm({ profile }: { profile: Profile }) {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="paymentMethod">{t("paymentMethodLabel")}</Label>
-              <select id="paymentMethod" name="paymentMethod" defaultValue={profile.paymentMethod} className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm">
+              <select id="paymentMethod" name="paymentMethod" defaultValue={profile.paymentMethod} className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm">
                 <option value="BANK_TRANSFER">{t("bankTransfer")}</option>
                 <option value="CASH">{t("cash")}</option>
                 <option value="WALLET">{t("mobileWallet")}</option>
@@ -138,12 +138,12 @@ export function PayrollProfileEditForm({ profile }: { profile: Profile }) {
 
           <div className="space-y-1.5">
             <Label htmlFor="lateDeductionRule">{t("lateDeductionRule")}</Label>
-            <textarea id="lateDeductionRule" name="lateDeductionRule" rows={2} defaultValue={profile.lateDeductionRule ?? ""} className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm" placeholder={t("lateDeductionPlaceholder")} />
+            <textarea id="lateDeductionRule" name="lateDeductionRule" rows={2} defaultValue={profile.lateDeductionRule ?? ""} className="flex w-full rounded-lg border border-input bg-card px-3 py-2 text-sm" placeholder={t("lateDeductionPlaceholder")} />
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="absenceDeductionRule">{t("absenceDeductionRule")}</Label>
-            <textarea id="absenceDeductionRule" name="absenceDeductionRule" rows={2} defaultValue={profile.absenceDeductionRule ?? ""} className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm" placeholder={t("absenceDeductionPlaceholder")} />
+            <textarea id="absenceDeductionRule" name="absenceDeductionRule" rows={2} defaultValue={profile.absenceDeductionRule ?? ""} className="flex w-full rounded-lg border border-input bg-card px-3 py-2 text-sm" placeholder={t("absenceDeductionPlaceholder")} />
           </div>
 
           <div className="flex justify-end gap-2">

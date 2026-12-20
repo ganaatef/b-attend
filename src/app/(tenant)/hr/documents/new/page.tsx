@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createDocumentAction } from "../../actions";
+import { PageHeader } from "@/components/app/PageHeader";
+import { ClipboardList as PageIcon } from "lucide-react";
 
 export default function NewDocumentPage() {
   const router = useRouter();
@@ -34,10 +36,11 @@ export default function NewDocumentPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <div>
-        <Link href="/hr/documents" className="text-xs text-muted-foreground hover:text-foreground">{t("backToDocuments")}</Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">{t("addDocument")}</h1>
-      </div>
+      <PageHeader
+        title={t("addDocument")}
+        icon={PageIcon}
+        back={{ href: "/hr/documents", label: t("backToDocuments") }}
+      />
 
       <Card className="border-border">
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("documentDetails")}</CardTitle></CardHeader>
@@ -52,7 +55,7 @@ export default function NewDocumentPage() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="documentType">{t("documentTypeLabel")}</Label>
-                <select id="documentType" name="documentType" className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm" required>
+                <select id="documentType" name="documentType" className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm" required>
                   <option value="NATIONAL_ID">{t("nationalId")}</option>
                   <option value="PASSPORT">{t("passport")}</option>
                   <option value="WORK_PERMIT">{t("workPermit")}</option>
@@ -84,7 +87,7 @@ export default function NewDocumentPage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="notes">{t("notesLabel")}</Label>
-              <textarea id="notes" name="notes" rows={3} className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm" placeholder={t("optionalNotes")} />
+              <textarea id="notes" name="notes" rows={3} className="flex w-full rounded-lg border border-input bg-card px-3 py-2 text-sm" placeholder={t("optionalNotes")} />
             </div>
 
             <div className="flex justify-end gap-2">

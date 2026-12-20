@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { getRolePermissions, type HrPermission } from "@/lib/hr/permissions";
 import { WarningForm } from "./WarningForm";
+import { PageHeader } from "@/components/app/PageHeader";
+import { AlertTriangle as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -24,10 +26,11 @@ export default async function NewWarningPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <div>
-        <Link href="/hr/warnings" className="text-xs text-muted-foreground hover:text-foreground">← Warnings</Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">New Warning</h1>
-      </div>
+      <PageHeader
+        title={"New Warning"}
+        icon={PageIcon}
+        back={{ href: "/hr/warnings", label: "Warnings" }}
+      />
       <WarningForm employees={employees} />
     </div>
   );

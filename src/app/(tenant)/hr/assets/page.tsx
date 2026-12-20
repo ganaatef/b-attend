@@ -10,6 +10,10 @@ import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { hasHrPermission, getManagedBranchIds } from "@/lib/hr/permissions";
 import { Package, Lock, Plus, Eye, ArrowRightLeft } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Package as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
+import { AlertOctagon as AlertOctagonIcon, Archive as ArchiveIcon, Layers as LayersIcon, PackageCheck as PackageCheckIcon, SearchX as SearchXIcon, UserCheck as UserCheckIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -69,10 +73,10 @@ export default async function HrAssetsPage({ searchParams }: { searchParams: Pro
 
   const statusColor = (s: string) => {
     switch (s) {
-      case "AVAILABLE": return "bg-brand-success text-white border-transparent";
+      case "AVAILABLE": return "border-emerald-600/20 bg-emerald-50 text-emerald-800";
       case "ASSIGNED": return "bg-blue-50 text-blue-600 border-blue-200";
       case "LOST": return "bg-destructive/10 text-destructive border-destructive/20";
-      case "DAMAGED": return "bg-amber-50 text-amber-600 border-amber-200";
+      case "DAMAGED": return "bg-amber-50 text-amber-700 border-amber-200";
       case "RETIRED": return "bg-muted text-muted-foreground border-border";
       default: return "";
     }
@@ -87,51 +91,36 @@ export default async function HrAssetsPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("assetsAndUniforms")}</h1>
-          <p className="text-sm text-muted-foreground">{t("totalSummary", { total: totalCount, available: availableCount, assigned: activeAssignments })}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          {canManage && (
-            <>
-              <Link href="/hr/assets/assignments/new" className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
-                <ArrowRightLeft className="h-3.5 w-3.5" /> {t("newAssignment")}
-              </Link>
-              <Link href="/hr/assets/new" className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90">
-                <Plus className="h-3.5 w-3.5" /> {t("addAsset")}
-              </Link>
-            </>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title={t("assetsAndUniforms")}
+        description={t("totalSummary", { total: totalCount, available: availableCount, assigned: activeAssignments })}
+        icon={PageIcon}
+        actions={
+          <>
+            <div className="flex items-center gap-2">
+              {canManage && (
+                <>
+                  <Link href="/hr/assets/assignments/new" className="ba-action ba-action--ghost">
+                    <ArrowRightLeft className="h-3.5 w-3.5" /> {t("newAssignment")}
+                  </Link>
+                  <Link href="/hr/assets/new" className="ba-action">
+                    <Plus className="h-3.5 w-3.5" /> {t("addAsset")}
+                  </Link>
+                </>
+              )}
+            </div>
+          </>
+        }
+      />
 
-      <div className="grid gap-4 sm:grid-cols-6">
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{totalCount}</p>
-          <p className="text-xs text-muted-foreground">{t("totalAssets")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{availableCount}</p>
-          <p className="text-xs text-muted-foreground">{t("available")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{assignedCount}</p>
-          <p className="text-xs text-muted-foreground">{t("assigned")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{lostCount}</p>
-          <p className="text-xs text-muted-foreground">{t("lost")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{damagedCount}</p>
-          <p className="text-xs text-muted-foreground">{t("damaged")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{retiredCount}</p>
-          <p className="text-xs text-muted-foreground">{t("retired")}</p>
-        </Card>
-      </div>
+      <StatGrid columns={6}>
+        <StatCard label={t("totalAssets")} value={totalCount} icon={LayersIcon} />
+        <StatCard label={t("available")} value={availableCount} icon={PackageCheckIcon} />
+        <StatCard label={t("assigned")} value={assignedCount} icon={UserCheckIcon} />
+        <StatCard label={t("lost")} value={lostCount} icon={SearchXIcon} />
+        <StatCard label={t("damaged")} value={damagedCount} icon={AlertOctagonIcon} />
+        <StatCard label={t("retired")} value={retiredCount} icon={ArchiveIcon} />
+      </StatGrid>
 
       <Tabs defaultValue={tab || "catalog"} className="space-y-4">
         <TabsList>
@@ -145,7 +134,7 @@ export default async function HrAssetsPage({ searchParams }: { searchParams: Pro
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-semibold text-foreground">{t("assetCatalog")}</CardTitle>
                 {canManage && (
-                  <Link href="/hr/assets/new" className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90">
+                  <Link href="/hr/assets/new" className="ba-action">
                     <Plus className="h-3.5 w-3.5" /> {t("addAsset")}
                   </Link>
                 )}
@@ -185,7 +174,7 @@ export default async function HrAssetsPage({ searchParams }: { searchParams: Pro
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-semibold text-foreground">{t("assignmentsTitle")} ({filteredAssignments.length})</CardTitle>
                 {canManage && (
-                  <Link href="/hr/assets/assignments/new" className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90">
+                  <Link href="/hr/assets/assignments/new" className="ba-action">
                     <Plus className="h-3.5 w-3.5" /> {t("newAssignment")}
                   </Link>
                 )}

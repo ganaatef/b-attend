@@ -10,6 +10,8 @@ import { LifeBuoy } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { displayTicketStatus } from "@/lib/locale-display";
 import { getLocaleCode } from "@/lib/locale";
+import { PageHeader } from "@/components/app/PageHeader";
+import { LifeBuoy as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +28,11 @@ export default async function SupportPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <div><h1 className="text-lg font-bold text-foreground">{t("title")}</h1><p className="text-sm text-muted-foreground">{t("subtitle")}</p></div>
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        icon={PageIcon}
+      />
       <Card>
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("newTicketCard")}</CardTitle></CardHeader>
         <CardContent><TicketForm /></CardContent>

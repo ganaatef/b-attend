@@ -10,6 +10,8 @@ import { returnAssetAction, markAssetLostAction, markAssetDamagedAction, retireA
 import { Package, ArrowLeft, ArrowRightLeft } from "lucide-react";
 import { AssignAssetForm } from "./AssignAssetForm";
 import { getTranslations, getLocale } from "next-intl/server";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Package as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -42,10 +44,10 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
   const canManage = hasPerm(session.role, "MANAGE_ASSETS");
   const statusColor = (s: string) => {
     switch (s) {
-      case "AVAILABLE": return "bg-brand-success text-white border-transparent";
+      case "AVAILABLE": return "border-emerald-600/20 bg-emerald-50 text-emerald-800";
       case "ASSIGNED": return "bg-blue-50 text-blue-600 border-blue-200";
       case "LOST": return "bg-destructive/10 text-destructive border-destructive/20";
-      case "DAMAGED": return "bg-amber-50 text-amber-600 border-amber-200";
+      case "DAMAGED": return "bg-amber-50 text-amber-700 border-amber-200";
       case "RETIRED": return "bg-muted text-muted-foreground border-border";
       default: return "";
     }
@@ -58,15 +60,16 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
       <div>
         <Link href="/hr/assets" className="text-xs text-muted-foreground hover:text-foreground">{t("backToAssets")}</Link>
         <div className="mt-1 flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-bold text-foreground">{asset.name}</h1>
-            <p className="text-sm text-muted-foreground">{asset.code ?? t("noCode")} · {getStatusLabel(asset.type, statusLocale)}</p>
-          </div>
+          <PageHeader
+            title={asset.name}
+            description={<>{asset.code ?? t("noCode")} · {getStatusLabel(asset.type, statusLocale)}</>}
+            icon={PageIcon}
+          />
           <Badge variant={asset.status === "AVAILABLE" ? "default" : "outline"} className={`text-xs ${statusColor(asset.status)}`}>{getStatusLabel(asset.status, statusLocale)}</Badge>
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="ba-stagger grid gap-4 sm:grid-cols-3">
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("statusLabel")}</p>
           <p className="text-sm font-semibold text-foreground">{getStatusLabel(asset.status, statusLocale)}</p>
@@ -123,7 +126,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
                 </button>
               </form>
               <form action={async () => { "use server"; await markAssetDamagedAction(latestAssignment.id); }}>
-                <button type="submit" className="inline-flex items-center gap-1.5 rounded-md border border-amber-300 px-3 py-1.5 text-xs font-medium text-amber-600 hover:bg-amber-50">
+                <button type="submit" className="inline-flex items-center gap-1.5 rounded-md border border-amber-300 px-3 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-50">
                   {t("markDamaged")}
                 </button>
               </form>

@@ -48,7 +48,7 @@ function SubmitButton() {
   const { pending } = useFormStatus();
   return (
     <Button type="submit" size="sm" disabled={pending}>
-      {pending ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> {t("assigning")}</> : t("assignAssetBtn")}
+      {pending ? <><Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> {t("assigning")}</> : t("assignAssetBtn")}
     </Button>
   );
 }

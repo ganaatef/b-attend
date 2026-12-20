@@ -10,6 +10,8 @@ import { GraduationCap } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { displayTrainingCategory } from "@/lib/locale-display";
+import { PageHeader } from "@/components/app/PageHeader";
+import { GraduationCap as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -39,9 +41,9 @@ export default async function AssignmentDetailPage({ params }: { params: Promise
 
   const statusColor = (status: string) => {
     switch (status) {
-      case "COMPLETED": return "bg-brand-success text-white border-transparent";
+      case "COMPLETED": return "border-emerald-600/20 bg-emerald-50 text-emerald-800";
       case "OVERDUE": return "bg-destructive/10 text-destructive border-destructive/20";
-      case "IN_PROGRESS": return "bg-amber-50 text-amber-600 border-amber-200";
+      case "IN_PROGRESS": return "bg-amber-50 text-amber-700 border-amber-200";
       case "ASSIGNED": return "";
       case "CANCELLED": return "bg-muted text-muted-foreground border-border";
       default: return "";
@@ -54,15 +56,16 @@ export default async function AssignmentDetailPage({ params }: { params: Promise
       <div>
         <Link href="/hr/training/assignments" className="text-xs text-muted-foreground hover:text-foreground">← {t("trainingAssignments")}</Link>
         <div className="mt-1 flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-bold text-foreground">{t("trainingAssignment")}</h1>
-            <p className="text-sm text-muted-foreground">{assignment.employee.fullName} ({assignment.employee.employeeCode})</p>
-          </div>
+          <PageHeader
+            title={t("trainingAssignment")}
+            description={<>{assignment.employee.fullName} ({assignment.employee.employeeCode})</>}
+            icon={PageIcon}
+          />
           <Badge variant={assignment.status === "COMPLETED" ? "default" : "outline"} className={`text-xs ${statusColor(assignment.status)}`}>{getStatusLabel(assignment.status, locale)}</Badge>
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="ba-stagger grid gap-4 sm:grid-cols-2">
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("employee")}</p>
           <p className="text-sm font-semibold text-foreground">{assignment.employee.fullName} ({assignment.employee.employeeCode})</p>
@@ -127,7 +130,7 @@ export default async function AssignmentDetailPage({ params }: { params: Promise
               }} className="flex items-end gap-2">
                 <div className="space-y-1.5">
                   <label className="text-xs text-muted-foreground">{t("scorePercent")}</label>
-                  <input name="score" type="number" min="0" max="100" placeholder={t("optional")} className="flex h-9 w-32 rounded-md border border-input bg-transparent px-3 text-sm" />
+                  <input name="score" type="number" min="0" max="100" placeholder={t("optional")} className="flex h-9 w-32 rounded-lg border border-input bg-card px-3 text-sm" />
                 </div>
                 <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-brand-success px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-success/90">
                   {t("markCompleted")}

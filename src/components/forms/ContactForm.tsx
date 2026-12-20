@@ -101,7 +101,7 @@ export function ContactForm() {
         />
         <div className="flex items-center justify-end gap-3">
           <Button type="submit" disabled={pending} className="bg-brand-navy hover:bg-brand-navy/90">
-            <Send className="mr-2 h-4 w-4" />
+            <Send className="me-2 h-4 w-4" />
             {pending ? t("submitting") : t("submit")}
           </Button>
         </div>

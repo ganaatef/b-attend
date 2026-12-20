@@ -13,6 +13,8 @@ import { DepartmentNumberingEditor, DepartmentNumberingIntro, DepartmentNumberin
 import { suggestEmployeeCodes } from "@/lib/employee-codes-server";
 import { createHrDepartmentAction, deleteHrDepartmentAction, updateHrDepartmentCodesAction } from "../actions";
 import { Trash2, FolderTree, Lock } from "lucide-react";
+import { PageHeader } from "@/components/app/PageHeader";
+import { FolderTree as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -64,10 +66,11 @@ export default async function HrDepartmentsPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("departmentCount", { count: departments.length })}</p>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("departmentCount", { count: departments.length })}
+        icon={PageIcon}
+      />
 
       <Card className="border-border p-4">
         <h2 className="mb-3 text-sm font-semibold text-foreground">{t("addDepartment")}</h2>

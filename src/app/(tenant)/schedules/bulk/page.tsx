@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BulkScheduleForm } from "./BulkScheduleForm";
 import { getTranslations } from "next-intl/server";
 import { getManagedBranchIds } from "@/lib/hr/permissions";
+import { PageHeader } from "@/components/app/PageHeader";
+import { CalendarClock as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -29,11 +31,12 @@ export default async function BulkSchedulePage() {
   ]);
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <div>
-        <Link href="/schedules" className="text-xs text-muted-foreground hover:text-foreground">← {t("title")}</Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">{t("bulkTitle")}</h1>
-        <p className="text-sm text-muted-foreground">{t("bulkDescription")}</p>
-      </div>
+      <PageHeader
+        title={t("bulkTitle")}
+        description={t("bulkDescription")}
+        icon={PageIcon}
+        back={{ href: "/schedules", label: t("title") }}
+      />
       <Card>
         <CardHeader><CardTitle className="text-sm font-semibold text-foreground">{t("generateCard")}</CardTitle></CardHeader>
         <CardContent><BulkScheduleForm branches={branches} employees={employees} policies={policies} /></CardContent>

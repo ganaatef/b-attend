@@ -635,4 +635,23 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errNoScheduleDayOff =>
       'Today is your day off, and clocking in isn\'t open to you today. If you were asked to work, ask your manager to add a shift.';
+
+  @override
+  String get nowLabel => 'Now';
+
+  @override
+  String get geofenceMapLabel => 'Branch area';
+
+  @override
+  String geofenceInside(String time) {
+    return 'Inside the branch area at your $time punch';
+  }
+
+  @override
+  String geofenceOutside(String time) {
+    return 'Outside the branch area at your $time punch';
+  }
+
+  @override
+  String get geofenceUnknown => 'Your location is checked when you clock';
 }

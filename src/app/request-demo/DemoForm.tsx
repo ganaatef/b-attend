@@ -20,7 +20,7 @@ function SubmitButton() {
     <Button type="submit" disabled={pending} className="w-full sm:w-auto">
       {pending ? (
         <>
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t("submitting")}
+          <Loader2 className="me-2 h-4 w-4 animate-spin" /> {t("submitting")}
         </>
       ) : (
         t("submit")

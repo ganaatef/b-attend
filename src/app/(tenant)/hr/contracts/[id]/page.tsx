@@ -12,6 +12,8 @@ import { formatNumber } from "@/lib/utils";
 import { getStatusLabel } from "@/lib/status-labels";
 import { displayContractType } from "@/lib/locale-display";
 import { getLocaleCode } from "@/lib/locale";
+import { PageHeader } from "@/components/app/PageHeader";
+import { FileText as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +45,7 @@ export default async function ContractDetailPage({ params }: { params: Promise<{
 
   const statusColor = (status: string) => {
     switch (status) {
-      case "ACTIVE": return "bg-brand-success text-white border-transparent";
+      case "ACTIVE": return "border-emerald-600/20 bg-emerald-50 text-emerald-800";
       case "EXPIRED": return "bg-destructive/10 text-destructive border-destructive/20";
       case "TERMINATED": return "bg-destructive/10 text-destructive border-destructive/20";
       case "DRAFT": return "bg-muted text-muted-foreground border-border";
@@ -57,10 +59,11 @@ export default async function ContractDetailPage({ params }: { params: Promise<{
       <div>
         <Link href="/hr/contracts" className="text-xs text-muted-foreground hover:text-foreground">{t("backToContracts")}</Link>
         <div className="mt-1 flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-bold text-foreground">{contract.contractNumber}</h1>
-            <p className="text-sm text-muted-foreground">{contract.employee.fullName} ({contract.employee.employeeCode})</p>
-          </div>
+          <PageHeader
+            title={contract.contractNumber}
+            description={<>{contract.employee.fullName} ({contract.employee.employeeCode})</>}
+            icon={PageIcon}
+          />
           <Badge variant={contract.status === "ACTIVE" ? "default" : "outline"} className={`text-xs ${statusColor(contract.status)}`}>{getStatusLabel(contract.status, locale)}</Badge>
         </div>
       </div>
@@ -73,7 +76,7 @@ export default async function ContractDetailPage({ params }: { params: Promise<{
         </Card>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="ba-stagger grid gap-4 sm:grid-cols-2">
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("contractTypeLabelDetail")}</p>
            <p className="text-sm font-semibold text-foreground">{displayContractType(contract.contractType, locale)}</p>
@@ -131,7 +134,7 @@ export default async function ContractDetailPage({ params }: { params: Promise<{
               }} className="flex items-end gap-2">
                 <div>
                   <label className="text-xs text-muted-foreground">{t("newEndDate")}</label>
-                  <input type="date" name="newEndDate" required className="flex h-8 rounded-md border border-input bg-transparent px-2 text-xs" />
+                  <input type="date" name="newEndDate" required className="flex h-8 rounded-lg border border-input bg-card px-2 text-xs" />
                 </div>
                 <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700">
                   <RefreshCw className="h-3.5 w-3.5" /> {t("renew")}

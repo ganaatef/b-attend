@@ -17,6 +17,8 @@ import { formatTenantTime } from "@/lib/time/tenant-time";
 import { useTranslations, useLocale } from "next-intl";
 import { employeeDisplayName } from "@/lib/employee-display";
 import { displayPunchType } from "@/lib/locale-display";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Clock as PageIcon } from "lucide-react";
 
 type EmployeeWithRelations = Employee & { branch: Branch | null; defaultShiftPolicy: ShiftPolicy | null };
 
@@ -84,15 +86,16 @@ export function ClockPage({ employee, schedule, lastPunch, nextAction, timeZone 
 
   return (
     <div className="mx-auto max-w-md space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{formatDateTime(new Date(), "en-US", timeZone)}</p>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={formatDateTime(new Date(), "en-US", timeZone)}
+        icon={PageIcon}
+      />
 
       <Card>
         <CardContent className="pt-4">
           <div className="text-center">
-            <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-brand-accent/10 text-xl font-bold text-brand-accent">
+            <div className="ba-tile mx-auto mb-3 h-16 w-16 rounded-2xl text-xl font-bold">
               {employeeDisplayName(employee, locale).charAt(0).toUpperCase()}
             </div>
             <h2 className="text-base font-semibold text-foreground">{employeeDisplayName(employee, locale)}</h2>
@@ -126,9 +129,9 @@ export function ClockPage({ employee, schedule, lastPunch, nextAction, timeZone 
           <form onSubmit={handleSubmit} className="space-y-3">
             <input type="hidden" name="employeeId" value={employee.id} />
             <input type="hidden" name="type" value={nextAction} />
-            <Button type="submit" size="lg" className="w-full" disabled={pending}>
-              {pending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t("capturingLocation")}</> :
-                nextAction === "CLOCK_IN" ? <><LogIn className="mr-2 h-4 w-4" /> {t("clockIn")}</> : <><LogOut className="mr-2 h-4 w-4" /> {t("clockOut")}</>}
+            <Button type="submit" size="lg" className="ba-btn-glow w-full rounded-xl shadow-[0_10px_30px_-10px_rgba(30,136,229,0.8)]" disabled={pending}>
+              {pending ? <><Loader2 className="me-2 h-4 w-4 animate-spin" /> {t("capturingLocation")}</> :
+                nextAction === "CLOCK_IN" ? <><LogIn className="me-2 h-4 w-4" /> {t("clockIn")}</> : <><LogOut className="me-2 h-4 w-4" /> {t("clockOut")}</>}
             </Button>
           </form>
           {geoError && (
@@ -142,7 +145,7 @@ export function ClockPage({ employee, schedule, lastPunch, nextAction, timeZone 
               <p className="font-medium">{t("outsideWorkAreaTitle")}</p>
               <p className="mt-1">{t("outsideWorkAreaBody")}</p>
               <div className="mt-2 flex flex-wrap gap-2">
-                <a href="/missions" className="inline-flex items-center rounded-md bg-primary px-3 py-1.5 font-semibold text-primary-foreground hover:bg-primary/90">{t("requestMission")}</a>
+                <a href="/missions" className="ba-action">{t("requestMission")}</a>
                 <button type="button" onClick={() => window.location.reload()} className="rounded-md border border-border bg-card px-3 py-1.5 text-foreground hover:bg-muted">{t("continue")}</button>
               </div>
             </div>

@@ -1162,6 +1162,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Today is your day off, and clocking in isn\'t open to you today. If you were asked to work, ask your manager to add a shift.'**
   String get errNoScheduleDayOff;
+
+  /// No description provided for @nowLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get nowLabel;
+
+  /// No description provided for @geofenceMapLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch area'**
+  String get geofenceMapLabel;
+
+  /// No description provided for @geofenceInside.
+  ///
+  /// In en, this message translates to:
+  /// **'Inside the branch area at your {time} punch'**
+  String geofenceInside(String time);
+
+  /// No description provided for @geofenceOutside.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside the branch area at your {time} punch'**
+  String geofenceOutside(String time);
+
+  /// No description provided for @geofenceUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Your location is checked when you clock'**
+  String get geofenceUnknown;
 }
 
 class _AppLocalizationsDelegate

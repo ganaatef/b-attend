@@ -38,7 +38,7 @@ export function WarningForm({ employees }: { employees: Employee[] }) {
 
           <div className="space-y-1.5">
             <Label htmlFor="employeeId">{t("employeeRequired")}</Label>
-            <select id="employeeId" name="employeeId" required className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm">
+            <select id="employeeId" name="employeeId" required className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm">
               <option value="">{t("selectEmployee")}</option>
               {employees.map((e) => (
                 <option key={e.id} value={e.id}>{e.fullName} ({e.employeeCode}) — {e.branch?.name ?? t("noBranch")}</option>
@@ -49,7 +49,7 @@ export function WarningForm({ employees }: { employees: Employee[] }) {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="type">{t("typeRequired")}</Label>
-              <select id="type" name="type" required className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm">
+              <select id="type" name="type" required className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm">
                 <option value="">{t("selectType")}</option>
                 <option value="ATTENDANCE">{t("attendance")}</option>
                 <option value="BEHAVIOR">{t("behavior")}</option>
@@ -62,7 +62,7 @@ export function WarningForm({ employees }: { employees: Employee[] }) {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="severity">{t("severityRequired")}</Label>
-              <select id="severity" name="severity" required className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm">
+              <select id="severity" name="severity" required className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm">
                 <option value="">{t("selectSeverity")}</option>
                 <option value="LOW">{t("low")}</option>
                 <option value="MEDIUM">{t("medium")}</option>
@@ -79,17 +79,17 @@ export function WarningForm({ employees }: { employees: Employee[] }) {
 
           <div className="space-y-1.5">
             <Label htmlFor="reason">{t("reasonRequired")}</Label>
-            <textarea id="reason" name="reason" rows={3} required className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm" placeholder={t("reasonPlaceholder")} />
+            <textarea id="reason" name="reason" rows={3} required className="flex w-full rounded-lg border border-input bg-card px-3 py-2 text-sm" placeholder={t("reasonPlaceholder")} />
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="actionTaken">{t("actionTakenLabel")}</Label>
-            <textarea id="actionTaken" name="actionTaken" rows={2} className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm" placeholder={t("optionalPlaceholder")} />
+            <textarea id="actionTaken" name="actionTaken" rows={2} className="flex w-full rounded-lg border border-input bg-card px-3 py-2 text-sm" placeholder={t("optionalPlaceholder")} />
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="notes">{t("notesLabel")}</Label>
-            <textarea id="notes" name="notes" rows={2} className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm" placeholder={t("optionalPlaceholder")} />
+            <textarea id="notes" name="notes" rows={2} className="flex w-full rounded-lg border border-input bg-card px-3 py-2 text-sm" placeholder={t("optionalPlaceholder")} />
           </div>
 
           <div className="flex justify-end gap-2">

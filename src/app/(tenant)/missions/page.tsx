@@ -14,14 +14,16 @@ import { formatDayKey, tenantYmd, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { canCancelMission } from "@/lib/attendance/mission-rules";
 import { CancelMissionButton, DecideMissionForm, MissionRequestForm } from "./MissionForms";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Plane as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 const STATUSES = ["PENDING", "APPROVED", "REJECTED", "CANCELLED"] as const;
 
 function statusClass(status: string) {
-  if (status === "PENDING") return "bg-amber-100 text-amber-800 border-transparent";
-  if (status === "APPROVED") return "bg-brand-success text-white border-transparent";
+  if (status === "PENDING") return "border-amber-600/25 bg-amber-50 text-amber-900";
+  if (status === "APPROVED") return "border-emerald-600/20 bg-emerald-50 text-emerald-800";
   if (status === "REJECTED") return "bg-destructive/10 text-destructive border-transparent";
   return "";
 }
@@ -78,10 +80,11 @@ export default async function MissionsPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        icon={PageIcon}
+      />
 
       {canDecide && (
         <Card>
@@ -89,7 +92,7 @@ export default async function MissionsPage({ searchParams }: { searchParams: Pro
             <CardTitle className="text-sm font-semibold text-foreground">{t("teamTitle")}</CardTitle>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {STATUSES.map((s) => (
-                <Link key={s} href={`/missions?status=${s}`} className={`rounded-md px-3 py-1.5 text-xs font-medium ${s === status ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground hover:bg-muted"}`}>
+                <Link key={s} href={`/missions?status=${s}`} className="ba-pill" data-active={s === status}>
                   {getStatusLabel(s, locale)}
                 </Link>
               ))}

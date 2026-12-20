@@ -1,6 +1,6 @@
 import { getLocale, getTranslations } from "next-intl/server";
-import { ChevronLeft, ScanFace } from "lucide-react";
-import Link from "next/link";
+import { ScanFace } from "lucide-react";
+import { PageHeader } from "@/components/app/PageHeader";
 import { notFound } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -81,23 +81,15 @@ export default async function EmployeeBiometricsPage({ params }: { params: Promi
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <Link href={`/employees/${employee.id}`} className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground">
-        <ChevronLeft aria-hidden="true" className="size-4 rtl:rotate-180" />
-        {t("back")}
-      </Link>
-      <header className="rounded-xl border bg-card p-4 sm:p-6">
-        <div className="flex items-start gap-3">
-          <div className="shrink-0 rounded-lg bg-muted p-2.5"><ScanFace aria-hidden="true" className="size-5" /></div>
-          <div className="min-w-0 space-y-1">
-            <h1 className="text-xl font-bold sm:text-2xl">{t("title")}</h1>
-            <p className="text-sm leading-relaxed text-muted-foreground">{t("intro")}</p>
-          </div>
-        </div>
-        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-3 text-sm">
-          <bdi className="break-words font-semibold">{employee.fullName}</bdi>
-          <span className="text-muted-foreground">{t("employeeCode", { code: employee.employeeCode })}</span>
-        </div>
-      </header>
+      <PageHeader
+        title={t("title")}
+        description={t("intro")}
+        icon={ScanFace}
+        back={{ href: `/employees/${employee.id}`, label: t("back") }}
+      >
+        <bdi className="break-words text-sm font-semibold">{employee.fullName}</bdi>
+        <span className="text-sm text-muted-foreground">{t("employeeCode", { code: employee.employeeCode })}</span>
+      </PageHeader>
 
       <Card>
         <CardHeader>

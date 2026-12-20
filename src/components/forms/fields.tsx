@@ -53,7 +53,7 @@ export function TextField({
         <FormItem>
           <FormLabel>
             {label}
-            {required ? <span className="ml-0.5 text-brand-danger">*</span> : null}
+            {required ? <span className="ms-0.5 text-brand-danger">*</span> : null}
           </FormLabel>
           <FormControl>
             <Input
@@ -96,7 +96,7 @@ export function NumberField({
         <FormItem>
           <FormLabel>
             {label}
-            {required ? <span className="ml-0.5 text-brand-danger">*</span> : null}
+            {required ? <span className="ms-0.5 text-brand-danger">*</span> : null}
           </FormLabel>
           <FormControl>
             <Input
@@ -189,7 +189,7 @@ export function BusinessTypeSelect({
         <FormItem>
           <FormLabel>
             {label}
-            {required ? <span className="ml-0.5 text-brand-danger">*</span> : null}
+            {required ? <span className="ms-0.5 text-brand-danger">*</span> : null}
           </FormLabel>
           <Select onValueChange={field.onChange} value={field.value ?? ""}>
             <FormControl>

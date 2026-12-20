@@ -131,7 +131,7 @@ export function DemoRequestForm() {
         />
         <div className="flex items-center justify-end">
           <Button type="submit" disabled={pending} className="bg-brand-navy hover:bg-brand-navy/90">
-            <CalendarCheck2 className="mr-2 h-4 w-4" />
+            <CalendarCheck2 className="me-2 h-4 w-4" />
             {pending ? t("submitting") : t("submit")}
           </Button>
         </div>

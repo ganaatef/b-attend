@@ -14,6 +14,8 @@ import { effectiveInvoiceStatus } from "@/lib/billing/invoice-status";
 import { SEAT_PLAN_SLUG, employeeCap } from "@/lib/billing/seat-pricing";
 import { findOpenSeatInvoice } from "@/lib/billing/seat-subscription";
 import { SeatPanel } from "./SeatPanel";
+import { PageHeader } from "@/components/app/PageHeader";
+import { CreditCard as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +46,11 @@ export default async function BillingPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <div><h1 className="text-lg font-bold text-foreground">{t("title")}</h1><p className="text-sm text-muted-foreground">{t("subtitle")}</p></div>
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        icon={PageIcon}
+      />
 
       {inactive ? (
         <div className="rounded-lg border border-amber-300 bg-amber-50/50 p-4 text-sm text-amber-900">
@@ -52,17 +58,17 @@ export default async function BillingPage() {
         </div>
       ) : null}
 
-      <Card>
+      <Card className="ba-gradient-border">
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("currentSubscription")}</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           {subscription && plan ? (
             <>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <PlanBadge name={plan.name} isTrial={plan.isTrial} isCustom={plan.isCustom} />
                 <SubscriptionBadge status={subscription.status} />
                 <Badge variant="outline" className="text-xs">{subscription.billingCycle}</Badge>
               </div>
-              <div className="text-2xl font-bold text-foreground">
+              <div className="text-3xl font-bold tracking-tight text-foreground">
                 {plan.isTrial ? t("freeTrial") : plan.isCustom ? t("customPlan") : money(subscription.billingCycle === "MONTHLY" ? subscription.monthlyAmount : subscription.annualAmount, subscription.currency)}
                 {!plan.isTrial && !plan.isCustom && (
                   <span className="text-sm font-normal text-muted-foreground"> /{subscription.billingCycle === "MONTHLY" ? t("perMonth") : t("perYear")}</span>
@@ -142,9 +148,9 @@ export default async function BillingPage() {
         </CardHeader>
         <CardContent>
           {invoices.length === 0 ? <EmptyState title={t("noInvoices")} icon={CreditCard} /> : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="border-b border-border text-xs text-muted-foreground">
+            <div className="ba-table-wrap">
+              <table className="ba-table">
+                <thead>
                   <tr>
                     <th className="px-3 py-2 text-start font-medium">{t("invoiceNumber")}</th>
                     <th className="px-3 py-2 text-start font-medium">{t("total")}</th>
@@ -154,7 +160,7 @@ export default async function BillingPage() {
                 </thead>
                 <tbody>
                   {invoices.map((inv) => (
-                    <tr key={inv.id} className="border-b border-border/60 last:border-0">
+                    <tr key={inv.id}>
                       <td className="px-3 py-2 font-medium text-foreground"><Link href={`/billing/invoices/${inv.id}`} className="hover:text-brand-accent hover:underline" dir="ltr">{inv.number}</Link></td>
                       <td className="px-3 py-2 text-muted-foreground">{money(inv.total, inv.currency)}</td>
                       <td className="hidden px-3 py-2 text-xs text-muted-foreground sm:table-cell">{formatInvoiceDate(inv.dueDate, locale)}</td>
@@ -172,7 +178,7 @@ export default async function BillingPage() {
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("needToUpgrade")}</CardTitle></CardHeader>
         <CardContent className="space-y-2">
           <p className="text-sm text-muted-foreground">{t("upgradeDesc")}</p>
-          <Link href="/support" className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90">
+          <Link href="/support" className="ba-action">
             <FileBarChart className="h-3.5 w-3.5" /> {t("contactBillingBtn")}
           </Link>
         </CardContent>

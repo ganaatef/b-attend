@@ -213,5 +213,12 @@
   "dayTypeHolidayWork": "Today is a public holiday — clocking in counts as work on a public holiday.",
   "dayTypeDayOffWork": "Today is your day off — clocking in counts as work on a day off.",
   "errNoScheduleHoliday": "Today is a public holiday, and clocking in isn't open to you today. If you were asked to work, ask your manager to add a shift.",
-  "errNoScheduleDayOff": "Today is your day off, and clocking in isn't open to you today. If you were asked to work, ask your manager to add a shift."
+  "errNoScheduleDayOff": "Today is your day off, and clocking in isn't open to you today. If you were asked to work, ask your manager to add a shift.",
+  "nowLabel": "Now",
+  "geofenceMapLabel": "Branch area",
+  "geofenceInside": "Inside the branch area at your {time} punch",
+  "@geofenceInside": {"placeholders": {"time": {"type": "String"}}},
+  "geofenceOutside": "Outside the branch area at your {time} punch",
+  "@geofenceOutside": {"placeholders": {"time": {"type": "String"}}},
+  "geofenceUnknown": "Your location is checked when you clock"
 }

@@ -29,6 +29,8 @@ import { parseWeekendDays } from "@/lib/weekdays";
 import { resolveWeeklyDaysOff } from "@/lib/attendance/work-rules";
 import { weekdayLabelsAr, weekdayLabelsEn } from "@/lib/locale-display";
 import { displayEmploymentType, displayPunchType, displayDocumentType, displayContractType, displayWarningType, displayPaymentMethod, displayAuditAction } from "@/lib/locale-display";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Users as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -144,12 +146,14 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <div>
-        <Link href="/employees" className="text-xs text-muted-foreground hover:text-foreground">{t("backToList")}</Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">{employee.fullName}</h1>
-        <p className="text-sm text-muted-foreground">{employee.employeeCode} · {employee.jobTitleRef?.title ?? employee.jobTitle ?? "—"}</p>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <Badge variant={employee.status === "ACTIVE" ? "default" : "destructive"} className={employee.status === "ACTIVE" ? "bg-brand-success text-white border-transparent" : ""}>{getStatusLabel(employee.status, locale)}</Badge>
+      <PageHeader
+        title={employee.fullName}
+        description={<>{employee.employeeCode} · {employee.jobTitleRef?.title ?? employee.jobTitle ?? "—"}</>}
+        icon={PageIcon}
+        back={{ href: "/employees", label: t("backToList") }}
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant={employee.status === "ACTIVE" ? "success" : "danger"}>{getStatusLabel(employee.status, locale)}</Badge>
           <Badge variant="outline">{displayEmploymentType(employee.employmentType, locale)}</Badge>
           {biometricAccess.allowed && (
             <Link
@@ -161,9 +165,9 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
             </Link>
           )}
         </div>
-      </div>
+      </PageHeader>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="ba-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">{t("branch")}</p><p className="text-sm font-semibold text-foreground">{employee.branch?.name ?? "—"}</p></CardContent></Card>
         <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">{t("department")}</p><p className="text-sm font-semibold text-foreground">{employee.department?.name ?? "—"}</p></CardContent></Card>
         <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">{t("phone")}</p><p className="text-sm font-semibold text-foreground">{employee.phone ?? "—"}</p></CardContent></Card>
@@ -252,9 +256,9 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
               {punches.length === 0 ? <EmptyState title={t("noPunches")} icon={Clock} /> : (
                 <div className="max-h-72 space-y-1.5 overflow-y-auto battend-scroll">
                   {punches.map((p) => (
-                    <div key={p.id} className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+                    <div key={p.id} className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                        <div><p className="font-medium text-foreground">{displayPunchType(p.type, locale)}</p><p className="text-muted-foreground">{formatDateTime(p.timestamp, "en-US", timeZone)}</p></div>
-                      <div className="text-right"><p className="text-muted-foreground">{getStatusLabel(p.source, locale)}</p><p className="text-muted-foreground">{p.insideGeofence ? t("inGeofence") : t("outsideGeofence")}</p></div>
+                      <div className="text-end"><p className="text-muted-foreground">{getStatusLabel(p.source, locale)}</p><p className="text-muted-foreground">{p.insideGeofence ? t("inGeofence") : t("outsideGeofence")}</p></div>
                     </div>
                   ))}
                 </div>
@@ -278,12 +282,12 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
               {documents.length === 0 ? <EmptyState title={t("noDocuments")} icon={FileText} /> : (
                 <div className="space-y-1.5">
                   {documents.map((d) => (
-                    <div key={d.id} className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+                    <div key={d.id} className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                       <div>
                          <p className="font-medium text-foreground">{displayDocumentType(d.documentType, locale)}</p>
                         <p className="text-muted-foreground">{d.documentNumber ?? "—"} {d.expiryDate ? `· Expires ${new Date(d.expiryDate).toLocaleDateString()}` : ""}</p>
                       </div>
-                      <Badge variant={d.status === "VALID" ? "default" : d.status === "EXPIRED" ? "destructive" : "outline"} className={d.status === "VALID" ? "bg-brand-success text-white border-transparent" : ""}>{getStatusLabel(d.status, locale)}</Badge>
+                      <Badge variant={d.status === "VALID" ? "default" : d.status === "EXPIRED" ? "destructive" : "outline"} className={d.status === "VALID" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ""}>{getStatusLabel(d.status, locale)}</Badge>
                     </div>
                   ))}
                 </div>
@@ -312,7 +316,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                         <p className="font-medium text-foreground">{c.contractNumber}</p>
                          <p className="text-muted-foreground">{displayContractType(c.contractType, locale)} · <bdi dir="ltr">{new Date(c.startDate).toLocaleDateString(locale)} — {c.endDate ? new Date(c.endDate).toLocaleDateString(locale) : (locale === "ar" ? "مفتوح" : "Open")}</bdi></p>
                       </div>
-                      <Badge variant={c.status === "ACTIVE" ? "default" : "outline"} className={c.status === "ACTIVE" ? "bg-brand-success text-white border-transparent" : ""}>{getStatusLabel(c.status, locale)}</Badge>
+                      <Badge variant={c.status === "ACTIVE" ? "default" : "outline"} className={c.status === "ACTIVE" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ""}>{getStatusLabel(c.status, locale)}</Badge>
                     </Link>
                   ))}
                 </div>
@@ -330,12 +334,12 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                 {leaveBalances.length === 0 ? <EmptyState title={t("noLeaveBalances")} icon={CalendarDays} /> : (
                   <div className="space-y-1.5">
                     {leaveBalances.map((lb) => (
-                      <div key={lb.id} className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+                      <div key={lb.id} className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                         <div>
                           <p className="font-medium text-foreground">{leaveTypeDisplayName(lb.leaveType, isArabic)}</p>
                           <p className="text-muted-foreground">{lb.leaveType.code} · {lb.leaveType.paid ? t("paid") : t("unpaid")}</p>
                         </div>
-                        <div className="text-right">
+                        <div className="text-end">
                           <p className="font-medium text-foreground">{lb.remaining}/{lb.openingBalance + lb.accrued} {t("daysLabel")}</p>
                           <p className="text-muted-foreground">{t("usedLabel")} {lb.used} · {t("pendingLabel")} {lb.pending}</p>
                         </div>
@@ -352,14 +356,14 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                 {leaveRequests.length === 0 ? <EmptyState title={t("noLeaveRequests")} icon={CalendarDays} /> : (
                   <div className="space-y-1.5">
                     {leaveRequests.map((lr) => (
-                      <div key={lr.id} className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+                      <div key={lr.id} className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                         <div>
                           <p className="font-medium text-foreground">{leaveTypeDisplayName(lr.leaveType, isArabic)} · {lr.daysCount} {t("daysLabel")}</p>
                           <p className="text-muted-foreground">{formatDayKey(lr.startDate, locale)} — {formatDayKey(lr.endDate, locale)}</p>
                           {lr.reason && <p className="text-muted-foreground truncate max-w-[250px]">{lr.reason}</p>}
                         </div>
                         <div className="flex items-center gap-2">
-                          <Badge variant={lr.status === "APPROVED" ? "default" : lr.status === "REJECTED" ? "destructive" : lr.status === "PENDING" ? "outline" : "outline"} className={lr.status === "APPROVED" ? "bg-brand-success text-white border-transparent" : ""}>{getStatusLabel(lr.status, locale)}</Badge>
+                          <Badge variant={lr.status === "APPROVED" ? "default" : lr.status === "REJECTED" ? "destructive" : lr.status === "PENDING" ? "outline" : "outline"} className={lr.status === "APPROVED" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ""}>{getStatusLabel(lr.status, locale)}</Badge>
                           {canApproveLeave && lr.status === "PENDING" && (
                             <div className="flex gap-1">
                               <form action={async () => { "use server"; await approveLeaveRequestAction(lr.id); }}>
@@ -388,12 +392,12 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
               {trainingAssignments.length === 0 ? <EmptyState title={t("noTrainingAssignments")} icon={GraduationCap} /> : (
                 <div className="space-y-1.5">
                   {trainingAssignments.map((ta) => (
-                    <div key={ta.id} className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+                    <div key={ta.id} className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                       <div>
                         <p className="font-medium text-foreground">{ta.course?.title ?? "—"}</p>
                         <p className="text-muted-foreground">{t("scoreLabel")} {ta.score ?? "—"}</p>
                       </div>
-                      <Badge variant={ta.status === "COMPLETED" ? "default" : ta.status === "OVERDUE" ? "destructive" : "outline"} className={ta.status === "COMPLETED" ? "bg-brand-success text-white border-transparent" : ""}>{getStatusLabel(ta.status, locale)}</Badge>
+                      <Badge variant={ta.status === "COMPLETED" ? "default" : ta.status === "OVERDUE" ? "destructive" : "outline"} className={ta.status === "COMPLETED" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ""}>{getStatusLabel(ta.status, locale)}</Badge>
                     </div>
                   ))}
                 </div>
@@ -410,7 +414,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
               {assetAssignments.length === 0 ? <EmptyState title={t("noAssetsAssigned")} icon={Package} /> : (
                 <div className="space-y-1.5">
                   {assetAssignments.map((aa) => (
-                    <div key={aa.id} className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+                    <div key={aa.id} className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                       <div>
                         <p className="font-medium text-foreground">{aa.asset?.name ?? "—"}</p>
                         <p className="text-muted-foreground">{aa.asset?.code ?? "—"} · {aa.asset?.type ?? "—"}</p>
@@ -432,7 +436,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
               {warnings.length === 0 ? <EmptyState title={t("noWarnings")} icon={AlertTriangle} /> : (
                 <div className="space-y-1.5">
                   {warnings.map((w) => (
-                    <div key={w.id} className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+                    <div key={w.id} className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                       <div>
                          <p className="font-medium text-foreground">{displayWarningType(w.type, locale)}</p>
                         <p className="text-muted-foreground">{w.reason} · {new Date(w.date).toLocaleDateString()}</p>
@@ -468,7 +472,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                     <div><span className="text-muted-foreground">{t("overtimeRate")}</span> <span className="font-medium">{payrollProfile.overtimeRateMultiplier}x</span></div>
                     {payrollProfile.dailyRate && <div><span className="text-muted-foreground">{t("dailyRate")}</span> <span className="font-medium">{formatMoney(payrollProfile.dailyRate, payrollProfile.currency, locale)}</span></div>}
                     {payrollProfile.hourlyRate && <div><span className="text-muted-foreground">{t("hourlyRate")}</span> <span className="font-medium">{formatMoney(payrollProfile.hourlyRate, payrollProfile.currency, locale)}</span></div>}
-                    <div><span className="text-muted-foreground">{t("statusLabel")}</span> <Badge variant={payrollProfile.active ? "default" : "outline"} className={payrollProfile.active ? "bg-brand-success text-white border-transparent" : ""}>{payrollProfile.active ? t("active") : t("inactive")}</Badge></div>
+                    <div><span className="text-muted-foreground">{t("statusLabel")}</span> <Badge variant={payrollProfile.active ? "default" : "outline"} className={payrollProfile.active ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ""}>{payrollProfile.active ? t("active") : t("inactive")}</Badge></div>
                   </div>
                 )}
               </CardContent>
@@ -480,7 +484,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                 <CardContent>
                   <div className="space-y-1.5">
                     {recentPayrollLines.map((line) => (
-                      <div key={line.id} className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+                      <div key={line.id} className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                         <div>
                           <p className="font-medium text-foreground">{line.payrollRun.month}/{line.payrollRun.year}</p>
                           <p className="text-muted-foreground">Base: {formatNumber(line.baseSalary)} {t("currencyLabel")} · Net: {formatNumber(line.netAmount)} {t("currencyLabel")}</p>
@@ -499,12 +503,12 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                 <CardContent>
                   <div className="space-y-1.5">
                     {recentAdjustments.map((adj) => (
-                      <div key={adj.id} className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+                      <div key={adj.id} className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                         <div>
                            <p className="font-medium text-foreground">{getStatusLabel(adj.type, locale)} — {formatNumber(adj.amount)} {t("currencyLabel")}</p>
                           <p className="text-muted-foreground truncate max-w-[300px]">{adj.reason ?? t("noReason")}</p>
                         </div>
-                        <Badge variant={adj.status === "APPROVED" ? "default" : adj.status === "REJECTED" ? "destructive" : "outline"} className={adj.status === "APPROVED" ? "bg-brand-success text-white border-transparent" : ""}>{getStatusLabel(adj.status, locale)}</Badge>
+                        <Badge variant={adj.status === "APPROVED" ? "default" : adj.status === "REJECTED" ? "destructive" : "outline"} className={adj.status === "APPROVED" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ""}>{getStatusLabel(adj.status, locale)}</Badge>
                       </div>
                     ))}
                   </div>
@@ -527,12 +531,12 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
               {onboardingTasks.length === 0 ? <EmptyState title={t("noOnboardingTasks")} icon={UserPlus} /> : (
                 <div className="space-y-1.5">
                   {onboardingTasks.map((ot) => (
-                    <div key={ot.id} className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+                    <div key={ot.id} className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                       <div>
                         <p className="font-medium text-foreground">{ot.title}</p>
                         {ot.description && <p className="text-muted-foreground truncate max-w-[250px]">{ot.description}</p>}
                       </div>
-                      <Badge variant={ot.status === "COMPLETED" ? "default" : ot.status === "CANCELLED" ? "outline" : "outline"} className={ot.status === "COMPLETED" ? "bg-brand-success text-white border-transparent" : ot.status === "IN_PROGRESS" ? "bg-amber-50 text-amber-600 border-amber-200" : ""}>{getStatusLabel(ot.status, locale)}</Badge>
+                      <Badge variant={ot.status === "COMPLETED" ? "default" : ot.status === "CANCELLED" ? "outline" : "outline"} className={ot.status === "COMPLETED" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ot.status === "IN_PROGRESS" ? "bg-amber-50 text-amber-700 border-amber-200" : ""}>{getStatusLabel(ot.status, locale)}</Badge>
                     </div>
                   ))}
                 </div>
@@ -554,12 +558,12 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
               {offboardingTasks.length === 0 ? <EmptyState title={t("noOffboardingTasks")} icon={UserMinus} /> : (
                 <div className="space-y-1.5">
                   {offboardingTasks.map((oft) => (
-                    <div key={oft.id} className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+                    <div key={oft.id} className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                       <div>
                         <p className="font-medium text-foreground">{oft.title}</p>
                         {oft.description && <p className="text-muted-foreground truncate max-w-[250px]">{oft.description}</p>}
                       </div>
-                      <Badge variant={oft.status === "COMPLETED" ? "default" : "outline"} className={oft.status === "COMPLETED" ? "bg-brand-success text-white border-transparent" : oft.status === "IN_PROGRESS" ? "bg-amber-50 text-amber-600 border-amber-200" : ""}>{getStatusLabel(oft.status, locale)}</Badge>
+                      <Badge variant={oft.status === "COMPLETED" ? "default" : "outline"} className={oft.status === "COMPLETED" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : oft.status === "IN_PROGRESS" ? "bg-amber-50 text-amber-700 border-amber-200" : ""}>{getStatusLabel(oft.status, locale)}</Badge>
                     </div>
                   ))}
                 </div>
@@ -576,7 +580,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
               {auditLogs.length === 0 ? <EmptyState title={t("noAuditEntries")} icon={ScrollText} /> : (
                 <div className="max-h-96 space-y-1.5 overflow-y-auto battend-scroll">
                   {auditLogs.map((al) => (
-                    <div key={al.id} className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+                    <div key={al.id} className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                       <div>
                          <p className="font-medium text-foreground">{displayAuditAction(al.action, locale)}</p>
                         <p className="text-muted-foreground">{al.actorEmail} · {formatDateTime(al.createdAt, "en-US", timeZone)}</p>

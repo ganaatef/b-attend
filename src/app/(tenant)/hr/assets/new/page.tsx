@@ -12,6 +12,8 @@ import { createAssetAction } from "../../actions";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ServerError } from "@/components/forms/ServerError";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Package as PageIcon } from "lucide-react";
 
 export default function NewAssetPage() {
   const t = useTranslations("hrAssets");
@@ -26,10 +28,11 @@ export default function NewAssetPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <div>
-        <Link href="/hr/assets" className="text-xs text-muted-foreground hover:text-foreground">← Assets</Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">{t("addAsset")}</h1>
-      </div>
+      <PageHeader
+        title={t("addAsset")}
+        icon={PageIcon}
+        back={{ href: "/hr/assets", label: "Assets" }}
+      />
 
       <Card className="border-border">
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("assetDetails")}</CardTitle></CardHeader>
@@ -44,7 +47,7 @@ export default function NewAssetPage() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="type">{t("typeRequired")}</Label>
-                <select id="type" name="type" className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm" required>
+                <select id="type" name="type" className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm" required>
                   <option value="UNIFORM">{t("uniform")}</option>
                   <option value="DEVICE">{t("device")}</option>
                   <option value="CARD">{t("card")}</option>
@@ -62,7 +65,7 @@ export default function NewAssetPage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="notes">{t("notesCard")}</Label>
-              <textarea id="notes" name="notes" rows={3} className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm" placeholder={t("optionalNotes")} />
+              <textarea id="notes" name="notes" rows={3} className="flex w-full rounded-lg border border-input bg-card px-3 py-2 text-sm" placeholder={t("optionalNotes")} />
             </div>
 
             <div className="flex justify-end gap-2">
@@ -81,7 +84,7 @@ function SubmitButton() {
   const { pending } = useFormStatus();
   return (
     <Button type="submit" size="sm" disabled={pending}>
-      {pending ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> {t("adding")}</> : t("addAsset")}
+      {pending ? <><Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> {t("adding")}</> : t("addAsset")}
     </Button>
   );
 }

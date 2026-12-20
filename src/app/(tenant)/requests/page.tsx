@@ -11,6 +11,8 @@ import { getStatusLabel } from "@/lib/status-labels";
 import { displayApprovalType } from "@/lib/locale-display";
 import { formatDayKey, tenantYmd } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Inbox as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +37,11 @@ export default async function RequestsPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <div><h1 className="text-lg font-bold text-foreground">{t("title")}</h1><p className="text-sm text-muted-foreground">{t("subtitle")}</p></div>
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        icon={PageIcon}
+      />
 
       <Link href="/missions" className="flex items-center justify-between rounded-xl border border-border bg-card/70 px-3 py-2.5 text-sm transition-colors hover:bg-muted/40">
         <span><span className="block font-medium text-foreground">{t("missionLink")}</span><span className="block text-xs text-muted-foreground">{t("missionLinkDesc")}</span></span>
@@ -57,10 +63,10 @@ export default async function RequestsPage() {
           {requests.length === 0 ? <EmptyState title={t("noRequests")} /> : (
             <div className="space-y-2">
               {requests.map((r) => (
-                <div key={r.id} className="rounded-md border border-border bg-card px-3 py-2 text-sm">
+                <div key={r.id} className="ba-row px-3 py-2 text-sm">
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-foreground">{displayApprovalType(r.type, locale)}</span>
-                    <Badge variant={r.status === "PENDING" ? "secondary" : r.status === "APPROVED" ? "default" : r.status === "REJECTED" ? "destructive" : "outline"} className={r.status === "PENDING" ? "bg-amber-100 text-amber-800 border-transparent text-xs" : r.status === "APPROVED" ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>{getStatusLabel(r.status, locale)}</Badge>
+                    <Badge variant={r.status === "PENDING" ? "secondary" : r.status === "APPROVED" ? "default" : r.status === "REJECTED" ? "destructive" : "outline"} className={r.status === "PENDING" ? "border-amber-600/25 bg-amber-50 text-amber-900" : r.status === "APPROVED" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : "text-xs"}>{getStatusLabel(r.status, locale)}</Badge>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">{r.reason}</p>
                   {r.date && <p className="text-xs text-muted-foreground">{t("for")} <bdi dir="ltr">{formatDayKey(r.date, locale === "ar" ? "ar-EG" : "en-US", { year: "numeric", month: "numeric", day: "numeric" })}</bdi></p>}

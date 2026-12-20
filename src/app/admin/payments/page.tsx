@@ -11,6 +11,8 @@ import { getStatusLabel } from "@/lib/status-labels";
 import { displayPaymentProvider } from "@/lib/locale-display";
 import { adminPageMetadata } from "@/lib/admin-metadata";
 import { requirePlatformPage } from "@/lib/auth/platform-page-guard";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Wallet as PageIcon } from "lucide-react";
 
 export async function generateMetadata() {
   return adminPageMetadata("adminPayments");
@@ -28,15 +30,16 @@ export default async function PaymentsPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("summary", { count: payments.length, total: money(total) })}</p>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("summary", { count: payments.length, total: money(total) })}
+        icon={PageIcon}
+      />
       <Card className="border-border">
         {payments.length === 0 ? <EmptyState title={t("noPayments")} icon={Wallet} /> : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b border-border text-xs text-muted-foreground">
+          <div className="ba-table-wrap">
+            <table className="ba-table">
+              <thead>
                 <tr>
                   <th className="px-4 py-3 text-start font-medium">{t("tenant")}</th>
                   <th className="px-4 py-3 text-start font-medium">{t("invoice")}</th>
@@ -49,7 +52,7 @@ export default async function PaymentsPage() {
               </thead>
               <tbody>
                 {payments.map((p) => (
-                  <tr key={p.id} className="border-b border-border/60 last:border-0 hover:bg-muted/30">
+                  <tr key={p.id}>
                     <td className="px-4 py-3">
                       <Link href={`/admin/tenants/${p.tenantId}`} className="font-medium text-foreground hover:text-brand-accent">{p.tenant.name}</Link>
                     </td>
@@ -59,7 +62,7 @@ export default async function PaymentsPage() {
                     <td className="px-4 py-3 text-xs text-muted-foreground">{p.reference ?? "—"}</td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">{p.paidAt ? new Date(p.paidAt).toLocaleDateString() : "—"}</td>
                     <td className="px-4 py-3">
-                      <Badge variant={p.status === "CONFIRMED" ? "default" : p.status === "PENDING" ? "secondary" : "destructive"} className={p.status === "CONFIRMED" ? "bg-brand-success text-white border-transparent" : ""}>
+                      <Badge variant={p.status === "CONFIRMED" ? "default" : p.status === "PENDING" ? "secondary" : "destructive"} className={p.status === "CONFIRMED" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ""}>
                         {getStatusLabel(p.status, locale)}
                       </Badge>
                     </td>

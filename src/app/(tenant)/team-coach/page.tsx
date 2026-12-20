@@ -18,6 +18,8 @@ import { Brain, AlertCircle, TrendingUp, Trophy, Sunrise, ListChecks, Lock } fro
 import { generateTeamCoachSnapshot, type DateRange } from "@/lib/ai/coach-engine";
 import { canUseAiFeature } from "@/lib/ai/feature-gates";
 import { getProviderDisplayName } from "@/lib/ai/provider";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Brain as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +43,7 @@ export default async function TeamCoachPage() {
             <Lock className="mx-auto h-10 w-10 text-muted-foreground" />
             <h2 className="mt-3 text-base font-semibold text-foreground">{t("notAvailable")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{gate.reason}</p>
-            <Link href="/billing" className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+            <Link href="/billing" className="ba-action mt-4">
               {t("viewPlans")}
             </Link>
           </CardContent>
@@ -112,10 +114,11 @@ export default async function TeamCoachPage() {
     <div className="mx-auto max-w-6xl space-y-4">
       <div className="flex items-center gap-2">
         <Brain className="h-5 w-5 text-brand-accent" />
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">{branchName ? t("branchLabel", { name: branchName }) : t("allBranches")} · {t("employeesReviewed", { count: employees.length })}</p>
-        </div>
+        <PageHeader
+          title={t("title")}
+          description={<>{branchName ? t("branchLabel", { name: branchName }) : t("allBranches")} · {t("employeesReviewed", { count: employees.length })}</>}
+          icon={PageIcon}
+        />
       </div>
 
       {/* Summary */}
@@ -144,7 +147,7 @@ export default async function TeamCoachPage() {
       <Card>
         <CardHeader className="pb-3">
           <div className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 text-amber-600" />
+            <AlertCircle className="h-4 w-4 text-amber-700" />
             <CardTitle className="text-sm font-semibold text-foreground">{t("employeesNeedingAttention")}</CardTitle>
           </div>
         </CardHeader>
@@ -154,7 +157,7 @@ export default async function TeamCoachPage() {
           ) : (
             <div className="space-y-3">
               {insights.employeesNeedingSupport.map((e, i) => (
-                <div key={i} className="rounded-md border border-border bg-card p-3">
+                <div key={i} className="ba-row p-3">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-medium text-foreground">{e.name}</p>
@@ -176,7 +179,7 @@ export default async function TeamCoachPage() {
       </Card>
 
       {/* Improving + Top consistency */}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="ba-stagger grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="pb-3">
             <div className="flex items-center gap-2">
@@ -190,7 +193,7 @@ export default async function TeamCoachPage() {
             ) : (
               <ul className="space-y-2">
                 {insights.employeesImproving.map((e, i) => (
-                  <li key={i} className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-sm">
+                  <li key={i} className="ba-row flex items-center justify-between px-3 py-2 text-sm">
                     <div>
                       <p className="font-medium text-foreground">{e.name}</p>
                       <p className="text-xs text-muted-foreground">{e.code}</p>
@@ -215,7 +218,7 @@ export default async function TeamCoachPage() {
             ) : (
               <ul className="space-y-2">
                 {insights.topConsistencyEmployees.map((e, i) => (
-                  <li key={i} className="rounded-md border border-border bg-card px-3 py-2 text-sm">
+                  <li key={i} className="ba-row px-3 py-2 text-sm">
                     <p className="font-medium text-foreground">{e.name} <span className="text-xs text-muted-foreground">· {e.code}</span></p>
                     <p className="text-xs text-muted-foreground">{e.note}</p>
                   </li>

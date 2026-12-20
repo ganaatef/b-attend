@@ -51,7 +51,7 @@ export function OnboardingWizard({
             { key: "schedules", label: t("tabSchedules") },
             { key: "review", label: t("tabReview") },
           ].map((tabItem) => (
-            <button key={tabItem.key} onClick={() => setTab(tabItem.key)} className={`rounded-md px-3 py-1.5 text-xs font-medium ${tab === tabItem.key ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground hover:bg-muted"}`}>
+            <button key={tabItem.key} onClick={() => setTab(tabItem.key)} className="ba-pill" data-active={tab === tabItem.key}>
               {tabItem.label}
             </button>
           ))}
@@ -150,7 +150,7 @@ function Step2Branch({ branches }: { branches: Branch[] }) {
       {branches.length > 0 && (
         <div className="space-y-1.5">
           {branches.map((b) => (
-            <div key={b.id} className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-sm">
+            <div key={b.id} className="ba-row flex items-center justify-between px-3 py-2 text-sm">
               <span className="font-medium text-foreground">{b.name}</span>
               <span className="text-xs text-muted-foreground">{b.code} · {b.city ?? "—"}</span>
             </div>
@@ -200,7 +200,7 @@ function Step4Policies({ policies }: { policies: ShiftPolicy[] }) {
       {policies.length > 0 && (
         <div className="space-y-1.5">
           {policies.map((p) => (
-            <div key={p.id} className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-sm">
+            <div key={p.id} className="ba-row flex items-center justify-between px-3 py-2 text-sm">
               <span className="font-medium text-foreground">{p.name}</span>
               <span className="text-xs text-muted-foreground">{p.startTime} → {p.endTime}</span>
             </div>
@@ -324,7 +324,7 @@ function Step7Review({ branches, departments, policies, employees }: { branches:
           </li>
         ))}
       </ul>
-      <Link href="/dashboard" className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+      <Link href="/dashboard" className="ba-action">
         {t("goToDashboard")}
       </Link>
     </div>

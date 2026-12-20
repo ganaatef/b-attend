@@ -7,6 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { Clock, LogIn, LogOut, ClipboardList, CheckSquare, CalendarClock, MapPin, CalendarDays } from "lucide-react";
+import { CalendarCheck, CalendarX, Timer } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
+import { Aurora } from "@/components/marketing/Aurora";
 import { getTranslations, getLocale } from "next-intl/server";
 import { employeeDisplayName } from "@/lib/employee-display";
 import { displayPunchType } from "@/lib/locale-display";
@@ -78,10 +81,13 @@ export default async function TodayPage() {
 
   return (
     <div className="mx-auto max-w-md space-y-4">
-      <div className="text-center">
-        <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-brand-accent/10 text-xl font-bold text-brand-accent">{employeeDisplayName(employee, locale).charAt(0).toUpperCase()}</div>
-        <h1 className="text-lg font-bold text-foreground">{t("hi", { name: employeeDisplayName(employee, locale).split(" ")[0] })}</h1>
-        <p className="text-sm text-muted-foreground">{employee.jobTitle ?? ""} · {employee.branch?.name ?? t("noBranch")}</p>
+      <div className="ba-ink ba-enter relative isolate overflow-hidden rounded-2xl px-5 py-6 text-center shadow-[0_24px_48px_-28px_rgba(11,37,69,0.7)]">
+        <Aurora still grid={false} />
+        <div className="relative z-10">
+          <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1e88e5] to-[#22d3ee] text-xl font-bold text-white shadow-[0_12px_30px_-10px_rgba(34,211,238,0.7)] ring-4 ring-white/10">{employeeDisplayName(employee, locale).charAt(0).toUpperCase()}</div>
+          <h1 className="text-xl font-bold text-white">{t("hi", { name: employeeDisplayName(employee, locale).split(" ")[0] })}</h1>
+          <p className="mt-1 text-sm text-slate-300">{employee.jobTitle ?? ""} · {employee.branch?.name ?? t("noBranch")}</p>
+        </div>
       </div>
 
       <Card>
@@ -116,19 +122,19 @@ export default async function TodayPage() {
             <p className="mt-2 text-xs text-muted-foreground">{t("lastActionAt", { action: displayPunchType(lastPunch.type, locale), time: formatTenantTime(lastPunch.timestamp, timeZone) })}</p>
           )}
           <Link href="/clock" className="mt-4 block">
-            <Button size="lg" className="w-full">
-              {nextAction === "CLOCK_IN" ? <><LogIn className="mr-2 h-4 w-4" /> {t("clockIn")}</> : <><LogOut className="mr-2 h-4 w-4" /> {t("clockOut")}</>}
+            <Button size="lg" className="ba-btn-glow w-full rounded-xl shadow-[0_10px_30px_-10px_rgba(30,136,229,0.8)]">
+              {nextAction === "CLOCK_IN" ? <><LogIn className="me-2 h-4 w-4" /> {t("clockIn")}</> : <><LogOut className="me-2 h-4 w-4" /> {t("clockOut")}</>}
             </Button>
           </Link>
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Card className="border-border p-3"><p className="text-2xl font-bold text-foreground">{present}</p><p className="text-xs text-muted-foreground">{t("presentMonth")}</p></Card>
-        <Card className="border-border p-3"><p className="text-2xl font-bold text-foreground">{absent}</p><p className="text-xs text-muted-foreground">{t("absentMonth")}</p></Card>
-        <Card className="border-border p-3"><p className="text-2xl font-bold text-foreground">{totalLate}</p><p className="text-xs text-muted-foreground">{t("lateMinutesStat")}</p></Card>
-        <Card className="border-border p-3"><p className="text-2xl font-bold text-foreground">{Math.floor(totalWorked / 60)}h</p><p className="text-xs text-muted-foreground">{t("workedHoursStat")}</p></Card>
-      </div>
+      <StatGrid columns={2} className="sm:grid-cols-2">
+        <StatCard label={t("presentMonth")} value={present} icon={CalendarCheck} tone="success" />
+        <StatCard label={t("absentMonth")} value={absent} icon={CalendarX} tone="danger" />
+        <StatCard label={t("lateMinutesStat")} value={totalLate} icon={Timer} tone="warning" />
+        <StatCard label={t("workedHoursStat")} value={Math.floor(totalWorked / 60)} suffix="h" icon={Clock} />
+      </StatGrid>
 
       {pendingRequests.length > 0 && (
         <Card className="border-amber-300 bg-amber-50/40 p-3">
@@ -137,18 +143,18 @@ export default async function TodayPage() {
         </Card>
       )}
 
-      <div className="grid grid-cols-3 gap-3">
-        <Link href="/my-schedule" className="rounded-lg border border-border bg-card p-3 text-center hover:bg-muted/40">
-          <CalendarDays className="mx-auto h-5 w-5 text-brand-accent" />
-          <p className="mt-1 text-xs font-medium text-foreground">{t("mySchedule")}</p>
+      <div className="ba-stagger grid grid-cols-3 gap-3">
+        <Link href="/my-schedule" className="ba-hover-lift group flex flex-col items-center rounded-2xl border border-border/80 bg-card p-3 text-center shadow-[var(--shadow-card)]">
+          <span className="ba-tile h-9 w-9 rounded-xl" aria-hidden="true"><CalendarDays className="h-4 w-4" /></span>
+          <p className="mt-2 text-xs font-medium text-foreground">{t("mySchedule")}</p>
         </Link>
-        <Link href="/attendance" className="rounded-lg border border-border bg-card p-3 text-center hover:bg-muted/40">
-          <ClipboardList className="mx-auto h-5 w-5 text-brand-accent" />
-          <p className="mt-1 text-xs font-medium text-foreground">{t("myAttendance")}</p>
+        <Link href="/attendance" className="ba-hover-lift group flex flex-col items-center rounded-2xl border border-border/80 bg-card p-3 text-center shadow-[var(--shadow-card)]">
+          <span className="ba-tile h-9 w-9 rounded-xl" aria-hidden="true"><ClipboardList className="h-4 w-4" /></span>
+          <p className="mt-2 text-xs font-medium text-foreground">{t("myAttendance")}</p>
         </Link>
-        <Link href="/requests" className="rounded-lg border border-border bg-card p-3 text-center hover:bg-muted/40">
-          <CheckSquare className="mx-auto h-5 w-5 text-brand-accent" />
-          <p className="mt-1 text-xs font-medium text-foreground">{t("myRequests")}</p>
+        <Link href="/requests" className="ba-hover-lift group flex flex-col items-center rounded-2xl border border-border/80 bg-card p-3 text-center shadow-[var(--shadow-card)]">
+          <span className="ba-tile h-9 w-9 rounded-xl" aria-hidden="true"><CheckSquare className="h-4 w-4" /></span>
+          <p className="mt-2 text-xs font-medium text-foreground">{t("myRequests")}</p>
         </Link>
       </div>
     </div>

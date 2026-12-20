@@ -12,6 +12,10 @@ import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { hasHrPermission, getManagedBranchIds } from "@/lib/hr/permissions";
 import { startOffboardingAction } from "../actions";
 import { UserMinus, CheckCircle2, Clock, ArrowRightLeft, Lock } from "lucide-react";
+import { PageHeader } from "@/components/app/PageHeader";
+import { UserMinus as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
+import { CheckCircle2 as CheckCircle2Icon, Hourglass as HourglassIcon, Users as UsersIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -93,30 +97,19 @@ export default async function OffboardingPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <div>
-        <Link href="/hr" className="text-xs text-muted-foreground hover:text-foreground">&larr; {t("backToHR")}</Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">{t("offboardingTitle")}</h1>
-        <p className="text-sm text-muted-foreground">{totalEmployees} {t("employeesInOffboarding")}</p>
-      </div>
+      <PageHeader
+        title={t("offboardingTitle")}
+        description={<>{totalEmployees} {t("employeesInOffboarding")}</>}
+        icon={PageIcon}
+        back={{ href: "/hr", label: <>&larr; {t("backToHR")}</> }}
+      />
 
-      <div className="grid gap-4 sm:grid-cols-4">
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{totalEmployees}</p>
-          <p className="text-xs text-muted-foreground">{t("employeesInOffboardingCount")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{pendingCount}</p>
-          <p className="text-xs text-muted-foreground">{t("tasksPending")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{completedCount}</p>
-          <p className="text-xs text-muted-foreground">{t("tasksCompleted")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{finalizedCount}</p>
-          <p className="text-xs text-muted-foreground">{t("employeesFinalized")}</p>
-        </Card>
-      </div>
+      <StatGrid columns={4}>
+        <StatCard label={t("employeesInOffboardingCount")} value={totalEmployees} icon={UsersIcon} />
+        <StatCard label={t("tasksPending")} value={pendingCount} icon={HourglassIcon} />
+        <StatCard label={t("tasksCompleted")} value={completedCount} icon={CheckCircle2Icon} />
+        <StatCard label={t("employeesFinalized")} value={finalizedCount} icon={UsersIcon} />
+      </StatGrid>
 
       {canManage && eligibleEmployees.length > 0 && (
         <Card className="border-border">
@@ -167,13 +160,13 @@ export default async function OffboardingPage() {
                       <div>
                         <div className="flex items-center gap-2">
                           <p className="font-medium text-foreground">{emp.fullName} <span className="text-xs text-muted-foreground">({emp.employeeCode})</span></p>
-                          <Badge variant={emp.status === "LEFT" ? "default" : "outline"} className={`text-xs ${emp.status === "LEFT" ? "bg-brand-success text-white border-transparent" : ""}`}>{getStatusLabel(emp.status, statusLocale)}</Badge>
+                          <Badge variant={emp.status === "LEFT" ? "default" : "outline"} className={`text-xs ${emp.status === "LEFT" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ""}`}>{getStatusLabel(emp.status, statusLocale)}</Badge>
                         </div>
                         <p className="text-xs text-muted-foreground">{emp.branch?.name ?? "—"} &middot; {emp.department?.name ?? "—"}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <div className="text-right">
+                      <div className="text-end">
                         <p className="text-xs font-medium text-foreground">{done}/{total} {t("tasksLabel")}</p>
                         <div className="mt-1 h-1.5 w-24 rounded-full bg-muted">
                           <div className="h-full rounded-full bg-brand-accent" style={{ width: `${pct}%` }} />

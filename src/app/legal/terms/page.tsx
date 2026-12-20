@@ -36,7 +36,7 @@ export default function TermsPage() {
 
             {/* 3. Account responsibility */}
             <h2 className="mt-8 text-base font-semibold text-foreground">3. Account Responsibility</h2>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+            <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-muted-foreground">
               <li>You are responsible for maintaining the confidentiality of your account credentials.</li>
               <li>You must ensure that all users under your account comply with these Terms.</li>
               <li>You must notify us immediately of any unauthorised use of your account.</li>
@@ -63,7 +63,7 @@ export default function TermsPage() {
               applicable laws and regulations, including but not limited to labour law and data
               protection legislation. You must:
             </p>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+            <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-muted-foreground">
               <li>Inform employees about attendance tracking and location capture at clock-in/out.</li>
               <li>Obtain any consents required under applicable law before collecting employee data.</li>
               <li>Ensure the accuracy of data entered into the Platform.</li>

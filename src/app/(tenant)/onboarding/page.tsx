@@ -6,6 +6,8 @@ import { OnboardingWizard } from "./OnboardingWizard";
 import { onboardingProgress } from "@/lib/onboarding/progress";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Rocket as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -49,16 +51,17 @@ export default async function OnboardingPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("welcome", { name: session.name })}</h1>
-        <p className="text-sm text-muted-foreground">{t("intro", { company: (locale === "ar" ? (tenant?.nameAr || tenant?.name) : tenant?.name) ?? "" })}</p>
-      </div>
+      <PageHeader
+        title={t("welcome", { name: session.name })}
+        description={t("intro", { company: (locale === "ar" ? (tenant?.nameAr || tenant?.name) : tenant?.name) ?? "" })}
+        icon={PageIcon}
+      />
       <Card>
         <CardContent className="pt-4">
           <ol className="space-y-2">
             {steps.map((s, i) => (
               <li key={s.key} className="flex items-center gap-3">
-                <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${s.done ? "bg-brand-success text-white" : "bg-muted text-muted-foreground"}`}>{i + 1}</span>
+                <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${s.done ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : "bg-muted text-muted-foreground"}`}>{i + 1}</span>
                 <span className="text-sm text-foreground">{s.label}</span>
                 {s.done && <span className="text-xs text-brand-success">✓ {t("stepDone")}</span>}
               </li>

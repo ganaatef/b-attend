@@ -12,6 +12,10 @@ import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { hasHrPermission, getManagedBranchIds } from "@/lib/hr/permissions";
 import { createDefaultOnboardingChecklistAction } from "../actions";
 import { ClipboardList, CheckCircle2, Clock, AlertTriangle, Lock } from "lucide-react";
+import { PageHeader } from "@/components/app/PageHeader";
+import { UserPlus as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
+import { AlarmClock as AlarmClockIcon, CheckCircle2 as CheckCircle2Icon, Hourglass as HourglassIcon, Users as UsersIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -93,30 +97,19 @@ export default async function OnboardingPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <div>
-        <Link href="/hr" className="text-xs text-muted-foreground hover:text-foreground">&larr; {t("backToHR")}</Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">{t("onboardingTitle")}</h1>
-        <p className="text-sm text-muted-foreground">{totalEmployees} {t("employeesWithTasks")}</p>
-      </div>
+      <PageHeader
+        title={t("onboardingTitle")}
+        description={<>{totalEmployees} {t("employeesWithTasks")}</>}
+        icon={PageIcon}
+        back={{ href: "/hr", label: <>&larr; {t("backToHR")}</> }}
+      />
 
-      <div className="grid gap-4 sm:grid-cols-4">
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{totalEmployees}</p>
-          <p className="text-xs text-muted-foreground">{t("employeesInOnboarding")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{pendingCount}</p>
-          <p className="text-xs text-muted-foreground">{t("tasksPending")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{completedCount}</p>
-          <p className="text-xs text-muted-foreground">{t("tasksCompleted")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{overdueCount}</p>
-          <p className="text-xs text-muted-foreground">{t("tasksOverdue")}</p>
-        </Card>
-      </div>
+      <StatGrid columns={4}>
+        <StatCard label={t("employeesInOnboarding")} value={totalEmployees} icon={UsersIcon} />
+        <StatCard label={t("tasksPending")} value={pendingCount} icon={HourglassIcon} />
+        <StatCard label={t("tasksCompleted")} value={completedCount} icon={CheckCircle2Icon} />
+        <StatCard label={t("tasksOverdue")} value={overdueCount} icon={AlarmClockIcon} />
+      </StatGrid>
 
       {canManage && allEmployees.length > 0 && (
         <Card className="border-border">
@@ -166,7 +159,7 @@ export default async function OnboardingPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <div className="text-right">
+                      <div className="text-end">
                         <p className="text-xs font-medium text-foreground">{done}/{total} {t("tasksLabel")}</p>
                         <div className="mt-1 h-1.5 w-24 rounded-full bg-muted">
                           <div className="h-full rounded-full bg-brand-accent" style={{ width: `${pct}%` }} />

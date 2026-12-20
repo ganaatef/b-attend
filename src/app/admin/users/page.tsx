@@ -9,6 +9,8 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { adminPageMetadata } from "@/lib/admin-metadata";
 import { requirePlatformPage } from "@/lib/auth/platform-page-guard";
+import { PageHeader } from "@/components/app/PageHeader";
+import { UserCog as PageIcon } from "lucide-react";
 
 export async function generateMetadata() {
   return adminPageMetadata("adminUsers");
@@ -27,61 +29,64 @@ export default async function AdminUsersPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("summary", { platform: platformUsers.length, tenant: tenantUsers.length })}</p>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("summary", { platform: platformUsers.length, tenant: tenantUsers.length })}
+        icon={PageIcon}
+      />
 
       <Card className="border-border">
         <div className="border-b border-border px-4 py-3 text-sm font-semibold text-foreground">{t("platformUsers")}</div>
         {platformUsers.length === 0 ? <EmptyState title={t("noPlatformUsers")} icon={Users} /> : (
-          <table className="w-full text-sm">
-            <thead className="border-b border-border text-xs text-muted-foreground">
-              <tr>
-                <th className="px-4 py-2.5 text-left font-medium">{t("name")}</th>
-                <th className="px-4 py-2.5 text-left font-medium">{t("email")}</th>
-                <th className="px-4 py-2.5 text-left font-medium">{t("role")}</th>
-                <th className="px-4 py-2.5 text-left font-medium">{t("status")}</th>
-                <th className="px-4 py-2.5 text-left font-medium">{t("lastLogin")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {platformUsers.map((u) => (
-                <tr key={u.id} className="border-b border-border/60 last:border-0">
-                  <td className="px-4 py-2.5 font-medium text-foreground">{u.name}</td>
-                  <td className="px-4 py-2.5 text-muted-foreground">{u.email}</td>
-                  <td className="px-4 py-2.5"><Badge variant="outline" className="text-xs">{getStatusLabel(u.role, locale)}</Badge></td>
-                  <td className="px-4 py-2.5"><Badge variant={u.status === "ACTIVE" ? "default" : "destructive"} className={u.status === "ACTIVE" ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>{getStatusLabel(u.status, locale)}</Badge></td>
-                  <td className="px-4 py-2.5 text-xs text-muted-foreground">{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : "—"}</td>
+          <div className="ba-table-wrap">
+            <table className="ba-table">
+              <thead>
+                <tr>
+                  <th className="px-4 py-2.5 text-start font-medium">{t("name")}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t("email")}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t("role")}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t("status")}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t("lastLogin")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {platformUsers.map((u) => (
+                  <tr key={u.id}>
+                    <td className="px-4 py-2.5 font-medium text-foreground">{u.name}</td>
+                    <td className="px-4 py-2.5 text-muted-foreground">{u.email}</td>
+                    <td className="px-4 py-2.5"><Badge variant="outline" className="text-xs">{getStatusLabel(u.role, locale)}</Badge></td>
+                    <td className="px-4 py-2.5"><Badge variant={u.status === "ACTIVE" ? "success" : "danger"}>{getStatusLabel(u.status, locale)}</Badge></td>
+                    <td className="px-4 py-2.5 text-xs text-muted-foreground">{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </Card>
 
       <Card className="border-border">
         <div className="border-b border-border px-4 py-3 text-sm font-semibold text-foreground">{t("tenantUsers")}</div>
         {tenantUsers.length === 0 ? <EmptyState title={t("noTenantUsers")} icon={Users} /> : (
-          <div className="max-h-[60vh] overflow-y-auto battend-scroll">
-            <table className="w-full text-sm">
-              <thead className="sticky top-0 border-b border-border bg-card text-xs text-muted-foreground">
+          <div className="ba-table-wrap">
+            <table className="ba-table">
+              <thead>
                 <tr>
-                  <th className="px-4 py-2.5 text-left font-medium">{t("name")}</th>
-                  <th className="px-4 py-2.5 text-left font-medium">{t("email")}</th>
-                  <th className="px-4 py-2.5 text-left font-medium">{t("tenant")}</th>
-                  <th className="px-4 py-2.5 text-left font-medium">{t("role")}</th>
-                  <th className="px-4 py-2.5 text-left font-medium">{t("status")}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t("name")}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t("email")}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t("tenant")}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t("role")}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t("status")}</th>
                 </tr>
               </thead>
               <tbody>
                 {tenantUsers.map((u) => (
-                  <tr key={u.id} className="border-b border-border/60 last:border-0">
+                  <tr key={u.id}>
                     <td className="px-4 py-2.5 font-medium text-foreground">{u.name}</td>
                     <td className="px-4 py-2.5 text-muted-foreground">{u.email}</td>
                     <td className="px-4 py-2.5 text-muted-foreground">{u.tenant?.name ?? "—"}</td>
                     <td className="px-4 py-2.5"><Badge variant="outline" className="text-xs">{getStatusLabel(u.role, locale)}</Badge></td>
-                    <td className="px-4 py-2.5"><Badge variant={u.status === "ACTIVE" ? "default" : "destructive"} className={u.status === "ACTIVE" ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>{getStatusLabel(u.status, locale)}</Badge></td>
+                    <td className="px-4 py-2.5"><Badge variant={u.status === "ACTIVE" ? "success" : "danger"}>{getStatusLabel(u.status, locale)}</Badge></td>
                   </tr>
                 ))}
               </tbody>

@@ -36,7 +36,7 @@ export function DemoBanner() {
       <button
         type="button"
         onClick={dismiss}
-        className="ml-2 shrink-0 rounded p-0.5 text-amber-600 hover:bg-amber-200 hover:text-amber-900"
+        className="ms-2 shrink-0 rounded p-0.5 text-amber-700 hover:bg-amber-200 hover:text-amber-900"
         aria-label={t("dismissDemoBanner")}
       >
         <X className="h-4 w-4" />

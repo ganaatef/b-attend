@@ -109,7 +109,7 @@ export function ChangePasswordClient() {
         className="w-full bg-brand-navy hover:bg-brand-navy/90"
         size="lg"
       >
-        <KeyRound className="mr-2 h-4 w-4" />
+        <KeyRound className="me-2 h-4 w-4" />
         {pending ? t("updating") : t("updatePassword")}
       </Button>
     </form>

@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/models.dart';
 import 'app_scope.dart';
+import 'fx.dart';
 import 'messages.dart';
+import 'theme.dart';
 import 'widgets.dart';
 
 class RequestsScreen extends StatefulWidget {
@@ -70,58 +72,65 @@ class _RequestsScreenState extends State<RequestsScreen> {
             onRetry: _refresh,
             errorText: (error) => errorMessage(l, error),
             builder: (overview) => ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 96),
+              padding: pagePadding(context, bottom: 96),
               children: [
                 if (overview.balances.isNotEmpty) ...[
-                  Text(l.balancesTitle, style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 8),
-                  for (final balance in overview.balances)
-                    Card(
-                      child: ListTile(
-                        title: Text(
-                          balance.leaveType.displayName(arabic: arabic),
-                        ),
-                        subtitle: Text(
-                          l.balanceRemaining(
-                            formatDays(balance.remaining),
-                            formatDays(balance.total),
-                          ),
-                        ),
-                        trailing: Text(
-                          formatDays(balance.remaining),
-                          style: theme.textTheme.headlineSmall,
-                        ),
-                      ),
+                  SectionHeader(
+                    l.balancesTitle,
+                    icon: Icons.beach_access_outlined,
+                  ),
+                  for (final (index, balance) in overview.balances.indexed)
+                    FadeSlideIn(
+                      index: index,
+                      child: _BalanceCard(balance: balance, arabic: arabic),
                     ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: Gap.m),
                 ],
-                Text(l.myRequests, style: theme.textTheme.titleMedium),
-                const SizedBox(height: 8),
+                SectionHeader(l.myRequests, icon: Icons.event_note_outlined),
                 if (overview.requests.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Text(l.noRequests),
+                  EmptyState(
+                    icon: Icons.event_available_outlined,
+                    message: l.noRequests,
                   )
                 else
-                  for (final request in overview.requests)
-                    Card(
-                      child: ListTile(
-                        minVerticalPadding: 12,
-                        title: Text(
-                          request.leaveType.displayName(arabic: arabic),
-                        ),
-                        subtitle: Text(
-                          '${formatDate(locale, request.startDate)} → '
-                          '${formatDate(locale, request.endDate)}\n'
-                          '${l.daysCount(request.daysCount)}',
-                        ),
-                        isThreeLine: true,
-                        trailing: Text(
-                          leaveStatusLabel(l, request.status),
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: _statusColor(context, request.status),
-                          ),
+                  for (final (index, request) in overview.requests.indexed)
+                    FadeSlideIn(
+                      index: index + overview.balances.length,
+                      child: SurfaceCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    request.leaveType.displayName(
+                                      arabic: arabic,
+                                    ),
+                                    style: theme.textTheme.titleMedium,
+                                  ),
+                                ),
+                                const SizedBox(width: Gap.s),
+                                StatusChip(
+                                  label: leaveStatusLabel(l, request.status),
+                                  color: _statusColor(context, request.status),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: Gap.s),
+                            _IconLine(
+                              icon: Icons.date_range_outlined,
+                              text:
+                                  '${formatDate(locale, request.startDate)} → '
+                                  '${formatDate(locale, request.endDate)}',
+                            ),
+                            const SizedBox(height: Gap.xs),
+                            _IconLine(
+                              icon: Icons.timelapse_outlined,
+                              text: l.daysCount(request.daysCount),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -134,11 +143,129 @@ class _RequestsScreenState extends State<RequestsScreen> {
   }
 
   Color _statusColor(BuildContext context, String status) => switch (status) {
-    'APPROVED' => Colors.green.shade700,
+    'APPROVED' => approvedColor(context),
     'REJECTED' => Theme.of(context).colorScheme.error,
     'CANCELLED' => Theme.of(context).colorScheme.outline,
-    _ => Colors.amber.shade800,
+    _ => pendingColor(context),
   };
+}
+
+/// A leave balance: remaining days, big, with a bar of what is left.
+class _BalanceCard extends StatelessWidget {
+  const _BalanceCard({required this.balance, required this.arabic});
+
+  final LeaveBalance balance;
+  final bool arabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final fraction = balance.total <= 0
+        ? 0.0
+        : (balance.remaining / balance.total).clamp(0.0, 1.0);
+    return SurfaceCard(
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  balance.leaveType.displayName(arabic: arabic),
+                  style: theme.textTheme.titleMedium,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  l.balanceRemaining(
+                    formatDays(balance.remaining),
+                    formatDays(balance.total),
+                  ),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: Gap.s + 2),
+                ExcludeSemantics(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(99),
+                    child: LinearProgressIndicator(
+                      value: fraction,
+                      minHeight: 6,
+                      backgroundColor: scheme.primary.withValues(alpha: 0.12),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: Gap.l),
+          ExcludeSemantics(
+            child: Container(
+              width: 60,
+              height: 60,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: BrandTheme.primaryGradient,
+                boxShadow: [
+                  BoxShadow(
+                    color: BrandColors.glowBlue.withValues(alpha: 0.35),
+                    blurRadius: 16,
+                    spreadRadius: -4,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: FittedBox(
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Text(
+                    formatDays(balance.remaining),
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A small muted icon before a line of text.
+class _IconLine extends StatelessWidget {
+  const _IconLine({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(icon, size: 16, color: muted),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            text,
+            style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class NewLeaveRequestScreen extends StatefulWidget {
@@ -218,7 +345,7 @@ class _NewLeaveRequestScreenState extends State<NewLeaveRequestScreen> {
             : Form(
                 key: _formKey,
                 child: ListView(
-                  padding: const EdgeInsets.all(20),
+                  padding: pagePadding(context, top: Gap.xl),
                   children: [
                     DropdownButtonFormField<String>(
                       key: const Key('leave.type'),

@@ -4,6 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SettingsForm } from "./SettingsForm";
 import { getTranslations } from "next-intl/server";
 import { adminPageMetadata } from "@/lib/admin-metadata";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Settings as PageIcon } from "lucide-react";
 
 export async function generateMetadata() {
   return adminPageMetadata("adminSettings");
@@ -21,10 +23,11 @@ export default async function AdminSettingsPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        icon={PageIcon}
+      />
       <Card>
         <CardHeader><CardTitle className="text-sm font-semibold text-foreground">{t("general")}</CardTitle></CardHeader>
         <CardContent><SettingsForm settings={settings} plans={plans} /></CardContent>

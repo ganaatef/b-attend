@@ -19,6 +19,10 @@ import { hasHrPermission, getManagedBranchIds } from "@/lib/hr/permissions";
 import { approveLeaveRequestAction, rejectLeaveRequestAction, cancelLeaveRequestAction, createLeaveTypeAction, deleteLeaveTypeAction } from "../actions";
 import { CalendarDays, Download, Lock, Plus, CheckCircle2, XCircle, Clock, Trash2, Eye } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
+import { PageHeader } from "@/components/app/PageHeader";
+import { CalendarDays as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
+import { CheckCircle2 as CheckCircle2Icon, Hourglass as HourglassIcon, Plane as PlaneIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -95,9 +99,9 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
 
   const requestStatusColor = (status: string) => {
     switch (status) {
-      case "APPROVED": return "bg-brand-success text-white border-transparent";
+      case "APPROVED": return "border-emerald-600/20 bg-emerald-50 text-emerald-800";
       case "REJECTED": return "bg-destructive/10 text-destructive border-destructive/20";
-      case "PENDING": return "bg-amber-50 text-amber-600 border-amber-200";
+      case "PENDING": return "bg-amber-50 text-amber-700 border-amber-200";
       case "CANCELLED": return "bg-muted text-muted-foreground border-border";
       default: return "";
     }
@@ -105,38 +109,29 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("pendingRequests", { count: pendingCount })} · {t("onLeaveToday", { count: onLeaveToday })}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          {canExport && (
-            <Link href="/api/tenant/hr/leaves/excel" className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
-              <Download className="h-3.5 w-3.5" /> {t("exportExcel")}
-            </Link>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={<>{t("pendingRequests", { count: pendingCount })} · {t("onLeaveToday", { count: onLeaveToday })}</>}
+        icon={PageIcon}
+        actions={
+          <>
+            <div className="flex items-center gap-2">
+              {canExport && (
+                <Link href="/api/tenant/hr/leaves/excel" className="ba-action ba-action--ghost">
+                  <Download className="h-3.5 w-3.5" /> {t("exportExcel")}
+                </Link>
+              )}
+            </div>
+          </>
+        }
+      />
 
-      <div className="grid gap-4 sm:grid-cols-4">
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{pendingCount}</p>
-          <p className="text-xs text-muted-foreground">{t("pendingCount")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{approvedCount}</p>
-          <p className="text-xs text-muted-foreground">{t("approvedAllTime")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{onLeaveToday}</p>
-          <p className="text-xs text-muted-foreground">{t("onLeaveTodayCount")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{leaveTypes.filter((lt) => lt.active).length}</p>
-          <p className="text-xs text-muted-foreground">{t("activeLeaveTypes")}</p>
-        </Card>
-      </div>
+      <StatGrid columns={4}>
+        <StatCard label={t("pendingCount")} value={pendingCount} icon={HourglassIcon} />
+        <StatCard label={t("approvedAllTime")} value={approvedCount} icon={CheckCircle2Icon} />
+        <StatCard label={t("onLeaveTodayCount")} value={onLeaveToday} icon={PlaneIcon} />
+        <StatCard label={t("activeLeaveTypes")} value={leaveTypes.filter((lt) => lt.active).length} icon={PlaneIcon} />
+      </StatGrid>
 
       <Tabs defaultValue={tab || "requests"} className="space-y-4">
         <TabsList>
@@ -150,7 +145,7 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-semibold text-foreground">{t("leaveRequests")}</CardTitle>
-                <Link href="/hr/leaves/new" className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90">
+                <Link href="/hr/leaves/new" className="ba-action">
                   <Plus className="h-3.5 w-3.5" /> {t("newRequest")}
                 </Link>
               </div>
@@ -213,7 +208,7 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
                         <p className="font-medium text-foreground">{lb.employee.fullName} ({lb.employee.employeeCode})</p>
                         <p className="text-xs text-muted-foreground">{leaveTypeDisplayName(lb.leaveType, isArabic)} ({lb.leaveType.code})</p>
                       </div>
-                      <div className="text-right text-xs">
+                      <div className="text-end text-xs">
                         <p className="font-medium text-foreground">{t("remaining", { remaining: lb.remaining, total: lb.openingBalance + lb.accrued })}</p>
                         <p className="text-muted-foreground">{t("used")}: {lb.used} · {t("pending")}: {lb.pending}</p>
                       </div>

@@ -8,6 +8,8 @@ import Link from "next/link";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { CreditCard } from "lucide-react";
 import { adminPageMetadata } from "@/lib/admin-metadata";
+import { PageHeader } from "@/components/app/PageHeader";
+import { CreditCard as PageIcon } from "lucide-react";
 
 export async function generateMetadata() {
   return adminPageMetadata("adminSubscriptions");
@@ -25,27 +27,28 @@ export default async function SubscriptionsPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("total", { count: subs.length })}</p>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("total", { count: subs.length })}
+        icon={PageIcon}
+      />
       <Card className="border-border">
         {subs.length === 0 ? <EmptyState title={t("noSubscriptions")} icon={CreditCard} /> : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b border-border text-xs text-muted-foreground">
+          <div className="ba-table-wrap">
+            <table className="ba-table">
+              <thead>
                 <tr>
-                  <th className="px-4 py-3 text-left font-medium">{t("tenant")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("plan")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("billingCycle")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("amount")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("period")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("status")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("tenant")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("plan")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("billingCycle")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("amount")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("period")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("status")}</th>
                 </tr>
               </thead>
               <tbody>
                 {subs.map((s) => (
-                  <tr key={s.id} className="border-b border-border/60 last:border-0 hover:bg-muted/30">
+                  <tr key={s.id}>
                     <td className="px-4 py-3">
                       <Link href={`/admin/tenants/${s.tenantId}`} className="font-medium text-foreground hover:text-brand-accent">{s.tenant.name}</Link>
                       <p className="text-xs text-muted-foreground"><TenantStatusBadge status={s.tenant.status} /></p>

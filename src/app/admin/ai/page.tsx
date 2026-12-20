@@ -14,6 +14,9 @@ import { formatDateTime } from "@/lib/utils";
 import { displayAiFeature } from "@/lib/locale-display";
 import { getStatusLabel } from "@/lib/status-labels";
 import { adminPageMetadata } from "@/lib/admin-metadata";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Brain as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
 
 export async function generateMetadata() {
   return adminPageMetadata("adminAi");
@@ -41,10 +44,11 @@ export default async function AdminAiPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        icon={PageIcon}
+      />
 
       <Card>
         <CardHeader className="pb-3">
@@ -58,9 +62,9 @@ export default async function AdminAiPage() {
           <div className="flex items-center gap-2"><Building2 className="h-4 w-4 text-brand-accent" /><CardTitle className="text-sm font-semibold text-foreground">{t("perTenantAiStatus")}</CardTitle></div>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b border-border text-xs text-muted-foreground">
+          <div className="ba-table-wrap">
+            <table className="ba-table">
+              <thead>
                 <tr>
                   <th className="px-3 py-2 text-start font-medium">{t("tenant")}</th>
                   <th className="px-3 py-2 text-start font-medium">{t("plan")}</th>
@@ -70,13 +74,13 @@ export default async function AdminAiPage() {
               </thead>
               <tbody>
                 {tenantsWithAi.map((tenant) => (
-                  <tr key={tenant.id} className="border-b border-border/60 last:border-0">
+                  <tr key={tenant.id}>
                     <td className="px-3 py-2">
                       <Link href={`/admin/tenants/${tenant.id}`} className="font-medium text-foreground hover:text-brand-accent">{tenant.name}</Link>
                     </td>
                     <td className="px-3 py-2 text-xs text-muted-foreground">{tenant.subscription?.plan?.name ?? "—"}</td>
                     <td className="px-3 py-2">
-                      <Badge variant={(tenant.tenantAiSetting?.aiEnabled ?? true) ? "default" : "secondary"} className={(tenant.tenantAiSetting?.aiEnabled ?? true) ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>
+                      <Badge variant={(tenant.tenantAiSetting?.aiEnabled ?? true) ? "default" : "secondary"} className={(tenant.tenantAiSetting?.aiEnabled ?? true) ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : "text-xs"}>
                         {(tenant.tenantAiSetting?.aiEnabled ?? true) ? t("enabled") : t("disabled")}
                       </Badge>
                     </td>
@@ -108,25 +112,25 @@ export default async function AdminAiPage() {
         </CardHeader>
         <CardContent>
           {usageLogs.length === 0 ? <EmptyState title={t("noAiUsage")} icon={Activity} /> : (
-            <div className="max-h-96 overflow-y-auto battend-scroll">
-              <table className="w-full text-sm">
-                <thead className="sticky top-0 border-b border-border bg-card text-xs text-muted-foreground">
+            <div className="ba-table-wrap">
+              <table className="ba-table">
+                <thead>
                   <tr>
-                    <th className="px-3 py-2 text-left font-medium">When</th>
-                    <th className="px-3 py-2 text-left font-medium">Tenant</th>
-                    <th className="px-3 py-2 text-left font-medium">{t("feature")}</th>
-                    <th className="px-3 py-2 text-left font-medium">{t("provider")}</th>
-                    <th className="px-3 py-2 text-left font-medium">Status</th>
+                    <th className="px-3 py-2 text-start font-medium">When</th>
+                    <th className="px-3 py-2 text-start font-medium">Tenant</th>
+                    <th className="px-3 py-2 text-start font-medium">{t("feature")}</th>
+                    <th className="px-3 py-2 text-start font-medium">{t("provider")}</th>
+                    <th className="px-3 py-2 text-start font-medium">Status</th>
                   </tr>
                 </thead>
                 <tbody>
                   {usageLogs.map((l) => (
-                    <tr key={l.id} className="border-b border-border/60 last:border-0">
+                    <tr key={l.id}>
                       <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap">{formatDateTime(l.createdAt)}</td>
                       <td className="px-3 py-2 text-xs text-foreground">{l.tenant?.name ?? "—"}</td>
                       <td className="px-3 py-2"><Badge variant="outline" className="text-xs">{displayAiFeature(l.feature, locale)}</Badge></td>
                       <td className="px-3 py-2 text-xs text-muted-foreground">{l.provider === "OPENAI_PLACEHOLDER" ? t("providerOpenAi") : l.provider === "MOCK" ? t("providerTemplates") : l.provider}</td>
-                      <td className="px-3 py-2"><Badge variant={l.status === "SUCCESS" ? "default" : l.status === "FAILED" ? "destructive" : "secondary"} className={l.status === "SUCCESS" ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>{getStatusLabel(l.status, locale)}</Badge></td>
+                      <td className="px-3 py-2"><Badge variant={l.status === "SUCCESS" ? "default" : l.status === "FAILED" ? "destructive" : "secondary"} className={l.status === "SUCCESS" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : "text-xs"}>{getStatusLabel(l.status, locale)}</Badge></td>
                     </tr>
                   ))}
                 </tbody>
@@ -140,14 +144,11 @@ export default async function AdminAiPage() {
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("aiFeatureUsage")}</CardTitle></CardHeader>
         <CardContent>
           {Object.keys(stats.byFeature).length === 0 ? <p className="text-sm text-muted-foreground">{t("noUsageData")}</p> : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+            <StatGrid columns={5}>
               {Object.entries(stats.byFeature).map(([k, v]) => (
-                <div key={k} className="rounded-md border border-border bg-card p-3 text-center">
-                  <p className="text-2xl font-bold text-foreground">{v}</p>
-                  <p className="text-xs text-muted-foreground">{getStatusLabel(k, locale)}</p>
-                </div>
+                <StatCard key={k} label={getStatusLabel(k, locale)} value={v} icon={Brain} />
               ))}
-            </div>
+            </StatGrid>
           )}
         </CardContent>
       </Card>

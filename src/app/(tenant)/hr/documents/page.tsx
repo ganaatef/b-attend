@@ -11,6 +11,10 @@ import { FileText, Download, Lock, Plus, AlertTriangle, Eye } from "lucide-react
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { displayDocumentType } from "@/lib/locale-display";
+import { PageHeader } from "@/components/app/PageHeader";
+import { ClipboardList as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
+import { CalendarX as CalendarXIcon, FileText as FileTextIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -56,10 +60,10 @@ export default async function HrDocumentsPage() {
 
   const statusColor = (status: string) => {
     switch (status) {
-      case "VALID": return "bg-brand-success text-white border-transparent";
+      case "VALID": return "border-emerald-600/20 bg-emerald-50 text-emerald-800";
       case "EXPIRED": return "bg-destructive/10 text-destructive border-destructive/20";
       case "MISSING": return "bg-destructive/10 text-destructive border-destructive/20";
-      case "PENDING_REVIEW": return "bg-amber-50 text-amber-600 border-amber-200";
+      case "PENDING_REVIEW": return "bg-amber-50 text-amber-700 border-amber-200";
       case "REJECTED": return "bg-destructive/10 text-destructive border-destructive/20";
       default: return "";
     }
@@ -67,39 +71,33 @@ export default async function HrDocumentsPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("summary", { total: documents.length, expiring: expiringDocs.length, missing: missingDocs.length })}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          {canExport && (
-            <Link href="/api/tenant/hr/documents/excel" className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
-              <Download className="h-3.5 w-3.5" /> {t("exportExcel")}
-            </Link>
-          )}
-          {canManage && (
-            <Link href="/hr/documents/new" className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90">
-              <Plus className="h-3.5 w-3.5" /> {t("addDocument")}
-            </Link>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("summary", { total: documents.length, expiring: expiringDocs.length, missing: missingDocs.length })}
+        icon={PageIcon}
+        actions={
+          <>
+            <div className="flex items-center gap-2">
+              {canExport && (
+                <Link href="/api/tenant/hr/documents/excel" className="ba-action ba-action--ghost">
+                  <Download className="h-3.5 w-3.5" /> {t("exportExcel")}
+                </Link>
+              )}
+              {canManage && (
+                <Link href="/hr/documents/new" className="ba-action">
+                  <Plus className="h-3.5 w-3.5" /> {t("addDocument")}
+                </Link>
+              )}
+            </div>
+          </>
+        }
+      />
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{documents.filter((d) => d.status === "VALID").length}</p>
-          <p className="text-xs text-muted-foreground">{t("validDocuments")}</p>
-        </Card>
-        <Card className={`border-border p-4 ${expiringDocs.length > 0 ? "border-amber-300 bg-amber-50/40" : ""}`}>
-          <p className="text-2xl font-bold text-foreground">{expiringDocs.length}</p>
-          <p className="text-xs text-muted-foreground">{t("expiringIn30")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{missingDocs.length}</p>
-          <p className="text-xs text-muted-foreground">{t("missingDocuments")}</p>
-        </Card>
-      </div>
+      <StatGrid columns={3}>
+        <StatCard label={t("validDocuments")} value={documents.filter((d) => d.status === "VALID").length} icon={FileTextIcon} />
+        <StatCard label={t("expiringIn30")} value={expiringDocs.length} icon={CalendarXIcon} highlight={expiringDocs.length > 0} />
+        <StatCard label={t("missingDocuments")} value={missingDocs.length} icon={FileTextIcon} />
+      </StatGrid>
 
       <Card className="border-border">
         {documents.length === 0 ? (
@@ -112,7 +110,7 @@ export default async function HrDocumentsPage() {
                 <Link key={d.id} href={`/hr/documents/${d.id}`} className="flex items-center justify-between px-4 py-3 hover:bg-muted/20 transition-colors">
                   <div className="flex items-center gap-3">
                     <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${isExpiring ? "bg-amber-100" : "bg-muted"}`}>
-                      <FileText className={`h-4 w-4 ${isExpiring ? "text-amber-600" : "text-muted-foreground"}`} />
+                      <FileText className={`h-4 w-4 ${isExpiring ? "text-amber-700" : "text-muted-foreground"}`} />
                     </div>
                     <div>
                       <p className="font-medium text-foreground">{displayDocumentType(d.documentType, locale)}</p>
@@ -123,9 +121,9 @@ export default async function HrDocumentsPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <div className="text-right text-xs text-muted-foreground">
+                    <div className="text-end text-xs text-muted-foreground">
                       {d.expiryDate && <p>{t("expiresLabel", { date: new Date(d.expiryDate).toLocaleDateString() })}</p>}
-                      {isExpiring && <p className="flex items-center gap-1 text-amber-600 font-medium"><AlertTriangle className="h-3 w-3" /> {t("expiringSoon")}</p>}
+                      {isExpiring && <p className="flex items-center gap-1 text-amber-700 font-medium"><AlertTriangle className="h-3 w-3" /> {t("expiringSoon")}</p>}
                     </div>
                     <Badge variant={d.status === "VALID" ? "default" : "outline"} className={`text-xs ${statusColor(d.status)}`}>{getStatusLabel(d.status, locale)}</Badge>
                     <Eye className="h-4 w-4 text-muted-foreground" />

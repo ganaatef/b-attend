@@ -12,6 +12,8 @@ import { createTrainingCourseAction } from "../../../actions";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ServerError } from "@/components/forms/ServerError";
+import { PageHeader } from "@/components/app/PageHeader";
+import { GraduationCap as PageIcon } from "lucide-react";
 
 export default function NewCoursePage() {
   const t = useTranslations("hrTraining");
@@ -26,10 +28,11 @@ export default function NewCoursePage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <div>
-        <Link href="/hr/training/courses" className="text-xs text-muted-foreground hover:text-foreground">← {t("trainingCourses")}</Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">{t("newTrainingCourse")}</h1>
-      </div>
+      <PageHeader
+        title={t("newTrainingCourse")}
+        icon={PageIcon}
+        back={{ href: "/hr/training/courses", label: t("trainingCourses") }}
+      />
 
       <Card className="border-border">
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("courseDetails")}</CardTitle></CardHeader>
@@ -44,13 +47,13 @@ export default function NewCoursePage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="description">{t("courseDescription")}</Label>
-              <textarea id="description" name="description" rows={3} className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm" placeholder="Optional course description" />
+              <textarea id="description" name="description" rows={3} className="flex w-full rounded-lg border border-input bg-card px-3 py-2 text-sm" placeholder="Optional course description" />
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="category">{t("categoryRequired")}</Label>
-                <select id="category" name="category" className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm" required>
+                <select id="category" name="category" className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm" required>
                   <option value="FOOD_SAFETY">Food Safety</option>
                   <option value="CUSTOMER_SERVICE">Customer Service</option>
                   <option value="CASHIER">Cashier</option>
@@ -75,7 +78,7 @@ export default function NewCoursePage() {
 
             <div className="flex justify-end gap-2">
               <Link href="/hr/training/courses"><Button type="button" variant="outline" size="sm">{t("cancel")}</Button></Link>
-              <Button type="submit" size="sm" disabled={pending}>{pending ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> {t("creating")}</> : t("createCourse")}</Button>
+              <Button type="submit" size="sm" disabled={pending}>{pending ? <><Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> {t("creating")}</> : t("createCourse")}</Button>
             </div>
           </form>
         </CardContent>

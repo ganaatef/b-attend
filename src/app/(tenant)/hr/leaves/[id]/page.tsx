@@ -13,6 +13,8 @@ import { CalendarDays, Lock } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { leaveTypeDisplayName } from "@/lib/hr/leave-rules";
 import { formatDayKey } from "@/lib/time/tenant-time";
+import { PageHeader } from "@/components/app/PageHeader";
+import { CalendarDays as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -56,9 +58,9 @@ export default async function LeaveRequestDetailPage({ params }: { params: Promi
   const canApprove = hasPerm(session.role, "APPROVE_LEAVE");
   const statusColor = (status: string) => {
     switch (status) {
-      case "APPROVED": return "bg-brand-success text-white border-transparent";
+      case "APPROVED": return "border-emerald-600/20 bg-emerald-50 text-emerald-800";
       case "REJECTED": return "bg-destructive/10 text-destructive border-destructive/20";
-      case "PENDING": return "bg-amber-50 text-amber-600 border-amber-200";
+      case "PENDING": return "bg-amber-50 text-amber-700 border-amber-200";
       case "CANCELLED": return "bg-muted text-muted-foreground border-border";
       default: return "";
     }
@@ -69,15 +71,16 @@ export default async function LeaveRequestDetailPage({ params }: { params: Promi
       <div>
         <Link href="/hr/leaves" className="text-xs text-muted-foreground hover:text-foreground">{t("backToLeave")}</Link>
         <div className="mt-1 flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-bold text-foreground">{t("leaveRequest")}</h1>
-            <p className="text-sm text-muted-foreground">{lr.employee.fullName} ({lr.employee.employeeCode})</p>
-          </div>
+          <PageHeader
+            title={t("leaveRequest")}
+            description={<>{lr.employee.fullName} ({lr.employee.employeeCode})</>}
+            icon={PageIcon}
+          />
           <Badge variant={lr.status === "APPROVED" ? "default" : "outline"} className={`text-xs ${statusColor(lr.status)}`}>{getStatusLabel(lr.status, statusLocale)}</Badge>
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="ba-stagger grid gap-4 sm:grid-cols-2">
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("leaveType")}</p>
           <p className="text-sm font-semibold text-foreground">{leaveTypeDisplayName(lr.leaveType, statusLocale.startsWith("ar"))} ({lr.leaveType.code})</p>

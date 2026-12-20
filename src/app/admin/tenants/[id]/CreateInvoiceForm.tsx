@@ -48,7 +48,7 @@ export function CreateInvoiceForm({ tenantId, defaultPlanId, defaultCurrency, de
         {state && !state.ok && state.error ? <p className="mb-2 text-xs text-destructive">{state.error}</p> : null}
         {state && state.ok ? <p className="mb-2 text-xs text-brand-success">Invoice created.</p> : null}
         <Button type="submit" size="sm" disabled={pending}>
-          {pending ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> Creating...</> : "Create invoice"}
+          {pending ? <><Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> Creating...</> : "Create invoice"}
         </Button>
       </div>
     </form>

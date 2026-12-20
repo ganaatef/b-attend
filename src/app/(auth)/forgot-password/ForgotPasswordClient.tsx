@@ -58,7 +58,7 @@ export function ForgotPasswordClient() {
         className="w-full bg-brand-navy hover:bg-brand-navy/90"
         size="lg"
       >
-        <Mail className="mr-2 h-4 w-4" />
+        <Mail className="me-2 h-4 w-4" />
         {pending ? t("sending") : t("sendResetLink")}
       </Button>
     </form>

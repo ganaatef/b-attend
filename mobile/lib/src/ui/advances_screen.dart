@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/models.dart';
 import 'app_scope.dart';
+import 'fx.dart';
 import 'messages.dart';
+import 'theme.dart';
 import 'widgets.dart';
 
 /// Largest advance the server accepts in one request, whatever the salary
@@ -96,33 +98,33 @@ class _AdvancesScreenState extends State<AdvancesScreen> {
 
   Widget _content(BuildContext context, AdvancesOverview overview) {
     final l = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 96),
+      padding: pagePadding(context, bottom: 96),
       children: [
-        if (!overview.canRequest)
-          ErrorBanner(
-            key: const Key('advances.unavailable'),
-            message: l.errAdvancesUnavailable,
-          )
-        else
-          _AllowanceCard(overview: overview),
-        const SizedBox(height: 20),
-        Text(l.myAdvances, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
+        FadeSlideIn(
+          child: !overview.canRequest
+              ? ErrorBanner(
+                  key: const Key('advances.unavailable'),
+                  message: l.errAdvancesUnavailable,
+                )
+              : _AllowanceCard(overview: overview),
+        ),
+        const SizedBox(height: Gap.xl),
+        SectionHeader(l.myAdvances, icon: Icons.receipt_long_outlined),
         if (overview.advances.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Text(l.noAdvances),
-          )
+          EmptyState(icon: Icons.savings_outlined, message: l.noAdvances)
         else
-          for (final advance in overview.advances)
-            _AdvanceCard(advance: advance),
+          for (final (index, advance) in overview.advances.indexed)
+            FadeSlideIn(
+              index: index + 1,
+              child: _AdvanceCard(advance: advance),
+            ),
       ],
     );
   }
 }
 
+/// What the employee can ask for now, on the brand gradient.
 class _AllowanceCard extends StatelessWidget {
   const _AllowanceCard({required this.overview});
 
@@ -133,35 +135,91 @@ class _AllowanceCard extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final max = overview.maxAmount;
-    return Card(
+    const onGradient = Colors.white;
+    const onGradientMuted = Color(0xFFDCEBFF);
+    return Container(
       key: const Key('advances.allowance'),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (max == null)
-              Text(l.advancesNoLimit, style: theme.textTheme.bodyLarge)
-            else if (max <= 0)
-              Text(l.advancesNoneAvailable, style: theme.textTheme.bodyLarge)
-            else ...[
-              Text(l.advancesAvailableTitle, style: theme.textTheme.titleSmall),
-              const SizedBox(height: 4),
-              Text(
-                formatMoney(l, max, overview.currency),
-                style: theme.textTheme.headlineSmall,
-              ),
-            ],
-            if (overview.outstanding > 0) ...[
-              const SizedBox(height: 8),
-              Text(
-                l.advancesOutstanding(
-                  formatMoney(l, overview.outstanding, overview.currency),
-                ),
-              ),
-            ],
-          ],
+      padding: const EdgeInsets.all(Gap.xl),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [BrandColors.navy, BrandColors.blueDeep, BrandColors.blue],
         ),
+        borderRadius: BorderRadius.circular(Radii.l),
+        boxShadow: [
+          BoxShadow(
+            color: BrandColors.glowBlue.withValues(alpha: 0.4),
+            blurRadius: 30,
+            spreadRadius: -10,
+            offset: const Offset(0, 14),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (max == null)
+                  Text(
+                    l.advancesNoLimit,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: onGradient,
+                    ),
+                  )
+                else if (max <= 0)
+                  Text(
+                    l.advancesNoneAvailable,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: onGradient,
+                    ),
+                  )
+                else ...[
+                  Text(
+                    l.advancesAvailableTitle,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: onGradientMuted,
+                    ),
+                  ),
+                  const SizedBox(height: Gap.xs),
+                  Text(
+                    formatMoney(l, max, overview.currency),
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      color: onGradient,
+                    ),
+                  ),
+                ],
+                if (overview.outstanding > 0) ...[
+                  const SizedBox(height: Gap.s),
+                  Text(
+                    l.advancesOutstanding(
+                      formatMoney(l, overview.outstanding, overview.currency),
+                    ),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: onGradientMuted,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: Gap.m),
+          ExcludeSemantics(
+            child: Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(Radii.m),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+              ),
+              child: const Icon(Icons.payments_outlined, color: onGradient),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -188,32 +246,35 @@ class _AdvanceCard extends StatelessWidget {
       if (advance.decisionNote?.isNotEmpty ?? false)
         l.advanceDecisionNote(advance.decisionNote!),
     ];
-    return Card(
+    return SurfaceCard(
       key: Key('advance.${advance.id}'),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    formatMoney(l, advance.amount, advance.currency),
-                    style: theme.textTheme.titleMedium,
-                  ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  formatMoney(l, advance.amount, advance.currency),
+                  style: theme.textTheme.titleLarge,
                 ),
-                const SizedBox(width: 8),
-                _StatusChip(status: advance.status),
-              ],
-            ),
-            for (final line in lines)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(line, style: theme.textTheme.bodyMedium),
               ),
-          ],
-        ),
+              const SizedBox(width: 8),
+              _StatusChip(status: advance.status),
+            ],
+          ),
+          const SizedBox(height: Gap.xs),
+          for (final line in lines)
+            Padding(
+              padding: const EdgeInsets.only(top: Gap.xs),
+              child: Text(
+                line,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -310,7 +371,7 @@ class _NewAdvanceScreenState extends State<NewAdvanceScreen> {
         child: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.all(20),
+            padding: pagePadding(context, top: Gap.xl),
             children: [
               TextFormField(
                 key: const Key('advance.amount'),

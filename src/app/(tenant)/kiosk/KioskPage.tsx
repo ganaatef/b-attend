@@ -16,6 +16,8 @@ import { Loader2, LogIn, LogOut, Search, RotateCcw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { employeeDisplayName } from "@/lib/employee-display";
 import { formatTenantTime } from "@/lib/time/tenant-time";
+import { PageHeader } from "@/components/app/PageHeader";
+import { TabletSmartphone } from "lucide-react";
 
 interface KioskProps {
   branches: Branch[];
@@ -123,10 +125,7 @@ export function KioskPage({ branches, deviceIdentifier: deviceProp }: KioskProps
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <div className="text-center">
-        <h1 className="text-2xl font-bold text-foreground">{t("kioskMode")}</h1>
-        <p className="text-sm text-muted-foreground">{t("description")}</p>
-      </div>
+      <PageHeader title={t("kioskMode")} description={t("description")} icon={TabletSmartphone} />
 
       <Card>
         <CardContent className="pt-6">
@@ -156,13 +155,13 @@ export function KioskPage({ branches, deviceIdentifier: deviceProp }: KioskProps
               {!deviceSecret && <p className="text-sm text-destructive text-center">{t("deviceSecretMissing")}</p>}
               {lookup?.error && <p className="text-sm text-destructive text-center">{lookup.error}</p>}
               <Button type="submit" size="lg" className="w-full h-14 text-base" disabled={pending || !branchId || !code || !pin || !deviceIdentifier || !deviceSecret}>
-                {pending ? <Loader2 className="h-5 w-5 animate-spin" /> : <><Search className="mr-2 h-5 w-5" /> {t("findEmployee")}</>}
+                {pending ? <Loader2 className="h-5 w-5 animate-spin" /> : <><Search className="me-2 h-5 w-5" /> {t("findEmployee")}</>}
               </Button>
             </form>
           ) : (
             <div className="space-y-4">
               <div className="rounded-lg border border-border bg-card/50 p-4 text-center">
-                <div className="mx-auto mb-2 flex h-16 w-16 items-center justify-center rounded-full bg-brand-accent/10 text-2xl font-bold text-brand-accent">
+                <div className="ba-tile mx-auto mb-2 h-16 w-16 rounded-2xl text-2xl font-bold">
                   {employeeDisplayName(lookup.employee, locale).charAt(0).toUpperCase()}
                 </div>
                 <p className="text-lg font-semibold text-foreground">{employeeDisplayName(lookup.employee, locale)}</p>
@@ -188,14 +187,14 @@ export function KioskPage({ branches, deviceIdentifier: deviceProp }: KioskProps
                   onClick={() => handleClock(lookup.nextAction as "CLOCK_IN" | "CLOCK_OUT")}
                 >
                   {pending ? <Loader2 className="h-6 w-6 animate-spin" /> :
-                    lookup.nextAction === "CLOCK_IN" ? <><LogIn className="mr-2 h-6 w-6" /> {t("clockInBtn")}</> : <><LogOut className="mr-2 h-6 w-6" /> {t("clockOutBtn")}</>}
+                    lookup.nextAction === "CLOCK_IN" ? <><LogIn className="me-2 h-6 w-6" /> {t("clockInBtn")}</> : <><LogOut className="me-2 h-6 w-6" /> {t("clockOutBtn")}</>}
                 </Button>
               )}
 
               {clockResult?.error && <p className="text-sm text-destructive text-center">{clockResult.error}</p>}
 
               <Button variant="ghost" size="sm" onClick={reset} className="w-full">
-                <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> {t("cancel")}
+                <RotateCcw className="me-1.5 h-3.5 w-3.5" /> {t("cancel")}
               </Button>
             </div>
           )}

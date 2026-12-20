@@ -38,7 +38,7 @@ export async function PricingCards({
           <div
             key={plan.id}
             className={cn(
-              "relative flex flex-col rounded-2xl border bg-card p-6 text-left shadow-sm transition-all",
+              "relative flex flex-col rounded-2xl border bg-card p-6 text-start shadow-sm transition-all",
               isPopular
                 ? "border-brand-accent/60 ring-2 ring-brand-accent/20"
                 : "border-border hover:border-foreground/20",
@@ -120,7 +120,7 @@ export async function PricingCards({
               {isCustom ? (
                 <Button asChild variant="outline" className="w-full">
                   <Link href="/contact?plan=enterprise">
-                    <Sparkles className="mr-2 h-4 w-4" />
+                    <Sparkles className="me-2 h-4 w-4" />
                     {t("contactSales")}
                   </Link>
                 </Button>

@@ -17,6 +17,9 @@ import { formatMoney } from "@/lib/money";
 import { MRR_SUBSCRIPTION_STATUSES, totalMrr } from "@/lib/billing/mrr";
 import { effectiveInvoiceStatus, invoiceStatusFilterWhere, overdueInvoiceWhere } from "@/lib/billing/invoice-status";
 import { adminPageMetadata } from "@/lib/admin-metadata";
+import { PageHeader } from "@/components/app/PageHeader";
+import { LayoutDashboard as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
 
 export async function generateMetadata() {
   return adminPageMetadata("nav", "dashboard");
@@ -77,32 +80,19 @@ export default async function AdminDashboard() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("superAdminTitle")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t("superAdminSubtitle")}</p>
-      </div>
+      <PageHeader
+        title={t("superAdminTitle")}
+        description={t("superAdminSubtitle")}
+        icon={PageIcon}
+      />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {stats.map((s) => {
-          const Icon = s.icon;
-          return (
-            <Card key={s.label} className={s.highlight ? "border-amber-300 bg-amber-50/40" : "border-border"}>
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-xs font-medium text-muted-foreground">{s.label}</CardTitle>
-                  <Icon className="h-4 w-4 text-muted-foreground" />
-                </div>
-              </CardHeader>
-              <CardContent>
-                <p className="text-2xl font-bold text-foreground">{s.value}</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">{s.sub}</p>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
+      <StatGrid>
+        {stats.map((s) => (
+          <StatCard key={s.label} label={s.label} value={s.value} icon={s.icon} hint={s.sub} highlight={s.highlight} />
+        ))}
+      </StatGrid>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="ba-stagger grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
@@ -116,7 +106,7 @@ export default async function AdminDashboard() {
             ) : (
               <div className="space-y-2">
                 {recentTenants.map((t) => (
-                  <Link key={t.id} href={`/admin/tenants/${t.id}`} className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-sm hover:bg-muted/40">
+                  <Link key={t.id} href={`/admin/tenants/${t.id}`} className="ba-row flex items-center justify-between px-3 py-2 text-sm">
                     <div className="min-w-0">
                       <p className="truncate font-medium text-foreground">{t.name}</p>
                       <p className="truncate text-xs text-muted-foreground">{t.ownerEmail}</p>
@@ -142,7 +132,7 @@ export default async function AdminDashboard() {
             ) : (
               <div className="space-y-2">
                 {recentLeads.map((l) => (
-                  <div key={l.id} className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-sm">
+                  <div key={l.id} className="ba-row flex items-center justify-between px-3 py-2 text-sm">
                     <div className="min-w-0">
                       <p className="truncate font-medium text-foreground">{l.name}</p>
                       <p className="truncate text-xs text-muted-foreground">{l.company ?? l.email}</p>
@@ -168,7 +158,7 @@ export default async function AdminDashboard() {
             ) : (
               <div className="space-y-2">
                 {recentInvoices.map((inv) => (
-                  <div key={inv.id} className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-sm">
+                  <div key={inv.id} className="ba-row flex items-center justify-between px-3 py-2 text-sm">
                     <div className="min-w-0">
                       <p className="truncate font-medium text-foreground">{inv.number}</p>
                       <p className="truncate text-xs text-muted-foreground">{inv.tenant?.name}</p>
@@ -197,7 +187,7 @@ export default async function AdminDashboard() {
             ) : (
               <div className="space-y-2">
                 {recentTickets.map((t) => (
-                  <Link key={t.id} href={`/admin/support/${t.id}`} className="block rounded-md border border-border bg-card px-3 py-2 text-sm hover:bg-muted/40">
+                  <Link key={t.id} href={`/admin/support/${t.id}`} className="ba-row block px-3 py-2 text-sm">
                     <div className="flex items-center justify-between">
                       <p className="truncate font-medium text-foreground">{t.subject}</p>
                        <Badge variant="outline" className="text-xs">{getStatusLabel(t.status, locale)}</Badge>
@@ -215,25 +205,25 @@ export default async function AdminDashboard() {
         <CardHeader className="pb-3">
           <CardTitle className="text-sm font-semibold text-foreground">{t("quickActions")}</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Link href="/admin/tenants" className="rounded-lg border border-border bg-card p-4 hover:bg-muted/40">
-            <Building2 className="h-5 w-5 text-brand-accent" />
-            <p className="mt-2 text-sm font-medium text-foreground">{t("manageTenants")}</p>
+        <CardContent className="ba-stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Link href="/admin/tenants" className="ba-hover-lift group rounded-2xl border border-border/80 bg-card p-4 shadow-[var(--shadow-card)]">
+            <span className="ba-tile h-10 w-10 rounded-xl" aria-hidden="true"><Building2 className="h-5 w-5" /></span>
+            <p className="mt-3 text-sm font-semibold text-foreground">{t("manageTenants")}</p>
             <p className="text-xs text-muted-foreground">{t("manageTenantsDesc")}</p>
           </Link>
-          <Link href="/admin/invoices" className="rounded-lg border border-border bg-card p-4 hover:bg-muted/40">
-            <CreditCard className="h-5 w-5 text-brand-accent" />
-            <p className="mt-2 text-sm font-medium text-foreground">{t("billingInvoices")}</p>
+          <Link href="/admin/invoices" className="ba-hover-lift group rounded-2xl border border-border/80 bg-card p-4 shadow-[var(--shadow-card)]">
+            <span className="ba-tile h-10 w-10 rounded-xl" aria-hidden="true"><CreditCard className="h-5 w-5" /></span>
+            <p className="mt-3 text-sm font-semibold text-foreground">{t("billingInvoices")}</p>
             <p className="text-xs text-muted-foreground">{t("billingInvoicesDesc")}</p>
           </Link>
-          <Link href="/admin/leads" className="rounded-lg border border-border bg-card p-4 hover:bg-muted/40">
-            <Users className="h-5 w-5 text-brand-accent" />
-            <p className="mt-2 text-sm font-medium text-foreground">{t("leadsAction")}</p>
+          <Link href="/admin/leads" className="ba-hover-lift group rounded-2xl border border-border/80 bg-card p-4 shadow-[var(--shadow-card)]">
+            <span className="ba-tile h-10 w-10 rounded-xl" aria-hidden="true"><Users className="h-5 w-5" /></span>
+            <p className="mt-3 text-sm font-semibold text-foreground">{t("leadsAction")}</p>
             <p className="text-xs text-muted-foreground">{t("leadsActionDesc")}</p>
           </Link>
-          <Link href="/admin/plans" className="rounded-lg border border-border bg-card p-4 hover:bg-muted/40">
-            <Layers className="h-5 w-5 text-brand-accent" />
-            <p className="mt-2 text-sm font-medium text-foreground">{t("plansFeatures")}</p>
+          <Link href="/admin/plans" className="ba-hover-lift group rounded-2xl border border-border/80 bg-card p-4 shadow-[var(--shadow-card)]">
+            <span className="ba-tile h-10 w-10 rounded-xl" aria-hidden="true"><Layers className="h-5 w-5" /></span>
+            <p className="mt-3 text-sm font-semibold text-foreground">{t("plansFeatures")}</p>
             <p className="text-xs text-muted-foreground">{t("plansFeaturesDesc", { count: plans.length })}</p>
           </Link>
         </CardContent>

@@ -11,6 +11,8 @@ import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { Download, FileBarChart, FileText, CalendarClock, AlertTriangle, Clock, Building2, Wallet } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/app/PageHeader";
+import { FileBarChart as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +46,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
-      <div><h1 className="text-lg font-bold text-foreground">{t("title")}</h1><p className="text-sm text-muted-foreground">{t("csvExportInfo")}</p></div>
+      <PageHeader
+        title={t("title")}
+        description={t("csvExportInfo")}
+        icon={PageIcon}
+      />
 
       <Card>
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("filters")}</CardTitle></CardHeader>
@@ -52,15 +58,15 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           <form className="grid gap-3 sm:grid-cols-3">
             <div>
               <Label htmlFor="from">{t("from")}</Label>
-              <input id="from" name="from" type="date" defaultValue={from} className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm" />
+              <input id="from" name="from" type="date" defaultValue={from} className="flex h-9 w-full rounded-lg border border-input bg-card px-3 py-1 text-sm" />
             </div>
             <div>
               <Label htmlFor="to">{t("to")}</Label>
-              <input id="to" name="to" type="date" defaultValue={to} className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm" />
+              <input id="to" name="to" type="date" defaultValue={to} className="flex h-9 w-full rounded-lg border border-input bg-card px-3 py-1 text-sm" />
             </div>
             <div>
               <Label htmlFor="branchId">{t("branch")}</Label>
-              <select id="branchId" name="branchId" defaultValue={params.branchId ?? ""} className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm">
+              <select id="branchId" name="branchId" defaultValue={params.branchId ?? ""} className="flex h-9 w-full rounded-lg border border-input bg-card px-3 py-1 text-sm">
                 <option value="">{t("allBranches")}</option>
                 {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
               </select>
@@ -85,7 +91,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   };
 
   return (
-            <Card key={r.key} className="border-border p-4">
+            <Card key={r.key} className="ba-hover-lift border-border p-4">
               <div className="flex items-start gap-3">
                 <div className="flex h-9 w-9 items-center justify-center rounded-md bg-brand-accent/10 text-brand-accent"><Icon className="h-5 w-5" /></div>
                 <div className="flex-1 min-w-0">
@@ -94,7 +100,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                 </div>
               </div>
               <div className="mt-4 flex gap-2">
-                <a href={`/api/tenant/reports/csv?type=${r.key}&${queryParams.toString()}`} className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90">
+                <a href={`/api/tenant/reports/csv?type=${r.key}&${queryParams.toString()}`} className="ba-action">
                   <Download className="h-3.5 w-3.5" /> {t("exportCSV")}
                 </a>
               </div>

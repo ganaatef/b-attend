@@ -12,6 +12,10 @@ import { Wallet, Plus, Lock } from "lucide-react";
 import { formatNumber } from "@/lib/utils";
 import { displayPaymentMethod } from "@/lib/locale-display";
 import { getLocaleCode } from "@/lib/locale";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Wallet as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
+import { Activity as ActivityIcon, CalendarDays as CalendarDaysIcon, CalendarRange as CalendarRangeIcon, Clock as ClockIcon, Layers as LayersIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -99,7 +103,7 @@ export default async function PayrollProfilesListPage({
       case "DAILY":
         return <Badge variant="outline" className="text-xs">{t("daily")}</Badge>;
       case "HOURLY":
-        return <Badge variant="outline" className="text-xs border-amber-300 text-amber-600">{t("hourly")}</Badge>;
+        return <Badge variant="outline" className="text-xs border-amber-300 text-amber-700">{t("hourly")}</Badge>;
       default:
         return <Badge variant="outline" className="text-xs">{type}</Badge>;
     }
@@ -116,48 +120,36 @@ export default async function PayrollProfilesListPage({
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("profilesSummary", { total: totalCount, active: activeCount })}</p>
-        </div>
-        {canManage && (
-          <Link href="/hr/payroll-profiles/new" className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90">
-            <Plus className="h-3.5 w-3.5" /> {t("newProfile")}
-          </Link>
-        )}
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("profilesSummary", { total: totalCount, active: activeCount })}
+        icon={PageIcon}
+        actions={
+          <>
+            {canManage && (
+              <Link href="/hr/payroll-profiles/new" className="ba-action">
+                <Plus className="h-3.5 w-3.5" /> {t("newProfile")}
+              </Link>
+            )}
+          </>
+        }
+      />
 
-      <div className="grid gap-4 sm:grid-cols-5">
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{totalCount}</p>
-          <p className="text-xs text-muted-foreground">{t("totalProfiles")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{activeCount}</p>
-          <p className="text-xs text-muted-foreground">{tc("active")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{monthlyCount}</p>
-          <p className="text-xs text-muted-foreground">{t("monthly")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{dailyCount}</p>
-          <p className="text-xs text-muted-foreground">{t("daily")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{hourlyCount}</p>
-          <p className="text-xs text-muted-foreground">{t("hourly")}</p>
-        </Card>
-      </div>
+      <StatGrid columns={5}>
+        <StatCard label={t("totalProfiles")} value={totalCount} icon={LayersIcon} />
+        <StatCard label={tc("active")} value={activeCount} icon={ActivityIcon} />
+        <StatCard label={t("monthly")} value={monthlyCount} icon={CalendarRangeIcon} />
+        <StatCard label={t("daily")} value={dailyCount} icon={CalendarDaysIcon} />
+        <StatCard label={t("hourly")} value={hourlyCount} icon={ClockIcon} />
+      </StatGrid>
 
       <Card className="border-border">
         <CardHeader className="pb-3">
           <form method="GET" action="/hr/payroll-profiles" className="flex flex-wrap items-end gap-2">
-            <CardTitle className="text-sm font-semibold text-foreground mr-2 mb-1">{t("filtersLabel")}</CardTitle>
+            <CardTitle className="text-sm font-semibold text-foreground me-2 mb-1">{t("filtersLabel")}</CardTitle>
             <div className="flex flex-col gap-1">
               <label className="text-xs text-muted-foreground">{t("branch")}</label>
-              <select name="branch" defaultValue={sp.branch || ""} className="flex h-8 rounded-md border border-input bg-transparent px-2 text-xs">
+              <select name="branch" defaultValue={sp.branch || ""} className="flex h-8 rounded-lg border border-input bg-card px-2 text-xs">
                 <option value="">{t("allBranches")}</option>
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>{b.name}</option>
@@ -166,7 +158,7 @@ export default async function PayrollProfilesListPage({
             </div>
             <div className="flex flex-col gap-1">
               <label className="text-xs text-muted-foreground">{t("department")}</label>
-              <select name="department" defaultValue={sp.department || ""} className="flex h-8 rounded-md border border-input bg-transparent px-2 text-xs">
+              <select name="department" defaultValue={sp.department || ""} className="flex h-8 rounded-lg border border-input bg-card px-2 text-xs">
                 <option value="">{t("allDepartments")}</option>
                 {departments.map((d) => (
                   <option key={d.id} value={d.id}>{d.name}</option>
@@ -175,7 +167,7 @@ export default async function PayrollProfilesListPage({
             </div>
             <div className="flex flex-col gap-1">
               <label className="text-xs text-muted-foreground">{t("salaryType")}</label>
-              <select name="salaryType" defaultValue={sp.salaryType || ""} className="flex h-8 rounded-md border border-input bg-transparent px-2 text-xs">
+              <select name="salaryType" defaultValue={sp.salaryType || ""} className="flex h-8 rounded-lg border border-input bg-card px-2 text-xs">
                 <option value="">{t("allTypes")}</option>
                 <option value="MONTHLY">{t("monthly")}</option>
                 <option value="DAILY">{t("daily")}</option>
@@ -195,34 +187,34 @@ export default async function PayrollProfilesListPage({
           {profiles.length === 0 ? (
             <EmptyState title={t("noProfilesYet")} description={t("noProfilesDesc")} icon={Wallet} />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+            <div className="ba-table-wrap">
+              <table className="ba-table">
                 <thead>
-                  <tr className="border-b border-border text-left text-xs font-medium text-muted-foreground">
-                    <th className="pb-2 pr-4">{t("employee")}</th>
-                    <th className="pb-2 pr-4">{t("code")}</th>
-                    <th className="pb-2 pr-4">{t("branch")}</th>
-                    <th className="pb-2 pr-4">{t("department")}</th>
-                    <th className="pb-2 pr-4">{t("salaryType")}</th>
-                    <th className="pb-2 pr-4">{t("baseSalary")}</th>
-                    <th className="pb-2 pr-4">{t("paymentMethod")}</th>
+                  <tr className="border-b border-border text-start text-xs font-medium text-muted-foreground">
+                    <th className="pb-2 pe-4">{t("employee")}</th>
+                    <th className="pb-2 pe-4">{t("code")}</th>
+                    <th className="pb-2 pe-4">{t("branch")}</th>
+                    <th className="pb-2 pe-4">{t("department")}</th>
+                    <th className="pb-2 pe-4">{t("salaryType")}</th>
+                    <th className="pb-2 pe-4">{t("baseSalary")}</th>
+                    <th className="pb-2 pe-4">{t("paymentMethod")}</th>
                     <th className="pb-2">{tc("status")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/60">
                   {profiles.map((p) => (
                     <tr key={p.id} className="text-foreground">
-                      <td className="py-3 pr-4">
+                      <td className="py-3 pe-4">
                         <Link href={`/hr/payroll-profiles/${p.employeeId}`} className="font-medium hover:text-brand-accent">
                           {p.employee.fullName}
                         </Link>
                       </td>
-                      <td className="py-3 pr-4 text-xs text-muted-foreground">{p.employee.employeeCode}</td>
-                      <td className="py-3 pr-4 text-xs">{p.employee.branch?.name ?? "—"}</td>
-                      <td className="py-3 pr-4 text-xs">{p.employee.department?.name ?? "—"}</td>
-                      <td className="py-3 pr-4">{salaryTypeBadge(p.salaryType)}</td>
-                      <td className="py-3 pr-4 text-xs font-medium">{formatMoney(p.baseSalary, p.currency, locale)}</td>
-                      <td className="py-3 pr-4 text-xs">{displayPaymentMethod(p.paymentMethod, locale)}</td>
+                      <td className="py-3 pe-4 text-xs text-muted-foreground">{p.employee.employeeCode}</td>
+                      <td className="py-3 pe-4 text-xs">{p.employee.branch?.name ?? "—"}</td>
+                      <td className="py-3 pe-4 text-xs">{p.employee.department?.name ?? "—"}</td>
+                      <td className="py-3 pe-4">{salaryTypeBadge(p.salaryType)}</td>
+                      <td className="py-3 pe-4 text-xs font-medium">{formatMoney(p.baseSalary, p.currency, locale)}</td>
+                      <td className="py-3 pe-4 text-xs">{displayPaymentMethod(p.paymentMethod, locale)}</td>
                       <td className="py-3">
                         {p.active ? (
                           <Badge variant="default" className="text-xs bg-emerald-50 text-emerald-600 border-emerald-200">{tc("active")}</Badge>

@@ -11,6 +11,8 @@ import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { getRolePermissions, type HrPermission } from "@/lib/hr/permissions";
 import { resolveWarningAction, cancelWarningAction } from "../../actions";
 import { AlertTriangle, Lock } from "lucide-react";
+import { PageHeader } from "@/components/app/PageHeader";
+import { AlertTriangle as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -64,7 +66,7 @@ export default async function WarningDetailPage({ params }: { params: Promise<{ 
       case "HIGH":
         return <Badge variant="destructive" className="text-xs">{getStatusLabel(sev, locale)}</Badge>;
       case "MEDIUM":
-        return <Badge variant="outline" className="text-xs border-amber-300 text-amber-600">{getStatusLabel(sev, locale)}</Badge>;
+        return <Badge variant="outline" className="text-xs border-amber-300 text-amber-700">{getStatusLabel(sev, locale)}</Badge>;
       case "LOW":
         return <Badge variant="default" className="text-xs">{getStatusLabel(sev, locale)}</Badge>;
       default:
@@ -92,10 +94,11 @@ export default async function WarningDetailPage({ params }: { params: Promise<{ 
       <div>
         <Link href="/hr/warnings" className="text-xs text-muted-foreground hover:text-foreground">{t("backToList")}</Link>
         <div className="mt-1 flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-bold text-foreground">{t("detailTitle", { type: displayWarningType(warning.type, locale) })}</h1>
-            <p className="text-sm text-muted-foreground">{warning.employee.fullName} ({warning.employee.employeeCode})</p>
-          </div>
+          <PageHeader
+            title={t("detailTitle", { type: displayWarningType(warning.type, locale) })}
+            description={<>{warning.employee.fullName} ({warning.employee.employeeCode})</>}
+            icon={PageIcon}
+          />
           <div className="flex items-center gap-2">
             {severityBadge(warning.severity)}
             {statusBadge(warning.status)}
@@ -103,7 +106,7 @@ export default async function WarningDetailPage({ params }: { params: Promise<{ 
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="ba-stagger grid gap-4 sm:grid-cols-2">
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">Employee</p>
           <p className="text-sm font-semibold text-foreground">{warning.employee.fullName}</p>

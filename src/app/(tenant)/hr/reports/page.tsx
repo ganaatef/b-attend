@@ -12,6 +12,8 @@ import {
   AlertTriangle, GraduationCap, Package, UserPlus, UserMinus,
   Wallet, CreditCard, Download, Lock, BarChart3,
 } from "lucide-react";
+import { PageHeader } from "@/components/app/PageHeader";
+import { FileBarChart as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -146,7 +148,7 @@ export default async function HRReportsPage({
       featureGate: "hr_core",
       href: "/api/tenant/hr/reports/excel?type=contracts-expiry",
       count: expiringContracts,
-      color: "text-amber-600",
+      color: "text-amber-700",
     },
     {
       id: "documents-expiry",
@@ -157,7 +159,7 @@ export default async function HRReportsPage({
       featureGate: "hr_documents",
       href: "/api/tenant/hr/reports/excel?type=documents-expiry",
       count: expiredDocuments,
-      color: "text-amber-600",
+      color: "text-amber-700",
     },
     {
       id: "missing-documents",
@@ -282,29 +284,34 @@ export default async function HRReportsPage({
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">
+      <PageHeader
+        title={t("title")}
+        icon={PageIcon}
+        actions={
+          <>
+            {canExportExcel && (
+              <Link
+                href="/api/tenant/hr/reports/excel?type=all"
+                className="ba-action"
+              >
+                <Download className="h-3.5 w-3.5" /> {isBranchManager ? t("exportBranch") : t("exportAll")}
+              </Link>
+            )}
+          </>
+        }
+        description={
+          <>
             {t("reportsAvailable", { count: visibleReports.length })}
             {isBranchManager && ` · ${t("branchScoped")}`}
-          </p>
-        </div>
-        {canExportExcel && (
-          <Link
-            href="/api/tenant/hr/reports/excel?type=all"
-            className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90"
-          >
-            <Download className="h-3.5 w-3.5" /> {isBranchManager ? t("exportBranch") : t("exportAll")}
-          </Link>
-        )}
-      </div>
+          </>
+        }
+      />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="ba-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {visibleReports.map((report) => {
           const Icon = report.icon;
           return (
-            <Card key={report.id} className="border-border transition-shadow hover:shadow-[var(--shadow-lift)]">
+            <Card key={report.id} className="ba-hover-lift border-border transition-shadow hover:shadow-[var(--shadow-lift)]">
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-2">

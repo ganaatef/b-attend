@@ -88,7 +88,7 @@ export function ResetPasswordClient({
         className="w-full bg-brand-navy hover:bg-brand-navy/90"
         size="lg"
       >
-        <Lock className="mr-2 h-4 w-4" />
+        <Lock className="me-2 h-4 w-4" />
         {pending ? t("resetting") : t("resetPassword")}
       </Button>
     </form>

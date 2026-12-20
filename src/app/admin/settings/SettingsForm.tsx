@@ -75,7 +75,7 @@ export function SettingsForm({ settings, plans }: { settings: SystemSetting & { 
       {state && !state.ok && state.error ? <p className="text-xs text-destructive">{state.error}</p> : null}
       {state && state.ok ? <p className="text-xs text-brand-success">{t("savedMessage")}</p> : null}
       <Button type="submit" size="sm" disabled={pending}>
-        {pending ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> {t("saving")}</> : t("saveSettings")}
+        {pending ? <><Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> {t("saving")}</> : t("saveSettings")}
       </Button>
     </form>
   );

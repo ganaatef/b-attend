@@ -13,6 +13,8 @@ import { formatDayKey, formatTenantTime, normalizeDayKey, shiftPunchWindow, tena
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { displayApprovalType, displayPunchType } from "@/lib/locale-display";
+import { PageHeader } from "@/components/app/PageHeader";
+import { CheckSquare as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -49,15 +51,17 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <div>
-        <Link href="/approvals" className="text-xs text-muted-foreground hover:text-foreground">← {t("backToApprovals")}</Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">{displayApprovalType(req.type, locale)}</h1>
-        <p className="text-sm text-muted-foreground">{req.employee?.fullName} · {req.employee?.employeeCode}</p>
-        <div className="mt-2 flex items-center gap-2">
-          <Badge variant={req.status === "PENDING" ? "secondary" : req.status === "APPROVED" ? "default" : req.status === "REJECTED" ? "destructive" : "outline"} className={req.status === "PENDING" ? "bg-amber-100 text-amber-800 border-transparent text-xs" : req.status === "APPROVED" ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>{getStatusLabel(req.status, locale)}</Badge>
+      <PageHeader
+        title={displayApprovalType(req.type, locale)}
+        description={<>{req.employee?.fullName} · {req.employee?.employeeCode}</>}
+        icon={PageIcon}
+        back={{ href: "/approvals", label: t("backToApprovals") }}
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant={req.status === "PENDING" ? "secondary" : req.status === "APPROVED" ? "default" : req.status === "REJECTED" ? "destructive" : "outline"} className={req.status === "PENDING" ? "border-amber-600/25 bg-amber-50 text-amber-900" : req.status === "APPROVED" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : "text-xs"}>{getStatusLabel(req.status, locale)}</Badge>
           {req.date && <span className="text-xs text-muted-foreground">{t("forLabel")} {formatDayKey(req.date, "en-US", { year: "numeric", month: "numeric", day: "numeric" })}</span>}
         </div>
-      </div>
+      </PageHeader>
 
       <Card>
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("requestDetails")}</CardTitle></CardHeader>
@@ -78,7 +82,7 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
           {punches.length === 0 ? <EmptyState title={t("noPunches")} /> : (
             <div className="space-y-1.5">
               {punches.map((p) => (
-                <div key={p.id} className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+                <div key={p.id} className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                    <span className="font-medium text-foreground">{displayPunchType(p.type, locale)}</span>
                   <span className="text-muted-foreground">{formatTenantTime(p.timestamp, timeZone)} · {p.source} · {p.insideGeofence ? t("inLabel") : t("outLabel")}</span>
                 </div>

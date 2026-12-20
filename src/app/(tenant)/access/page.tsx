@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Shield, UserCheck, UserPlus, UsersRound } from "lucide-react";
+import { PageHeader } from "@/components/app/PageHeader";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
 import { db } from "@/lib/db";
 import { ensureSystemRoles, getEffectivePermissions, evaluatePermission } from "@/lib/auth/authorization";
 import { AccessClient } from "./AccessClient";
@@ -84,24 +86,23 @@ export default async function AccessPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6" dir={isArabic ? "rtl" : "ltr"}>
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-primary"><Shield className="h-5 w-5" /><span className="text-xs font-semibold uppercase tracking-wider">{isArabic ? "الصلاحيات" : "IAM"}</span></div>
-          <h1 className="text-2xl font-bold text-foreground">{isArabic ? "المستخدمون والصلاحيات" : "Users & access control"}</h1>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-            {isArabic
-              ? "إدارة حسابات الدخول مستقلة عن سجلات الموظفين، مع أدوار وصلاحيات ونطاقات وصول قابلة للتخصيص"
-              : "Login identities are separate from employee records, with customizable roles, permissions, and scoped access."}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow={isArabic ? "الصلاحيات" : "IAM"}
+        title={isArabic ? "المستخدمون والصلاحيات" : "Users & access control"}
+        description={
+          isArabic
+            ? "إدارة حسابات الدخول مستقلة عن سجلات الموظفين، مع أدوار وصلاحيات ونطاقات وصول قابلة للتخصيص"
+            : "Login identities are separate from employee records, with customizable roles, permissions, and scoped access."
+        }
+        icon={Shield}
+      />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="p-4"><div className="flex items-center justify-between"><div><p className="text-xs text-muted-foreground">{isArabic ? "المستخدمون" : "Users"}</p><p className="mt-1 text-2xl font-bold">{users.length}</p></div><UsersRound className="h-5 w-5 text-primary" /></div></Card>
-        <Card className="p-4"><div className="flex items-center justify-between"><div><p className="text-xs text-muted-foreground">{isArabic ? "الدعوات المعلقة" : "Pending invites"}</p><p className="mt-1 text-2xl font-bold">{invitations.length}</p></div><UserPlus className="h-5 w-5 text-primary" /></div></Card>
-        <Card className="p-4"><div className="flex items-center justify-between"><div><p className="text-xs text-muted-foreground">{isArabic ? "الأدوار" : "Roles"}</p><p className="mt-1 text-2xl font-bold">{roles.length}</p></div><Shield className="h-5 w-5 text-primary" /></div></Card>
-        <Card className="p-4"><div className="flex items-center justify-between"><div><p className="text-xs text-muted-foreground">{isArabic ? "موظفون بلا حساب" : "Employees without login"}</p><p className="mt-1 text-2xl font-bold">{unlinkedEmployees.length}</p></div><UserCheck className="h-5 w-5 text-primary" /></div></Card>
-      </div>
+      <StatGrid>
+        <StatCard label={isArabic ? "المستخدمون" : "Users"} value={users.length} icon={UsersRound} />
+        <StatCard label={isArabic ? "الدعوات المعلقة" : "Pending invites"} value={invitations.length} icon={UserPlus} tone="info" />
+        <StatCard label={isArabic ? "الأدوار" : "Roles"} value={roles.length} icon={Shield} tone="neutral" />
+        <StatCard label={isArabic ? "موظفون بلا حساب" : "Employees without login"} value={unlinkedEmployees.length} icon={UserCheck} tone={unlinkedEmployees.length > 0 ? "warning" : "success"} />
+      </StatGrid>
 
       <AccessClient
         roles={roles.map((role) => ({ id: role.id, name: roleDisplayName(role, isArabic), code: role.code, isSystem: role.isSystem }))}
@@ -122,9 +123,9 @@ export default async function AccessPage() {
           <h2 className="font-semibold text-foreground">{isArabic ? "حسابات المستخدمين" : "User accounts"}</h2>
           <p className="mt-1 text-xs text-muted-foreground">{isArabic ? "تعطيل الحساب يوقف تسجيل الدخول ولا يحذف سجل الموظف" : "Suspending a login does not delete the employee HR record."}</p>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[850px] text-sm">
-            <thead className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
+        <div className="ba-table-wrap">
+          <table className="ba-table min-w-[850px]">
+            <thead>
               <tr>
                 <th className="px-5 py-3 text-start font-medium">{isArabic ? "المستخدم" : "User"}</th>
                 <th className="px-5 py-3 text-start font-medium">{isArabic ? "الموظف المرتبط" : "Employee link"}</th>
@@ -135,7 +136,7 @@ export default async function AccessPage() {
             </thead>
             <tbody>
               {users.map((user) => (
-                <tr key={user.id} className="border-b border-border/60 last:border-0">
+                <tr key={user.id}>
                   <td className="px-5 py-4"><p className="font-medium text-foreground">{user.name}</p><p className="text-xs text-muted-foreground">{user.email}</p></td>
                   <td className="px-5 py-4 text-muted-foreground">{user.employee ? `${user.employee.employeeCode} — ${user.employee.fullName}` : (isArabic ? "حساب إداري" : "Administrative account")}</td>
                   <td className="px-5 py-4">

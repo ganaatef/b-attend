@@ -19,6 +19,8 @@ import {
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { UserMinus, CheckCircle2, XCircle, AlertTriangle, ArrowLeft } from "lucide-react";
+import { PageHeader } from "@/components/app/PageHeader";
+import { UserMinus as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +58,7 @@ export default async function OffboardingDetailPage({ params }: { params: Promis
   const taskStatusBadge = (status: string) => {
     switch (status) {
       case "PENDING": return <Badge variant="outline" className="text-xs">{getStatusLabel(status, locale)}</Badge>;
-      case "IN_PROGRESS": return <Badge variant="outline" className="text-xs border-amber-300 text-amber-600 bg-amber-50">{getStatusLabel(status, locale)}</Badge>;
+      case "IN_PROGRESS": return <Badge variant="outline" className="text-xs border-amber-300 text-amber-700 bg-amber-50">{getStatusLabel(status, locale)}</Badge>;
       case "COMPLETED": return <Badge variant="default" className="text-xs bg-emerald-600 text-white border-transparent">{getStatusLabel(status, locale)}</Badge>;
       case "CANCELLED": return <Badge variant="outline" className="text-xs text-muted-foreground">{getStatusLabel(status, locale)}</Badge>;
       default: return <Badge variant="outline" className="text-xs">{getStatusLabel(status, locale)}</Badge>;
@@ -70,18 +72,20 @@ export default async function OffboardingDetailPage({ params }: { params: Promis
           <ArrowLeft className="h-3 w-3 rtl:rotate-180" /> Offboarding
         </Link>
         <div className="mt-1 flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-bold text-foreground">{employee.fullName}</h1>
+          <PageHeader
+            title={employee.fullName}
+            icon={PageIcon}
+          >
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <span>{employee.employeeCode}</span>
               <span>&middot;</span>
-              <Badge variant={employee.status === "LEFT" ? "default" : "outline"} className={`text-xs ${employee.status === "LEFT" ? "bg-brand-success text-white border-transparent" : ""}`}>{getStatusLabel(employee.status, locale)}</Badge>
+              <Badge variant={employee.status === "LEFT" ? "default" : "outline"} className={`text-xs ${employee.status === "LEFT" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ""}`}>{getStatusLabel(employee.status, locale)}</Badge>
               <span>&middot;</span>
               <span>{employee.branch?.name ?? "—"}</span>
             </div>
-          </div>
+          </PageHeader>
           {total > 0 && (
-            <div className="text-right">
+            <div className="text-end">
               <p className="text-xs font-medium text-foreground">{done}/{total} ({pct}%)</p>
             </div>
           )}
@@ -129,7 +133,7 @@ export default async function OffboardingDetailPage({ params }: { params: Promis
       )}
 
       {canManage && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="ba-stagger grid gap-4 sm:grid-cols-2">
           <Card className="border-border">
             <CardHeader className="pb-3">
               <CardTitle className="text-sm font-semibold text-foreground">{t("disableUserAccess")}</CardTitle>
@@ -186,7 +190,7 @@ export default async function OffboardingDetailPage({ params }: { params: Promis
                     {task.dueDate && <p className="text-xs text-muted-foreground mt-0.5">{t("dueLabel")} {new Date(task.dueDate).toLocaleDateString()}</p>}
                   </div>
                   {canManage && (task.status === "PENDING" || task.status === "IN_PROGRESS") && (
-                    <div className="flex items-center gap-1 ml-3">
+                    <div className="flex items-center gap-1 ms-3">
                       <form action={async () => { "use server"; await completeOffboardingTaskAction(task.id); }}>
                         <button type="submit" className="inline-flex items-center gap-1 rounded-md bg-brand-success px-2 py-1 text-xs font-medium text-white hover:bg-brand-success/90">
                           <CheckCircle2 className="h-3 w-3" /> {t("complete")}

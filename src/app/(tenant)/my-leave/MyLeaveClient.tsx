@@ -29,7 +29,7 @@ type LeaveRequest = {
   endLabel: string;
 };
 
-const PENDING_BADGE = "bg-amber-50 text-amber-600 border-amber-200";
+const PENDING_BADGE = "bg-amber-50 text-amber-700 border-amber-200";
 
 function LeaveForm({ leaveTypes }: { leaveTypes: LeaveType[] }) {
   const [state, formAction] = useActionState<LeaveFormState, FormData>(createEmployeeLeaveRequestAction, { ok: false, error: "", id: "" });
@@ -66,7 +66,7 @@ function LeaveForm({ leaveTypes }: { leaveTypes: LeaveType[] }) {
       {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
       {state.ok && <p className="text-xs text-brand-success">{t("submittedSuccess")}</p>}
       <Button type="submit" size="sm" disabled={pending}>
-        {pending ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> {t("submittingLabel")}</> : t("submitBtn")}
+        {pending ? <><Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> {t("submittingLabel")}</> : t("submitBtn")}
       </Button>
     </form>
   );

@@ -1,10 +1,13 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../api/api_client.dart';
 import '../auth/auth_controller.dart';
 import 'app_scope.dart';
+import 'fx.dart';
 import 'messages.dart';
+import 'theme.dart';
 import 'widgets.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -77,133 +80,206 @@ class _LoginScreenState extends State<LoginScreen> {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(actions: const [LanguageButton()]),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: AutofillGroup(
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Icon(
-                        Icons.fingerprint,
-                        size: 72,
-                        color: theme.colorScheme.primary,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        l.appTitle,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.headlineSmall,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        l.loginSubtitle,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                      const SizedBox(height: 28),
-                      TextFormField(
-                        key: const Key('login.email'),
-                        controller: _email,
-                        keyboardType: TextInputType.emailAddress,
-                        textDirection: TextDirection.ltr,
-                        autofillHints: const [AutofillHints.email],
-                        textInputAction: TextInputAction.next,
-                        decoration: InputDecoration(
-                          labelText: l.email,
-                          prefixIcon: const Icon(Icons.email_outlined),
-                        ),
-                        validator: (value) {
-                          final text = value?.trim() ?? '';
-                          if (text.isEmpty) return l.fieldRequired;
-                          if (!text.contains('@') || !text.contains('.')) {
-                            return l.invalidEmail;
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        key: const Key('login.password'),
-                        controller: _password,
-                        obscureText: _obscure,
-                        textDirection: TextDirection.ltr,
-                        autofillHints: const [AutofillHints.password],
-                        textInputAction: _showWorkspace
-                            ? TextInputAction.next
-                            : TextInputAction.done,
-                        onFieldSubmitted: (_) =>
-                            _showWorkspace ? null : _submit(),
-                        decoration: InputDecoration(
-                          labelText: l.password,
-                          prefixIcon: const Icon(Icons.lock_outline),
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscure
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
+      backgroundColor: BrandColors.ink,
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: AuroraBackground(
+          child: SafeArea(
+            child: Stack(
+              children: [
+                Center(
+                  child: SingleChildScrollView(
+                    // Top room for the language button.
+                    padding: const EdgeInsets.fromLTRB(20, 52, 20, 24),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const FadeSlideIn(child: Center(child: _GlowLogo())),
+                          const SizedBox(height: Gap.l),
+                          FadeSlideIn(
+                            index: 1,
+                            child: Text(
+                              l.appTitle,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                color: Colors.white,
+                              ),
                             ),
-                            onPressed: () =>
-                                setState(() => _obscure = !_obscure),
                           ),
-                        ),
-                        validator: (value) => (value == null || value.isEmpty)
-                            ? l.fieldRequired
-                            : null,
+                          const SizedBox(height: Gap.s),
+                          FadeSlideIn(
+                            index: 1,
+                            child: Text(
+                              l.loginSubtitle,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                color: const Color(0xFFC9D6EA),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: Gap.xl),
+                          FadeSlideIn(
+                            index: 2,
+                            child: GlassCard(
+                              padding: const EdgeInsets.fromLTRB(
+                                18,
+                                20,
+                                18,
+                                18,
+                              ),
+                              child: _form(l),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 8),
-                      if (!_showWorkspace)
-                        Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: TextButton(
-                            onPressed: () =>
-                                setState(() => _showWorkspace = true),
-                            child: Text(l.haveWorkspaceCode),
-                          ),
-                        )
-                      else ...[
-                        const SizedBox(height: 8),
-                        TextFormField(
-                          key: const Key('login.workspace'),
-                          controller: _workspace,
-                          textDirection: TextDirection.ltr,
-                          textInputAction: TextInputAction.done,
-                          onFieldSubmitted: (_) => _submit(),
-                          decoration: InputDecoration(
-                            labelText: l.workspaceCode,
-                            helperText: l.workspaceHint,
-                            prefixIcon: const Icon(Icons.business_outlined),
-                          ),
-                          validator: (value) =>
-                              (value == null || value.trim().isEmpty)
-                              ? l.fieldRequired
-                              : null,
-                        ),
-                      ],
-                      if (_error != null) ...[
-                        const SizedBox(height: 16),
-                        ErrorBanner(message: _error!),
-                      ],
-                      const SizedBox(height: 24),
-                      BigButton(
-                        key: const Key('login.submit'),
-                        label: l.signIn,
-                        busy: _busy,
-                        onPressed: _submit,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
+                const PositionedDirectional(
+                  top: 4,
+                  end: 8,
+                  child: LanguageButton(color: Colors.white),
+                ),
+              ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _form(AppLocalizations l) {
+    return AutofillGroup(
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextFormField(
+              key: const Key('login.email'),
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              textDirection: TextDirection.ltr,
+              autofillHints: const [AutofillHints.email],
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(
+                labelText: l.email,
+                prefixIcon: const Icon(Icons.email_outlined),
+              ),
+              validator: (value) {
+                final text = value?.trim() ?? '';
+                if (text.isEmpty) return l.fieldRequired;
+                if (!text.contains('@') || !text.contains('.')) {
+                  return l.invalidEmail;
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              key: const Key('login.password'),
+              controller: _password,
+              obscureText: _obscure,
+              textDirection: TextDirection.ltr,
+              autofillHints: const [AutofillHints.password],
+              textInputAction: _showWorkspace
+                  ? TextInputAction.next
+                  : TextInputAction.done,
+              onFieldSubmitted: (_) => _showWorkspace ? null : _submit(),
+              decoration: InputDecoration(
+                labelText: l.password,
+                prefixIcon: const Icon(Icons.lock_outline),
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscure
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
+                  onPressed: () => setState(() => _obscure = !_obscure),
+                ),
+              ),
+              validator: (value) =>
+                  (value == null || value.isEmpty) ? l.fieldRequired : null,
+            ),
+            const SizedBox(height: 8),
+            if (!_showWorkspace)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  onPressed: () => setState(() => _showWorkspace = true),
+                  child: Text(l.haveWorkspaceCode),
+                ),
+              )
+            else ...[
+              const SizedBox(height: 8),
+              TextFormField(
+                key: const Key('login.workspace'),
+                controller: _workspace,
+                textDirection: TextDirection.ltr,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _submit(),
+                decoration: InputDecoration(
+                  labelText: l.workspaceCode,
+                  helperText: l.workspaceHint,
+                  prefixIcon: const Icon(Icons.business_outlined),
+                ),
+                validator: (value) => (value == null || value.trim().isEmpty)
+                    ? l.fieldRequired
+                    : null,
+              ),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 16),
+              ErrorBanner(message: _error!),
+            ],
+            const SizedBox(height: 24),
+            BigButton(
+              key: const Key('login.submit'),
+              label: l.signIn,
+              busy: _busy,
+              onPressed: _submit,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The app mark: a fingerprint on the brand gradient, with a blue glow.
+class _GlowLogo extends StatelessWidget {
+  const _GlowLogo();
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Container(
+        width: 72,
+        height: 72,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [BrandColors.glowBlue, BrandColors.blue, Color(0xFF0E7490)],
+          ),
+          border: Border.all(color: const Color(0x40FFFFFF)),
+          boxShadow: [
+            BoxShadow(
+              color: BrandColors.glowBlue.withValues(alpha: 0.7),
+              blurRadius: 40,
+              spreadRadius: -4,
+            ),
+            BoxShadow(
+              color: BrandColors.glowCyan.withValues(alpha: 0.35),
+              blurRadius: 70,
+              spreadRadius: 6,
+            ),
+          ],
+        ),
+        child: const Icon(Icons.fingerprint, size: 44, color: Colors.white),
       ),
     );
   }

@@ -11,6 +11,10 @@ import { getTranslations } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { getLocaleCode } from "@/lib/locale";
 import { Duration, TimeRange } from "@/components/LtrValue";
+import { PageHeader } from "@/components/app/PageHeader";
+import { ClipboardList as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
+import { Timer as TimerIcon, TimerReset as TimerResetIcon, UserCheck as UserCheckIcon, UserX as UserXIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -40,13 +44,17 @@ export default async function AttendancePage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <div><h1 className="text-lg font-bold text-foreground">{t("myAttendance")}</h1><p className="text-sm text-muted-foreground">{employee.fullName} · <bdi dir="ltr">{formatTenantDate(now, timeZone, locale === "ar" ? "ar-EG" : "en-US", { month: "long", year: "numeric" })}</bdi></p></div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Card className="border-border p-3"><p className="text-2xl font-bold text-foreground">{stats.present}</p><p className="text-xs text-muted-foreground">{t("present")}</p></Card>
-        <Card className="border-border p-3"><p className="text-2xl font-bold text-foreground">{stats.absent}</p><p className="text-xs text-muted-foreground">{t("absent")}</p></Card>
-        <Card className="border-border p-3"><p className="text-2xl font-bold text-foreground">{stats.late}</p><p className="text-xs text-muted-foreground">{t("lateDays")}</p></Card>
-        <Card className="border-border p-3"><p className="text-2xl font-bold text-foreground">{stats.overtime}</p><p className="text-xs text-muted-foreground">{t("overtimeDays")}</p></Card>
-      </div>
+      <PageHeader
+        title={t("myAttendance")}
+        description={<>{employee.fullName} · <bdi dir="ltr">{formatTenantDate(now, timeZone, locale === "ar" ? "ar-EG" : "en-US", { month: "long", year: "numeric" })}</bdi></>}
+        icon={PageIcon}
+      />
+      <StatGrid columns={4}>
+        <StatCard label={t("present")} value={stats.present} icon={UserCheckIcon} />
+        <StatCard label={t("absent")} value={stats.absent} icon={UserXIcon} />
+        <StatCard label={t("lateDays")} value={stats.late} icon={TimerIcon} />
+        <StatCard label={t("overtimeDays")} value={stats.overtime} icon={TimerResetIcon} />
+      </StatGrid>
       <Card className="border-border">
         {days.length === 0 ? <EmptyState title={t("noAttendanceYet")} icon={ClipboardList} /> : (
           <div className="divide-y divide-border/60">

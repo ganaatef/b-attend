@@ -38,7 +38,7 @@ export function InvoiceActions({ invoiceId }: { invoiceId: string }) {
           setLoading(null);
         }}
       >
-        {loading === "paid" ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <CheckCircle2 className="mr-1 h-3 w-3" />}
+        {loading === "paid" ? <Loader2 className="me-1 h-3 w-3 animate-spin" /> : <CheckCircle2 className="me-1 h-3 w-3" />}
         {t("markPaid")}
       </Button>
       <Button
@@ -55,7 +55,7 @@ export function InvoiceActions({ invoiceId }: { invoiceId: string }) {
           setLoading(null);
         }}
       >
-        <XCircle className="mr-1 h-3 w-3" /> {t("void")}
+        <XCircle className="me-1 h-3 w-3" /> {t("void")}
       </Button>
     </div>
   );

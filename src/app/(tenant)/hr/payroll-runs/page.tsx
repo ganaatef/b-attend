@@ -7,6 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { getRolePermissions, type HrPermission } from "@/lib/hr/permissions";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { CreditCard, Plus, Lock, CheckCircle, Clock, XCircle, Eye } from "lucide-react";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Banknote as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
+import { CheckCircle2 as CheckCircle2Icon, Eye as EyeIcon, FilePen as FilePenIcon, Layers as LayersIcon, Lock as LockIcon, XCircle as XCircleIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -72,58 +76,45 @@ export default async function PayrollRunsPage({
 
   const statusConfig: Record<string, { label: string; cls: string; icon: typeof CreditCard }> = {
     DRAFT: { label: t("draft"), cls: "bg-muted text-muted-foreground border-border", icon: Clock },
-    REVIEW: { label: t("review"), cls: "bg-amber-50 text-amber-600 border-amber-200", icon: Eye },
+    REVIEW: { label: t("review"), cls: "bg-amber-50 text-amber-700 border-amber-200", icon: Eye },
     APPROVED: { label: t("approved"), cls: "bg-blue-50 text-blue-600 border-blue-200", icon: CheckCircle },
-    LOCKED: { label: t("locked"), cls: "bg-brand-success text-white border-transparent", icon: Lock },
+    LOCKED: { label: t("locked"), cls: "border-emerald-600/20 bg-emerald-50 text-emerald-800", icon: Lock },
     CANCELLED: { label: t("cancelled"), cls: "bg-destructive/10 text-destructive border-destructive/20", icon: XCircle },
   };
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-800 mb-4">
+      <PageHeader
+        title={t("title")}
+        icon={PageIcon}
+        actions={
+          <>
+            <Link
+              href="/hr/payroll-runs/new"
+              className="ba-action"
+            >
+              <Plus className="h-3.5 w-3.5" /> {t("newRun")}
+            </Link>
+          </>
+        }
+        description={
+          <>
+            {t("totalRuns")} · {latestRun && `${t(monthKeys[latestRun.month])} ${latestRun.year}`}
+          </>
+        }
+      />
+      <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
         Payroll Preparation — This is a payroll-ready calculation tool. All amounts require accountant review before payment. Taxes and social insurance are not calculated.
       </div>
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("totalRuns")} · {latestRun && `${t(monthKeys[latestRun.month])} ${latestRun.year}`}
-          </p>
-        </div>
-        <Link
-          href="/hr/payroll-runs/new"
-          className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90"
-        >
-          <Plus className="h-3.5 w-3.5" /> {t("newRun")}
-        </Link>
-      </div>
 
-      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{statusCounts.total}</p>
-          <p className="text-xs text-muted-foreground">{t("totalRuns")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-muted-foreground">{statusCounts.DRAFT}</p>
-          <p className="text-xs text-muted-foreground">{t("draft")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-amber-600">{statusCounts.REVIEW}</p>
-          <p className="text-xs text-muted-foreground">{t("review")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-blue-600">{statusCounts.APPROVED}</p>
-          <p className="text-xs text-muted-foreground">{t("approved")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-brand-success">{statusCounts.LOCKED}</p>
-          <p className="text-xs text-muted-foreground">{t("locked")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-destructive">{statusCounts.CANCELLED}</p>
-          <p className="text-xs text-muted-foreground">{t("cancelled")}</p>
-        </Card>
-      </div>
+      <StatGrid columns={6}>
+        <StatCard label={t("totalRuns")} value={statusCounts.total} icon={LayersIcon} />
+        <StatCard label={t("draft")} value={statusCounts.DRAFT} icon={FilePenIcon} tone="neutral" />
+        <StatCard label={t("review")} value={statusCounts.REVIEW} icon={EyeIcon} tone="warning" />
+        <StatCard label={t("approved")} value={statusCounts.APPROVED} icon={CheckCircle2Icon} tone="info" />
+        <StatCard label={t("locked")} value={statusCounts.LOCKED} icon={LockIcon} tone="success" />
+        <StatCard label={t("cancelled")} value={statusCounts.CANCELLED} icon={XCircleIcon} tone="danger" />
+      </StatGrid>
 
       <div className="flex items-center gap-2 text-xs">
         <span className="text-muted-foreground">{t("filterLabel")}</span>
@@ -144,7 +135,7 @@ export default async function PayrollRunsPage({
         ))}
         {years.length > 1 && (
           <>
-            <span className="text-muted-foreground ml-2">{t("yearLabel")}</span>
+            <span className="text-muted-foreground ms-2">{t("yearLabel")}</span>
             <Link
               href={`/hr/payroll-runs${statusFilter ? `?status=${statusFilter}` : ""}`}
               className={`rounded-md px-2 py-1 ${!yearFilter ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
@@ -192,7 +183,7 @@ export default async function PayrollRunsPage({
                       <p className="font-medium text-foreground">
                         {t(monthKeys[run.month])} {run.year}
                         {run.id === latestRun?.id && (
-                          <span className="ml-2 text-xs font-medium text-brand-accent">{t("latest")}</span>
+                          <span className="ms-2 text-xs font-medium text-brand-accent">{t("latest")}</span>
                         )}
                       </p>
                       <p className="text-xs text-muted-foreground">

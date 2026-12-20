@@ -11,6 +11,8 @@ import { CheckCircle2, XCircle, AlertTriangle, HelpCircle } from "lucide-react";
 import { getStatusLabel } from "@/lib/status-labels";
 import { displayDocumentType } from "@/lib/locale-display";
 import { getLocaleCode } from "@/lib/locale";
+import { PageHeader } from "@/components/app/PageHeader";
+import { ClipboardList as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -43,10 +45,10 @@ export default async function DocumentDetailPage({ params }: { params: Promise<{
 
   const statusColor = (status: string) => {
     switch (status) {
-      case "VALID": return "bg-brand-success text-white border-transparent";
+      case "VALID": return "border-emerald-600/20 bg-emerald-50 text-emerald-800";
       case "EXPIRED": return "bg-destructive/10 text-destructive border-destructive/20";
       case "MISSING": return "bg-destructive/10 text-destructive border-destructive/20";
-      case "PENDING_REVIEW": return "bg-amber-50 text-amber-600 border-amber-200";
+      case "PENDING_REVIEW": return "bg-amber-50 text-amber-700 border-amber-200";
       case "REJECTED": return "bg-destructive/10 text-destructive border-destructive/20";
       default: return "";
     }
@@ -57,10 +59,11 @@ export default async function DocumentDetailPage({ params }: { params: Promise<{
       <div>
         <Link href="/hr/documents" className="text-xs text-muted-foreground hover:text-foreground">{t("backToDocuments")}</Link>
         <div className="mt-1 flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-bold text-foreground">{displayDocumentType(doc.documentType, locale)}</h1>
-            <p className="text-sm text-muted-foreground">{doc.employee.fullName} ({doc.employee.employeeCode})</p>
-          </div>
+          <PageHeader
+            title={displayDocumentType(doc.documentType, locale)}
+            description={<>{doc.employee.fullName} ({doc.employee.employeeCode})</>}
+            icon={PageIcon}
+          />
           <Badge variant={doc.status === "VALID" ? "default" : "outline"} className={`text-xs ${statusColor(doc.status)}`}>{getStatusLabel(doc.status, locale)}</Badge>
         </div>
       </div>
@@ -73,7 +76,7 @@ export default async function DocumentDetailPage({ params }: { params: Promise<{
         </Card>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="ba-stagger grid gap-4 sm:grid-cols-2">
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("documentNumber")}</p>
           <p className="text-sm font-semibold text-foreground">{doc.documentNumber ?? "—"}</p>
@@ -90,7 +93,7 @@ export default async function DocumentDetailPage({ params }: { params: Promise<{
           <p className="text-xs text-muted-foreground">{t("expiryDate")}</p>
           <p className="text-sm font-semibold text-foreground">
             {doc.expiryDate ? new Date(doc.expiryDate).toLocaleDateString() : "—"}
-            {isExpiring && <span className="ml-2 text-xs text-amber-600 font-medium">{t("expiringSoonBadge")}</span>}
+            {isExpiring && <span className="ms-2 text-xs text-amber-700 font-medium">{t("expiringSoonBadge")}</span>}
           </p>
         </Card>
       </div>

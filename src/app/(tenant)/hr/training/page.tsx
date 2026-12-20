@@ -11,6 +11,10 @@ import { GraduationCap, BookOpen, Plus, AlertTriangle, CheckCircle2, Clock, Eye,
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { displayTrainingCategory } from "@/lib/locale-display";
+import { PageHeader } from "@/components/app/PageHeader";
+import { GraduationCap as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
+import { Activity as ActivityIcon, AlarmClock as AlarmClockIcon, BookOpen as BookOpenIcon, CheckCircle2 as CheckCircle2Icon, Layers as LayersIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -70,9 +74,9 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
 
   const statusColor = (status: string) => {
     switch (status) {
-      case "COMPLETED": return "bg-brand-success text-white border-transparent";
+      case "COMPLETED": return "border-emerald-600/20 bg-emerald-50 text-emerald-800";
       case "OVERDUE": return "bg-destructive/10 text-destructive border-destructive/20";
-      case "IN_PROGRESS": return "bg-amber-50 text-amber-600 border-amber-200";
+      case "IN_PROGRESS": return "bg-amber-50 text-amber-700 border-amber-200";
       case "ASSIGNED": return "";
       case "CANCELLED": return "bg-muted text-muted-foreground border-border";
       default: return "";
@@ -82,45 +86,33 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("totalCourses")}: {totalCourses} · {t("totalAssignments")}: {totalAssignments} · {t("overdueCount", { count: overdueAssignments })}</p>
-        </div>
-        {canManage && (
-          <div className="flex items-center gap-2">
-            <Link href="/hr/training/courses/new" className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
-              <Plus className="h-3.5 w-3.5" /> {t("newCourse")}
-            </Link>
-            <Link href="/hr/training/assignments/new" className="inline-flex items-center gap-1.5 rounded-md bg-brand-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-accent/90">
-              <Plus className="h-3.5 w-3.5" /> {t("assignTraining")}
-            </Link>
-          </div>
-        )}
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={<>{t("totalCourses")}: {totalCourses} · {t("totalAssignments")}: {totalAssignments} · {t("overdueCount", { count: overdueAssignments })}</>}
+        icon={PageIcon}
+        actions={
+          <>
+            {canManage && (
+              <div className="flex items-center gap-2">
+                <Link href="/hr/training/courses/new" className="ba-action ba-action--ghost">
+                  <Plus className="h-3.5 w-3.5" /> {t("newCourse")}
+                </Link>
+                <Link href="/hr/training/assignments/new" className="ba-action">
+                  <Plus className="h-3.5 w-3.5" /> {t("assignTraining")}
+                </Link>
+              </div>
+            )}
+          </>
+        }
+      />
 
-      <div className="grid gap-4 sm:grid-cols-5">
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{totalCourses}</p>
-          <p className="text-xs text-muted-foreground">{t("totalCourses")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{activeCourses}</p>
-          <p className="text-xs text-muted-foreground">{t("activeCourses")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{totalAssignments}</p>
-          <p className="text-xs text-muted-foreground">{t("totalAssignments")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{completedAssignments}</p>
-          <p className="text-xs text-muted-foreground">{t("completed")}</p>
-        </Card>
-        <Card className={`border-border p-4 ${overdueAssignments > 0 ? "border-amber-300 bg-amber-50/40" : ""}`}>
-          <p className="text-2xl font-bold text-foreground">{overdueAssignments}</p>
-          <p className="text-xs text-muted-foreground">{t("overdue")}</p>
-        </Card>
-      </div>
+      <StatGrid columns={5}>
+        <StatCard label={t("totalCourses")} value={totalCourses} icon={BookOpenIcon} />
+        <StatCard label={t("activeCourses")} value={activeCourses} icon={ActivityIcon} />
+        <StatCard label={t("totalAssignments")} value={totalAssignments} icon={LayersIcon} />
+        <StatCard label={t("completed")} value={completedAssignments} icon={CheckCircle2Icon} />
+        <StatCard label={t("overdue")} value={overdueAssignments} icon={AlarmClockIcon} highlight={overdueAssignments > 0} />
+      </StatGrid>
 
       <Tabs defaultValue={tab || "courses"} className="space-y-4">
         <TabsList>
@@ -134,7 +126,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-semibold text-foreground">{t("trainingCourses")}</CardTitle>
                 {canManage && (
-                  <Link href="/hr/training/courses" className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
+                  <Link href="/hr/training/courses" className="ba-action ba-action--ghost">
                     {t("viewAll")}
                   </Link>
                 )}
@@ -173,7 +165,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-semibold text-foreground">{t("trainingAssignments")}</CardTitle>
-                <Link href="/hr/training/assignments" className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
+                <Link href="/hr/training/assignments" className="ba-action ba-action--ghost">
                   {t("viewAll")}
                 </Link>
               </div>

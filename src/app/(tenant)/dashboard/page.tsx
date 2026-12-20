@@ -208,7 +208,7 @@ export default async function DashboardPage() {
         })}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="ba-stagger grid gap-4 lg:grid-cols-2">
         <Card className="ba-enter" style={{ "--d": "340ms" } as React.CSSProperties}>
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">

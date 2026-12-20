@@ -18,6 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { Sparkles, TrendingUp, Target, Sunrise, Trophy, BookOpen, Lock, Heart } from "lucide-react";
+import { PageHeader } from "@/components/app/PageHeader";
 import {
   calculateConsistencyScore,
   getEmployeeAttendanceStats,
@@ -80,7 +81,7 @@ export default async function CoachPage() {
             <Lock className="mx-auto h-10 w-10 text-muted-foreground" />
             <h2 className="mt-3 text-base font-semibold text-foreground">{t("notAvailable")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{coachGate.reason}</p>
-            <Link href="/billing" className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+            <Link href="/billing" className="ba-action mt-4">
               {t("viewPlans")}
             </Link>
           </CardContent>
@@ -203,7 +204,7 @@ export default async function CoachPage() {
   const tips = storedTips.length > 0 ? storedTips : defaultCoachTips(locale).slice(0, 6);
 
   const levelColor: Record<string, string> = {
-    EXCELLENT: "bg-brand-success text-white",
+    EXCELLENT: "border-emerald-600/20 bg-emerald-50 text-emerald-800",
     GOOD: "bg-brand-accent text-white",
     NEEDS_ATTENTION: "bg-amber-500 text-white",
     NEEDS_SUPPORT: "bg-orange-500 text-white",
@@ -212,21 +213,19 @@ export default async function CoachPage() {
   const scoreColor: Record<string, string> = {
     EXCELLENT: "text-brand-success",
     GOOD: "text-brand-accent",
-    NEEDS_ATTENTION: "text-amber-600",
+    NEEDS_ATTENTION: "text-amber-700",
     NEEDS_SUPPORT: "text-orange-600",
   };
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       {/* Header */}
-      <div>
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-brand-accent" />
-          <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-          <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{getProviderDisplayName()}</span>
-        </div>
-        <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        icon={Sparkles}
+        actions={<Badge variant="neutral">{getProviderDisplayName()}</Badge>}
+      />
 
       {/* Daily motivation — most prominent */}
       {motivation && (
@@ -301,7 +300,7 @@ export default async function CoachPage() {
 
       {/* Weekly + Monthly summaries — only show when there is data */}
       {hasEnoughData && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="ba-stagger grid gap-4 sm:grid-cols-2">
           <Card>
             <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("thisWeek")}</CardTitle></CardHeader>
             <CardContent>
@@ -334,7 +333,7 @@ export default async function CoachPage() {
       {/* AI summary cards — only show when summary exists */}
       {summary && (
         <>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="ba-stagger grid gap-4 sm:grid-cols-2">
             <Card className="border-brand-success/30">
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
@@ -352,7 +351,7 @@ export default async function CoachPage() {
             <Card className="border-amber-300">
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
-                  <Target className="h-4 w-4 text-amber-600" />
+                  <Target className="h-4 w-4 text-amber-700" />
                   <CardTitle className="text-sm font-semibold text-foreground">{t("improvementAreas")}</CardTitle>
                 </div>
               </CardHeader>
@@ -389,7 +388,7 @@ export default async function CoachPage() {
 
       {/* Streak + Achievements — only show when there is data */}
       {hasEnoughData && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="ba-stagger grid gap-4 sm:grid-cols-2">
           <Card>
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">

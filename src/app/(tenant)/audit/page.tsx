@@ -10,6 +10,8 @@ import { formatDateTime } from "@/lib/utils";
 import { displayAuditAction } from "@/lib/locale-display";
 import { getLocaleCode } from "@/lib/locale";
 import { getTenantTimeZone } from "@/lib/auth/tenant";
+import { PageHeader } from "@/components/app/PageHeader";
+import { ScrollText as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -30,16 +32,20 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
-      <div><h1 className="text-lg font-bold text-foreground">{t("title")}</h1><p className="text-sm text-muted-foreground">{t("subtitle")}</p></div>
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        icon={PageIcon}
+      />
       <div className="flex flex-wrap gap-1.5">
-        <a href="/audit" className={`rounded-md px-3 py-1.5 text-xs font-medium ${!params.action ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground hover:bg-muted"}`}>{t("all")}</a>
-        {actions.map((a) => <a key={a.action} href={`/audit?action=${a.action}`} className={`rounded-md px-3 py-1.5 text-xs font-medium ${params.action === a.action ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground hover:bg-muted"}`}>{displayAuditAction(a.action, locale)}</a>)}
+        <a href="/audit" className="ba-pill" data-active={!params.action}>{t("all")}</a>
+        {actions.map((a) => <a key={a.action} href={`/audit?action=${a.action}`} className="ba-pill" data-active={params.action === a.action}>{displayAuditAction(a.action, locale)}</a>)}
       </div>
       <Card className="border-border">
         {logs.length === 0 ? <EmptyState title={t("noAudit")} icon={ScrollText} /> : (
-          <div className="max-h-[70vh] overflow-y-auto battend-scroll">
-            <table className="w-full text-sm">
-              <thead className="sticky top-0 border-b border-border bg-card text-xs text-muted-foreground">
+          <div className="ba-table-wrap">
+            <table className="ba-table">
+              <thead>
                 <tr>
                   <th className="px-4 py-3 text-start font-medium">{t("time")}</th>
                   <th className="px-4 py-3 text-start font-medium">{t("actor")}</th>
@@ -50,7 +56,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
               </thead>
               <tbody>
                 {logs.map((l) => (
-                  <tr key={l.id} className="border-b border-border/60 last:border-0">
+                  <tr key={l.id}>
                     <td className="px-4 py-2.5 text-xs text-muted-foreground whitespace-nowrap">{formatDateTime(l.createdAt, "en-US", timeZone)}</td>
                     <td className="px-4 py-2.5 text-xs text-foreground">{l.actorEmail}</td>
                     <td className="px-4 py-2.5"><Badge variant="outline" className="text-xs">{displayAuditAction(l.action, locale)}</Badge></td>

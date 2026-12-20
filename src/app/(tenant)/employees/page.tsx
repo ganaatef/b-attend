@@ -14,6 +14,8 @@ import { EmployeeForm } from "./EmployeeForm";
 import { getTranslations, getLocale } from "next-intl/server";
 import { employeeDisplayName } from "@/lib/employee-display";
 import { getStatusLabel } from "@/lib/status-labels";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Users as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -36,37 +38,43 @@ export default async function EmployeesPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
-      <div className="flex items-center justify-between">
-        <div><h1 className="text-lg font-bold text-foreground">{t("title")}</h1><p className="text-sm text-muted-foreground">{t("count", { count: employees.length })}</p></div>
-        {formData && <Link href="/employees/new" className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90"><Plus className="h-3.5 w-3.5" /> {t("newEmployee")}</Link>}
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("count", { count: employees.length })}
+        icon={PageIcon}
+        actions={
+          <>
+            {formData && <Link href="/employees/new" className="ba-action"><Plus className="h-3.5 w-3.5" /> {t("newEmployee")}</Link>}
+          </>
+        }
+      />
       {formData && <Card className="border-border p-4">
         <h2 className="mb-3 text-sm font-semibold text-foreground">{t("quickAdd")}</h2>
         <EmployeeForm {...formData} />
       </Card>}
       <Card className="border-border">
         {employees.length === 0 ? <EmptyState title={t("noEmployees")} icon={Users} /> : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b border-border text-xs text-muted-foreground">
+          <div className="ba-table-wrap">
+            <table className="ba-table">
+              <thead>
                 <tr>
-                  <th className="px-4 py-3 text-left font-medium">{t("code")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("name")}</th>
-                  <th className="hidden px-4 py-3 text-left font-medium sm:table-cell">{t("branch")}</th>
-                  <th className="hidden px-4 py-3 text-left font-medium sm:table-cell">{t("department")}</th>
-                  <th className="hidden px-4 py-3 text-left font-medium sm:table-cell">{t("jobTitle")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("status")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("code")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("name")}</th>
+                  <th className="hidden px-4 py-3 text-start font-medium sm:table-cell">{t("branch")}</th>
+                  <th className="hidden px-4 py-3 text-start font-medium sm:table-cell">{t("department")}</th>
+                  <th className="hidden px-4 py-3 text-start font-medium sm:table-cell">{t("jobTitle")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("status")}</th>
                 </tr>
               </thead>
               <tbody>
                 {employees.map((e) => (
-                  <tr key={e.id} className="border-b border-border/60 last:border-0 hover:bg-muted/30">
+                  <tr key={e.id}>
                     <td className="px-4 py-3"><Link href={`/employees/${e.id}`} className="font-medium text-brand-accent hover:underline">{e.employeeCode}</Link></td>
                     <td className="px-4 py-3"><p className="font-medium text-foreground">{employeeDisplayName(e, locale)}</p><p className="text-xs text-muted-foreground">{e.phone ?? "—"}</p></td>
                     <td className="hidden px-4 py-3 text-muted-foreground sm:table-cell">{e.branch?.name ?? "—"}</td>
                     <td className="hidden px-4 py-3 text-muted-foreground sm:table-cell">{e.department?.name ?? "—"}</td>
                     <td className="hidden px-4 py-3 text-muted-foreground sm:table-cell">{e.jobTitle ?? "—"}</td>
-                    <td className="px-4 py-3"><Badge variant={e.status === "ACTIVE" ? "default" : "destructive"} className={e.status === "ACTIVE" ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>{getStatusLabel(e.status, locale)}</Badge></td>
+                    <td className="px-4 py-3"><Badge variant={e.status === "ACTIVE" ? "success" : "danger"}>{getStatusLabel(e.status, locale)}</Badge></td>
                   </tr>
                 ))}
               </tbody>
