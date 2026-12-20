@@ -878,6 +878,20 @@ html[lang="en"] .ba-table > thead > tr > th {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 6px 14px -8px var(--ba-tile-shadow);
 }
 
+/* ---------- Cards that hold a form ---------- */
+/* A soft accent line along the top edge marks an editable surface. */
+[data-slot="card"]:has(form)::before {
+  content: "";
+  position: absolute;
+  inset-inline: 1.5rem;
+  inset-block-start: -1px;
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent, var(--ba-accent-line), var(--ba-tile-to), var(--ba-accent-line), transparent);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
 /* ---------- List rows (cards inside cards) ---------- */
 .ba-row {
   border-radius: 0.75rem;

@@ -91,7 +91,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   };
 
   return (
-            <Card key={r.key} className="border-border p-4">
+            <Card key={r.key} className="ba-hover-lift border-border p-4">
               <div className="flex items-start gap-3">
                 <div className="flex h-9 w-9 items-center justify-center rounded-md bg-brand-accent/10 text-brand-accent"><Icon className="h-5 w-5" /></div>
                 <div className="flex-1 min-w-0">

@@ -16,6 +16,7 @@ import { getStatusLabel } from "@/lib/status-labels";
 import { adminPageMetadata } from "@/lib/admin-metadata";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Brain as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
 
 export async function generateMetadata() {
   return adminPageMetadata("adminAi");
@@ -143,14 +144,11 @@ export default async function AdminAiPage() {
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("aiFeatureUsage")}</CardTitle></CardHeader>
         <CardContent>
           {Object.keys(stats.byFeature).length === 0 ? <p className="text-sm text-muted-foreground">{t("noUsageData")}</p> : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+            <StatGrid columns={5}>
               {Object.entries(stats.byFeature).map(([k, v]) => (
-                <div key={k} className="rounded-md border border-border bg-card p-3 text-center">
-                  <p className="text-2xl font-bold text-foreground">{v}</p>
-                  <p className="text-xs text-muted-foreground">{getStatusLabel(k, locale)}</p>
-                </div>
+                <StatCard key={k} label={getStatusLabel(k, locale)} value={v} icon={Brain} />
               ))}
-            </div>
+            </StatGrid>
           )}
         </CardContent>
       </Card>

@@ -306,11 +306,11 @@ export default async function HRReportsPage({
         </p>
       </PageHeader>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="ba-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {visibleReports.map((report) => {
           const Icon = report.icon;
           return (
-            <Card key={report.id} className="border-border transition-shadow hover:shadow-[var(--shadow-lift)]">
+            <Card key={report.id} className="ba-hover-lift border-border transition-shadow hover:shadow-[var(--shadow-lift)]">
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-2">

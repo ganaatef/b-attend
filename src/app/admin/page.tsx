@@ -92,7 +92,7 @@ export default async function AdminDashboard() {
         ))}
       </StatGrid>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="ba-stagger grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">

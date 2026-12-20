@@ -40,7 +40,7 @@ export default async function BranchDetailPage({ params }: { params: Promise<{ i
         icon={PageIcon}
         back={{ href: "/branches", label: <><span className="rtl:hidden">←</span><span className="ltr:hidden">→</span> {t("title")}</> }}
       />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="ba-stagger grid gap-4 sm:grid-cols-3">
         <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">{t("geofenceRadius")}</p><p className="text-lg font-bold text-foreground">{t("geofenceMeters", { radius: branch.geofenceRadius })}</p></CardContent></Card>
         <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">{t("employeesLabel")}</p><p className="text-lg font-bold text-foreground">{employees.length}</p></CardContent></Card>
         <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">{t("scheduledToday")}</p><p className="text-lg font-bold text-foreground">{schedulesToday.length}</p></CardContent></Card>

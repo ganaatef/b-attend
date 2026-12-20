@@ -76,7 +76,7 @@ export default async function ContractDetailPage({ params }: { params: Promise<{
         </Card>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="ba-stagger grid gap-4 sm:grid-cols-2">
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("contractTypeLabelDetail")}</p>
            <p className="text-sm font-semibold text-foreground">{displayContractType(contract.contractType, locale)}</p>

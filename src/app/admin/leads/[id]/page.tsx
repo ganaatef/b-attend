@@ -62,7 +62,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
         <LeadBadge status={lead.status} />
       </PageHeader>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="ba-stagger grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("detailsTitle")}</CardTitle></CardHeader>
           <CardContent>

@@ -33,9 +33,9 @@ export default async function PlansPage() {
         description={t("planCount", { count: plans.length })}
         icon={PageIcon}
       />
-      <div className="grid gap-4 lg:grid-cols-5">
+      <div className="ba-stagger grid gap-4 lg:grid-cols-5">
         {plans.map((p) => (
-          <Card key={p.id} className="border-border p-4">
+          <Card key={p.id} className="ba-hover-lift border-border p-4">
             <div className="flex items-center justify-between">
               <PlanBadge name={p.name} isTrial={p.isTrial} isCustom={p.isCustom} />
               <span className="text-xs text-muted-foreground">{p._count.subscriptions} {t("subs")}</span>
@@ -51,7 +51,7 @@ export default async function PlansPage() {
             </div>
             <div className="mt-3 flex flex-wrap gap-1">
               {p.features.filter((f) => f.enabled).slice(0, 5).map((f) => (
-                <span key={f.key} className="rounded bg-brand-accent/10 px-1.5 py-0.5 text-xs font-medium text-brand-accent">{f.key}</span>
+                <span key={f.key} className="rounded-full border border-sky-600/20 bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800">{f.key}</span>
               ))}
               {p.features.filter((f) => f.enabled).length > 5 && <span className="text-xs text-muted-foreground">{t("more", { count: p.features.filter((f) => f.enabled).length - 5 })}</span>}
             </div>

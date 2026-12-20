@@ -69,7 +69,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="ba-stagger grid gap-4 sm:grid-cols-3">
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("statusLabel")}</p>
           <p className="text-sm font-semibold text-foreground">{getStatusLabel(asset.status, statusLocale)}</p>

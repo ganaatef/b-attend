@@ -58,17 +58,17 @@ export default async function BillingPage() {
         </div>
       ) : null}
 
-      <Card>
+      <Card className="ba-gradient-border">
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("currentSubscription")}</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           {subscription && plan ? (
             <>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <PlanBadge name={plan.name} isTrial={plan.isTrial} isCustom={plan.isCustom} />
                 <SubscriptionBadge status={subscription.status} />
                 <Badge variant="outline" className="text-xs">{subscription.billingCycle}</Badge>
               </div>
-              <div className="text-2xl font-bold text-foreground">
+              <div className="text-3xl font-bold tracking-tight text-foreground">
                 {plan.isTrial ? t("freeTrial") : plan.isCustom ? t("customPlan") : money(subscription.billingCycle === "MONTHLY" ? subscription.monthlyAmount : subscription.annualAmount, subscription.currency)}
                 {!plan.isTrial && !plan.isCustom && (
                   <span className="text-sm font-normal text-muted-foreground"> /{subscription.billingCycle === "MONTHLY" ? t("perMonth") : t("perYear")}</span>

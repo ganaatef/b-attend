@@ -133,7 +133,7 @@ export default async function OffboardingDetailPage({ params }: { params: Promis
       )}
 
       {canManage && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="ba-stagger grid gap-4 sm:grid-cols-2">
           <Card className="border-border">
             <CardHeader className="pb-3">
               <CardTitle className="text-sm font-semibold text-foreground">{t("disableUserAccess")}</CardTitle>

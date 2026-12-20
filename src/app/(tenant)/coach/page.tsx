@@ -300,7 +300,7 @@ export default async function CoachPage() {
 
       {/* Weekly + Monthly summaries — only show when there is data */}
       {hasEnoughData && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="ba-stagger grid gap-4 sm:grid-cols-2">
           <Card>
             <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("thisWeek")}</CardTitle></CardHeader>
             <CardContent>
@@ -333,7 +333,7 @@ export default async function CoachPage() {
       {/* AI summary cards — only show when summary exists */}
       {summary && (
         <>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="ba-stagger grid gap-4 sm:grid-cols-2">
             <Card className="border-brand-success/30">
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
@@ -388,7 +388,7 @@ export default async function CoachPage() {
 
       {/* Streak + Achievements — only show when there is data */}
       {hasEnoughData && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="ba-stagger grid gap-4 sm:grid-cols-2">
           <Card>
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">

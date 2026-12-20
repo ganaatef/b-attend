@@ -106,7 +106,7 @@ export default async function WarningDetailPage({ params }: { params: Promise<{ 
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="ba-stagger grid gap-4 sm:grid-cols-2">
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">Employee</p>
           <p className="text-sm font-semibold text-foreground">{warning.employee.fullName}</p>

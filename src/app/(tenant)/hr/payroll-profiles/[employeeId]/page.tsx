@@ -75,7 +75,7 @@ export default async function PayrollProfileDetailPage({
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="ba-stagger grid gap-4 sm:grid-cols-2">
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("employeeLabel")}</p>
           <p className="text-sm font-semibold text-foreground">{profile.employee.fullName}</p>

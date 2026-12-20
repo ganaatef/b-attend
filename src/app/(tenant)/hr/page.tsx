@@ -168,7 +168,7 @@ export default async function HrDashboardPage() {
         ))}
       </StatGrid>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="ba-stagger grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("quickLinks")}</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-2 gap-2">

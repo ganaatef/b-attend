@@ -3,12 +3,12 @@ import { db } from "@/lib/db";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, Server, Database, Cpu, HardDrive } from "lucide-react";
-import { formatNumber } from "@/lib/utils";
 import { adminPageMetadata } from "@/lib/admin-metadata";
 import { getTranslations } from "next-intl/server";
 import { requirePlatformPage } from "@/lib/auth/platform-page-guard";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Server as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
 
 export async function generateMetadata() {
   return adminPageMetadata("adminSystem");
@@ -55,7 +55,7 @@ export default async function SystemPage() {
         icon={PageIcon}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="ba-stagger grid gap-4 sm:grid-cols-2">
         {checks.map((c) => {
           const Icon = c.icon;
           return (
@@ -63,7 +63,7 @@ export default async function SystemPage() {
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-xs font-medium text-muted-foreground">{c.label}</CardTitle>
-                  <Icon className="h-4 w-4 text-muted-foreground" />
+                  <span className={`ba-tile h-8 w-8 rounded-lg ${c.ok ? "ba-tile--success" : "ba-tile--danger"}`} aria-hidden="true"><Icon className="h-4 w-4" /></span>
                 </div>
               </CardHeader>
               <CardContent>
@@ -83,14 +83,11 @@ export default async function SystemPage() {
       <Card>
         <CardHeader><CardTitle className="text-sm font-semibold text-foreground">{t("recordCounts")}</CardTitle></CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <StatGrid>
             {counts.map((c) => (
-              <div key={c.label}>
-                <p className="text-2xl font-bold text-foreground">{formatNumber(c.value)}</p>
-                <p className="text-xs text-muted-foreground">{c.label}</p>
-              </div>
+              <StatCard key={c.label} label={c.label} value={c.value} icon={Database} tone="neutral" />
             ))}
-          </div>
+          </StatGrid>
         </CardContent>
       </Card>
 

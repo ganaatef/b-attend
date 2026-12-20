@@ -95,7 +95,7 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
         {tenant.subscription && <SubscriptionBadge status={tenant.subscription.status} />}
       </PageHeader>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="ba-stagger grid gap-4 lg:grid-cols-3">
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-xs font-medium text-muted-foreground">{tn("businessType")}</CardTitle></CardHeader>
           <CardContent>
@@ -143,7 +143,7 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="ba-stagger grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-semibold text-foreground">{tn("branchesCountTitle", { count: branches.length })}</CardTitle>
@@ -187,7 +187,7 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="ba-stagger grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-semibold text-foreground">{ti("countTitle", { count: tenant._count.invoices })}</CardTitle>

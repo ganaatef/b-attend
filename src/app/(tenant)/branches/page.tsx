@@ -50,11 +50,11 @@ export default async function BranchesPage() {
           <BranchForm />
         )}
       </Card>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="ba-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {branches.length === 0 ? (
           <div className="sm:col-span-2 lg:col-span-3"><EmptyState title={t("noBranches")} description={t("noBranchesDesc")} icon={Building2} /></div>
         ) : branches.map((b) => (
-          <Card key={b.id} className="border-border p-4">
+          <Card key={b.id} className="ba-hover-lift border-border p-4">
             <div className="flex items-start justify-between">
               <div>
                 <Link href={`/branches/${b.id}`} className="font-medium text-foreground hover:text-brand-accent">{b.name}</Link>

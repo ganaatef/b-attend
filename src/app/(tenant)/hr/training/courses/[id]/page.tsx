@@ -60,7 +60,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ i
         </Card>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="ba-stagger grid gap-4 sm:grid-cols-2">
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("category")}</p>
           <p className="text-sm font-semibold text-foreground">{displayTrainingCategory(course.category, locale)}</p>
