@@ -304,7 +304,7 @@ export default async function HRReportsPage({
         {visibleReports.map((report) => {
           const Icon = report.icon;
           return (
-            <Card key={report.id} className="border-border hover:shadow-sm transition-shadow">
+            <Card key={report.id} className="border-border transition-shadow hover:shadow-[var(--shadow-lift)]">
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-2">

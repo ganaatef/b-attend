@@ -5,6 +5,7 @@
  * Reads session from server via prop, provides logout handler.
  */
 import { useRouter } from "next/navigation";
+import { MotionConfig } from "framer-motion";
 import { Sidebar, type SidebarUser } from "./Sidebar";
 import { Header } from "./Header";
 import { MobileBottomNav } from "./MobileBottomNav";
@@ -29,19 +30,23 @@ export function AppShell({ session, children }: { session: AppShellSession; chil
   }
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <div className="contents print:hidden"><Sidebar user={session} /></div>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="print:hidden">
-          {session.subscriptionStatus && session.subscriptionStatus !== "ACTIVE" && (
-            <SubscriptionBanner status={session.subscriptionStatus} trialEndsAt={session.trialEndsAt} />
-          )}
-          <Header user={session} onLogout={handleLogout} />
-          {SHOW_DEMO_BANNER ? <DemoBanner /> : null}
+    // MotionConfig: every framer-motion animation in the shell (sidebar and
+    // bottom-nav indicators) stands still for reduced-motion visitors.
+    <MotionConfig reducedMotion="user">
+      <div className="flex min-h-screen bg-background">
+        <div className="contents print:hidden"><Sidebar user={session} /></div>
+        <div className="flex min-w-0 flex-1 flex-col bg-[radial-gradient(70%_340px_at_50%_0%,rgba(30,136,229,0.08),transparent)] bg-no-repeat print:bg-none">
+          <div className="print:hidden">
+            {session.subscriptionStatus && session.subscriptionStatus !== "ACTIVE" && (
+              <SubscriptionBanner status={session.subscriptionStatus} trialEndsAt={session.trialEndsAt} />
+            )}
+            <Header user={session} onLogout={handleLogout} />
+            {SHOW_DEMO_BANNER ? <DemoBanner /> : null}
+          </div>
+          <main className="flex-1 px-4 py-6 pb-24 sm:px-6 md:pb-6 print:p-0">{children}</main>
+          <div className="print:hidden"><MobileBottomNav /></div>
         </div>
-        <main className="flex-1 px-4 py-6 pb-24 sm:px-6 md:pb-6 print:p-0">{children}</main>
-        <div className="print:hidden"><MobileBottomNav /></div>
       </div>
-    </div>
+    </MotionConfig>
   );
 }
