@@ -12,6 +12,8 @@ import { ensureDefaultLeaveTypes, ensureLeaveBalances } from "@/lib/hr/leave-bal
 import { leaveTypeDisplayName } from "@/lib/hr/leave-rules";
 import { formatDayKey, tenantToday } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
+import { PageHeader } from "@/components/app/PageHeader";
+import { CalendarDays as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -29,10 +31,11 @@ export default async function MyLeavePage() {
   if (!employee) {
     return (
       <div className="mx-auto max-w-3xl space-y-4">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-        </div>
+        <PageHeader
+          title={t("title")}
+          description={t("subtitle")}
+          icon={PageIcon}
+        />
         <Card>
           <CardContent className="py-6">
             <p className="text-center text-sm text-muted-foreground">{t("noLinkedEmployee")}</p>
@@ -71,7 +74,7 @@ export default async function MyLeavePage() {
     switch (status) {
       case "APPROVED": return "bg-brand-success text-white border-transparent";
       case "REJECTED": return "bg-destructive/10 text-destructive border-destructive/20";
-      case "PENDING": return "bg-amber-50 text-amber-600 border-amber-200";
+      case "PENDING": return "bg-amber-50 text-amber-700 border-amber-200";
       case "CANCELLED": return "bg-muted text-muted-foreground border-border";
       default: return "";
     }
@@ -79,10 +82,11 @@ export default async function MyLeavePage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("myLeaveTitle")}</h1>
-        <p className="text-sm text-muted-foreground">{t("myLeaveSubtitle")}</p>
-      </div>
+      <PageHeader
+        title={t("myLeaveTitle")}
+        description={t("myLeaveSubtitle")}
+        icon={PageIcon}
+      />
 
       <Card className="border-border">
         <CardHeader className="pb-3">

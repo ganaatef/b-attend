@@ -66,7 +66,7 @@ export default async function WarningDetailPage({ params }: { params: Promise<{ 
       case "HIGH":
         return <Badge variant="destructive" className="text-xs">{getStatusLabel(sev, locale)}</Badge>;
       case "MEDIUM":
-        return <Badge variant="outline" className="text-xs border-amber-300 text-amber-600">{getStatusLabel(sev, locale)}</Badge>;
+        return <Badge variant="outline" className="text-xs border-amber-300 text-amber-700">{getStatusLabel(sev, locale)}</Badge>;
       case "LOW":
         return <Badge variant="default" className="text-xs">{getStatusLabel(sev, locale)}</Badge>;
       default:

@@ -21,6 +21,8 @@ import { CalendarDays, Download, Lock, Plus, CheckCircle2, XCircle, Clock, Trash
 import { getTranslations, getLocale } from "next-intl/server";
 import { PageHeader } from "@/components/app/PageHeader";
 import { CalendarDays as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
+import { CheckCircle2 as CheckCircle2Icon, Hourglass as HourglassIcon, Plane as PlaneIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -99,7 +101,7 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
     switch (status) {
       case "APPROVED": return "bg-brand-success text-white border-transparent";
       case "REJECTED": return "bg-destructive/10 text-destructive border-destructive/20";
-      case "PENDING": return "bg-amber-50 text-amber-600 border-amber-200";
+      case "PENDING": return "bg-amber-50 text-amber-700 border-amber-200";
       case "CANCELLED": return "bg-muted text-muted-foreground border-border";
       default: return "";
     }
@@ -124,24 +126,12 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-4">
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{pendingCount}</p>
-          <p className="text-xs text-muted-foreground">{t("pendingCount")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{approvedCount}</p>
-          <p className="text-xs text-muted-foreground">{t("approvedAllTime")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{onLeaveToday}</p>
-          <p className="text-xs text-muted-foreground">{t("onLeaveTodayCount")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{leaveTypes.filter((lt) => lt.active).length}</p>
-          <p className="text-xs text-muted-foreground">{t("activeLeaveTypes")}</p>
-        </Card>
-      </div>
+      <StatGrid columns={4}>
+        <StatCard label={t("pendingCount")} value={pendingCount} icon={HourglassIcon} />
+        <StatCard label={t("approvedAllTime")} value={approvedCount} icon={CheckCircle2Icon} />
+        <StatCard label={t("onLeaveTodayCount")} value={onLeaveToday} icon={PlaneIcon} />
+        <StatCard label={t("activeLeaveTypes")} value={leaveTypes.filter((lt) => lt.active).length} icon={PlaneIcon} />
+      </StatGrid>
 
       <Tabs defaultValue={tab || "requests"} className="space-y-4">
         <TabsList>

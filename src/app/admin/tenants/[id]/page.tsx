@@ -2,7 +2,6 @@
  * /admin/tenants/[id] — tenant detail with usage, subscription, invoices, audit, actions.
  */
 import type { Metadata } from "next";
-import Link from "next/link";
 import { adminPageMetadata } from "@/lib/admin-metadata";
 import { notFound } from "next/navigation";
 import { getTranslations, getLocale } from "next-intl/server";
@@ -20,6 +19,7 @@ import { formatDateTime } from "@/lib/utils";
 import { formatMoney } from "@/lib/money";
 import { effectiveInvoiceStatus } from "@/lib/billing/invoice-status";
 import { displayBusinessType, displayAuditAction } from "@/lib/locale-display";
+import { PageHeader } from "@/components/app/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -83,21 +83,17 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Link href="/admin/tenants" className="hover:text-foreground">{tn("tenantsLink")}</Link>
-          </div>
-          <h1 className="mt-1 text-lg font-bold text-foreground">{tenant.name}</h1>
-          <p className="text-sm text-muted-foreground">{tenant.ownerName} · {tenant.ownerEmail} · {tenant.ownerPhone}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <TenantStatusBadge status={tenant.status} />
-            {plan && <PlanBadge name={plan.name} isTrial={plan.isTrial} isCustom={plan.isCustom} />}
-            {tenant.subscription && <SubscriptionBadge status={tenant.subscription.status} />}
-          </div>
-        </div>
-        <TenantActions tenantId={tenant.id} status={tenant.status} />
-      </div>
+      <PageHeader
+        title={tenant.name}
+        description={<>{tenant.ownerName} · {tenant.ownerEmail} · {tenant.ownerPhone}</>}
+        icon={Building2}
+        back={{ href: "/admin/tenants", label: tn("tenantsLink") }}
+        actions={<TenantActions tenantId={tenant.id} status={tenant.status} />}
+      >
+        <TenantStatusBadge status={tenant.status} />
+        {plan && <PlanBadge name={plan.name} isTrial={plan.isTrial} isCustom={plan.isCustom} />}
+        {tenant.subscription && <SubscriptionBadge status={tenant.subscription.status} />}
+      </PageHeader>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card>
@@ -156,7 +152,7 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
             {branches.length === 0 ? <EmptyState title={tn("noBranches")} icon={Building2} /> : (
               <div className="space-y-2">
                 {branches.map((b) => (
-                  <div key={b.id} className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-sm">
+                  <div key={b.id} className="ba-row flex items-center justify-between px-3 py-2 text-sm">
                     <div>
                       <p className="font-medium text-foreground">{b.name}</p>
                       <p className="text-xs text-muted-foreground">{b.address ?? b.city ?? "—"}</p>
@@ -177,7 +173,7 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
             {employees.length === 0 ? <EmptyState title={tn("noEmployees")} icon={Users} /> : (
               <div className="space-y-2">
                 {employees.map((e) => (
-                  <div key={e.id} className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-sm">
+                  <div key={e.id} className="ba-row flex items-center justify-between px-3 py-2 text-sm">
                     <div>
                       <p className="font-medium text-foreground">{e.fullName}</p>
                       <p className="text-xs text-muted-foreground">{e.employeeCode} · {e.branch?.name ?? "—"}</p>
@@ -200,7 +196,7 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
             {invoices.length === 0 ? <EmptyState title={ti("noInvoices")} icon={FileBarChart} /> : (
               <div className="space-y-2">
                 {invoices.map((inv) => (
-                  <div key={inv.id} className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-sm">
+                  <div key={inv.id} className="ba-row flex items-center justify-between px-3 py-2 text-sm">
                     <div>
                       <p className="font-medium text-foreground">{inv.number}</p>
                       <p className="text-xs text-muted-foreground">{ti("due")}: {inv.dueDate ? new Date(inv.dueDate).toLocaleDateString() : "—"}</p>

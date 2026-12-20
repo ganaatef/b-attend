@@ -104,7 +104,7 @@ export default async function DailyBriefingPage() {
       <Card className="border-amber-300 bg-amber-50/40">
         <CardHeader className="pb-3">
           <div className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 text-amber-600" />
+            <AlertCircle className="h-4 w-4 text-amber-700" />
             <CardTitle className="text-sm font-semibold text-foreground">{t("operationalReminder")}</CardTitle>
           </div>
         </CardHeader>

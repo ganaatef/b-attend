@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Briefcase as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
 
 export const dynamic = "force-dynamic";
 
@@ -161,109 +162,95 @@ export default async function HrDashboardPage() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {visibleCards.map((c) => {
-          const Icon = c.icon;
-          return (
-            <Card key={c.key} className={c.highlight ? "border-amber-300 bg-amber-50/40" : "border-border"}>
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-xs font-medium text-muted-foreground">{t(c.key as any)}</CardTitle>
-                  <Icon className="h-4 w-4 text-muted-foreground" />
-                </div>
-              </CardHeader>
-              <CardContent>
-                <p className="text-2xl font-bold text-foreground">{c.value}</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">{c.sub}</p>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
+      <StatGrid>
+        {visibleCards.map((c) => (
+          <StatCard key={c.key} label={t(c.key as any)} value={c.value} icon={c.icon} hint={c.sub} highlight={c.highlight} />
+        ))}
+      </StatGrid>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("quickLinks")}</CardTitle></CardHeader>
           <CardContent className="grid grid-cols-2 gap-2">
-            <Link href="/hr/departments" className="rounded-md border border-border bg-card p-3 text-sm hover:bg-muted/40">
-              <FolderTree className="h-4 w-4 text-brand-accent" />
-              <p className="mt-1 font-medium text-foreground">{t("qlDepartments")}</p>
+            <Link href="/hr/departments" className="ba-row group p-3 text-sm">
+              <span className="ba-tile h-8 w-8 rounded-lg" aria-hidden="true"><FolderTree className="h-4 w-4" /></span>
+              <p className="mt-2 font-medium text-foreground">{t("qlDepartments")}</p>
               <p className="text-xs text-muted-foreground">{t("qlDepartmentsSub", { count: departments })}</p>
             </Link>
-            <Link href="/hr/job-titles" className="rounded-md border border-border bg-card p-3 text-sm hover:bg-muted/40">
-              <Award className="h-4 w-4 text-brand-accent" />
-              <p className="mt-1 font-medium text-foreground">{t("qlJobTitles")}</p>
+            <Link href="/hr/job-titles" className="ba-row group p-3 text-sm">
+              <span className="ba-tile h-8 w-8 rounded-lg" aria-hidden="true"><Award className="h-4 w-4" /></span>
+              <p className="mt-2 font-medium text-foreground">{t("qlJobTitles")}</p>
               <p className="text-xs text-muted-foreground">{t("qlJobTitlesSub", { count: jobTitles })}</p>
             </Link>
             {canViewSensitive && (
               <>
-                <Link href="/hr/contracts" className="rounded-md border border-border bg-card p-3 text-sm hover:bg-muted/40">
-                  <FileText className="h-4 w-4 text-brand-accent" />
-                  <p className="mt-1 font-medium text-foreground">{t("qlContracts")}</p>
+                <Link href="/hr/contracts" className="ba-row group p-3 text-sm">
+                  <span className="ba-tile h-8 w-8 rounded-lg" aria-hidden="true"><FileText className="h-4 w-4" /></span>
+                  <p className="mt-2 font-medium text-foreground">{t("qlContracts")}</p>
                   <p className="text-xs text-muted-foreground">{t("qlContractsSub", { count: contractsExpiring })}</p>
                 </Link>
-                <Link href="/hr/documents" className="rounded-md border border-border bg-card p-3 text-sm hover:bg-muted/40">
-                  <FileText className="h-4 w-4 text-brand-accent" />
-                  <p className="mt-1 font-medium text-foreground">{t("qlDocuments")}</p>
+                <Link href="/hr/documents" className="ba-row group p-3 text-sm">
+                  <span className="ba-tile h-8 w-8 rounded-lg" aria-hidden="true"><FileText className="h-4 w-4" /></span>
+                  <p className="mt-2 font-medium text-foreground">{t("qlDocuments")}</p>
                   <p className="text-xs text-muted-foreground">{t("qlDocumentsSub", { count: documentsExpiring })}</p>
                 </Link>
               </>
             )}
-            <Link href="/hr/leaves" className="rounded-md border border-border bg-card p-3 text-sm hover:bg-muted/40">
-              <CalendarDays className="h-4 w-4 text-brand-accent" />
-              <p className="mt-1 font-medium text-foreground">{t("qlLeaveManagement")}</p>
+            <Link href="/hr/leaves" className="ba-row group p-3 text-sm">
+              <span className="ba-tile h-8 w-8 rounded-lg" aria-hidden="true"><CalendarDays className="h-4 w-4" /></span>
+              <p className="mt-2 font-medium text-foreground">{t("qlLeaveManagement")}</p>
               <p className="text-xs text-muted-foreground">{t("qlLeaveManagementSub", { count: pendingLeaveRequests })}</p>
             </Link>
-            <Link href="/employees" className="rounded-md border border-border bg-card p-3 text-sm hover:bg-muted/40">
-              <Users className="h-4 w-4 text-brand-accent" />
-              <p className="mt-1 font-medium text-foreground">{t("qlEmployees")}</p>
+            <Link href="/employees" className="ba-row group p-3 text-sm">
+              <span className="ba-tile h-8 w-8 rounded-lg" aria-hidden="true"><Users className="h-4 w-4" /></span>
+              <p className="mt-2 font-medium text-foreground">{t("qlEmployees")}</p>
               <p className="text-xs text-muted-foreground">{t("qlEmployeesSub", { count: activeEmployees })}</p>
             </Link>
             {canViewSensitive && (
-              <Link href="/hr/warnings" className="rounded-md border border-border bg-card p-3 text-sm hover:bg-muted/40">
-                <AlertTriangle className="h-4 w-4 text-brand-accent" />
-                <p className="mt-1 font-medium text-foreground">{t("qlWarnings")}</p>
+              <Link href="/hr/warnings" className="ba-row group p-3 text-sm">
+                <span className="ba-tile h-8 w-8 rounded-lg" aria-hidden="true"><AlertTriangle className="h-4 w-4" /></span>
+                <p className="mt-2 font-medium text-foreground">{t("qlWarnings")}</p>
                 <p className="text-xs text-muted-foreground">{t("qlWarningsSub", { count: openWarnings })}</p>
               </Link>
             )}
             {canManageTraining && (
-              <Link href="/hr/training" className="rounded-md border border-border bg-card p-3 text-sm hover:bg-muted/40">
-                <GraduationCap className="h-4 w-4 text-brand-accent" />
-                <p className="mt-1 font-medium text-foreground">{t("qlTraining")}</p>
+              <Link href="/hr/training" className="ba-row group p-3 text-sm">
+                <span className="ba-tile h-8 w-8 rounded-lg" aria-hidden="true"><GraduationCap className="h-4 w-4" /></span>
+                <p className="mt-2 font-medium text-foreground">{t("qlTraining")}</p>
                 <p className="text-xs text-muted-foreground">{t("qlTrainingSub", { count: trainingOverdue })}</p>
               </Link>
             )}
             {canManageAssets && (
-              <Link href="/hr/assets" className="rounded-md border border-border bg-card p-3 text-sm hover:bg-muted/40">
-                <Package className="h-4 w-4 text-brand-accent" />
-                <p className="mt-1 font-medium text-foreground">{t("qlAssets")}</p>
+              <Link href="/hr/assets" className="ba-row group p-3 text-sm">
+                <span className="ba-tile h-8 w-8 rounded-lg" aria-hidden="true"><Package className="h-4 w-4" /></span>
+                <p className="mt-2 font-medium text-foreground">{t("qlAssets")}</p>
                 <p className="text-xs text-muted-foreground">{t("qlAssetsSub", { count: assetsAssigned })}</p>
               </Link>
             )}
             {canViewSensitive && (
               <>
-                <Link href="/hr/onboarding" className="rounded-md border border-border bg-card p-3 text-sm hover:bg-muted/40">
-                  <UserPlus className="h-4 w-4 text-brand-accent" />
-                  <p className="mt-1 font-medium text-foreground">{t("qlOnboarding")}</p>
+                <Link href="/hr/onboarding" className="ba-row group p-3 text-sm">
+                  <span className="ba-tile h-8 w-8 rounded-lg" aria-hidden="true"><UserPlus className="h-4 w-4" /></span>
+                  <p className="mt-2 font-medium text-foreground">{t("qlOnboarding")}</p>
                   <p className="text-xs text-muted-foreground">{t("qlOnboardingSub", { count: onboardingPending })}</p>
                 </Link>
-                <Link href="/hr/offboarding" className="rounded-md border border-border bg-card p-3 text-sm hover:bg-muted/40">
-                  <UserMinus className="h-4 w-4 text-brand-accent" />
-                  <p className="mt-1 font-medium text-foreground">{t("qlOffboarding")}</p>
+                <Link href="/hr/offboarding" className="ba-row group p-3 text-sm">
+                  <span className="ba-tile h-8 w-8 rounded-lg" aria-hidden="true"><UserMinus className="h-4 w-4" /></span>
+                  <p className="mt-2 font-medium text-foreground">{t("qlOffboarding")}</p>
                   <p className="text-xs text-muted-foreground">{t("qlOffboardingSub", { count: offboardingInProgress })}</p>
                 </Link>
               </>
             )}
             {canViewPayroll && (
               <>
-                <Link href="/hr/payroll-profiles" className="rounded-md border border-border bg-card p-3 text-sm hover:bg-muted/40">
-                  <Wallet className="h-4 w-4 text-brand-accent" />
-                  <p className="mt-1 font-medium text-foreground">{t("qlPayrollProfiles")}</p>
+                <Link href="/hr/payroll-profiles" className="ba-row group p-3 text-sm">
+                  <span className="ba-tile h-8 w-8 rounded-lg" aria-hidden="true"><Wallet className="h-4 w-4" /></span>
+                  <p className="mt-2 font-medium text-foreground">{t("qlPayrollProfiles")}</p>
                   <p className="text-xs text-muted-foreground">{t("qlPayrollProfilesSub")}</p>
                 </Link>
-                <Link href="/hr/payroll-runs" className="rounded-md border border-border bg-card p-3 text-sm hover:bg-muted/40">
-                  <CreditCard className="h-4 w-4 text-brand-accent" />
-                  <p className="mt-1 font-medium text-foreground">{t("qlPayrollRuns")}</p>
+                <Link href="/hr/payroll-runs" className="ba-row group p-3 text-sm">
+                  <span className="ba-tile h-8 w-8 rounded-lg" aria-hidden="true"><CreditCard className="h-4 w-4" /></span>
+                  <p className="mt-2 font-medium text-foreground">{t("qlPayrollRuns")}</p>
                   <p className="text-xs text-muted-foreground">{t("qlPayrollRunsSub")}</p>
                 </Link>
               </>
@@ -274,60 +261,60 @@ export default async function HrDashboardPage() {
           <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("hrOverview")}</CardTitle></CardHeader>
           <CardContent>
             <div className="space-y-2">
-              <div className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+              <div className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                 <span className="text-muted-foreground">{t("ovActiveContracts")}</span>
                 <span className="font-medium text-foreground">{activeEmployees}</span>
               </div>
               {canViewSensitive && (
-                <div className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+                <div className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                   <span className="text-muted-foreground">{t("ovContractsExpiring")}</span>
-                  <span className={`font-medium ${contractsExpiring > 0 ? "text-amber-600" : "text-foreground"}`}>{contractsExpiring}</span>
+                  <span className={`font-medium ${contractsExpiring > 0 ? "text-amber-700" : "text-foreground"}`}>{contractsExpiring}</span>
                 </div>
               )}
               {canViewSensitive && (
-                <div className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+                <div className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                   <span className="text-muted-foreground">{t("ovDocumentsExpiring")}</span>
-                  <span className={`font-medium ${documentsExpiring > 0 ? "text-amber-600" : "text-foreground"}`}>{documentsExpiring}</span>
+                  <span className={`font-medium ${documentsExpiring > 0 ? "text-amber-700" : "text-foreground"}`}>{documentsExpiring}</span>
                 </div>
               )}
               {canManageTraining && (
-                <div className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+                <div className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                   <span className="text-muted-foreground">{t("ovTrainingOverdue")}</span>
-                  <span className={`font-medium ${trainingOverdue > 0 ? "text-amber-600" : "text-foreground"}`}>{trainingOverdue}</span>
+                  <span className={`font-medium ${trainingOverdue > 0 ? "text-amber-700" : "text-foreground"}`}>{trainingOverdue}</span>
                 </div>
               )}
               {canViewSensitive && (
-                <div className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+                <div className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                   <span className="text-muted-foreground">{t("ovOpenWarnings")}</span>
-                  <span className={`font-medium ${openWarnings > 0 ? "text-amber-600" : "text-foreground"}`}>{openWarnings}</span>
+                  <span className={`font-medium ${openWarnings > 0 ? "text-amber-700" : "text-foreground"}`}>{openWarnings}</span>
                 </div>
               )}
               {canViewSensitive && (
-                <div className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+                <div className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                   <span className="text-muted-foreground">{t("ovCriticalWarnings")}</span>
-                  <span className={`font-medium ${criticalWarnings > 0 ? "text-amber-600" : "text-foreground"}`}>{criticalWarnings}</span>
+                  <span className={`font-medium ${criticalWarnings > 0 ? "text-amber-700" : "text-foreground"}`}>{criticalWarnings}</span>
                 </div>
               )}
               {canManageTraining && (
-                <div className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+                <div className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                   <span className="text-muted-foreground">{t("ovTrainingDueSoon")}</span>
-                  <span className={`font-medium ${trainingDueSoon > 0 ? "text-amber-600" : "text-foreground"}`}>{trainingDueSoon}</span>
+                  <span className={`font-medium ${trainingDueSoon > 0 ? "text-amber-700" : "text-foreground"}`}>{trainingDueSoon}</span>
                 </div>
               )}
               {canViewSensitive && (
-                <div className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+                <div className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                   <span className="text-muted-foreground">{t("ovLostDamagedAssets")}</span>
-                  <span className={`font-medium ${lostDamagedAssets > 0 ? "text-amber-600" : "text-foreground"}`}>{lostDamagedAssets}</span>
+                  <span className={`font-medium ${lostDamagedAssets > 0 ? "text-amber-700" : "text-foreground"}`}>{lostDamagedAssets}</span>
                 </div>
               )}
               {canViewSensitive && (
-                <div className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+                <div className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                   <span className="text-muted-foreground">{t("ovOffboarding")}</span>
                   <span className="font-medium text-foreground">{offboardingInProgress}</span>
                 </div>
               )}
               {canViewSensitive && (
-                <div className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+                <div className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                   <span className="text-muted-foreground">{t("ovPayrollStatus")}</span>
                   <span className="font-medium text-foreground">{latestPayrollRun?.status ?? "—"}</span>
                 </div>

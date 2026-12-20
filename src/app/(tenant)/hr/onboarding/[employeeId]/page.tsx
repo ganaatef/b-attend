@@ -56,7 +56,7 @@ export default async function OnboardingDetailPage({ params }: { params: Promise
   const taskStatusBadge = (status: string) => {
     switch (status) {
       case "PENDING": return <Badge variant="outline" className="text-xs">{getStatusLabel(status, locale)}</Badge>;
-      case "IN_PROGRESS": return <Badge variant="outline" className="text-xs border-amber-300 text-amber-600 bg-amber-50">{getStatusLabel(status, locale)}</Badge>;
+      case "IN_PROGRESS": return <Badge variant="outline" className="text-xs border-amber-300 text-amber-700 bg-amber-50">{getStatusLabel(status, locale)}</Badge>;
       case "COMPLETED": return <Badge variant="default" className="text-xs bg-emerald-600 text-white border-transparent">{getStatusLabel(status, locale)}</Badge>;
       case "CANCELLED": return <Badge variant="outline" className="text-xs text-muted-foreground">{getStatusLabel(status, locale)}</Badge>;
       default: return <Badge variant="outline" className="text-xs">{getStatusLabel(status, locale)}</Badge>;

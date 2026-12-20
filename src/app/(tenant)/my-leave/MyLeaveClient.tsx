@@ -29,7 +29,7 @@ type LeaveRequest = {
   endLabel: string;
 };
 
-const PENDING_BADGE = "bg-amber-50 text-amber-600 border-amber-200";
+const PENDING_BADGE = "bg-amber-50 text-amber-700 border-amber-200";
 
 function LeaveForm({ leaveTypes }: { leaveTypes: LeaveType[] }) {
   const [state, formAction] = useActionState<LeaveFormState, FormData>(createEmployeeLeaveRequestAction, { ok: false, error: "", id: "" });

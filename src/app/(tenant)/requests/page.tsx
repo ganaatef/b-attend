@@ -63,7 +63,7 @@ export default async function RequestsPage() {
           {requests.length === 0 ? <EmptyState title={t("noRequests")} /> : (
             <div className="space-y-2">
               {requests.map((r) => (
-                <div key={r.id} className="rounded-md border border-border bg-card px-3 py-2 text-sm">
+                <div key={r.id} className="ba-row px-3 py-2 text-sm">
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-foreground">{displayApprovalType(r.type, locale)}</span>
                     <Badge variant={r.status === "PENDING" ? "secondary" : r.status === "APPROVED" ? "default" : r.status === "REJECTED" ? "destructive" : "outline"} className={r.status === "PENDING" ? "bg-amber-100 text-amber-800 border-transparent text-xs" : r.status === "APPROVED" ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>{getStatusLabel(r.status, locale)}</Badge>

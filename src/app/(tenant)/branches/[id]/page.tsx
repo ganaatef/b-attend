@@ -72,7 +72,7 @@ export default async function BranchDetailPage({ params }: { params: Promise<{ i
           {employees.length === 0 ? <EmptyState title={t("noEmployees")} icon={Users} /> : (
             <div className="grid gap-2 sm:grid-cols-2">
               {employees.map((e) => (
-                <Link key={e.id} href={`/employees/${e.id}`} className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-sm hover:bg-muted/40">
+                <Link key={e.id} href={`/employees/${e.id}`} className="ba-row flex items-center justify-between px-3 py-2 text-sm">
                   <div><p className="font-medium text-foreground">{e.fullName}</p><p className="text-xs text-muted-foreground">{e.employeeCode} · {e.department?.name ?? "—"}</p></div>
                   <span className="text-xs text-muted-foreground">{e.jobTitle ?? "—"}</span>
                 </Link>

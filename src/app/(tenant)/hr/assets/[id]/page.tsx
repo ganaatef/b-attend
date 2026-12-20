@@ -47,7 +47,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
       case "AVAILABLE": return "bg-brand-success text-white border-transparent";
       case "ASSIGNED": return "bg-blue-50 text-blue-600 border-blue-200";
       case "LOST": return "bg-destructive/10 text-destructive border-destructive/20";
-      case "DAMAGED": return "bg-amber-50 text-amber-600 border-amber-200";
+      case "DAMAGED": return "bg-amber-50 text-amber-700 border-amber-200";
       case "RETIRED": return "bg-muted text-muted-foreground border-border";
       default: return "";
     }
@@ -126,7 +126,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
                 </button>
               </form>
               <form action={async () => { "use server"; await markAssetDamagedAction(latestAssignment.id); }}>
-                <button type="submit" className="inline-flex items-center gap-1.5 rounded-md border border-amber-300 px-3 py-1.5 text-xs font-medium text-amber-600 hover:bg-amber-50">
+                <button type="submit" className="inline-flex items-center gap-1.5 rounded-md border border-amber-300 px-3 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-50">
                   {t("markDamaged")}
                 </button>
               </form>

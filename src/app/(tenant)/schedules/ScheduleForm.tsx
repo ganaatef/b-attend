@@ -82,7 +82,7 @@ export function ScheduleForm({ branches, employees, policies }: { branches: Bran
           {useCustomTimes ? <><Sun className="me-1 h-3 w-3" /> {t("customTimes")}</> : <><Moon className="me-1 h-3 w-3" /> {t("usePolicyTimes")}</>}
         </Button>
         {duration && <span className="text-xs text-muted-foreground">{t("durationLabel", duration)}</span>}
-        {isOvernight && <span className="text-xs text-amber-600">{t("overnightShift")}</span>}
+        {isOvernight && <span className="text-xs text-amber-700">{t("overnightShift")}</span>}
       </div>
       {useCustomTimes && (
         <div className="sm:col-span-5 grid gap-3 sm:grid-cols-2">

@@ -12,13 +12,14 @@ import { getSession } from "@/lib/auth/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
-import { ArrowLeft, Brain, Lock } from "lucide-react";
+import { Brain, Lock } from "lucide-react";
 import { generateEmployeeCoachSummary } from "@/lib/coach/employee-summary";
 import { canUseAiFeature } from "@/lib/ai/feature-gates";
 import { RegenerateButton } from "./RegenerateButton";
 import { getTranslations, getLocale } from "next-intl/server";
 import { displayScoreLevel } from "@/lib/locale-display";
 import { getProviderDisplayName } from "@/lib/ai/provider";
+import { PageHeader } from "@/components/app/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -96,15 +97,13 @@ export default async function EmployeeCoachDetailPage({ params }: { params: Prom
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <div>
-        <Link href="/team-coach" className="text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="inline h-3 w-3 rtl:rotate-180" /> {t("backToTeamCoach")}</Link>
-        <div className="mt-1 flex items-center gap-2">
-          <Brain className="h-5 w-5 text-brand-accent" />
-          <h1 className="text-lg font-bold text-foreground">{employee.fullName}</h1>
-          <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{getProviderDisplayName()}</span>
-        </div>
-        <p className="text-sm text-muted-foreground">{employee.employeeCode} · {employee.branch?.name ?? "—"} · {employee.department?.name ?? "—"}</p>
-      </div>
+      <PageHeader
+        title={employee.fullName}
+        description={<>{employee.employeeCode} · {employee.branch?.name ?? "—"} · {employee.department?.name ?? "—"}</>}
+        icon={Brain}
+        back={{ href: "/team-coach", label: t("backToTeamCoach") }}
+        actions={<Badge variant="neutral">{getProviderDisplayName()}</Badge>}
+      />
 
       {canRegenerate && summary && (
         <div className="flex justify-end">

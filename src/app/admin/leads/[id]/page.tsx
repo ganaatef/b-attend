@@ -12,6 +12,8 @@ import { DEFAULT_TIME_ZONE, formatDateTime } from "@/lib/utils";
 import { adminPageMetadata } from "@/lib/admin-metadata";
 import { LeadRowActions } from "../LeadRowActions";
 import { CreateCompanyDialog } from "../CreateCompanyDialog";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Users } from "lucide-react";
 
 export async function generateMetadata() {
   return adminPageMetadata("adminLeads");
@@ -51,16 +53,14 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <div>
-        <Link href="/admin/leads" className="text-xs text-muted-foreground hover:text-foreground">
-          <span className="rtl:hidden">←</span><span className="ltr:hidden">→</span> {t("title")}
-        </Link>
-        <div className="mt-1 flex flex-wrap items-center gap-3">
-          <h1 className="text-lg font-bold text-foreground">{lead.company || lead.name}</h1>
-          <LeadBadge status={lead.status} />
-        </div>
-        {lead.company ? <p className="text-sm text-muted-foreground">{lead.name}</p> : null}
-      </div>
+      <PageHeader
+        title={lead.company || lead.name}
+        description={lead.company ? lead.name : undefined}
+        icon={Users}
+        back={{ href: "/admin/leads", label: t("title") }}
+      >
+        <LeadBadge status={lead.status} />
+      </PageHeader>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">

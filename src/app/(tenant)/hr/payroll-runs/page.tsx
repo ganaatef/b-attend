@@ -9,6 +9,8 @@ import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { CreditCard, Plus, Lock, CheckCircle, Clock, XCircle, Eye } from "lucide-react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Banknote as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
+import { CheckCircle2 as CheckCircle2Icon, Eye as EyeIcon, FilePen as FilePenIcon, Layers as LayersIcon, Lock as LockIcon, XCircle as XCircleIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -74,7 +76,7 @@ export default async function PayrollRunsPage({
 
   const statusConfig: Record<string, { label: string; cls: string; icon: typeof CreditCard }> = {
     DRAFT: { label: t("draft"), cls: "bg-muted text-muted-foreground border-border", icon: Clock },
-    REVIEW: { label: t("review"), cls: "bg-amber-50 text-amber-600 border-amber-200", icon: Eye },
+    REVIEW: { label: t("review"), cls: "bg-amber-50 text-amber-700 border-amber-200", icon: Eye },
     APPROVED: { label: t("approved"), cls: "bg-blue-50 text-blue-600 border-blue-200", icon: CheckCircle },
     LOCKED: { label: t("locked"), cls: "bg-brand-success text-white border-transparent", icon: Lock },
     CANCELLED: { label: t("cancelled"), cls: "bg-destructive/10 text-destructive border-destructive/20", icon: XCircle },
@@ -104,32 +106,14 @@ export default async function PayrollRunsPage({
         </p>
       </PageHeader>
 
-      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{statusCounts.total}</p>
-          <p className="text-xs text-muted-foreground">{t("totalRuns")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-muted-foreground">{statusCounts.DRAFT}</p>
-          <p className="text-xs text-muted-foreground">{t("draft")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-amber-600">{statusCounts.REVIEW}</p>
-          <p className="text-xs text-muted-foreground">{t("review")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-blue-600">{statusCounts.APPROVED}</p>
-          <p className="text-xs text-muted-foreground">{t("approved")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-brand-success">{statusCounts.LOCKED}</p>
-          <p className="text-xs text-muted-foreground">{t("locked")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-destructive">{statusCounts.CANCELLED}</p>
-          <p className="text-xs text-muted-foreground">{t("cancelled")}</p>
-        </Card>
-      </div>
+      <StatGrid columns={6}>
+        <StatCard label={t("totalRuns")} value={statusCounts.total} icon={LayersIcon} />
+        <StatCard label={t("draft")} value={statusCounts.DRAFT} icon={FilePenIcon} tone="neutral" />
+        <StatCard label={t("review")} value={statusCounts.REVIEW} icon={EyeIcon} tone="warning" />
+        <StatCard label={t("approved")} value={statusCounts.APPROVED} icon={CheckCircle2Icon} tone="info" />
+        <StatCard label={t("locked")} value={statusCounts.LOCKED} icon={LockIcon} tone="success" />
+        <StatCard label={t("cancelled")} value={statusCounts.CANCELLED} icon={XCircleIcon} tone="danger" />
+      </StatGrid>
 
       <div className="flex items-center gap-2 text-xs">
         <span className="text-muted-foreground">{t("filterLabel")}</span>

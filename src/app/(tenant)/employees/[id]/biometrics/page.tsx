@@ -1,6 +1,5 @@
 import { getStatusLabel } from "@/lib/status-labels";
 import { getLocale } from "next-intl/server";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +8,8 @@ import { getSession } from "@/lib/auth/session";
 import { evaluatePermission } from "@/lib/auth/authorization";
 import { configuredBiometricProviderKey } from "@/lib/attendance/biometric-identity";
 import { BiometricEnrollmentControls } from "./BiometricEnrollmentControls";
+import { PageHeader } from "@/components/app/PageHeader";
+import { ScanFace } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -68,11 +69,12 @@ export default async function EmployeeBiometricsPage({ params }: { params: Promi
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <div>
-        <Link href={`/employees/${employee.id}`} className="text-xs text-muted-foreground hover:text-foreground">← Employee profile</Link>
-        <h1 className="mt-1 text-xl font-bold">Biometric identity</h1>
-        <p className="text-sm text-muted-foreground">{employee.fullName} · {employee.employeeCode}</p>
-      </div>
+      <PageHeader
+        title="Biometric identity"
+        description={<>{employee.fullName} · {employee.employeeCode}</>}
+        icon={ScanFace}
+        back={{ href: `/employees/${employee.id}`, label: "Employee profile" }}
+      />
 
       <Card>
         <CardHeader>

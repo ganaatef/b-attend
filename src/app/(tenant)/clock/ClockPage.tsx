@@ -95,7 +95,7 @@ export function ClockPage({ employee, schedule, lastPunch, nextAction, timeZone 
       <Card>
         <CardContent className="pt-4">
           <div className="text-center">
-            <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-brand-accent/10 text-xl font-bold text-brand-accent">
+            <div className="ba-tile mx-auto mb-3 h-16 w-16 rounded-2xl text-xl font-bold">
               {employeeDisplayName(employee, locale).charAt(0).toUpperCase()}
             </div>
             <h2 className="text-base font-semibold text-foreground">{employeeDisplayName(employee, locale)}</h2>
@@ -129,7 +129,7 @@ export function ClockPage({ employee, schedule, lastPunch, nextAction, timeZone 
           <form onSubmit={handleSubmit} className="space-y-3">
             <input type="hidden" name="employeeId" value={employee.id} />
             <input type="hidden" name="type" value={nextAction} />
-            <Button type="submit" size="lg" className="w-full" disabled={pending}>
+            <Button type="submit" size="lg" className="ba-btn-glow w-full rounded-xl shadow-[0_10px_30px_-10px_rgba(30,136,229,0.8)]" disabled={pending}>
               {pending ? <><Loader2 className="me-2 h-4 w-4 animate-spin" /> {t("capturingLocation")}</> :
                 nextAction === "CLOCK_IN" ? <><LogIn className="me-2 h-4 w-4" /> {t("clockIn")}</> : <><LogOut className="me-2 h-4 w-4" /> {t("clockOut")}</>}
             </Button>

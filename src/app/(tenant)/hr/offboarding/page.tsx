@@ -14,6 +14,8 @@ import { startOffboardingAction } from "../actions";
 import { UserMinus, CheckCircle2, Clock, ArrowRightLeft, Lock } from "lucide-react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { UserMinus as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
+import { CheckCircle2 as CheckCircle2Icon, Hourglass as HourglassIcon, Users as UsersIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -102,24 +104,12 @@ export default async function OffboardingPage() {
         back={{ href: "/hr", label: <>&larr; {t("backToHR")}</> }}
       />
 
-      <div className="grid gap-4 sm:grid-cols-4">
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{totalEmployees}</p>
-          <p className="text-xs text-muted-foreground">{t("employeesInOffboardingCount")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{pendingCount}</p>
-          <p className="text-xs text-muted-foreground">{t("tasksPending")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{completedCount}</p>
-          <p className="text-xs text-muted-foreground">{t("tasksCompleted")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{finalizedCount}</p>
-          <p className="text-xs text-muted-foreground">{t("employeesFinalized")}</p>
-        </Card>
-      </div>
+      <StatGrid columns={4}>
+        <StatCard label={t("employeesInOffboardingCount")} value={totalEmployees} icon={UsersIcon} />
+        <StatCard label={t("tasksPending")} value={pendingCount} icon={HourglassIcon} />
+        <StatCard label={t("tasksCompleted")} value={completedCount} icon={CheckCircle2Icon} />
+        <StatCard label={t("employeesFinalized")} value={finalizedCount} icon={UsersIcon} />
+      </StatGrid>
 
       {canManage && eligibleEmployees.length > 0 && (
         <Card className="border-border">

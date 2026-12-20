@@ -10,6 +10,8 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { displayTrainingCategory } from "@/lib/locale-display";
 import { PageHeader } from "@/components/app/PageHeader";
 import { GraduationCap as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
+import { Activity as ActivityIcon, Layers as LayersIcon, PauseCircle as PauseCircleIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -57,20 +59,11 @@ export default async function CoursesPage({ searchParams }: { searchParams: Prom
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{totalCourses}</p>
-          <p className="text-xs text-muted-foreground">{t("totalCourses")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{activeCourses}</p>
-          <p className="text-xs text-muted-foreground">{t("activeCourses")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{inactiveCourses}</p>
-          <p className="text-xs text-muted-foreground">{t("inactive")}</p>
-        </Card>
-      </div>
+      <StatGrid columns={3}>
+        <StatCard label={t("totalCourses")} value={totalCourses} icon={LayersIcon} />
+        <StatCard label={t("activeCourses")} value={activeCourses} icon={ActivityIcon} />
+        <StatCard label={t("inactive")} value={inactiveCourses} icon={PauseCircleIcon} />
+      </StatGrid>
 
       <div className="flex flex-wrap gap-2">
         <Link href="/hr/training/courses" className="ba-pill" data-active={!params.category && params.active === undefined}>

@@ -52,6 +52,9 @@ export function StatCard({
   highlight?: boolean;
   className?: string;
 }) {
+  // Something that needs attention reads as a warning unless a tone was chosen.
+  if (highlight && tone === "brand") tone = "warning";
+
   const body = (
     <>
       <div className="flex items-start justify-between gap-3">
@@ -62,7 +65,13 @@ export function StatCard({
           </span>
         ) : null}
       </div>
-      <p className={cn("mt-2 text-2xl font-bold leading-none tracking-tight sm:text-[1.75rem]", toneValue[tone])}>
+      <p
+        className={cn(
+          "mt-2 font-bold leading-tight tracking-tight [overflow-wrap:anywhere]",
+          typeof value === "number" ? "text-2xl sm:text-[1.75rem]" : "text-xl sm:text-2xl",
+          toneValue[tone],
+        )}
+      >
         {typeof value === "number" ? <CountUp value={value} suffix={suffix} duration={1.1} /> : value}
       </p>
       {hint ? <p className="mt-2 text-xs text-muted-foreground">{hint}</p> : null}
@@ -100,8 +109,8 @@ export function StatGrid({
     2: "sm:grid-cols-2",
     3: "sm:grid-cols-3",
     4: "sm:grid-cols-2 lg:grid-cols-4",
-    5: "sm:grid-cols-3 lg:grid-cols-5",
-    6: "sm:grid-cols-3 lg:grid-cols-6",
+    5: "sm:grid-cols-3 xl:grid-cols-5",
+    6: "sm:grid-cols-3 xl:grid-cols-6",
   };
   return <div className={cn("ba-stagger grid grid-cols-2 gap-3 sm:gap-4", cols[columns], className)}>{children}</div>;
 }

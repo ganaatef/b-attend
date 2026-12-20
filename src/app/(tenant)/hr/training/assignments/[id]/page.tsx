@@ -43,7 +43,7 @@ export default async function AssignmentDetailPage({ params }: { params: Promise
     switch (status) {
       case "COMPLETED": return "bg-brand-success text-white border-transparent";
       case "OVERDUE": return "bg-destructive/10 text-destructive border-destructive/20";
-      case "IN_PROGRESS": return "bg-amber-50 text-amber-600 border-amber-200";
+      case "IN_PROGRESS": return "bg-amber-50 text-amber-700 border-amber-200";
       case "ASSIGNED": return "";
       case "CANCELLED": return "bg-muted text-muted-foreground border-border";
       default: return "";

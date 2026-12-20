@@ -14,6 +14,8 @@ import { displayPaymentMethod } from "@/lib/locale-display";
 import { getLocaleCode } from "@/lib/locale";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Wallet as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
+import { Activity as ActivityIcon, CalendarDays as CalendarDaysIcon, CalendarRange as CalendarRangeIcon, Clock as ClockIcon, Layers as LayersIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -101,7 +103,7 @@ export default async function PayrollProfilesListPage({
       case "DAILY":
         return <Badge variant="outline" className="text-xs">{t("daily")}</Badge>;
       case "HOURLY":
-        return <Badge variant="outline" className="text-xs border-amber-300 text-amber-600">{t("hourly")}</Badge>;
+        return <Badge variant="outline" className="text-xs border-amber-300 text-amber-700">{t("hourly")}</Badge>;
       default:
         return <Badge variant="outline" className="text-xs">{type}</Badge>;
     }
@@ -133,28 +135,13 @@ export default async function PayrollProfilesListPage({
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-5">
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{totalCount}</p>
-          <p className="text-xs text-muted-foreground">{t("totalProfiles")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{activeCount}</p>
-          <p className="text-xs text-muted-foreground">{tc("active")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{monthlyCount}</p>
-          <p className="text-xs text-muted-foreground">{t("monthly")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{dailyCount}</p>
-          <p className="text-xs text-muted-foreground">{t("daily")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{hourlyCount}</p>
-          <p className="text-xs text-muted-foreground">{t("hourly")}</p>
-        </Card>
-      </div>
+      <StatGrid columns={5}>
+        <StatCard label={t("totalProfiles")} value={totalCount} icon={LayersIcon} />
+        <StatCard label={tc("active")} value={activeCount} icon={ActivityIcon} />
+        <StatCard label={t("monthly")} value={monthlyCount} icon={CalendarRangeIcon} />
+        <StatCard label={t("daily")} value={dailyCount} icon={CalendarDaysIcon} />
+        <StatCard label={t("hourly")} value={hourlyCount} icon={ClockIcon} />
+      </StatGrid>
 
       <Card className="border-border">
         <CardHeader className="pb-3">

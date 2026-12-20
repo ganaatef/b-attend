@@ -60,7 +60,7 @@ export default async function LeaveRequestDetailPage({ params }: { params: Promi
     switch (status) {
       case "APPROVED": return "bg-brand-success text-white border-transparent";
       case "REJECTED": return "bg-destructive/10 text-destructive border-destructive/20";
-      case "PENDING": return "bg-amber-50 text-amber-600 border-amber-200";
+      case "PENDING": return "bg-amber-50 text-amber-700 border-amber-200";
       case "CANCELLED": return "bg-muted text-muted-foreground border-border";
       default: return "";
     }

@@ -48,7 +48,7 @@ export default async function DocumentDetailPage({ params }: { params: Promise<{
       case "VALID": return "bg-brand-success text-white border-transparent";
       case "EXPIRED": return "bg-destructive/10 text-destructive border-destructive/20";
       case "MISSING": return "bg-destructive/10 text-destructive border-destructive/20";
-      case "PENDING_REVIEW": return "bg-amber-50 text-amber-600 border-amber-200";
+      case "PENDING_REVIEW": return "bg-amber-50 text-amber-700 border-amber-200";
       case "REJECTED": return "bg-destructive/10 text-destructive border-destructive/20";
       default: return "";
     }
@@ -93,7 +93,7 @@ export default async function DocumentDetailPage({ params }: { params: Promise<{
           <p className="text-xs text-muted-foreground">{t("expiryDate")}</p>
           <p className="text-sm font-semibold text-foreground">
             {doc.expiryDate ? new Date(doc.expiryDate).toLocaleDateString() : "—"}
-            {isExpiring && <span className="ms-2 text-xs text-amber-600 font-medium">{t("expiringSoonBadge")}</span>}
+            {isExpiring && <span className="ms-2 text-xs text-amber-700 font-medium">{t("expiringSoonBadge")}</span>}
           </p>
         </Card>
       </div>

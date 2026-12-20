@@ -75,7 +75,7 @@ export default async function CoachLibraryPage() {
           ) : (
             <div className="space-y-2">
               {customTips.map((tip) => (
-                <div key={tip.id} className="rounded-md border border-border bg-card p-3">
+                <div key={tip.id} className="ba-row p-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">

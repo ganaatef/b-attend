@@ -82,7 +82,7 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
           {punches.length === 0 ? <EmptyState title={t("noPunches")} /> : (
             <div className="space-y-1.5">
               {punches.map((p) => (
-                <div key={p.id} className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
+                <div key={p.id} className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                    <span className="font-medium text-foreground">{displayPunchType(p.type, locale)}</span>
                   <span className="text-muted-foreground">{formatTenantTime(p.timestamp, timeZone)} · {p.source} · {p.insideGeofence ? t("inLabel") : t("outLabel")}</span>
                 </div>

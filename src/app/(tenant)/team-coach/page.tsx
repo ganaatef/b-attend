@@ -147,7 +147,7 @@ export default async function TeamCoachPage() {
       <Card>
         <CardHeader className="pb-3">
           <div className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 text-amber-600" />
+            <AlertCircle className="h-4 w-4 text-amber-700" />
             <CardTitle className="text-sm font-semibold text-foreground">{t("employeesNeedingAttention")}</CardTitle>
           </div>
         </CardHeader>
@@ -157,7 +157,7 @@ export default async function TeamCoachPage() {
           ) : (
             <div className="space-y-3">
               {insights.employeesNeedingSupport.map((e, i) => (
-                <div key={i} className="rounded-md border border-border bg-card p-3">
+                <div key={i} className="ba-row p-3">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-medium text-foreground">{e.name}</p>
@@ -193,7 +193,7 @@ export default async function TeamCoachPage() {
             ) : (
               <ul className="space-y-2">
                 {insights.employeesImproving.map((e, i) => (
-                  <li key={i} className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-sm">
+                  <li key={i} className="ba-row flex items-center justify-between px-3 py-2 text-sm">
                     <div>
                       <p className="font-medium text-foreground">{e.name}</p>
                       <p className="text-xs text-muted-foreground">{e.code}</p>
@@ -218,7 +218,7 @@ export default async function TeamCoachPage() {
             ) : (
               <ul className="space-y-2">
                 {insights.topConsistencyEmployees.map((e, i) => (
-                  <li key={i} className="rounded-md border border-border bg-card px-3 py-2 text-sm">
+                  <li key={i} className="ba-row px-3 py-2 text-sm">
                     <p className="font-medium text-foreground">{e.name} <span className="text-xs text-muted-foreground">· {e.code}</span></p>
                     <p className="text-xs text-muted-foreground">{e.note}</p>
                   </li>

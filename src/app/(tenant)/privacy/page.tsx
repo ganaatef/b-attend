@@ -6,13 +6,15 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
 import { CheckCircle2, Mail } from "lucide-react";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Shield } from "lucide-react";
 
 type RequestType = "ACCESS" | "EXPORT" | "DELETION" | "CORRECTION";
 
@@ -52,8 +54,8 @@ export default function PrivacyRequestPage() {
 
   if (submitted) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-14 sm:px-6 lg:px-8">
-        <Card>
+      <div className="mx-auto max-w-xl">
+        <Card className="ba-enter">
           <CardContent className="flex flex-col items-center py-12 text-center">
             <CheckCircle2 className="h-12 w-12 text-green-500" />
             <h2 className="mt-4 text-lg font-semibold text-foreground">Request Received</h2>
@@ -77,15 +79,13 @@ export default function PrivacyRequestPage() {
   }
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-14 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-xl space-y-4">
+      <PageHeader
+        title="Privacy Data Request"
+        description="Request access to, export, or deletion of your personal data. Requests are processed as support tickets and reviewed by our privacy officer."
+        icon={Shield}
+      />
       <Card>
-        <CardHeader>
-          <CardTitle>Privacy Data Request</CardTitle>
-          <CardDescription>
-            Request access to, export, or deletion of your personal data. Requests are processed as
-            support tickets and reviewed by our privacy officer.
-          </CardDescription>
-        </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-3">

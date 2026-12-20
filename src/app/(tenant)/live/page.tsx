@@ -6,7 +6,9 @@ import { getPermissionAccessScopes } from "@/lib/auth/authorization";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
-import { Activity } from "lucide-react";
+import { Activity, CalendarClock, LogOut, MapPinOff, Radio, Timer, UserCheck, UserX } from "lucide-react";
+import { PageHeader } from "@/components/app/PageHeader";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
 import { formatDateTime } from "@/lib/utils";
 import { getTenantTimeZone } from "@/lib/auth/tenant";
 import { addDaysYmd, dayKeyFromYmd, formatTenantTime, tenantToday } from "@/lib/time/tenant-time";
@@ -142,30 +144,28 @@ export default async function LivePage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
-      <div className="flex items-center gap-2">
-        <span className="relative flex h-2.5 w-2.5">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-success opacity-75"></span>
-          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-brand-success"></span>
-        </span>
-        <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-        <span className="text-xs text-muted-foreground">{formatDateTime(new Date(), "en-US", timeZone)}</span>
-      </div>
+      <PageHeader
+        title={
+          <span className="inline-flex items-center gap-2.5">
+            <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75 motion-safe:animate-ping"></span>
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+            </span>
+            {t("title")}
+          </span>
+        }
+        description={formatDateTime(new Date(), "en-US", timeZone)}
+        icon={Radio}
+      />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {[
-          { label: t("scheduled"), value: stats.scheduled },
-          { label: t("present"), value: stats.present },
-          { label: t("late"), value: stats.late },
-          { label: t("absent"), value: stats.absent },
-          { label: t("missingOut"), value: stats.missingClockOut },
-          { label: t("outsideGeo"), value: stats.outsideGeofence },
-        ].map((s) => (
-          <Card key={s.label} className="border-border p-3">
-            <p className="text-2xl font-bold text-foreground">{s.value}</p>
-            <p className="text-xs text-muted-foreground">{s.label}</p>
-          </Card>
-        ))}
-      </div>
+      <StatGrid columns={6}>
+        <StatCard label={t("scheduled")} value={stats.scheduled} icon={CalendarClock} />
+        <StatCard label={t("present")} value={stats.present} icon={UserCheck} tone="success" />
+        <StatCard label={t("late")} value={stats.late} icon={Timer} tone="warning" highlight={stats.late > 0} />
+        <StatCard label={t("absent")} value={stats.absent} icon={UserX} tone="danger" />
+        <StatCard label={t("missingOut")} value={stats.missingClockOut} icon={LogOut} tone="neutral" />
+        <StatCard label={t("outsideGeo")} value={stats.outsideGeofence} icon={MapPinOff} tone="info" />
+      </StatGrid>
 
       {canRecord && recordEmployees.length > 0 && (
         <Card className="border-border">

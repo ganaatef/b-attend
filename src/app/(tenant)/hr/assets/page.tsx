@@ -12,6 +12,8 @@ import { Package, Lock, Plus, Eye, ArrowRightLeft } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Package as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
+import { AlertOctagon as AlertOctagonIcon, Archive as ArchiveIcon, Layers as LayersIcon, PackageCheck as PackageCheckIcon, SearchX as SearchXIcon, UserCheck as UserCheckIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -74,7 +76,7 @@ export default async function HrAssetsPage({ searchParams }: { searchParams: Pro
       case "AVAILABLE": return "bg-brand-success text-white border-transparent";
       case "ASSIGNED": return "bg-blue-50 text-blue-600 border-blue-200";
       case "LOST": return "bg-destructive/10 text-destructive border-destructive/20";
-      case "DAMAGED": return "bg-amber-50 text-amber-600 border-amber-200";
+      case "DAMAGED": return "bg-amber-50 text-amber-700 border-amber-200";
       case "RETIRED": return "bg-muted text-muted-foreground border-border";
       default: return "";
     }
@@ -111,32 +113,14 @@ export default async function HrAssetsPage({ searchParams }: { searchParams: Pro
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-6">
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{totalCount}</p>
-          <p className="text-xs text-muted-foreground">{t("totalAssets")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{availableCount}</p>
-          <p className="text-xs text-muted-foreground">{t("available")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{assignedCount}</p>
-          <p className="text-xs text-muted-foreground">{t("assigned")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{lostCount}</p>
-          <p className="text-xs text-muted-foreground">{t("lost")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{damagedCount}</p>
-          <p className="text-xs text-muted-foreground">{t("damaged")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{retiredCount}</p>
-          <p className="text-xs text-muted-foreground">{t("retired")}</p>
-        </Card>
-      </div>
+      <StatGrid columns={6}>
+        <StatCard label={t("totalAssets")} value={totalCount} icon={LayersIcon} />
+        <StatCard label={t("available")} value={availableCount} icon={PackageCheckIcon} />
+        <StatCard label={t("assigned")} value={assignedCount} icon={UserCheckIcon} />
+        <StatCard label={t("lost")} value={lostCount} icon={SearchXIcon} />
+        <StatCard label={t("damaged")} value={damagedCount} icon={AlertOctagonIcon} />
+        <StatCard label={t("retired")} value={retiredCount} icon={ArchiveIcon} />
+      </StatGrid>
 
       <Tabs defaultValue={tab || "catalog"} className="space-y-4">
         <TabsList>

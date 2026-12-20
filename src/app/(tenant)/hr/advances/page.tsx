@@ -17,11 +17,13 @@ import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { AdvanceDecisionForm, CancelAdvanceButton, RecordAdvanceForm } from "./AdvanceForms";
 import { PageHeader } from "@/components/app/PageHeader";
 import { HandCoins as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
+import { CheckCircle2 as CheckCircle2Icon, Hourglass as HourglassIcon, MinusCircle as MinusCircleIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 const STATUS_STYLE: Record<string, string> = {
-  PENDING: "bg-amber-50 text-amber-600 border-amber-200",
+  PENDING: "bg-amber-50 text-amber-700 border-amber-200",
   APPROVED: "bg-blue-50 text-blue-600 border-blue-200",
   DEDUCTED: "bg-brand-success text-white border-transparent",
   REJECTED: "bg-destructive/10 text-destructive border-destructive/20",
@@ -104,20 +106,11 @@ export default async function SalaryAdvancesPage() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{formatMoney(sum(pending), "EGP", locale)}</p>
-          <p className="text-xs text-muted-foreground">{t("pendingTotal")} · {t("pendingCount", { count: pending.length })}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{formatMoney(approvedTotal, "EGP", locale)}</p>
-          <p className="text-xs text-muted-foreground">{t("approvedTotal")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{formatMoney(deductedThisYear, "EGP", locale)}</p>
-          <p className="text-xs text-muted-foreground">{t("deductedTotal")}</p>
-        </Card>
-      </div>
+      <StatGrid columns={3}>
+        <StatCard label={<>{t("pendingTotal")} · {t("pendingCount", { count: pending.length })}</>} value={formatMoney(sum(pending), "EGP", locale)} icon={HourglassIcon} />
+        <StatCard label={t("approvedTotal")} value={formatMoney(approvedTotal, "EGP", locale)} icon={CheckCircle2Icon} />
+        <StatCard label={t("deductedTotal")} value={formatMoney(deductedThisYear, "EGP", locale)} icon={MinusCircleIcon} />
+      </StatGrid>
 
       <Card className="border-border">
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("pendingTitle")}</CardTitle></CardHeader>

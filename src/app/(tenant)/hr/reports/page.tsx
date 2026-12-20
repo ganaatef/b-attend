@@ -148,7 +148,7 @@ export default async function HRReportsPage({
       featureGate: "hr_core",
       href: "/api/tenant/hr/reports/excel?type=contracts-expiry",
       count: expiringContracts,
-      color: "text-amber-600",
+      color: "text-amber-700",
     },
     {
       id: "documents-expiry",
@@ -159,7 +159,7 @@ export default async function HRReportsPage({
       featureGate: "hr_documents",
       href: "/api/tenant/hr/reports/excel?type=documents-expiry",
       count: expiredDocuments,
-      color: "text-amber-600",
+      color: "text-amber-700",
     },
     {
       id: "missing-documents",

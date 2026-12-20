@@ -18,6 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { Sparkles, TrendingUp, Target, Sunrise, Trophy, BookOpen, Lock, Heart } from "lucide-react";
+import { PageHeader } from "@/components/app/PageHeader";
 import {
   calculateConsistencyScore,
   getEmployeeAttendanceStats,
@@ -212,21 +213,19 @@ export default async function CoachPage() {
   const scoreColor: Record<string, string> = {
     EXCELLENT: "text-brand-success",
     GOOD: "text-brand-accent",
-    NEEDS_ATTENTION: "text-amber-600",
+    NEEDS_ATTENTION: "text-amber-700",
     NEEDS_SUPPORT: "text-orange-600",
   };
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       {/* Header */}
-      <div>
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-brand-accent" />
-          <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-          <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{getProviderDisplayName()}</span>
-        </div>
-        <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
-      </div>
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        icon={Sparkles}
+        actions={<Badge variant="neutral">{getProviderDisplayName()}</Badge>}
+      />
 
       {/* Daily motivation — most prominent */}
       {motivation && (
@@ -352,7 +351,7 @@ export default async function CoachPage() {
             <Card className="border-amber-300">
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
-                  <Target className="h-4 w-4 text-amber-600" />
+                  <Target className="h-4 w-4 text-amber-700" />
                   <CardTitle className="text-sm font-semibold text-foreground">{t("improvementAreas")}</CardTitle>
                 </div>
               </CardHeader>

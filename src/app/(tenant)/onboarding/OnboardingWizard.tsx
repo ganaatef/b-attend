@@ -150,7 +150,7 @@ function Step2Branch({ branches }: { branches: Branch[] }) {
       {branches.length > 0 && (
         <div className="space-y-1.5">
           {branches.map((b) => (
-            <div key={b.id} className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-sm">
+            <div key={b.id} className="ba-row flex items-center justify-between px-3 py-2 text-sm">
               <span className="font-medium text-foreground">{b.name}</span>
               <span className="text-xs text-muted-foreground">{b.code} · {b.city ?? "—"}</span>
             </div>
@@ -200,7 +200,7 @@ function Step4Policies({ policies }: { policies: ShiftPolicy[] }) {
       {policies.length > 0 && (
         <div className="space-y-1.5">
           {policies.map((p) => (
-            <div key={p.id} className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-sm">
+            <div key={p.id} className="ba-row flex items-center justify-between px-3 py-2 text-sm">
               <span className="font-medium text-foreground">{p.name}</span>
               <span className="text-xs text-muted-foreground">{p.startTime} → {p.endTime}</span>
             </div>

@@ -4,6 +4,8 @@ import { getSession } from "@/lib/auth/session";
 import { getRolePermissions, type HrPermission } from "@/lib/hr/permissions";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { PayrollProfileForm } from "./PayrollProfileForm";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Wallet } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -39,11 +41,12 @@ export default async function NewPayrollProfilePage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <div>
-        <a href="/hr/payroll-profiles" className="text-xs text-muted-foreground hover:text-foreground">← Payroll Profiles</a>
-        <h1 className="mt-1 text-lg font-bold text-foreground">New Payroll Profile</h1>
-        <p className="text-xs text-muted-foreground">Tax and social insurance are not calculated in this MVP. All outputs require accountant review.</p>
-      </div>
+      <PageHeader
+        title="New Payroll Profile"
+        description="Tax and social insurance are not calculated in this MVP. All outputs require accountant review."
+        icon={Wallet}
+        back={{ href: "/hr/payroll-profiles", label: "Payroll Profiles" }}
+      />
       <PayrollProfileForm employees={employees} />
     </div>
   );

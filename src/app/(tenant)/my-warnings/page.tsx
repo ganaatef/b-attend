@@ -7,6 +7,8 @@ import { AlertTriangle } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { displayWarningType } from "@/lib/locale-display";
+import { PageHeader } from "@/components/app/PageHeader";
+import { AlertTriangle as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -22,10 +24,11 @@ export default async function MyWarningsPage() {
   if (!employee) {
     return (
       <div className="mx-auto max-w-3xl space-y-4">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-        </div>
+        <PageHeader
+          title={t("title")}
+          description={t("subtitle")}
+          icon={PageIcon}
+        />
         <Card>
           <CardContent className="py-6">
             <p className="text-center text-sm text-muted-foreground">{t("noLinkedEmployee")}</p>
@@ -71,7 +74,7 @@ export default async function MyWarningsPage() {
       case "HIGH":
         return <Badge variant="outline" className="bg-red-50 text-red-600 border-red-200">{t("high")}</Badge>;
       case "MEDIUM":
-        return <Badge variant="outline" className="bg-amber-50 text-amber-600 border-amber-200">{t("medium")}</Badge>;
+        return <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">{t("medium")}</Badge>;
       case "LOW":
         return <Badge variant="outline">{t("low")}</Badge>;
       default:
@@ -81,10 +84,11 @@ export default async function MyWarningsPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("myWarningsTitle")}</h1>
-        <p className="text-sm text-muted-foreground">{t("myWarningsSubtitle")}</p>
-      </div>
+      <PageHeader
+        title={t("myWarningsTitle")}
+        description={t("myWarningsSubtitle")}
+        icon={PageIcon}
+      />
 
       <Card className="border-border">
         <CardHeader className="pb-3">

@@ -6,6 +6,8 @@ import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { Package } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Package as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -21,10 +23,11 @@ export default async function MyAssetsPage() {
   if (!employee) {
     return (
       <div className="mx-auto max-w-3xl space-y-4">
-        <div>
-          <h1 className="text-lg font-bold text-foreground">{t("title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
-        </div>
+        <PageHeader
+          title={t("title")}
+          description={t("subtitle")}
+          icon={PageIcon}
+        />
         <Card>
           <CardContent className="py-6">
             <p className="text-center text-sm text-muted-foreground">{t("noLinkedEmployee")}</p>
@@ -59,10 +62,11 @@ export default async function MyAssetsPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-foreground">{t("myAssetsTitle")}</h1>
-        <p className="text-sm text-muted-foreground">{t("myAssetsSubtitle")}</p>
-      </div>
+      <PageHeader
+        title={t("myAssetsTitle")}
+        description={t("myAssetsSubtitle")}
+        icon={PageIcon}
+      />
 
       <Card className="border-border">
         <CardHeader className="pb-3">

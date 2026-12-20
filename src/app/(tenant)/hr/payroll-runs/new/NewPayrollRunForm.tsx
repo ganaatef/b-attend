@@ -12,6 +12,8 @@ import { Label } from "@/components/ui/label";
 import { createPayrollRunAction } from "../../actions";
 import { Info } from "lucide-react";
 import { ServerError } from "@/components/forms/ServerError";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Banknote } from "lucide-react";
 
 const monthKeys = ["", "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"] as const;
 
@@ -47,12 +49,11 @@ export function NewPayrollRunForm() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <div>
-        <Link href="/hr/payroll-runs" className="text-xs text-muted-foreground hover:text-foreground">
-          ← {t("title")}
-        </Link>
-        <h1 className="mt-1 text-lg font-bold text-foreground">{t("newPayrollRun")}</h1>
-      </div>
+      <PageHeader
+        title={t("newPayrollRun")}
+        icon={Banknote}
+        back={{ href: "/hr/payroll-runs", label: t("title") }}
+      />
 
       <Card className="border-border bg-blue-50/30 border-blue-200">
         <CardContent className="pt-4 pb-4">

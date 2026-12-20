@@ -80,7 +80,7 @@ export function LocationFields({ defaultLatitude, defaultLongitude, defaultRadiu
   }
 
   const toneClass =
-    message?.tone === "error" ? "text-destructive" : message?.tone === "warn" ? "text-amber-600" : "text-muted-foreground";
+    message?.tone === "error" ? "text-destructive" : message?.tone === "warn" ? "text-amber-700" : "text-muted-foreground";
 
   return (
     <div className="grid gap-3 sm:col-span-3 sm:grid-cols-3">

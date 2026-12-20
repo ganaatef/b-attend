@@ -12,6 +12,8 @@ import { getRolePermissions, type HrPermission } from "@/lib/hr/permissions";
 import { AlertTriangle, Eye, Plus, Lock } from "lucide-react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { AlertTriangle as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
+import { AlertTriangle as AlertTriangleIcon, CheckCheck as CheckCheckIcon, CheckCircle2 as CheckCircle2Icon, CircleDot as CircleDotIcon, Layers as LayersIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -90,7 +92,7 @@ export default async function WarningsListPage({ searchParams }: { searchParams:
       case "HIGH":
         return <Badge variant="destructive" className="text-xs">{getStatusLabel(sev, locale)}</Badge>;
       case "MEDIUM":
-        return <Badge variant="outline" className="text-xs border-amber-300 text-amber-600">{getStatusLabel(sev, locale)}</Badge>;
+        return <Badge variant="outline" className="text-xs border-amber-300 text-amber-700">{getStatusLabel(sev, locale)}</Badge>;
       case "LOW":
         return <Badge variant="default" className="text-xs">{getStatusLabel(sev, locale)}</Badge>;
       default:
@@ -130,28 +132,13 @@ export default async function WarningsListPage({ searchParams }: { searchParams:
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-5">
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{totals}</p>
-          <p className="text-xs text-muted-foreground">{t("totalWarnings")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{openCount}</p>
-          <p className="text-xs text-muted-foreground">{t("openCount")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{ackCount}</p>
-          <p className="text-xs text-muted-foreground">{t("acknowledgedCount")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{resolvedCount}</p>
-          <p className="text-xs text-muted-foreground">{t("resolvedCount")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{criticalCount}</p>
-          <p className="text-xs text-muted-foreground">{t("criticalSeverity")}</p>
-        </Card>
-      </div>
+      <StatGrid columns={5}>
+        <StatCard label={t("totalWarnings")} value={totals} icon={LayersIcon} />
+        <StatCard label={t("openCount")} value={openCount} icon={CircleDotIcon} />
+        <StatCard label={t("acknowledgedCount")} value={ackCount} icon={CheckCheckIcon} />
+        <StatCard label={t("resolvedCount")} value={resolvedCount} icon={CheckCircle2Icon} />
+        <StatCard label={t("criticalSeverity")} value={criticalCount} icon={AlertTriangleIcon} />
+      </StatGrid>
 
       <Card className="border-border">
         <CardHeader className="pb-3">

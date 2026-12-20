@@ -10,6 +10,8 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { PageHeader } from "@/components/app/PageHeader";
 import { GraduationCap as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
+import { AlarmClock as AlarmClockIcon, CheckCircle2 as CheckCircle2Icon, Layers as LayersIcon, Loader as LoaderIcon, UserCheck as UserCheckIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -55,7 +57,7 @@ export default async function AssignmentsPage({ searchParams }: { searchParams: 
     switch (status) {
       case "COMPLETED": return "bg-brand-success text-white border-transparent";
       case "OVERDUE": return "bg-destructive/10 text-destructive border-destructive/20";
-      case "IN_PROGRESS": return "bg-amber-50 text-amber-600 border-amber-200";
+      case "IN_PROGRESS": return "bg-amber-50 text-amber-700 border-amber-200";
       case "ASSIGNED": return "";
       case "CANCELLED": return "bg-muted text-muted-foreground border-border";
       default: return "";
@@ -79,28 +81,13 @@ export default async function AssignmentsPage({ searchParams }: { searchParams: 
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-5">
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{total}</p>
-          <p className="text-xs text-muted-foreground">{t("total")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{assignedCount}</p>
-          <p className="text-xs text-muted-foreground">{t("assigned")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{inProgressCount}</p>
-          <p className="text-xs text-muted-foreground">{t("inProgress")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{completedCount}</p>
-          <p className="text-xs text-muted-foreground">{t("completed")}</p>
-        </Card>
-        <Card className={`border-border p-4 ${overdueCount > 0 ? "border-amber-300 bg-amber-50/40" : ""}`}>
-          <p className="text-2xl font-bold text-foreground">{overdueCount}</p>
-          <p className="text-xs text-muted-foreground">{t("overdue")}</p>
-        </Card>
-      </div>
+      <StatGrid columns={5}>
+        <StatCard label={t("total")} value={total} icon={LayersIcon} />
+        <StatCard label={t("assigned")} value={assignedCount} icon={UserCheckIcon} />
+        <StatCard label={t("inProgress")} value={inProgressCount} icon={LoaderIcon} />
+        <StatCard label={t("completed")} value={completedCount} icon={CheckCircle2Icon} />
+        <StatCard label={t("overdue")} value={overdueCount} icon={AlarmClockIcon} highlight={overdueCount > 0} />
+      </StatGrid>
 
       <div className="flex flex-wrap gap-2">
         <Link href="/hr/training/assignments" className="ba-pill" data-active={!params.status}>

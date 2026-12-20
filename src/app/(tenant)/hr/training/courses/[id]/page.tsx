@@ -11,6 +11,8 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { displayTrainingCategory } from "@/lib/locale-display";
 import { PageHeader } from "@/components/app/PageHeader";
 import { GraduationCap as PageIcon } from "lucide-react";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
+import { AlarmClock as AlarmClockIcon, CheckCircle2 as CheckCircle2Icon, Layers as LayersIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -77,20 +79,11 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ i
         </Card>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{assignmentCount}</p>
-          <p className="text-xs text-muted-foreground">{t("totalAssignments")}</p>
-        </Card>
-        <Card className="border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{completedCount}</p>
-          <p className="text-xs text-muted-foreground">{t("completed")}</p>
-        </Card>
-        <Card className={`border-border p-4 ${overdueCount > 0 ? "border-amber-300 bg-amber-50/40" : ""}`}>
-          <p className="text-2xl font-bold text-foreground">{overdueCount}</p>
-          <p className="text-xs text-muted-foreground">{t("overdue")}</p>
-        </Card>
-      </div>
+      <StatGrid columns={3}>
+        <StatCard label={t("totalAssignments")} value={assignmentCount} icon={LayersIcon} />
+        <StatCard label={t("completed")} value={completedCount} icon={CheckCircle2Icon} />
+        <StatCard label={t("overdue")} value={overdueCount} icon={AlarmClockIcon} highlight={overdueCount > 0} />
+      </StatGrid>
 
       {canManage && (
         <Card className="border-border">
