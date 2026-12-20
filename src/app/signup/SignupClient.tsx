@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { PageHero } from "@/components/marketing/PageHero";
 
 const initialState: SignupRequestState = { ok: false };
 
@@ -19,7 +20,7 @@ function SubmitButton() {
   const { pending } = useFormStatus();
   const t = useTranslations("signup");
   return (
-    <Button type="submit" disabled={pending} className="w-full sm:w-auto">
+    <Button type="submit" disabled={pending} className="ba-btn-glow h-11 w-full rounded-xl px-6 font-bold shadow-[0_10px_30px_-10px_rgba(30,136,229,0.8)] sm:w-auto">
       {pending ? <><Loader2 className="me-2 h-4 w-4 animate-spin" /> {t("submitting")}</> : t("submit")}
     </Button>
   );
@@ -57,7 +58,7 @@ export function SignupRequestForm() {
 
   return (
     <form action={formAction} className="space-y-5" noValidate>
-      <div className="rounded-lg border border-border bg-card/50 p-4">
+      <div className="rounded-2xl border border-border/70 bg-muted/30 p-4 sm:p-5">
         <h3 className="text-sm font-semibold text-foreground">{t("companyDetails")}</h3>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2"><Label htmlFor="companyName">{t("companyName")}</Label><Input id="companyName" name="companyName" required maxLength={120} autoComplete="organization" />{errorFor("companyName")}</div>
@@ -67,7 +68,7 @@ export function SignupRequestForm() {
         </div>
       </div>
 
-      <div className="rounded-lg border border-border bg-card/50 p-4">
+      <div className="rounded-2xl border border-border/70 bg-muted/30 p-4 sm:p-5">
         <h3 className="text-sm font-semibold text-foreground">{t("contactDetails")}</h3>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           <div><Label htmlFor="contactName">{t("contactName")}</Label><Input id="contactName" name="contactName" required maxLength={120} autoComplete="name" />{errorFor("contactName")}</div>
@@ -91,8 +92,14 @@ export function SignupClient() {
   const t = useTranslations("signup");
   return (
     <>
-      <section className="border-b border-border bg-gradient-to-b from-card to-background"><div className="mx-auto max-w-3xl px-4 py-12 text-center sm:px-6 lg:px-8"><h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">{t("title")}</h1><p className="mt-3 text-sm text-muted-foreground sm:text-base">{t("subtitle")}</p></div></section>
-      <section className="bg-background"><div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8"><SignupRequestForm /></div></section>
+      <PageHero title={t("title")} subtitle={t("subtitle")} overlap />
+      <section className="relative z-10 -mt-20 pb-20 sm:-mt-24">
+        <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+          <div className="ba-glass-card ba-enter-scale rounded-3xl p-5 sm:p-8" style={{ "--d": "200ms" } as React.CSSProperties}>
+            <SignupRequestForm />
+          </div>
+        </div>
+      </section>
     </>
   );
 }

@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { ResetPasswordClient } from "./ResetPasswordClient";
+import { AuthShell, authFooterLinkClass } from "@/components/auth/AuthShell";
 
 export const metadata: Metadata = {
   title: "Reset Password",
@@ -27,47 +28,36 @@ async function ResetPasswordPageInner({
 
   if (!token || !userId) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-4">
-        <div className="w-full max-w-md space-y-6">
-          <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
-            <div className="space-y-4 text-center">
-              <h1 className="text-xl font-bold text-foreground">
-                {t("invalidResetLink")}
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                {t("invalidResetLinkDesc")}
-              </p>
-              <Link
-                href="/forgot-password"
-                className="inline-block font-medium text-primary hover:underline"
-              >
-                {t("requestNewResetLink")}
-              </Link>
-            </div>
-          </div>
+      <AuthShell>
+        <div className="space-y-4 text-center">
+          <h2 className="text-xl font-bold text-foreground">
+            {t("invalidResetLink")}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {t("invalidResetLinkDesc")}
+          </p>
+          <Link
+            href="/forgot-password"
+            className="inline-block font-semibold text-[#0b5cab] hover:underline"
+          >
+            {t("requestNewResetLink")}
+          </Link>
         </div>
-      </div>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="w-full max-w-md space-y-6">
-        <div className="flex flex-col items-center gap-2">
-          <h1 className="text-xl font-bold text-foreground">{t("resetPassword")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("enterNewPassword")}
-          </p>
-        </div>
-        <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
-          <ResetPasswordClient token={token} userId={userId} />
-        </div>
-        <p className="text-center text-xs text-muted-foreground">
-          <Link href="/login" className="font-medium text-primary hover:underline">
-            {t("backToLogin")}
-          </Link>
-        </p>
-      </div>
-    </div>
+    <AuthShell
+      title={t("resetPassword")}
+      subtitle={t("enterNewPassword")}
+      footer={
+        <Link href="/login" className={authFooterLinkClass}>
+          {t("backToLogin")}
+        </Link>
+      }
+    >
+      <ResetPasswordClient token={token} userId={userId} />
+    </AuthShell>
   );
 }

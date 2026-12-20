@@ -6,6 +6,9 @@ import {
   ArrowRight, TabletSmartphone, ScrollText, Settings, CreditCard,
 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { PageHero } from "@/components/marketing/PageHero";
+import { Aurora } from "@/components/marketing/Aurora";
+import { Tilt } from "@/components/motion/Tilt";
 
 export default async function FeaturesPage() {
   const t = await getTranslations("features");
@@ -60,33 +63,32 @@ export default async function FeaturesPage() {
 
   return (
     <PublicLayout>
-      <section className="border-b border-border bg-gradient-to-b from-card to-background">
-        <div className="mx-auto max-w-3xl px-4 py-14 text-center sm:px-6 lg:px-8">
-          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            {t("title")}
-          </h1>
-          <p className="mt-3 text-sm text-muted-foreground sm:text-base">
-            {t("subtitle")}
-          </p>
-        </div>
-      </section>
+      <PageHero title={t("title")} subtitle={t("subtitle")} />
 
       <section className="bg-background">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-          <div className="space-y-12">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+          <div className="space-y-16">
             {groups.map((g) => (
               <div key={g.title}>
-                <h2 className="text-lg font-bold text-foreground sm:text-xl">{g.title}</h2>
-                <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  {g.items.map((it) => {
+                <h2 className="ba-reveal flex items-center gap-3 text-xl font-bold text-foreground sm:text-2xl">
+                  <span aria-hidden="true" className="h-6 w-1.5 rounded-full bg-gradient-to-b from-[#1e88e5] to-[#22d3ee]" />
+                  {g.title}
+                </h2>
+                <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  {g.items.map((it, i) => {
                     const Icon = it.icon;
                     return (
-                      <div key={it.title} className="rounded-lg border border-border bg-card p-5">
-                        <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-md bg-brand-accent/10 text-brand-accent">
-                          <Icon className="h-5 w-5" />
-                        </div>
-                        <h3 className="text-sm font-semibold text-foreground">{it.title}</h3>
-                        <p className="mt-1.5 text-xs text-muted-foreground">{it.body}</p>
+                      <div key={it.title} className="ba-reveal" style={{ "--i": i } as React.CSSProperties}>
+                        <Tilt max={7} glare lift={10} className="h-full" innerClassName="ba-surface h-full rounded-2xl p-5">
+                          <div
+                            className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#0b2545] to-[#1e88e5] text-white shadow-lg shadow-sky-700/25"
+                            style={{ transform: "translateZ(30px)" }}
+                          >
+                            <Icon className="h-5 w-5" />
+                          </div>
+                          <h3 className="text-sm font-bold text-foreground" style={{ transform: "translateZ(18px)" }}>{it.title}</h3>
+                          <p className="mt-1.5 text-sm text-muted-foreground" style={{ transform: "translateZ(10px)" }}>{it.body}</p>
+                        </Tilt>
                       </div>
                     );
                   })}
@@ -95,24 +97,29 @@ export default async function FeaturesPage() {
             ))}
           </div>
 
-          <div className="mt-14 rounded-xl border border-border bg-card p-8 text-center">
-            <h2 className="text-xl font-bold text-foreground">{t("readyToStart")}</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {t("readyToStartDesc")}
-            </p>
-            <div className="mt-5 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link
-                href="/signup"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 sm:w-auto"
-              >
-                {t("startTrial")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
-              </Link>
-              <Link
-                href="/request-demo"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-border bg-background px-5 py-3 text-sm font-semibold text-foreground hover:bg-muted sm:w-auto"
-              >
-                {t("bookDemo")}
-              </Link>
+          <div className="ba-reveal ba-ink relative isolate mt-20 overflow-hidden rounded-[2rem] px-6 py-14 text-center sm:px-12">
+            <Aurora />
+            <div className="relative z-10">
+              <h2 className="text-balance text-2xl font-bold text-white sm:text-3xl">
+                <span className="ba-gradient-text">{t("readyToStart")}</span>
+              </h2>
+              <p className="mx-auto mt-3 max-w-xl text-sm text-slate-300 sm:text-base">
+                {t("readyToStartDesc")}
+              </p>
+              <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+                <Link
+                  href="/signup"
+                  className="ba-btn-glow ba-on-dark inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-bold"
+                >
+                  {t("startTrial")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+                </Link>
+                <Link
+                  href="/request-demo"
+                  className="ba-on-dark inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+                >
+                  {t("bookDemo")}
+                </Link>
+              </div>
             </div>
           </div>
         </div>

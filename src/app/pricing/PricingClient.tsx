@@ -1,11 +1,13 @@
 "use client";
 import Link from "next/link";
-import { Check, ArrowRight } from "lucide-react";
+import { Check, ArrowRight, Sparkles } from "lucide-react";
 import type { Plan, PlanFeature } from "@prisma/client";
 import { useTranslations } from "next-intl";
 
 import { SeatPriceCalculator, SeatPricingTiers } from "@/components/billing/SeatPricing";
 import { SEAT_PLAN_SLUG } from "@/lib/billing/seat-pricing";
+import { PageHero } from "@/components/marketing/PageHero";
+import { Aurora } from "@/components/marketing/Aurora";
 
 type PlanWithFeatures = Plan & { features: PlanFeature[] };
 
@@ -53,45 +55,50 @@ export function PricingClient({ plans, trialDays }: { plans: PlanWithFeatures[];
 
   return (
     <>
-      <section className="border-b border-border bg-gradient-to-b from-card to-background">
-        <div className="mx-auto max-w-3xl px-4 py-14 text-center sm:px-6 lg:px-8">
-          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">{ts("title")}</h1>
-          <p className="mt-3 text-sm text-muted-foreground sm:text-base">{ts("subtitle")}</p>
-        </div>
-      </section>
+      <PageHero title={ts("title")} subtitle={ts("subtitle")} />
 
       <section className="bg-background">
-        <div className="mx-auto max-w-5xl space-y-10 px-4 py-12 sm:px-6 lg:px-8">
-          <SeatPricingTiers />
+        <div className="mx-auto max-w-5xl space-y-12 px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+          <div className="ba-reveal">
+            <SeatPricingTiers />
+          </div>
 
           <div className="grid gap-5 lg:grid-cols-2">
-            <SeatPriceCalculator />
+            <div className="ba-reveal">
+              <SeatPriceCalculator />
+            </div>
 
-            <div className="space-y-5">
-              <div className="rounded-xl border border-border bg-card p-5">
-                <h3 className="text-sm font-semibold text-foreground">{t("trialDays", { days: trialDays })}</h3>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {ts("trialLimits", { employees: trialPlan?.maxEmployees ?? 10, branches: trialPlan?.maxBranches ?? 1 })}
-                </p>
-                <Link
-                  href="/signup?plan=trial"
-                  className="mt-4 inline-flex w-full items-center justify-center rounded-md border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted sm:w-auto"
-                >
-                  {t("startTrial")}
-                </Link>
+            <div className="ba-reveal space-y-5" style={{ "--i": 1 } as React.CSSProperties}>
+              <div className="ba-ink relative isolate overflow-hidden rounded-2xl p-6">
+                <Aurora grid={false} />
+                <div className="relative z-10">
+                  <h3 className="flex items-center gap-2 text-base font-bold text-white">
+                    <Sparkles className="h-4 w-4 text-cyan-300" />
+                    {t("trialDays", { days: trialDays })}
+                  </h3>
+                  <p className="mt-2 text-sm text-slate-300">
+                    {ts("trialLimits", { employees: trialPlan?.maxEmployees ?? 10, branches: trialPlan?.maxBranches ?? 1 })}
+                  </p>
+                  <Link
+                    href="/signup?plan=trial"
+                    className="ba-on-dark mt-5 inline-flex w-full items-center justify-center rounded-xl border border-white/15 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/15 sm:w-auto"
+                  >
+                    {t("startTrial")}
+                  </Link>
+                </div>
               </div>
 
-              <div className="rounded-xl border border-border bg-card p-5">
-                <h3 className="text-sm font-semibold text-foreground">{ts("allIncluded")}</h3>
+              <div className="ba-surface rounded-2xl p-6">
+                <h3 className="text-base font-bold text-foreground">{ts("allIncluded")}</h3>
                 <ul className="mt-3 grid gap-1.5 text-sm text-foreground/90 sm:grid-cols-2">
                   {included.map((key) => (
                     <li key={key} className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-success" />
+                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand-success/15 text-brand-success"><Check className="h-3 w-3" /></span>
                       <span>{featureLabels[key] ?? key}</span>
                     </li>
                   ))}
                   <li className="flex items-start gap-2">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-success" />
+                    <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand-success/15 text-brand-success"><Check className="h-3 w-3" /></span>
                     <span>{ts("hrIncluded")}</span>
                   </li>
                 </ul>
@@ -99,10 +106,10 @@ export function PricingClient({ plans, trialDays }: { plans: PlanWithFeatures[];
             </div>
           </div>
 
-          <div className="rounded-lg border border-border bg-card p-5 text-center">
+          <div className="ba-reveal ba-surface rounded-2xl p-6 text-center">
             <p className="text-sm text-muted-foreground">
               {t("needCustom")}{" "}
-              <Link href="/contact" className="font-semibold text-brand-accent hover:underline">
+              <Link href="/contact" className="font-semibold text-[#0b5cab] hover:underline">
                 {t("talkToSales")} <ArrowRight className="inline h-3 w-3 rtl:rotate-180" />
               </Link>
             </p>
