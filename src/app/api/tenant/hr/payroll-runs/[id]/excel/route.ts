@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { formatDayKey, formatTenantDate, monthKeyBounds } from "@/lib/time/tenant-time";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { getSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import {
@@ -35,6 +37,7 @@ export async function GET(
     }
 
   const tid = session.tenantId;
+  const timeZone = await getCompanyTimeZone(tid);
   const { id } = await params;
   const permissions = getRolePermissions(session.role);
   if (!permissions.includes("EXPORT_HR_EXCEL")) {
@@ -77,8 +80,8 @@ export async function GET(
 
   const tenant = await db.tenant.findUnique({ where: { id: tid }, select: { name: true } });
 
-  const monthStart = new Date(run.year, run.month - 1, 1);
-  const monthEnd = new Date(run.year, run.month, 0, 23, 59, 59);
+  // Day keys are UTC midnight of tenant dates; bound them by calendar month.
+  const { start: monthStart, end: monthEnd } = monthKeyBounds(run.year, run.month);
 
   const employeeIds = run.lines.map((l) => l.employeeId);
 
@@ -119,6 +122,7 @@ export async function GET(
     reportTitle: `Payroll Run — ${run.month}/${run.year}`,
     generatedBy: session.email,
     generatedAt: new Date(),
+    timeZone,
     filters: {
       Status: run.status,
       Month: String(run.month),
@@ -227,7 +231,7 @@ export async function GET(
     const requiresApproval = ad.status === "PENDING_APPROVAL" || ad.status === "MISSING_CLOCK_OUT";
 
     return {
-      date: ad.date ? new Date(ad.date).toLocaleDateString() : "",
+      date: ad.date ? formatDayKey(ad.date, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
       employeeCode: ad.employee?.employeeCode ?? "",
       employeeName: ad.employee?.fullName ?? "",
       branch: ad.employee?.branch?.name ?? "",
@@ -288,7 +292,7 @@ export async function GET(
         employeeName: ad.employee?.fullName ?? "",
         branch: ad.employee?.branch?.name ?? "",
         department: ad.employee?.department?.name ?? "",
-        date: ad.date ? new Date(ad.date).toLocaleDateString() : "",
+        date: ad.date ? formatDayKey(ad.date, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
         overtimeMinutes: ad.overtimeMinutes ?? 0,
         overtimeHours: otHours,
         overtimePay: otPay,
@@ -383,7 +387,7 @@ export async function GET(
     amount: Number(adj.amount),
     reason: adj.reason ?? "",
     status: adj.status,
-    createdAt: adj.createdAt ? new Date(adj.createdAt).toLocaleDateString() : "",
+    createdAt: adj.createdAt ? formatTenantDate(adj.createdAt, timeZone, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
   }));
 
   addWorksheetFromRows(wb, "Adjustments", adjColumns, adjRows.length > 0 ? adjRows : NO_RECORDS_ROW);
@@ -426,7 +430,7 @@ export async function GET(
       branch: ar.employee?.branch?.name ?? "",
       department: ar.employee?.department?.name ?? "",
       approvalType: `ApprovalRequest — ${ar.type}`,
-      date: ar.date ? new Date(ar.date).toLocaleDateString() : "",
+      date: ar.date ? formatDayKey(ar.date, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
       status: "Pending",
       reason: ar.reason ?? "",
     });
@@ -441,7 +445,7 @@ export async function GET(
       branch: ad.employee?.branch?.name ?? "",
       department: ad.employee?.department?.name ?? "",
       approvalType: "Attendance Requires Approval",
-      date: ad.date ? new Date(ad.date).toLocaleDateString() : "",
+      date: ad.date ? formatDayKey(ad.date, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
       status: "Pending",
       reason: "Attendance day requires approval",
     });
@@ -458,7 +462,7 @@ export async function GET(
       branch: ad.employee?.branch?.name ?? "",
       department: ad.employee?.department?.name ?? "",
       approvalType: `Attendance — ${ad.status}`,
-      date: ad.date ? new Date(ad.date).toLocaleDateString() : "",
+      date: ad.date ? formatDayKey(ad.date, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
       status: "Pending",
       reason: ad.status === "MISSING_CLOCK_OUT" ? "Employee did not clock out" : ad.status === "NO_SCHEDULE" ? "No schedule assigned" : "Attendance pending approval",
     });
@@ -490,7 +494,7 @@ export async function GET(
       branch: lr.employee?.branch?.name ?? "",
       department: lr.employee?.department?.name ?? "",
       approvalType: "Leave Request",
-      date: lr.startDate ? new Date(lr.startDate).toLocaleDateString() : "",
+      date: lr.startDate ? formatDayKey(lr.startDate, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
       status: "Pending",
       reason: lr.reason ?? `${lr.daysCount} day(s)`,
     });
@@ -504,7 +508,7 @@ export async function GET(
       branch: "",
       department: "",
       approvalType: `Payroll Adjustment — ${adj.type}`,
-      date: adj.createdAt ? new Date(adj.createdAt).toLocaleDateString() : "",
+      date: adj.createdAt ? formatTenantDate(adj.createdAt, timeZone, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
       status: "Pending",
       reason: adj.reason ?? "",
     });
@@ -530,7 +534,7 @@ export async function GET(
 
   addWorksheetFromRows(wb, "Missing Profiles", mpColumns, mpRows.length > 0 ? mpRows : NO_RECORDS_ROW);
 
-  const filename = excelFilename(`payroll-run-${run.month}-${run.year}`);
+  const filename = excelFilename(`payroll-run-${run.month}-${run.year}`, undefined, timeZone);
 
   await logTenantEvent({
     companyId: tid, actorId: session.sub, actorEmail: session.email,

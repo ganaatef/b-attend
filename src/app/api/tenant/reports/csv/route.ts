@@ -9,6 +9,8 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { logTenantEvent } from "@/lib/auth/audit";
 import { toCsv, csvFilename, formatDate, formatTime, type CsvColumn, type CsvRow } from "@/lib/csv";
+import { tenantDateRange } from "@/lib/time/tenant-time";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 
 export async function GET(req: NextRequest) {
   try {
@@ -27,18 +29,14 @@ export async function GET(req: NextRequest) {
   const branchId = url.searchParams.get("branchId");
   const departmentId = url.searchParams.get("departmentId");
 
-  // Build date range
-  const today = new Date();
-  const defaultFrom = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split("T")[0];
-  const defaultTo = today.toISOString().split("T")[0];
-  const fromStr = from ?? defaultFrom;
-  const toStr = to ?? defaultTo;
-  const fromD = new Date(fromStr); fromD.setHours(0, 0, 0, 0);
-  const toD = new Date(toStr); toD.setHours(23, 59, 59, 999);
+  // Tenant calendar dates (default: 1st of the tenant's month → tenant today);
+  // AttendanceDay.date keys are UTC midnight of those dates.
+  const timeZone = await getCompanyTimeZone(session.tenantId);
+  const { fromYmd: fromStr, toYmd: toStr, fromKey, toKeyExclusive } = tenantDateRange(from, to, timeZone);
 
   const where: any = {
     companyId: session.tenantId,
-    date: { gte: fromD, lte: toD },
+    date: { gte: fromKey, lt: toKeyExclusive },
   };
   if (branchId) where.branchId = branchId;
 
@@ -88,10 +86,10 @@ export async function GET(req: NextRequest) {
       branch: a.branch?.name ?? "",
       department: a.employee?.department?.name ?? "",
       shift: a.schedule?.shiftPolicy?.name ?? "",
-      scheduledStart: formatTime(a.scheduledStart),
-      scheduledEnd: formatTime(a.scheduledEnd),
-      clockIn: formatTime(a.actualClockIn),
-      clockOut: formatTime(a.actualClockOut),
+      scheduledStart: formatTime(a.scheduledStart, timeZone),
+      scheduledEnd: formatTime(a.scheduledEnd, timeZone),
+      clockIn: formatTime(a.actualClockIn, timeZone),
+      clockOut: formatTime(a.actualClockOut, timeZone),
       lateMinutes: a.lateMinutes,
       earlyLeaveMinutes: a.earlyLeaveMinutes,
       workedMinutes: a.workedMinutes,

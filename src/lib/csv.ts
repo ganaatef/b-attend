@@ -1,6 +1,9 @@
 /**
  * B-Attend CSV export utility — UTF-8 BOM + proper escaping.
+ * Times are written on the tenant's wall clock, never in the server zone.
  */
+
+import { DEFAULT_TENANT_TIME_ZONE, tenantHm, tenantYmd, ymdFromDayKey } from "@/lib/time/tenant-time";
 
 export interface CsvColumn {
   key: string;
@@ -43,20 +46,26 @@ export function csvFilename(prefix: string, filters: Record<string, string | und
   return `${parts.join("-")}.csv`;
 }
 
+/** A day key (UTC midnight of a tenant date) as "YYYY-MM-DD". */
 export function formatDate(d: Date | string | null | undefined): string {
   if (!d) return "";
   const dt = typeof d === "string" ? new Date(d) : d;
-  return dt.toISOString().split("T")[0];
+  if (Number.isNaN(dt.getTime())) return "";
+  return ymdFromDayKey(dt);
 }
 
-export function formatTime(d: Date | string | null | undefined): string {
+/** An instant as 24-hour "HH:mm" on the tenant's wall clock. */
+export function formatTime(d: Date | string | null | undefined, timeZone: string = DEFAULT_TENANT_TIME_ZONE): string {
   if (!d) return "";
   const dt = typeof d === "string" ? new Date(d) : d;
-  return dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+  if (Number.isNaN(dt.getTime())) return "";
+  return tenantHm(dt, timeZone);
 }
 
-export function formatDateTime(d: Date | string | null | undefined): string {
+/** An instant as "YYYY-MM-DD HH:mm" on the tenant's wall clock. */
+export function formatDateTime(d: Date | string | null | undefined, timeZone: string = DEFAULT_TENANT_TIME_ZONE): string {
   if (!d) return "";
   const dt = typeof d === "string" ? new Date(d) : d;
-  return dt.toLocaleString();
+  if (Number.isNaN(dt.getTime())) return "";
+  return `${tenantYmd(dt, timeZone)} ${tenantHm(dt, timeZone)}`;
 }

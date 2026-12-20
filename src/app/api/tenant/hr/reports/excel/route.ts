@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { formatDayKey, formatTenantDate } from "@/lib/time/tenant-time";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { getSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import {
@@ -42,6 +44,7 @@ export async function GET(
     }
 
   const tid = session.tenantId;
+  const timeZone = await getCompanyTimeZone(tid);
   const permissions = getRolePermissions(session.role);
   if (!permissions.includes("EXPORT_HR_EXCEL")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -78,6 +81,7 @@ export async function GET(
     reportTitle: `HR Report: ${type}`,
     generatedBy,
     generatedAt,
+    timeZone,
     filters: { type },
   });
 
@@ -116,8 +120,8 @@ export async function GET(
       jobTitle: e.jobTitleRef?.title ?? "",
       employmentType: e.employmentType?.replace(/_/g, " ") ?? "",
       status: e.status ?? "",
-      startDate: e.startDate ? new Date(e.startDate).toLocaleDateString() : "",
-      endDate: e.endDate ? new Date(e.endDate).toLocaleDateString() : "",
+      startDate: e.startDate ? formatDayKey(e.startDate, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
+      endDate: e.endDate ? formatDayKey(e.endDate, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
     }));
     addWorksheetFromRows(wb, "Employee Master", cols, rows.length > 0 ? rows : NO_RECORDS);
   }
@@ -179,8 +183,8 @@ export async function GET(
         branch: c.employee?.branch?.name ?? "",
         department: c.employee?.department?.name ?? "",
         type: c.contractType?.replace(/_/g, " ") ?? "",
-        startDate: c.startDate ? new Date(c.startDate).toLocaleDateString() : "",
-        endDate: c.endDate ? new Date(c.endDate).toLocaleDateString() : "",
+        startDate: c.startDate ? formatDayKey(c.startDate, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
+        endDate: c.endDate ? formatDayKey(c.endDate, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
         daysUntil: daysUntil ?? "",
         risk,
       };
@@ -216,8 +220,8 @@ export async function GET(
         branch: d.employee?.branch?.name ?? "",
         department: d.employee?.department?.name ?? "",
         docType: d.documentType?.replace(/_/g, " ") ?? "",
-        issueDate: d.issueDate ? new Date(d.issueDate).toLocaleDateString() : "",
-        expiryDate: d.expiryDate ? new Date(d.expiryDate).toLocaleDateString() : "",
+        issueDate: d.issueDate ? formatDayKey(d.issueDate, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
+        expiryDate: d.expiryDate ? formatDayKey(d.expiryDate, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
         status: d.status ?? "",
         daysUntil: daysUntil ?? "",
       };
@@ -321,8 +325,8 @@ export async function GET(
       branch: l.employee?.branch?.name ?? "",
       department: l.employee?.department?.name ?? "",
       leaveType: l.leaveType?.name ?? "",
-      startDate: l.startDate ? new Date(l.startDate).toLocaleDateString() : "",
-      endDate: l.endDate ? new Date(l.endDate).toLocaleDateString() : "",
+      startDate: l.startDate ? formatDayKey(l.startDate, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
+      endDate: l.endDate ? formatDayKey(l.endDate, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
       days: l.daysCount,
       status: l.status ?? "",
       reason: l.reason ?? "",
@@ -357,7 +361,7 @@ export async function GET(
       type: w.type ?? "",
       severity: w.severity ?? "",
       status: w.status ?? "",
-      date: w.date ? new Date(w.date).toLocaleDateString() : "",
+      date: w.date ? formatDayKey(w.date, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
       acknowledged: w.acknowledgedByEmployee ? "Yes" : "No",
     }));
     addWorksheetFromRows(wb, "Warnings", cols, rows.length > 0 ? rows : NO_RECORDS);
@@ -395,9 +399,9 @@ export async function GET(
       course: a.course?.title ?? "",
       category: a.course?.category?.replace(/_/g, " ") ?? "",
       status: a.status ?? "",
-      assignedAt: a.assignedAt ? new Date(a.assignedAt).toLocaleDateString() : "",
-      dueDate: a.dueDate ? new Date(a.dueDate).toLocaleDateString() : "",
-      completedAt: a.completedAt ? new Date(a.completedAt).toLocaleDateString() : "",
+      assignedAt: a.assignedAt ? formatTenantDate(a.assignedAt, timeZone, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
+      dueDate: a.dueDate ? formatDayKey(a.dueDate, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
+      completedAt: a.completedAt ? formatTenantDate(a.completedAt, timeZone, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
       score: a.score ?? "",
     }));
     addWorksheetFromRows(wb, "Training", cols, rows.length > 0 ? rows : NO_RECORDS);
@@ -435,7 +439,7 @@ export async function GET(
         status: a.status ?? "",
         assignedTo: assignment?.employee?.fullName ?? "",
         branch: assignment?.employee?.branch?.name ?? "",
-        assignedAt: assignment?.assignedAt ? new Date(assignment.assignedAt).toLocaleDateString() : "",
+        assignedAt: assignment?.assignedAt ? formatTenantDate(assignment.assignedAt, timeZone, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
         condition: assignment?.conditionOnAssign ?? "",
       };
     });
@@ -532,7 +536,7 @@ export async function GET(
         name: emp?.fullName ?? "",
         branch: emp?.branch?.name ?? "",
         department: emp?.department?.name ?? "",
-        lastDay: emp?.endDate ? new Date(emp.endDate).toLocaleDateString() : "",
+        lastDay: emp?.endDate ? formatDayKey(emp.endDate, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
         pending: g.pending,
         completed: g.completed,
         total: g.total,
@@ -602,13 +606,13 @@ export async function GET(
       year: r.year,
       status: r.status ?? "",
       employees: r._count.lines,
-      lockedAt: r.lockedAt ? new Date(r.lockedAt).toLocaleDateString() : "",
+      lockedAt: r.lockedAt ? formatTenantDate(r.lockedAt, timeZone, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
       notes: r.notes ?? "",
     }));
     addWorksheetFromRows(wb, "Payroll Run Summary", cols, rows.length > 0 ? rows : NO_RECORDS);
   }
 
-  const filename = excelFilename(`hr-report-${type}`);
+  const filename = excelFilename(`hr-report-${type}`, undefined, timeZone);
   const reportCount = wb.worksheets.length;
   let totalRowCount = 0;
   for (const ws of wb.worksheets) {
