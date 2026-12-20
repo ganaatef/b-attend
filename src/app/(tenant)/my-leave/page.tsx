@@ -8,6 +8,10 @@ import { MyLeaveClient } from "./MyLeaveClient";
 import { CalendarDays } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
+import { ensureDefaultLeaveTypes, ensureLeaveBalances } from "@/lib/hr/leave-balances";
+import { leaveTypeDisplayName } from "@/lib/hr/leave-rules";
+import { formatDayKey, tenantToday } from "@/lib/time/tenant-time";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 
 export const dynamic = "force-dynamic";
 
@@ -39,18 +43,29 @@ export default async function MyLeavePage() {
   }
 
   const employeeId = employee.id;
-  const currentYear = new Date().getFullYear();
+  const isArabic = locale.startsWith("ar");
+  const currentYear = Number(tenantToday(await getCompanyTimeZone(tid)).ymd.slice(0, 4));
+  await ensureDefaultLeaveTypes(tid);
+  await ensureLeaveBalances(tid, employeeId, currentYear);
 
-  const [leaveTypes, leaveBalances, leaveRequests] = await Promise.all([
+  const [leaveTypeRows, leaveBalances, leaveRequestRows] = await Promise.all([
     db.leaveType.findMany({ where: { companyId: tid, active: true }, orderBy: { name: "asc" } }),
-    db.leaveBalance.findMany({ where: { employeeId, year: currentYear }, include: { leaveType: true } }),
+    db.leaveBalance.findMany({ where: { companyId: tid, employeeId, year: currentYear }, include: { leaveType: true }, orderBy: { leaveType: { name: "asc" } } }),
     db.leaveRequest.findMany({
-      where: { employeeId },
+      where: { companyId: tid, employeeId },
       include: { leaveType: { select: { name: true, code: true } } },
       orderBy: { createdAt: "desc" },
       take: 20,
     }),
   ]);
+
+  const leaveTypes = leaveTypeRows.map((lt) => ({ id: lt.id, code: lt.code, name: leaveTypeDisplayName(lt, isArabic) }));
+  const leaveRequests = leaveRequestRows.map((lr) => ({
+    ...lr,
+    leaveType: { ...lr.leaveType, name: leaveTypeDisplayName(lr.leaveType, isArabic) },
+    startLabel: formatDayKey(lr.startDate, locale),
+    endLabel: formatDayKey(lr.endDate, locale),
+  }));
 
   const requestStatusColor = (status: string) => {
     switch (status) {
@@ -81,7 +96,7 @@ export default async function MyLeavePage() {
               {leaveBalances.map((lb) => (
                 <div key={lb.id} className="flex items-center justify-between px-4 py-3">
                   <div>
-                    <p className="font-medium text-foreground">{lb.leaveType.name}</p>
+                    <p className="font-medium text-foreground">{leaveTypeDisplayName(lb.leaveType, isArabic)}</p>
                     <p className="text-xs text-muted-foreground">{lb.leaveType.code}</p>
                   </div>
                   <div className="text-right text-xs">
@@ -95,7 +110,7 @@ export default async function MyLeavePage() {
         </CardContent>
       </Card>
 
-      <MyLeaveClient leaveTypes={leaveTypes} leaveRequests={leaveRequests} requestStatusColor={requestStatusColor} />
+      <MyLeaveClient leaveTypes={leaveTypes} leaveRequests={leaveRequests} />
 
       <Card className="border-border">
         <CardHeader className="pb-3">
@@ -115,7 +130,7 @@ export default async function MyLeavePage() {
                     <div>
                       <p className="font-medium text-foreground">{lr.leaveType.name}</p>
                       <p className="text-xs text-muted-foreground">
-                        {new Date(lr.startDate).toLocaleDateString()} — {new Date(lr.endDate).toLocaleDateString()} · {lr.daysCount} {lr.daysCount > 1 ? t("daysPlural") : t("day")}
+                        {lr.startLabel} — {lr.endLabel} · {lr.daysCount} {lr.daysCount > 1 ? t("daysPlural") : t("day")}
                       </p>
                       {lr.reason && <p className="text-xs text-muted-foreground truncate max-w-[300px]">{lr.reason}</p>}
                     </div>

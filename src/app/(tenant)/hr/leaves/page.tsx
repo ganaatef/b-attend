@@ -1,6 +1,8 @@
 /** /hr/leaves — Leave Management dashboard with tabs: Requests, Balances, Types */
 import { getStatusLabel } from "@/lib/status-labels";
-import { tenantToday } from "@/lib/time/tenant-time";
+import { formatDayKey, tenantToday } from "@/lib/time/tenant-time";
+import { ensureCompanyLeaveBalances, ensureDefaultLeaveTypes } from "@/lib/hr/leave-balances";
+import { leaveTypeDisplayName } from "@/lib/hr/leave-rules";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import Link from "next/link";
 import { db } from "@/lib/db";
@@ -56,6 +58,15 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
     ? { employee: { branchId: { in: managedBranchIds } } }
     : {};
 
+  const isArabic = statusLocale.startsWith("ar");
+  const timeZone = await getCompanyTimeZone(tid);
+  const today = tenantToday(timeZone);
+  const currentYear = Number(today.ymd.slice(0, 4));
+  // Companies created before default leave types existed get them now; every
+  // active employee gets this year's balance rows for capped leave types.
+  await ensureDefaultLeaveTypes(tid);
+  await ensureCompanyLeaveBalances(tid, currentYear);
+
   const [leaveRequests, leaveTypes, leaveBalances] = await Promise.all([
     db.leaveRequest.findMany({
       where: { companyId: tid, ...branchFilter },
@@ -67,7 +78,7 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
     }),
     db.leaveType.findMany({ where: { companyId: tid }, orderBy: { name: "asc" } }),
     db.leaveBalance.findMany({
-      where: { companyId: tid, year: new Date().getFullYear(), ...branchFilter },
+      where: { companyId: tid, year: currentYear, ...branchFilter },
       include: {
         employee: { select: { id: true, fullName: true, employeeCode: true } },
         leaveType: { select: { name: true, code: true } },
@@ -79,7 +90,7 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
   const pendingCount = leaveRequests.filter((r) => r.status === "PENDING").length;
   const approvedCount = leaveRequests.filter((r) => r.status === "APPROVED").length;
   // Day key of the tenant's today (AttendanceDay.date is UTC midnight of the tenant date).
-  const todayStart = tenantToday(await getCompanyTimeZone(tid)).key;
+  const todayStart = today.key;
   const onLeaveToday = await db.attendanceDay.count({ where: { companyId: tid, date: todayStart, status: "LEAVE", ...(isBranchManager && managedBranchIds.length > 0 ? { branchId: { in: managedBranchIds } } : {}) } });
 
   const requestStatusColor = (status: string) => {
@@ -158,7 +169,7 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
                         <div>
                           <p className="font-medium text-foreground">{lr.employee.fullName}</p>
                           <p className="text-xs text-muted-foreground">
-                            {lr.leaveType.name} · {new Date(lr.startDate).toLocaleDateString()} — {new Date(lr.endDate).toLocaleDateString()} · {lr.daysCount} {lr.daysCount > 1 ? t("days") : t("day")}
+                            {leaveTypeDisplayName(lr.leaveType, isArabic)} · {formatDayKey(lr.startDate, statusLocale)} — {formatDayKey(lr.endDate, statusLocale)} · {lr.daysCount} {lr.daysCount > 1 ? t("days") : t("day")}
                           </p>
                           {lr.reason && <p className="text-xs text-muted-foreground truncate max-w-[300px]">{lr.reason}</p>}
                         </div>
@@ -190,7 +201,7 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
 
         <TabsContent value="balances">
           <Card className="border-border">
-            <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("leaveBalances", { year: new Date().getFullYear() })}</CardTitle></CardHeader>
+            <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("leaveBalances", { year: currentYear })}</CardTitle></CardHeader>
             <CardContent>
               {leaveBalances.length === 0 ? (
                 <EmptyState title={t("noLeaves")} icon={CalendarDays} />
@@ -200,7 +211,7 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
                     <div key={lb.id} className="flex items-center justify-between px-4 py-3">
                       <div>
                         <p className="font-medium text-foreground">{lb.employee.fullName} ({lb.employee.employeeCode})</p>
-                        <p className="text-xs text-muted-foreground">{lb.leaveType.name} ({lb.leaveType.code})</p>
+                        <p className="text-xs text-muted-foreground">{leaveTypeDisplayName(lb.leaveType, isArabic)} ({lb.leaveType.code})</p>
                       </div>
                       <div className="text-right text-xs">
                         <p className="font-medium text-foreground">{t("remaining", { remaining: lb.remaining, total: lb.openingBalance + lb.accrued })}</p>
@@ -255,7 +266,7 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
                     {leaveTypes.map((lt) => (
                       <div key={lt.id} className="flex items-center justify-between px-4 py-3">
                         <div>
-                          <p className="font-medium text-foreground">{lt.name} <span className="text-xs text-muted-foreground">({lt.code})</span></p>
+                          <p className="font-medium text-foreground">{leaveTypeDisplayName(lt, isArabic)} <span className="text-xs text-muted-foreground">({lt.code})</span></p>
                           <p className="text-xs text-muted-foreground">
                             {t("daysPerYear", { count: lt.annualAllowanceDays })} · {lt.paid ? t("paid") : t("unpaid")} · {lt.requiresApproval ? t("requiresApproval") : t("autoApprove")} · {lt.carryForwardAllowed ? t("carryForward") : t("noCarryForward")}
                           </p>

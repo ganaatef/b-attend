@@ -1,0 +1,229 @@
+/**
+ * Runtime tests — default leave types and leave balances against a real
+ * database: a company created from a lead starts with the Egyptian leave
+ * types; an employee asks for annual leave through the B-Attend Staff mobile
+ * route; HR approves it on the web; the balance moves pending → used.
+ *
+ * Requires DATABASE_URL pointing to a throwaway test database with all
+ * migrations applied.
+ */
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { PrismaClient } from "@prisma/client";
+import { SignJWT } from "jose";
+import { NextRequest } from "next/server";
+
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
+vi.mock("next/headers", () => ({ cookies: vi.fn() }));
+
+import { cookies } from "next/headers";
+import { GET as getMobileRequests, POST as postMobileRequest } from "@/app/api/mobile/requests/route";
+import { approveLeaveRequestAction, rejectLeaveRequestAction } from "@/app/(tenant)/hr/actions";
+import { createMobileSessionToken } from "@/lib/auth/session";
+import { ensureDefaultLeaveTypes } from "@/lib/hr/leave-balances";
+import { provisionCompanyFromLead } from "@/lib/onboarding/provision-company";
+
+const SECRET = "battend-test-secret-1234567890-abcdefgh";
+const PASSWORD_HASH_FIXTURE = "$2b$10$runtimefixturehashnotusedforpasswordlogin000000000000000000";
+const db = new PrismaClient();
+const unique = Date.now();
+const mail = (name: string) => `${name}-${unique}@leave-balance.test`;
+// A year with no other test data, so balances start clean.
+const NEXT_YEAR = new Date().getUTCFullYear() + 1;
+
+let platformAdminId: string;
+let createdTrialPlanId: string | null = null;
+let tenantId: string;
+let bareTenantId: string;
+let ownerUserId: string;
+let employeeUserId: string;
+let employeeId: string;
+let mobileToken: string;
+const leadIds: string[] = [];
+
+async function asWebUser(payload: Record<string, unknown>) {
+  const value = await new SignJWT(payload)
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime("1h")
+    .sign(new TextEncoder().encode(SECRET));
+  vi.mocked(cookies).mockResolvedValue({
+    get: vi.fn((name: string) => (name === "battend_session" ? { name, value } : undefined)),
+    set: vi.fn(),
+    delete: vi.fn(),
+  } as any);
+}
+
+const asOwner = () => asWebUser({ kind: "tenant", role: "COMPANY_OWNER", tenantId, sub: ownerUserId, name: "Owner", email: mail("owner") });
+
+function mobileRequest(method: "GET" | "POST", body?: unknown) {
+  return new NextRequest("http://localhost/api/mobile/requests", {
+    method,
+    headers: { authorization: `Bearer ${mobileToken}`, "content-type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+async function annualBalance(year: number) {
+  const annual = await db.leaveType.findUniqueOrThrow({ where: { companyId_code: { companyId: tenantId, code: "ANNUAL" } } });
+  return db.leaveBalance.findUnique({
+    where: { companyId_employeeId_leaveTypeId_year: { companyId: tenantId, employeeId, leaveTypeId: annual.id, year } },
+  });
+}
+
+beforeAll(async () => {
+  vi.stubEnv("SESSION_SECRET", SECRET);
+  platformAdminId = (await db.platformUser.create({
+    data: { email: mail("sales"), passwordHash: PASSWORD_HASH_FIXTURE, name: "Sales", role: "SALES_ADMIN", status: "ACTIVE" },
+  })).id;
+  if (!(await db.plan.findUnique({ where: { slug: "trial" } }))) {
+    createdTrialPlanId = (await db.plan.create({
+      data: { slug: "trial", name: "Trial", priceMonthly: 0, maxBranches: 1, maxEmployees: 10, isTrial: true, isActive: true },
+    })).id;
+  }
+
+  const lead = await db.lead.create({
+    data: { name: "Leave Owner", company: "Koshary Corner", phone: "+201001112299", email: mail("lead"), employeesCount: 8, branchesCount: 1, city: "Cairo", sourcePage: "SIGNUP" },
+  });
+  leadIds.push(lead.id);
+  const provisioned = await provisionCompanyFromLead({
+    leadId: lead.id,
+    companyName: "Koshary Corner",
+    ownerName: "Leave Owner",
+    ownerEmail: mail("owner"),
+    ownerPhone: "+201001112299",
+    businessType: "RESTAURANT",
+    city: "Cairo",
+    employeesCount: 8,
+    branchesCount: 1,
+    billing: { mode: "TRIAL" },
+    actor: { id: platformAdminId, email: mail("sales") },
+  });
+  if (!provisioned.ok) throw new Error(`provisioning failed: ${provisioned.code}`);
+  tenantId = provisioned.tenantId;
+
+  ownerUserId = (await db.user.create({
+    data: { companyId: tenantId, email: mail("owner"), passwordHash: PASSWORD_HASH_FIXTURE, name: "Leave Owner", role: "COMPANY_OWNER", status: "ACTIVE" },
+  })).id;
+  const employee = await db.employee.create({
+    data: { companyId: tenantId, employeeCode: "KC001", fullName: "Hassan Cook", status: "ACTIVE" },
+  });
+  employeeId = employee.id;
+  employeeUserId = (await db.user.create({
+    data: { companyId: tenantId, email: mail("staff"), passwordHash: PASSWORD_HASH_FIXTURE, name: "Hassan Cook", role: "EMPLOYEE", status: "ACTIVE", employeeId },
+  })).id;
+  await db.employee.update({ where: { id: employeeId }, data: { userId: employeeUserId } });
+  mobileToken = await createMobileSessionToken({ sub: employeeUserId, kind: "tenant", role: "EMPLOYEE", tenantId, name: "Hassan Cook", email: mail("staff") });
+
+  bareTenantId = (await db.tenant.create({
+    data: { name: "Older Company", slug: `older-company-${unique}`, ownerEmail: mail("older"), ownerName: "Older", ownerPhone: "+201001112298", status: "ACTIVE" },
+  })).id;
+});
+
+afterAll(async () => {
+  const tenants = [tenantId, bareTenantId].filter(Boolean);
+  await db.attendanceDay.deleteMany({ where: { companyId: { in: tenants } } });
+  await db.leaveRequest.deleteMany({ where: { companyId: { in: tenants } } });
+  await db.leaveBalance.deleteMany({ where: { companyId: { in: tenants } } });
+  await db.leaveType.deleteMany({ where: { companyId: { in: tenants } } });
+  await db.auditLog.deleteMany({ where: { companyId: { in: tenants } } });
+  await db.userInvitationRole.deleteMany({ where: { companyId: { in: tenants } } });
+  await db.userInvitation.deleteMany({ where: { companyId: { in: tenants } } });
+  await db.userRoleAssignment.deleteMany({ where: { companyId: { in: tenants } } });
+  await db.tenantRolePermission.deleteMany({ where: { companyId: { in: tenants } } });
+  await db.tenantRole.deleteMany({ where: { companyId: { in: tenants } } });
+  await db.user.deleteMany({ where: { companyId: { in: tenants } } });
+  await db.employee.deleteMany({ where: { companyId: { in: tenants } } });
+  await db.invoice.deleteMany({ where: { tenantId: { in: tenants } } });
+  await db.subscription.deleteMany({ where: { tenantId: { in: tenants } } });
+  await db.lead.deleteMany({ where: { id: { in: leadIds } } });
+  await db.tenant.deleteMany({ where: { id: { in: tenants } } });
+  if (createdTrialPlanId) await db.plan.deleteMany({ where: { id: createdTrialPlanId } });
+  await db.platformAuditLog.deleteMany({ where: { actorId: platformAdminId } });
+  await db.platformUser.deleteMany({ where: { id: platformAdminId } });
+  await db.$disconnect();
+});
+
+describe("default leave types", () => {
+  it("a company created from a lead starts with the Egyptian leave types", async () => {
+    const types = await db.leaveType.findMany({ where: { companyId: tenantId }, orderBy: { code: "asc" } });
+    expect(types.map((t) => [t.code, t.paid, t.annualAllowanceDays])).toEqual([
+      ["ANNUAL", true, 21],
+      ["CASUAL", true, 6],
+      ["SICK", true, 0],
+      ["UNPAID", false, 0],
+    ]);
+  });
+
+  it("an older company with no leave types gets them once, and only once", async () => {
+    expect(await db.leaveType.count({ where: { companyId: bareTenantId } })).toBe(0);
+    expect(await ensureDefaultLeaveTypes(bareTenantId)).toBe(4);
+    expect(await ensureDefaultLeaveTypes(bareTenantId)).toBe(0);
+    expect(await db.leaveType.count({ where: { companyId: bareTenantId } })).toBe(4);
+  });
+});
+
+describe("annual leave from the mobile app, approved on the web", () => {
+  it("lists the leave types with Arabic names and this year's capped balances", async () => {
+    const response = await getMobileRequests(mobileRequest("GET"));
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.leaveTypes.map((t: { code: string }) => t.code).sort()).toEqual(["ANNUAL", "CASUAL", "SICK", "UNPAID"]);
+    expect(body.leaveTypes.find((t: { code: string }) => t.code === "ANNUAL").nameAr).toBe("إجازة سنوية");
+    // Only capped types (annual, casual) get a balance row.
+    const balances = Object.fromEntries(body.balances.map((b: { leaveType: { code: string }; remaining: number; total: number }) => [b.leaveType.code, [b.remaining, b.total]]));
+    expect(balances).toEqual({ ANNUAL: [21, 21], CASUAL: [6, 6] });
+  });
+
+  it("a request counts as pending, and HR approval moves it to used", async () => {
+    const annual = await db.leaveType.findUniqueOrThrow({ where: { companyId_code: { companyId: tenantId, code: "ANNUAL" } } });
+    const created = await postMobileRequest(mobileRequest("POST", {
+      leaveTypeId: annual.id, startDate: `${NEXT_YEAR}-03-08`, endDate: `${NEXT_YEAR}-03-10`, reason: "Family visit in Aswan",
+    }));
+    expect(created.status).toBe(201);
+    const leave = await created.json();
+    expect(leave).toMatchObject({ daysCount: 3, status: "PENDING" });
+    // Stored as day keys: UTC midnight of the tenant's calendar dates.
+    const stored = await db.leaveRequest.findUniqueOrThrow({ where: { id: leave.id } });
+    expect(stored.startDate.toISOString()).toBe(`${NEXT_YEAR}-03-08T00:00:00.000Z`);
+    expect(stored.endDate.toISOString()).toBe(`${NEXT_YEAR}-03-10T00:00:00.000Z`);
+
+    expect(await annualBalance(NEXT_YEAR)).toMatchObject({ openingBalance: 21, accrued: 0, used: 0, pending: 3, remaining: 21 });
+
+    await asOwner();
+    expect(await approveLeaveRequestAction(leave.id)).toEqual({ ok: true });
+    expect(await annualBalance(NEXT_YEAR)).toMatchObject({ used: 3, pending: 0, remaining: 18 });
+    const days = await db.attendanceDay.findMany({ where: { companyId: tenantId, employeeId, status: "LEAVE" }, orderBy: { date: "asc" } });
+    expect(days.map((d) => d.date.toISOString().slice(0, 10))).toEqual([`${NEXT_YEAR}-03-08`, `${NEXT_YEAR}-03-09`, `${NEXT_YEAR}-03-10`]);
+
+    // Approving twice does not count the days twice.
+    expect((await approveLeaveRequestAction(leave.id)).ok).toBe(false);
+    expect(await annualBalance(NEXT_YEAR)).toMatchObject({ used: 3, pending: 0, remaining: 18 });
+  });
+
+  it("refuses more annual leave than is left, and releases pending days on rejection", async () => {
+    const annual = await db.leaveType.findUniqueOrThrow({ where: { companyId_code: { companyId: tenantId, code: "ANNUAL" } } });
+    const tooLong = await postMobileRequest(mobileRequest("POST", { leaveTypeId: annual.id, startDate: `${NEXT_YEAR}-06-01`, endDate: `${NEXT_YEAR}-06-19` }));
+    expect(tooLong.status).toBe(422);
+    expect((await tooLong.json()).error).toBe("INSUFFICIENT_LEAVE_BALANCE");
+
+    const overlapping = await postMobileRequest(mobileRequest("POST", { leaveTypeId: annual.id, startDate: `${NEXT_YEAR}-03-10`, endDate: `${NEXT_YEAR}-03-11` }));
+    expect(overlapping.status).toBe(409);
+
+    const fits = await postMobileRequest(mobileRequest("POST", { leaveTypeId: annual.id, startDate: `${NEXT_YEAR}-06-01`, endDate: `${NEXT_YEAR}-06-02` }));
+    expect(fits.status).toBe(201);
+    expect(await annualBalance(NEXT_YEAR)).toMatchObject({ used: 3, pending: 2, remaining: 18 });
+
+    await asOwner();
+    expect(await rejectLeaveRequestAction((await fits.json()).id, "Busy season")).toEqual({ ok: true });
+    expect(await annualBalance(NEXT_YEAR)).toMatchObject({ used: 3, pending: 0, remaining: 18 });
+  });
+
+  it("sick leave has no fixed cap and no balance row", async () => {
+    const sick = await db.leaveType.findUniqueOrThrow({ where: { companyId_code: { companyId: tenantId, code: "SICK" } } });
+    const response = await postMobileRequest(mobileRequest("POST", { leaveTypeId: sick.id, startDate: `${NEXT_YEAR}-09-01`, endDate: `${NEXT_YEAR}-09-30` }));
+    expect(response.status).toBe(201);
+    expect((await response.json()).status).toBe("PENDING");
+    expect(await db.leaveBalance.count({ where: { companyId: tenantId, leaveTypeId: sick.id } })).toBe(0);
+  });
+});

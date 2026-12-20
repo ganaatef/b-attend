@@ -19,6 +19,9 @@ import { evaluatePermission, type AuthorizationScope } from "@/lib/auth/authoriz
 import { logTenantEvent } from "@/lib/auth/audit";
 import { HR_PERMISSION_IAM_MAP, getManagedBranchIds, type HrPermission } from "@/lib/hr/permissions";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
+import { applyLeaveBalanceChange, checkLeaveBalance, ensureLeaveBalances } from "@/lib/hr/leave-balances";
+import { leaveDayKeys, leaveYear } from "@/lib/hr/leave-rules";
+import { createLeaveRequest, LEAVE_REQUEST_ERROR_MESSAGES } from "@/lib/hr/leave-requests";
 import { isValidCodePrefix, normalizeCodePrefix } from "@/lib/employee-codes";
 import { departmentRangeSelect, readDepartmentCodeForm } from "@/lib/employee-codes-server";
 
@@ -647,41 +650,19 @@ export async function createLeaveRequestAction(prev: any, formData: FormData) {
     const canManageBalance = await hasPermission(s, "MANAGE_LEAVE_BALANCES", targetScope);
     if (!canApprove && !canManageBalance) return { ok: false, error: "Permission denied" };
 
-    const lt = await db.leaveType.findFirst({ where: { id: parsed.data.leaveTypeId, companyId: s.tenantId, active: true } });
-    if (!lt) return { ok: false, error: "Leave type not found" };
-
-    const start = new Date(parsed.data.startDate);
-    const end = new Date(parsed.data.endDate);
-    const daysCount = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-    if (daysCount < 1) return { ok: false, error: "End date must be on or after start date" };
-
-    const lr = await db.leaveRequest.create({
-      data: {
-        companyId: s.tenantId,
-        employeeId: parsed.data.employeeId,
-        leaveTypeId: parsed.data.leaveTypeId,
-        startDate: start,
-        endDate: end,
-        daysCount,
-        reason: parsed.data.reason || null,
-        status: lt.requiresApproval ? "PENDING" : "APPROVED",
-        requestedById: s.userId,
-      },
+    const result = await createLeaveRequest({
+      companyId: s.tenantId,
+      employeeId: emp.id,
+      leaveTypeId: parsed.data.leaveTypeId,
+      startYmd: parsed.data.startDate,
+      endYmd: parsed.data.endDate,
+      reason: parsed.data.reason,
+      requestedById: s.userId,
     });
+    if (!result.ok) return { ok: false, error: LEAVE_REQUEST_ERROR_MESSAGES[result.code] };
+    const lr = result.request;
 
-    if (!lt.requiresApproval) {
-      await db.leaveBalance.updateMany({
-        where: { employeeId: parsed.data.employeeId, leaveTypeId: parsed.data.leaveTypeId, year: start.getFullYear(), companyId: s.tenantId },
-        data: { pending: { decrement: daysCount }, used: { increment: daysCount }, remaining: { decrement: daysCount } },
-      });
-    } else {
-      await db.leaveBalance.updateMany({
-        where: { employeeId: parsed.data.employeeId, leaveTypeId: parsed.data.leaveTypeId, year: start.getFullYear(), companyId: s.tenantId },
-        data: { pending: { increment: daysCount } },
-      });
-    }
-
-    await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "LEAVE_REQUEST_CREATED", entityType: "LeaveRequest", entityId: lr.id, reason: `${daysCount} days ${lt.name}` });
+    await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "LEAVE_REQUEST_CREATED", entityType: "LeaveRequest", entityId: lr.id, reason: `${lr.daysCount} days ${result.leaveType.name}` });
     revalidatePath("/hr/leaves");
     revalidatePath(`/employees/${parsed.data.employeeId}`);
     return { ok: true, id: lr.id };
@@ -723,23 +704,20 @@ export async function approveLeaveRequestAction(leaveRequestId: string) {
       if (!managedIds.includes(targetEmployee.branchId)) return { ok: false, error: "Permission denied: employee not in your branch" };
     }
 
-    const start = new Date(lr.startDate);
     // Leave dates are day keys (UTC midnight of tenant dates); walk calendar dates.
-    const days: Date[] = [];
-    const lastYmd = ymdFromDayKey(lr.endDate);
-    for (let ymd = ymdFromDayKey(lr.startDate); ymd <= lastYmd && days.length < 366; ymd = addDaysYmd(ymd, 1)) {
-      days.push(dayKeyFromYmd(ymd));
-    }
+    const days = leaveDayKeys(lr.startDate, lr.endDate);
+    const balanceTarget = { companyId: s.tenantId, employeeId: lr.employeeId, leaveTypeId: lr.leaveTypeId, year: leaveYear(lr.startDate) };
+    const fits = await checkLeaveBalance(balanceTarget, "approve", lr.daysCount);
+    if (!fits.ok) return { ok: false, error: LEAVE_REQUEST_ERROR_MESSAGES.INSUFFICIENT_LEAVE_BALANCE };
 
-    await db.$transaction(async (tx) => {
-      await tx.leaveRequest.update({
-        where: { id: leaveRequestId },
+    const approved = await db.$transaction(async (tx) => {
+      // Only a still-pending request moves, so a double click cannot count the days twice.
+      const decided = await tx.leaveRequest.updateMany({
+        where: { id: leaveRequestId, status: "PENDING" },
         data: { status: "APPROVED", approvedById: s.userId, approvedAt: new Date() },
       });
-      await tx.leaveBalance.updateMany({
-        where: { employeeId: lr.employeeId, leaveTypeId: lr.leaveTypeId, year: start.getFullYear(), companyId: s.tenantId },
-        data: { pending: { decrement: lr.daysCount }, used: { increment: lr.daysCount }, remaining: { decrement: lr.daysCount } },
-      });
+      if (decided.count !== 1) return false;
+      await applyLeaveBalanceChange(balanceTarget, "approve", lr.daysCount, tx);
       for (const day of days) {
         const dayStart = day;
         await tx.attendanceDay.upsert({
@@ -757,7 +735,9 @@ export async function approveLeaveRequestAction(leaveRequestId: string) {
           });
         }
       }
+      return true;
     });
+    if (!approved) return { ok: false, error: "Request is not pending" };
 
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "LEAVE_REQUEST_APPROVED", entityType: "LeaveRequest", entityId: leaveRequestId, reason: `${lr.daysCount} days approved` });
     revalidatePath("/hr/leaves");
@@ -801,13 +781,14 @@ export async function rejectLeaveRequestAction(leaveRequestId: string, managerNo
       if (!managedIds.includes(targetEmployee.branchId)) return { ok: false, error: "Permission denied: employee not in your branch" };
     }
 
-    await db.leaveRequest.update({
-      where: { id: leaveRequestId },
-      data: { status: "REJECTED", rejectedById: s.userId, rejectedAt: new Date(), managerNotes: managerNotes || null },
-    });
-    await db.leaveBalance.updateMany({
-      where: { employeeId: lr.employeeId, leaveTypeId: lr.leaveTypeId, year: lr.startDate.getFullYear(), companyId: s.tenantId },
-      data: { pending: { decrement: lr.daysCount } },
+    const balanceTarget = { companyId: s.tenantId, employeeId: lr.employeeId, leaveTypeId: lr.leaveTypeId, year: leaveYear(lr.startDate) };
+    await ensureLeaveBalances(s.tenantId, lr.employeeId, balanceTarget.year);
+    await db.$transaction(async (tx) => {
+      const decided = await tx.leaveRequest.updateMany({
+        where: { id: leaveRequestId, status: "PENDING" },
+        data: { status: "REJECTED", rejectedById: s.userId, rejectedAt: new Date(), managerNotes: managerNotes || null },
+      });
+      if (decided.count === 1) await applyLeaveBalanceChange(balanceTarget, "reject", lr.daysCount, tx);
     });
 
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "LEAVE_REQUEST_REJECTED", entityType: "LeaveRequest", entityId: leaveRequestId, reason: managerNotes || "Rejected" });
@@ -855,12 +836,11 @@ export async function cancelLeaveRequestAction(leaveRequestId: string) {
       if (!managedIds.includes(targetEmployee.branchId)) return { ok: false, error: "Permission denied: employee not in your branch" };
     }
 
+    const balanceTarget = { companyId: s.tenantId, employeeId: lr.employeeId, leaveTypeId: lr.leaveTypeId, year: leaveYear(lr.startDate) };
+    await ensureLeaveBalances(s.tenantId, lr.employeeId, balanceTarget.year);
     await db.$transaction(async (tx) => {
-      await tx.leaveRequest.update({ where: { id: leaveRequestId }, data: { status: "CANCELLED" } });
-      await tx.leaveBalance.updateMany({
-        where: { employeeId: lr.employeeId, leaveTypeId: lr.leaveTypeId, year: lr.startDate.getFullYear(), companyId: s.tenantId },
-        data: { pending: { decrement: lr.daysCount } },
-      });
+      const cancelled = await tx.leaveRequest.updateMany({ where: { id: leaveRequestId, status: "PENDING" }, data: { status: "CANCELLED" } });
+      if (cancelled.count === 1) await applyLeaveBalanceChange(balanceTarget, "cancel", lr.daysCount, tx);
     });
 
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "LEAVE_REQUEST_CANCELLED", entityType: "LeaveRequest", entityId: leaveRequestId });
@@ -898,39 +878,19 @@ export async function createEmployeeLeaveRequestAction(prev: LeaveFormState, for
 
     if (!leaveTypeId || !startDate || !endDate) return { ok: false, error: "All fields are required", id: "" };
 
-    const lt = await db.leaveType.findFirst({ where: { id: leaveTypeId, companyId: s.tenantId, active: true } });
-    if (!lt) return { ok: false, error: "Leave type not found", id: "" };
-
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    const daysCount = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-    if (daysCount < 1) return { ok: false, error: "End date must be on or after start date", id: "" };
-
-    const lr = await db.leaveRequest.create({
-      data: {
-        companyId: s.tenantId,
-        employeeId,
-        leaveTypeId,
-        startDate: start,
-        endDate: end,
-        daysCount,
-        reason: reason || null,
-        status: lt.requiresApproval ? "PENDING" : "APPROVED",
-        requestedById: s.sub,
-      },
+    const result = await createLeaveRequest({
+      companyId: s.tenantId,
+      employeeId,
+      leaveTypeId,
+      startYmd: startDate,
+      endYmd: endDate,
+      reason,
+      requestedById: s.sub,
     });
-
-    if (lt.requiresApproval) {
-      await db.leaveBalance.updateMany({
-        where: { employeeId, leaveTypeId, year: start.getFullYear(), companyId: s.tenantId },
-        data: { pending: { increment: daysCount } },
-      });
-    } else {
-      await db.leaveBalance.updateMany({
-        where: { employeeId, leaveTypeId, year: start.getFullYear(), companyId: s.tenantId },
-        data: { pending: { decrement: daysCount }, used: { increment: daysCount }, remaining: { decrement: daysCount } },
-      });
-    }
+    if (!result.ok) return { ok: false, error: LEAVE_REQUEST_ERROR_MESSAGES[result.code], id: "" };
+    const lr = result.request;
+    const daysCount = lr.daysCount;
+    const lt = result.leaveType;
 
     await logTenantEvent({ companyId: s.tenantId, actorId: s.sub, actorEmail: s.email, action: "LEAVE_REQUEST_CREATED", entityType: "LeaveRequest", entityId: lr.id, reason: `${daysCount} days ${lt.name} (self-service)` });
     revalidatePath("/my-leave");
@@ -957,12 +917,11 @@ export async function cancelEmployeeLeaveRequestAction(leaveRequestId: string) {
     if (!lr) return { ok: false, error: "Leave request not found" };
     if (lr.status !== "PENDING") return { ok: false, error: "Only pending requests can be cancelled" };
 
+    const balanceTarget = { companyId: s.tenantId, employeeId: user.employee.id, leaveTypeId: lr.leaveTypeId, year: leaveYear(lr.startDate) };
+    await ensureLeaveBalances(s.tenantId, user.employee.id, balanceTarget.year);
     await db.$transaction(async (tx) => {
-      await tx.leaveRequest.update({ where: { id: leaveRequestId }, data: { status: "CANCELLED" } });
-      await tx.leaveBalance.updateMany({
-        where: { employeeId: user.employee!.id, leaveTypeId: lr.leaveTypeId, year: lr.startDate.getFullYear(), companyId: s.tenantId! },
-        data: { pending: { decrement: lr.daysCount } },
-      });
+      const cancelled = await tx.leaveRequest.updateMany({ where: { id: leaveRequestId, status: "PENDING" }, data: { status: "CANCELLED" } });
+      if (cancelled.count === 1) await applyLeaveBalanceChange(balanceTarget, "cancel", lr.daysCount, tx);
     });
 
     await logTenantEvent({ companyId: s.tenantId, actorId: s.sub, actorEmail: s.email, action: "LEAVE_REQUEST_CANCELLED", entityType: "LeaveRequest", entityId: leaveRequestId, reason: "Cancelled by employee (self-service)" });

@@ -11,6 +11,8 @@ import { getRolePermissions, type HrPermission } from "@/lib/hr/permissions";
 import { approveLeaveRequestAction, rejectLeaveRequestAction, cancelLeaveRequestAction } from "../../actions";
 import { CalendarDays, Lock } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
+import { leaveTypeDisplayName } from "@/lib/hr/leave-rules";
+import { formatDayKey } from "@/lib/time/tenant-time";
 
 export const dynamic = "force-dynamic";
 
@@ -78,7 +80,7 @@ export default async function LeaveRequestDetailPage({ params }: { params: Promi
       <div className="grid gap-4 sm:grid-cols-2">
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("leaveType")}</p>
-          <p className="text-sm font-semibold text-foreground">{lr.leaveType.name} ({lr.leaveType.code})</p>
+          <p className="text-sm font-semibold text-foreground">{leaveTypeDisplayName(lr.leaveType, statusLocale.startsWith("ar"))} ({lr.leaveType.code})</p>
         </Card>
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("paid")}</p>
@@ -86,11 +88,11 @@ export default async function LeaveRequestDetailPage({ params }: { params: Promi
         </Card>
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("startDate")}</p>
-          <p className="text-sm font-semibold text-foreground">{new Date(lr.startDate).toLocaleDateString()}</p>
+          <p className="text-sm font-semibold text-foreground">{formatDayKey(lr.startDate, statusLocale)}</p>
         </Card>
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("endDate")}</p>
-          <p className="text-sm font-semibold text-foreground">{new Date(lr.endDate).toLocaleDateString()}</p>
+          <p className="text-sm font-semibold text-foreground">{formatDayKey(lr.endDate, statusLocale)}</p>
         </Card>
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("daysCount")}</p>

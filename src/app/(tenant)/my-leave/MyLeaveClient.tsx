@@ -24,7 +24,12 @@ type LeaveRequest = {
   reason: string | null;
   status: string;
   leaveType: { name: string; code: string };
+  /** Start and end dates already formatted on the server (day keys read in UTC). */
+  startLabel: string;
+  endLabel: string;
 };
+
+const PENDING_BADGE = "bg-amber-50 text-amber-600 border-amber-200";
 
 function LeaveForm({ leaveTypes }: { leaveTypes: LeaveType[] }) {
   const [state, formAction] = useActionState<LeaveFormState, FormData>(createEmployeeLeaveRequestAction, { ok: false, error: "", id: "" });
@@ -70,6 +75,7 @@ function LeaveForm({ leaveTypes }: { leaveTypes: LeaveType[] }) {
 function CancelButton({ requestId }: { requestId: string }) {
   const [pending, setPending] = useState(false);
   const router = useRouter();
+  const tCommon = useTranslations("common");
 
   async function handleCancel() {
     setPending(true);
@@ -80,7 +86,7 @@ function CancelButton({ requestId }: { requestId: string }) {
 
   return (
     <button onClick={handleCancel} disabled={pending} className="inline-flex items-center gap-1 rounded-md border border-destructive/30 px-2 py-1 text-xs font-medium text-destructive hover:bg-destructive/5 disabled:opacity-50">
-      {pending ? <Loader2 className="h-3 w-3 animate-spin" /> : <XCircle className="h-3 w-3" />} Cancel
+      {pending ? <Loader2 className="h-3 w-3 animate-spin" /> : <XCircle className="h-3 w-3" />} {tCommon("cancel")}
     </button>
   );
 }
@@ -88,11 +94,9 @@ function CancelButton({ requestId }: { requestId: string }) {
 export function MyLeaveClient({
   leaveTypes,
   leaveRequests,
-  requestStatusColor,
 }: {
   leaveTypes: LeaveType[];
   leaveRequests: LeaveRequest[];
-  requestStatusColor: (status: string) => string;
 }) {
   const pendingRequests = leaveRequests.filter((lr) => lr.status === "PENDING");
   const t = useTranslations("myLeave");
@@ -120,12 +124,12 @@ export function MyLeaveClient({
                   <div>
                     <p className="font-medium text-foreground">{lr.leaveType.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      {new Date(lr.startDate).toLocaleDateString()} — {new Date(lr.endDate).toLocaleDateString()} · {lr.daysCount} {lr.daysCount === 1 ? t("day") : t("daysPlural")}
+                      {lr.startLabel} — {lr.endLabel} · {lr.daysCount} {lr.daysCount === 1 ? t("day") : t("daysPlural")}
                     </p>
                     {lr.reason && <p className="text-xs text-muted-foreground truncate max-w-[300px]">{lr.reason}</p>}
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${requestStatusColor(lr.status)}`}>{t("pendingStatus")}</span>
+                    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${PENDING_BADGE}`}>{t("pendingStatus")}</span>
                     <CancelButton requestId={lr.id} />
                   </div>
                 </div>

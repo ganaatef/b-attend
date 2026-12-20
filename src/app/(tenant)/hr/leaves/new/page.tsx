@@ -5,7 +5,11 @@ import { getRolePermissions, type HrPermission } from "@/lib/hr/permissions";
 import { Card } from "@/components/ui/card";
 import { Lock } from "lucide-react";
 import NewLeaveRequestClient from "./NewLeaveRequestClient";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { db } from "@/lib/db";
+import { getManagedBranchIds } from "@/lib/hr/permissions";
+import { ensureDefaultLeaveTypes } from "@/lib/hr/leave-balances";
+import { leaveTypeDisplayName } from "@/lib/hr/leave-rules";
 
 export const dynamic = "force-dynamic";
 
@@ -50,5 +54,22 @@ export default async function NewLeaveRequestPage() {
     );
   }
 
-  return <NewLeaveRequestClient />;
+  const isArabic = (await getLocale()).startsWith("ar");
+  await ensureDefaultLeaveTypes(tid);
+  const managedBranchIds = session.role === "BRANCH_MANAGER" ? await getManagedBranchIds(session.sub, tid) : null;
+  const [employees, leaveTypes] = await Promise.all([
+    db.employee.findMany({
+      where: { companyId: tid, deletedAt: null, status: "ACTIVE", ...(managedBranchIds ? { branchId: { in: managedBranchIds } } : {}) },
+      select: { id: true, fullName: true, employeeCode: true },
+      orderBy: { fullName: "asc" },
+    }),
+    db.leaveType.findMany({ where: { companyId: tid, active: true }, select: { id: true, code: true, name: true }, orderBy: { name: "asc" } }),
+  ]);
+
+  return (
+    <NewLeaveRequestClient
+      employees={employees.map((e) => ({ id: e.id, label: `${e.fullName} (${e.employeeCode})` }))}
+      leaveTypes={leaveTypes.map((lt) => ({ id: lt.id, label: leaveTypeDisplayName(lt, isArabic) }))}
+    />
+  );
 }

@@ -20,6 +20,7 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
+import { defaultLeaveTypeRows } from "../src/lib/hr/leave-rules";
 import { addDaysYmd, dayKeyFromYmd, monthRangeYmd, shiftInstants, tenantYmd, weekdayOfYmd } from "../src/lib/time/tenant-time";
 
 /** The demo tenant's zone (CompanySettings.timezone default). */
@@ -208,6 +209,10 @@ async function main() {
     create: { companyId: tenant.id, industry: "Restaurant", timezone: "Africa/Cairo", currency: "EGP", defaultLanguage: "en", defaultGeofenceRadius: 150, defaultGraceMinutes: 10, defaultOvertimeThresholdMinutes: 480, enableMobileClock: true, enableKioskClock: true, requireApprovalOutsideGeofence: true, requireApprovalOvertime: true, allowNoScheduleClockIn: false, allowManualRequests: true, enableEmployeeSelfService: true, enableBranchManagerApprovals: true, emailNotifications: true, whatsappNotifications: false },
   });
   console.log(`  ✓ CompanySettings`);
+
+  // Default Egyptian leave types (annual, casual, sick, unpaid); existing codes are kept.
+  const leaveTypes = await db.leaveType.createMany({ data: defaultLeaveTypeRows(tenant.id), skipDuplicates: true });
+  console.log(`  ✓ Leave types: ${leaveTypes.count} added`);
 
   // ─────────────────────────────────────────────
   // 6. Tenant users (owner, hr, manager, manager2, employee)

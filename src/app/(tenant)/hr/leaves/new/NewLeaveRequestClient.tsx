@@ -9,8 +9,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createLeaveRequestAction } from "../../actions";
 import { useTranslations } from "next-intl";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ServerError } from "@/components/forms/ServerError";
 
-export default function NewLeaveRequestClient() {
+type Option = { id: string; label: string };
+
+export default function NewLeaveRequestClient({ employees, leaveTypes }: { employees: Option[]; leaveTypes: Option[] }) {
   const t = useTranslations("hrLeaves");
   const tCommon = useTranslations("common");
   const router = useRouter();
@@ -42,16 +46,26 @@ export default function NewLeaveRequestClient() {
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("leaveDetails")}</CardTitle></CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
-            {error && <p className="text-xs text-destructive">{error}</p>}
+            {error && <p className="text-xs text-destructive"><ServerError message={error} /></p>}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="employeeId">{t("employeeId")}</Label>
-                <Input id="employeeId" name="employeeId" required placeholder={t("employeeIdPlaceholder")} />
+                <Select name="employeeId" required>
+                  <SelectTrigger id="employeeId"><SelectValue placeholder={t("employeeIdPlaceholder")} /></SelectTrigger>
+                  <SelectContent>
+                    {employees.map((e) => <SelectItem key={e.id} value={e.id}>{e.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="leaveTypeId">{t("leaveTypeId")}</Label>
-                <Input id="leaveTypeId" name="leaveTypeId" required placeholder={t("leaveTypePlaceholder")} />
+                <Select name="leaveTypeId" required>
+                  <SelectTrigger id="leaveTypeId"><SelectValue placeholder={t("leaveTypePlaceholder")} /></SelectTrigger>
+                  <SelectContent>
+                    {leaveTypes.map((lt) => <SelectItem key={lt.id} value={lt.id}>{lt.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 

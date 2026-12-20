@@ -29,6 +29,13 @@ const SERVER_ERRORS_AR: Record<string, string> = {
   "Employee code is required": "كود الموظف مطلوب.",
   "Employee code already exists": "كود الموظف مستخدم بالفعل.",
   "You do not have permission to edit this branch.": "ليس لديك صلاحية تعديل هذا الفرع.",
+  "End date must be on or after start date": "يجب أن يكون تاريخ النهاية في يوم البداية أو بعده.",
+  "Leave type not found": "نوع الإجازة غير موجود.",
+  "This leave overlaps another pending or approved leave": "هذه الإجازة تتداخل مع إجازة أخرى معلّقة أو معتمدة.",
+  "Not enough leave balance": "رصيد الإجازات غير كافٍ.",
+  "Request is not pending": "الطلب لم يعد معلّقًا.",
+  "Only pending requests can be cancelled": "يمكن إلغاء الطلبات المعلّقة فقط.",
+  "No employee profile linked to your account": "لا يوجد ملف موظف مرتبط بحسابك.",
 };
 
 const GENERIC_AR = "تعذر حفظ البيانات. راجع الحقول وحاول مرة أخرى.";

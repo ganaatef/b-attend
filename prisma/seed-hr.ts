@@ -82,7 +82,7 @@ async function main() {
     for (const emp of employees) {
       const existing = await db.leaveBalance.findUnique({ where: { companyId_employeeId_leaveTypeId_year: { companyId: tid, employeeId: emp.id, leaveTypeId: annualId, year } } });
       if (!existing) {
-        await db.leaveBalance.create({ data: { companyId: tid, employeeId: emp.id, leaveTypeId: annualId, year, openingBalance: 21, accrued: 21, used: 0, pending: 0, remaining: 21 } });
+        await db.leaveBalance.create({ data: { companyId: tid, employeeId: emp.id, leaveTypeId: annualId, year, openingBalance: 21, accrued: 0, used: 0, pending: 0, remaining: 21 } });
         balanceCount++;
       }
     }
@@ -94,7 +94,7 @@ async function main() {
     for (const emp of employees.slice(0, 5)) {
       const existing = await db.leaveBalance.findUnique({ where: { companyId_employeeId_leaveTypeId_year: { companyId: tid, employeeId: emp.id, leaveTypeId: sickId, year } } });
       if (!existing) {
-        await db.leaveBalance.create({ data: { companyId: tid, employeeId: emp.id, leaveTypeId: sickId, year, openingBalance: 7, accrued: 7, used: 0, pending: 0, remaining: 7 } });
+        await db.leaveBalance.create({ data: { companyId: tid, employeeId: emp.id, leaveTypeId: sickId, year, openingBalance: 7, accrued: 0, used: 0, pending: 0, remaining: 7 } });
         balanceCount++;
       }
     }
@@ -106,7 +106,7 @@ async function main() {
     for (const emp of employees.slice(0, 3)) {
       const existing = await db.leaveBalance.findUnique({ where: { companyId_employeeId_leaveTypeId_year: { companyId: tid, employeeId: emp.id, leaveTypeId: emergencyId, year } } });
       if (!existing) {
-        await db.leaveBalance.create({ data: { companyId: tid, employeeId: emp.id, leaveTypeId: emergencyId, year, openingBalance: 3, accrued: 3, used: 0, pending: 0, remaining: 3 } });
+        await db.leaveBalance.create({ data: { companyId: tid, employeeId: emp.id, leaveTypeId: emergencyId, year, openingBalance: 3, accrued: 0, used: 0, pending: 0, remaining: 3 } });
         balanceCount++;
       }
     }

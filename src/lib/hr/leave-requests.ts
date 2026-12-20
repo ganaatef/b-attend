@@ -1,0 +1,92 @@
+/**
+ * Creating a leave request, shared by HR on the web, employee self-service on
+ * the web and the B-Attend Staff mobile API, so all three validate dates,
+ * overlaps and balances the same way. Callers check permissions and write
+ * their own audit entry.
+ */
+
+import { db } from "@/lib/db";
+import { dayKeyFromYmd, isYmd } from "@/lib/time/tenant-time";
+import { applyLeaveBalanceChange, checkLeaveBalance, ensureDefaultLeaveTypes } from "./leave-balances";
+import { leaveDaysCount, leaveYear } from "./leave-rules";
+
+/** Longest single leave request, in days. */
+export const MAX_LEAVE_REQUEST_DAYS = 366;
+
+export interface CreateLeaveRequestInput {
+  companyId: string;
+  employeeId: string;
+  leaveTypeId: string;
+  /** Tenant calendar dates, "YYYY-MM-DD". */
+  startYmd: string;
+  endYmd: string;
+  reason?: string | null;
+  requestedById: string | null;
+}
+
+export type CreateLeaveRequestError =
+  | "INVALID_DATE_RANGE"
+  | "LEAVE_TYPE_NOT_FOUND"
+  | "OVERLAPPING_LEAVE_REQUEST"
+  | "INSUFFICIENT_LEAVE_BALANCE";
+
+export async function createLeaveRequest(input: CreateLeaveRequestInput) {
+  if (!isYmd(input.startYmd) || !isYmd(input.endYmd)) return { ok: false as const, code: "INVALID_DATE_RANGE" as CreateLeaveRequestError };
+  const daysCount = leaveDaysCount(input.startYmd, input.endYmd);
+  if (daysCount < 1 || daysCount > MAX_LEAVE_REQUEST_DAYS) return { ok: false as const, code: "INVALID_DATE_RANGE" as CreateLeaveRequestError };
+  const startDate = dayKeyFromYmd(input.startYmd);
+  const endDate = dayKeyFromYmd(input.endYmd);
+
+  await ensureDefaultLeaveTypes(input.companyId);
+  const leaveType = await db.leaveType.findFirst({
+    where: { id: input.leaveTypeId, companyId: input.companyId, active: true },
+  });
+  if (!leaveType) return { ok: false as const, code: "LEAVE_TYPE_NOT_FOUND" as CreateLeaveRequestError };
+
+  const overlap = await db.leaveRequest.findFirst({
+    where: {
+      companyId: input.companyId,
+      employeeId: input.employeeId,
+      status: { in: ["PENDING", "APPROVED"] },
+      startDate: { lte: endDate },
+      endDate: { gte: startDate },
+    },
+    select: { id: true },
+  });
+  if (overlap) return { ok: false as const, code: "OVERLAPPING_LEAVE_REQUEST" as CreateLeaveRequestError };
+
+  const target = { companyId: input.companyId, employeeId: input.employeeId, leaveTypeId: leaveType.id, year: leaveYear(startDate) };
+  const transition = leaveType.requiresApproval ? "request" : "requestApproved";
+  const fits = await checkLeaveBalance(target, transition, daysCount);
+  if (!fits.ok) return { ok: false as const, code: "INSUFFICIENT_LEAVE_BALANCE" as CreateLeaveRequestError, available: fits.available };
+
+  const request = await db.$transaction(async (tx) => {
+    const created = await tx.leaveRequest.create({
+      data: {
+        companyId: input.companyId,
+        employeeId: input.employeeId,
+        leaveTypeId: leaveType.id,
+        startDate,
+        endDate,
+        daysCount,
+        reason: input.reason?.trim() || null,
+        status: leaveType.requiresApproval ? "PENDING" : "APPROVED",
+        requestedById: input.requestedById,
+        ...(leaveType.requiresApproval ? {} : { approvedById: input.requestedById, approvedAt: new Date() }),
+      },
+      include: { leaveType: { select: { id: true, name: true, code: true } } },
+    });
+    await applyLeaveBalanceChange(target, transition, daysCount, tx);
+    return created;
+  });
+
+  return { ok: true as const, request, leaveType };
+}
+
+/** English message for a leave request error (translated for Arabic screens in src/lib/server-errors.ts). */
+export const LEAVE_REQUEST_ERROR_MESSAGES: Record<CreateLeaveRequestError, string> = {
+  INVALID_DATE_RANGE: "End date must be on or after start date",
+  LEAVE_TYPE_NOT_FOUND: "Leave type not found",
+  OVERLAPPING_LEAVE_REQUEST: "This leave overlaps another pending or approved leave",
+  INSUFFICIENT_LEAVE_BALANCE: "Not enough leave balance",
+};

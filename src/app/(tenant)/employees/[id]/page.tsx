@@ -20,6 +20,9 @@ import {
 } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
+import { ensureLeaveBalances } from "@/lib/hr/leave-balances";
+import { leaveTypeDisplayName } from "@/lib/hr/leave-rules";
+import { formatDayKey, tenantToday } from "@/lib/time/tenant-time";
 import { displayEmploymentType, displayPunchType, displayDocumentType, displayContractType, displayWarningType, displayPaymentMethod, displayAuditAction } from "@/lib/locale-display";
 
 export const dynamic = "force-dynamic";
@@ -71,7 +74,9 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
 
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const currentYear = now.getFullYear();
+  const currentYear = Number(tenantToday(timeZone, now).ymd.slice(0, 4));
+  const isArabic = locale.startsWith("ar");
+  await ensureLeaveBalances(tid, id, currentYear);
 
   const [
     attendanceDays, punches, requests, documents, contracts,
@@ -84,7 +89,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
     db.approvalRequest.findMany({ where: { employeeId: id }, orderBy: { createdAt: "desc" }, take: 10 }),
     db.employeeDocument.findMany({ where: { employeeId: id }, orderBy: { createdAt: "desc" } }),
     db.employeeContract.findMany({ where: { employeeId: id }, orderBy: { startDate: "desc" } }),
-    db.leaveBalance.findMany({ where: { employeeId: id, year: currentYear }, include: { leaveType: true } }),
+    db.leaveBalance.findMany({ where: { companyId: tid, employeeId: id, year: currentYear }, include: { leaveType: true }, orderBy: { leaveType: { name: "asc" } } }),
     db.leaveRequest.findMany({ where: { employeeId: id }, include: { leaveType: { select: { name: true, code: true, paid: true } } }, orderBy: { createdAt: "desc" }, take: 20 }),
     db.trainingAssignment.findMany({ where: { employeeId: id }, include: { course: true }, orderBy: { createdAt: "desc" } }),
     db.assetAssignment.findMany({ where: { employeeId: id }, include: { asset: true }, orderBy: { createdAt: "desc" } }),
@@ -276,11 +281,11 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                     {leaveBalances.map((lb) => (
                       <div key={lb.id} className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
                         <div>
-                          <p className="font-medium text-foreground">{lb.leaveType.name}</p>
+                          <p className="font-medium text-foreground">{leaveTypeDisplayName(lb.leaveType, isArabic)}</p>
                           <p className="text-muted-foreground">{lb.leaveType.code} · {lb.leaveType.paid ? t("paid") : t("unpaid")}</p>
                         </div>
                         <div className="text-right">
-                          <p className="font-medium text-foreground">{lb.remaining}/{lb.openingBalance} {t("daysLabel")}</p>
+                          <p className="font-medium text-foreground">{lb.remaining}/{lb.openingBalance + lb.accrued} {t("daysLabel")}</p>
                           <p className="text-muted-foreground">{t("usedLabel")} {lb.used} · {t("pendingLabel")} {lb.pending}</p>
                         </div>
                       </div>
@@ -298,8 +303,8 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                     {leaveRequests.map((lr) => (
                       <div key={lr.id} className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
                         <div>
-                          <p className="font-medium text-foreground">{lr.leaveType.name} · {lr.daysCount} day{lr.daysCount > 1 ? "s" : ""}</p>
-                          <p className="text-muted-foreground">{new Date(lr.startDate).toLocaleDateString()} — {new Date(lr.endDate).toLocaleDateString()}</p>
+                          <p className="font-medium text-foreground">{leaveTypeDisplayName(lr.leaveType, isArabic)} · {lr.daysCount} {t("daysLabel")}</p>
+                          <p className="text-muted-foreground">{formatDayKey(lr.startDate, locale)} — {formatDayKey(lr.endDate, locale)}</p>
                           {lr.reason && <p className="text-muted-foreground truncate max-w-[250px]">{lr.reason}</p>}
                         </div>
                         <div className="flex items-center gap-2">

@@ -3,9 +3,10 @@
  *
  * One transaction creates the tenant, its subscription (14-day trial, or the
  * per-employee plan waiting for its first payment), the first invoice for a
- * paid start, the built-in roles, and an invitation for the owner. No user
- * and no password is created: the owner sets their own password from the
- * invitation link, which the admin sends them (e.g. on WhatsApp).
+ * paid start, the built-in roles, the default leave types, and an invitation
+ * for the owner. No user and no password is created: the owner sets their own
+ * password from the invitation link, which the admin sends them (e.g. on
+ * WhatsApp).
  *
  * The raw invitation token is returned once and never stored or logged; only
  * its hash is kept.
@@ -17,6 +18,7 @@ import { seedSystemRoles } from "@/lib/auth/authorization";
 import { SYSTEM_ROLE_CODES } from "@/lib/auth/permission-catalog";
 import { buildInvitationUrl, generateInvitationToken } from "@/lib/auth/invitation-token";
 import { MAX_SEATS, MIN_SEATS, SEAT_PLAN_SLUG, monthlySeatPrice } from "@/lib/billing/seat-pricing";
+import { defaultLeaveTypeRows } from "@/lib/hr/leave-rules";
 
 /** Owner invitations go out by hand, so they stay valid longer than staff ones (72 h). */
 export const OWNER_INVITATION_TTL_HOURS = 7 * 24;
@@ -179,6 +181,9 @@ export async function provisionCompanyFromLead(input: ProvisionCompanyInput): Pr
           },
         });
       }
+
+      // Egyptian default leave types (annual, casual, sick, unpaid), so leave works from day one.
+      await tx.leaveType.createMany({ data: defaultLeaveTypeRows(tenant.id), skipDuplicates: true });
 
       const roles = await seedSystemRoles(tx, tenant.id);
       const ownerRole = roles.find((role) => role.code === SYSTEM_ROLE_CODES.OWNER);
