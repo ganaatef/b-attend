@@ -2,12 +2,27 @@
  * B-Attend attendance engine + geofence helpers.
  *
  * Haversine distance: meters between two lat/long points.
- * recalculateAttendanceDay: load employee + schedule + punches, compute metrics, upsert AttendanceDay.
- * markAbsentForPastScheduledDays: find scheduled shifts where day passed and no clock-in → mark ABSENT.
+ * recalculateAttendanceDay: load employee + schedule + the punches of that shift
+ *   (or tenant day), compute metrics (./metrics), upsert AttendanceDay.
+ * markAbsentForPastScheduledDays: find scheduled shifts that ended with no clock-in → mark ABSENT.
  */
 
 import { db } from "@/lib/db";
-import type { AttendanceDayStatus } from "@prisma/client";
+import type { AttendanceDayStatus, Prisma } from "@prisma/client";
+import { computeAttendanceMetrics } from "./metrics";
+import {
+  DEFAULT_TENANT_TIME_ZONE,
+  SHIFT_WINDOW,
+  addDaysYmd,
+  dayKeyFromYmd,
+  normalizeDayKey,
+  resolveTimeZone,
+  shiftPunchWindow,
+  tenantDayBounds,
+  tenantYmd,
+  ymdFromDayKey,
+} from "@/lib/time/tenant-time";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 
 export function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371000; // meters
@@ -24,99 +39,101 @@ export function isInsideGeofence(distanceMeters: number, radiusMeters: number): 
 
 interface RecalcOptions {
   employeeId: string;
+  /** The attendance day key (UTC midnight of the tenant's calendar date). */
   date: Date;
+  /** The tenant's zone; looked up from CompanySettings when omitted. */
+  timeZone?: string;
 }
 
-export async function recalculateAttendanceDay({ employeeId, date }: RecalcOptions) {
-  const dayStart = new Date(date); dayStart.setHours(0, 0, 0, 0);
-  const dayEnd = new Date(dayStart); dayEnd.setDate(dayEnd.getDate() + 1);
+type PunchRow = { type: string; status: string; timestamp: Date; insideGeofence: boolean | null; scheduleId: string | null };
 
+/**
+ * Punches that belong to one attendance day. With a timed schedule: punches
+ * stamped with that schedule, plus unstamped punches inside the shift window
+ * (expectedStart - 4h … expectedEnd + 6h), so a night shift's 06:00 clock-out
+ * counts towards the day it started. Without one: unstamped punches in the
+ * tenant's local day, plus the clock-out that closes a clock-in left open at
+ * the end of that day.
+ */
+async function loadDayPunches(params: {
+  employeeId: string;
+  schedule: { id: string; expectedStart: Date | null; expectedEnd: Date | null } | null;
+  bounds: { start: Date; end: Date };
+}): Promise<PunchRow[]> {
+  const { employeeId, schedule, bounds } = params;
+  const select = { type: true, status: true, timestamp: true, insideGeofence: true, scheduleId: true } as const;
+  if (schedule?.expectedStart && schedule.expectedEnd) {
+    const { from, to } = shiftPunchWindow(schedule.expectedStart, schedule.expectedEnd);
+    return db.punch.findMany({
+      where: {
+        employeeId,
+        OR: [
+          { scheduleId: schedule.id },
+          { scheduleId: null, timestamp: { gte: from, lte: to } },
+        ],
+      },
+      select,
+      orderBy: { timestamp: "asc" },
+    });
+  }
+
+  const punches: PunchRow[] = await db.punch.findMany({
+    where: {
+      employeeId,
+      timestamp: { gte: bounds.start, lt: bounds.end },
+      ...(schedule ? { OR: [{ scheduleId: schedule.id }, { scheduleId: null }] } : { scheduleId: null }),
+    },
+    select,
+    orderBy: { timestamp: "asc" },
+  });
+  const lastActive = [...punches].reverse().find((p) => p.status !== "REJECTED");
+  if (lastActive?.type === "CLOCK_IN") {
+    const closing = await db.punch.findFirst({
+      where: {
+        employeeId,
+        type: "CLOCK_OUT",
+        status: { not: "REJECTED" },
+        scheduleId: schedule ? schedule.id : null,
+        timestamp: {
+          gte: bounds.end,
+          lte: new Date(lastActive.timestamp.getTime() + SHIFT_WINDOW.OPEN_CLOCK_IN_LOOKBACK_MINUTES * 60_000),
+        },
+      },
+      select,
+      orderBy: { timestamp: "asc" },
+    });
+    if (closing) punches.push(closing);
+  }
+  return punches;
+}
+
+export async function recalculateAttendanceDay({ employeeId, date, timeZone }: RecalcOptions) {
   const employee = await db.employee.findUnique({
     where: { id: employeeId },
     include: { branch: true },
   });
   if (!employee) throw new Error("Employee not found");
 
+  const tz = timeZone ?? await getCompanyTimeZone(employee.companyId);
+  const dayKey = normalizeDayKey(date);
+  const bounds = tenantDayBounds(ymdFromDayKey(dayKey), tz);
+
   const schedule = await db.schedule.findUnique({
-    where: { companyId_employeeId_date: { companyId: employee.companyId, employeeId, date: dayStart } },
+    where: { companyId_employeeId_date: { companyId: employee.companyId, employeeId, date: dayKey } },
     include: { shiftPolicy: true },
   });
 
-  const punches = await db.punch.findMany({
-    where: { employeeId, timestamp: { gte: dayStart, lt: dayEnd } },
-    orderBy: { timestamp: "asc" },
+  const punches = await loadDayPunches({ employeeId, schedule, bounds });
+
+  const metrics = computeAttendanceMetrics({
+    schedule,
+    punches,
+    now: new Date(),
+    absentAfter: schedule?.expectedEnd ?? bounds.end,
   });
 
-  const clockIns = punches.filter((p) => p.type === "CLOCK_IN" && p.status === "ACCEPTED");
-  const clockOuts = punches.filter((p) => p.type === "CLOCK_OUT" && p.status === "ACCEPTED");
-
-  const actualClockIn = clockIns[0]?.timestamp ?? null;
-  const actualClockOut = clockOuts[clockOuts.length - 1]?.timestamp ?? null;
-
-  let status: string = "ON_TIME";
-  let lateMinutes = 0;
-  let earlyLeaveMinutes = 0;
-  let workedMinutes = 0;
-  let overtimeMinutes = 0;
-  let breakMinutes = schedule?.shiftPolicy?.breakMinutes ?? 0;
-  const exceptionFlags: string[] = [];
-  let requiresApproval = false;
-
-  if (!schedule && punches.length > 0) {
-    status = "NO_SCHEDULE";
-    requiresApproval = true;
-    if (actualClockIn && actualClockOut) {
-      workedMinutes = Math.max(0, Math.round((actualClockOut.getTime() - actualClockIn.getTime()) / 60000) - breakMinutes);
-    }
-  } else if (schedule && schedule.status === "OFF") {
-    status = "OFF";
-  } else if (schedule && schedule.status === "LEAVE") {
-    status = "LEAVE";
-  } else if (schedule && schedule.shiftPolicy) {
-    const policy = schedule.shiftPolicy;
-    if (!actualClockIn && dayEnd < new Date()) {
-      status = "ABSENT";
-    } else if (actualClockIn && schedule.expectedStart) {
-      const lateMs = actualClockIn.getTime() - schedule.expectedStart.getTime();
-      if (lateMs > policy.lateGraceMinutes * 60000) {
-        lateMinutes = Math.round(lateMs / 60000);
-        exceptionFlags.push("LATE");
-        status = "LATE";
-      }
-      if (actualClockOut) {
-        workedMinutes = Math.max(0, Math.round((actualClockOut.getTime() - actualClockIn.getTime()) / 60000) - breakMinutes);
-        if (schedule.expectedEnd) {
-          const earlyMs = schedule.expectedEnd.getTime() - actualClockOut.getTime();
-          if (earlyMs > policy.earlyLeaveGraceMinutes * 60000) {
-            earlyLeaveMinutes = Math.round(earlyMs / 60000);
-            exceptionFlags.push("EARLY_LEAVE");
-            if (status === "LATE") status = "LATE_AND_EARLY_LEAVE";
-            else status = "EARLY_LEAVE";
-          }
-        }
-        if (workedMinutes > policy.overtimeStartsAfterMinutes) {
-          overtimeMinutes = workedMinutes - policy.overtimeStartsAfterMinutes;
-          exceptionFlags.push("OVERTIME");
-          if (policy.requiresOvertimeApproval) requiresApproval = true;
-          if (status === "ON_TIME") status = "OVERTIME";
-        }
-      } else {
-        exceptionFlags.push("MISSING_CLOCK_OUT");
-        status = "MISSING_CLOCK_OUT";
-        requiresApproval = true;
-      }
-    }
-
-    const outsideGeofence = punches.some((p) => p.insideGeofence === false && p.status !== "REJECTED");
-    if (outsideGeofence) {
-      exceptionFlags.push("OUTSIDE_GEOFENCE");
-      requiresApproval = true;
-      if (status === "ON_TIME") status = "OUTSIDE_GEOFENCE";
-    }
-  }
-
   const existing = await db.attendanceDay.findUnique({
-    where: { companyId_employeeId_date: { companyId: employee.companyId, employeeId, date: dayStart } },
+    where: { companyId_employeeId_date: { companyId: employee.companyId, employeeId, date: dayKey } },
   });
 
   const data = {
@@ -124,19 +141,19 @@ export async function recalculateAttendanceDay({ employeeId, date }: RecalcOptio
     employeeId,
     branchId: schedule?.branchId ?? employee.branchId,
     scheduleId: schedule?.id ?? null,
-    date: dayStart,
+    date: dayKey,
     scheduledStart: schedule?.expectedStart ?? null,
     scheduledEnd: schedule?.expectedEnd ?? null,
-    actualClockIn,
-    actualClockOut,
-    lateMinutes,
-    earlyLeaveMinutes,
-    breakMinutes,
-    workedMinutes,
-    overtimeMinutes,
-    status: status as any,
-    exceptionFlags: exceptionFlags.length > 0 ? JSON.stringify(exceptionFlags) : null,
-    requiresApproval,
+    actualClockIn: metrics.actualClockIn,
+    actualClockOut: metrics.actualClockOut,
+    lateMinutes: metrics.lateMinutes,
+    earlyLeaveMinutes: metrics.earlyLeaveMinutes,
+    breakMinutes: metrics.breakMinutes,
+    workedMinutes: metrics.workedMinutes,
+    overtimeMinutes: metrics.overtimeMinutes,
+    status: metrics.status as AttendanceDayStatus,
+    exceptionFlags: metrics.exceptionFlags.length > 0 ? JSON.stringify(metrics.exceptionFlags) : null,
+    requiresApproval: metrics.requiresApproval,
   };
 
   if (existing) {
@@ -145,63 +162,95 @@ export async function recalculateAttendanceDay({ employeeId, date }: RecalcOptio
   return db.attendanceDay.create({ data });
 }
 
+/**
+ * Mark scheduled shifts that have ended with no clock-in as ABSENT.
+ *
+ * Looks at schedule keys from (tenant today - daysBack - 1) to tenant today,
+ * and only at shifts whose end has passed, so a night shift that ends this
+ * morning is covered by an early-morning run the next day too.
+ */
 export async function markAbsentForPastScheduledDays(opts: { companyId?: string; daysBack?: number } = {}) {
   const { companyId, daysBack = 1 } = opts;
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const cutoff = new Date(today); cutoff.setDate(cutoff.getDate() - daysBack);
+  const now = new Date();
 
-  const where: any = {
-    date: { gte: cutoff, lt: today },
+  // Day keys are tenant dates; compute the range per zone in use.
+  const settingsRows = await db.companySettings.findMany({
+    where: companyId ? { companyId } : {},
+    select: { companyId: true, timezone: true },
+  });
+  const zoneByCompany = new Map(settingsRows.map((r) => [r.companyId, resolveTimeZone(r.timezone)]));
+  const zoneOf = (id: string) => zoneByCompany.get(id) ?? DEFAULT_TENANT_TIME_ZONE;
+
+  // A UTC key range wide enough for every zone (UTC-12 … UTC+14); filtered per company below.
+  const utcToday = tenantYmd(now, "UTC");
+  const rangeStart = dayKeyFromYmd(addDaysYmd(utcToday, -(daysBack + 2)));
+  const rangeEnd = dayKeyFromYmd(addDaysYmd(utcToday, 1));
+
+  const where: Prisma.ScheduleWhereInput = {
+    date: { gte: rangeStart, lte: rangeEnd },
     status: "SCHEDULED",
   };
   if (companyId) where.companyId = companyId;
 
-  const schedules = await db.schedule.findMany({ where, include: { employee: true } });
+  const candidates = await db.schedule.findMany({ where });
+  const schedules = candidates.filter((s) => {
+    const tz = zoneOf(s.companyId);
+    const todayYmd = tenantYmd(now, tz);
+    const ymd = ymdFromDayKey(s.date);
+    if (ymd < addDaysYmd(todayYmd, -(daysBack + 1)) || ymd > todayYmd) return false;
+    const shiftOver = s.expectedEnd ?? tenantDayBounds(ymd, tz).end;
+    return shiftOver < now;
+  });
   if (schedules.length === 0) return { marked: 0 };
 
-  // Batch-load all existing attendance days and punches for this date range
-  const scheduleEmployeeIds = [...new Set(schedules.map(s => s.employeeId))];
+  // Batch-load existing attendance days and punches for the affected range.
+  const scheduleEmployeeIds = [...new Set(schedules.map((s) => s.employeeId))];
+  const windows = schedules.map((s) => {
+    if (s.expectedStart && s.expectedEnd) return shiftPunchWindow(s.expectedStart, s.expectedEnd);
+    const b = tenantDayBounds(ymdFromDayKey(s.date), zoneOf(s.companyId));
+    return { from: b.start, to: b.end };
+  });
+  const earliest = new Date(Math.min(...windows.map((w) => w.from.getTime())));
+  const keys = schedules.map((s) => s.date);
   const [existingAttendanceDays, punches] = await Promise.all([
     db.attendanceDay.findMany({
       where: {
         companyId: companyId ?? undefined,
         employeeId: { in: scheduleEmployeeIds },
-        date: { gte: cutoff, lt: today },
+        date: { in: keys },
       },
       select: { employeeId: true, date: true },
     }),
     db.punch.findMany({
       where: {
         employeeId: { in: scheduleEmployeeIds },
-        timestamp: { gte: cutoff, lt: today },
+        timestamp: { gte: earliest, lte: now },
       },
-      select: { employeeId: true, timestamp: true },
+      select: { employeeId: true, timestamp: true, scheduleId: true },
     }),
   ]);
 
-  // Build lookup sets for O(1) checks
   const attendanceKeySet = new Set(
-    existingAttendanceDays.map((a) => `${a.employeeId}:${a.date.toISOString()}`)
+    existingAttendanceDays.map((a) => `${a.employeeId}:${a.date.toISOString()}`),
   );
-  const punchEmployeeDates = new Set(
-    punches.map((p) => {
-      const d = new Date(p.timestamp); d.setHours(0, 0, 0, 0);
-      return `${p.employeeId}:${d.toISOString()}`;
-    })
-  );
+  const punchesByEmployee = new Map<string, typeof punches>();
+  for (const p of punches) {
+    const list = punchesByEmployee.get(p.employeeId) ?? [];
+    list.push(p);
+    punchesByEmployee.set(p.employeeId, list);
+  }
 
   let marked = 0;
-  const toCreate: Array<{
-    companyId: string; employeeId: string; branchId?: string | null; scheduleId: string;
-    date: Date; scheduledStart?: Date | null; scheduledEnd?: Date | null;
-    status: AttendanceDayStatus; exceptionFlags: string;
-  }> = [];
+  const toCreate: Prisma.AttendanceDayCreateManyInput[] = [];
   const scheduleUpdates: Array<{ id: string }> = [];
 
-  for (const s of schedules) {
-    const dateKey = `${s.employeeId}:${s.date.toISOString()}`;
-    if (attendanceKeySet.has(dateKey)) continue;
-    if (punchEmployeeDates.has(dateKey)) continue;
+  schedules.forEach((s, i) => {
+    if (attendanceKeySet.has(`${s.employeeId}:${s.date.toISOString()}`)) return;
+    const { from, to } = windows[i];
+    const hasPunch = (punchesByEmployee.get(s.employeeId) ?? []).some((p) =>
+      p.scheduleId === s.id || (p.scheduleId === null && p.timestamp >= from && p.timestamp <= to),
+    );
+    if (hasPunch) return;
 
     toCreate.push({
       companyId: s.companyId,
@@ -216,15 +265,14 @@ export async function markAbsentForPastScheduledDays(opts: { companyId?: string;
     });
     scheduleUpdates.push({ id: s.id });
     marked++;
-  }
+  });
 
-  // Batch insert and update
   if (toCreate.length > 0) {
     await db.attendanceDay.createMany({ data: toCreate });
     await Promise.all(
       scheduleUpdates.map((su) =>
-        db.schedule.update({ where: { id: su.id }, data: { status: "ABSENT" } })
-      )
+        db.schedule.update({ where: { id: su.id }, data: { status: "ABSENT" } }),
+      ),
     );
   }
 
