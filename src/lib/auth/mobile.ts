@@ -40,6 +40,7 @@ export async function requireMobileEmployee(request: NextRequest): Promise<Mobil
         companyId: session.tenantId,
         role: "EMPLOYEE",
         status: "ACTIVE",
+        forcePasswordChange: false,
         deletedAt: null,
         employeeId: { not: null },
       },
@@ -56,6 +57,7 @@ export async function requireMobileEmployee(request: NextRequest): Promise<Mobil
   ]);
 
   if (user && sessionPredatesPasswordChange(session.iat, user.lastPasswordChangeAt)) return null;
+  if (session.phoneBindingVersion && (!user?.mobileLoginPhone || user.mobilePhoneBoundAt?.toISOString() !== session.phoneBindingVersion)) return null;
   if (!operational || !user?.employee || user.employee.status !== "ACTIVE" || user.employee.deletedAt) return null;
 
   return {

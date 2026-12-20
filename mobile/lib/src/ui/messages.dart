@@ -43,6 +43,16 @@ String apiErrorMessage(AppLocalizations l, ApiException error) {
       return l.errInvalidCredentials;
     case 'WORKSPACE_REQUIRED':
       return l.errWorkspaceRequired;
+    case 'PHONE_UNAVAILABLE':
+      return l.errPhoneUnavailable;
+    case 'PHONE_INVALID':
+      return l.errPhoneInvalid;
+    case 'PHONE_WAIT':
+      return l.errPhoneWait;
+    case 'PHONE_CODE_INVALID':
+      return l.errPhoneCodeInvalid;
+    case 'PHONE_EXPIRED':
+      return l.errPhoneExpired;
     case 'SUBSCRIPTION_INACTIVE':
       return l.errSubscriptionInactive;
     case 'UNAUTHORIZED':

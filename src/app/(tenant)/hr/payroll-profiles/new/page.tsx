@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
@@ -18,6 +19,8 @@ export default async function NewPayrollProfilePage() {
   if (!session?.tenantId || session.kind !== "tenant") return null;
   if (session.role === "BRANCH_MANAGER" || session.role === "EMPLOYEE") return null;
   if (!hasPerm(session.role, "MANAGE_PAYROLL")) return null;
+  const t = await getTranslations("hrPayrollRuns");
+  const tNav = await getTranslations("nav");
   const tid = session.tenantId;
 
   const featureCheck = await canUseHrFeature(tid, "hr_payroll");
@@ -42,10 +45,10 @@ export default async function NewPayrollProfilePage() {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <PageHeader
-        title="New Payroll Profile"
-        description="Tax and social insurance are not calculated in this MVP. All outputs require accountant review."
+        title={t("newPayrollProfile")}
+        description={t("taxNote")}
         icon={Wallet}
-        back={{ href: "/hr/payroll-profiles", label: "Payroll Profiles" }}
+        back={{ href: "/hr/payroll-profiles", label: tNav("payrollProfiles") }}
       />
       <PayrollProfileForm employees={employees} />
     </div>

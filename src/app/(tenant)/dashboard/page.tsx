@@ -124,6 +124,17 @@ export default async function DashboardPage() {
   const departments = new Set(visibleEmployees.map((employee) => employee.departmentId).filter(Boolean)).size;
   const displayName = locale === "ar" ? (currentUser?.name || session.name) : session.name;
 
+  const canOpenLive = hasAnyScope(attendanceScopes);
+  const canReviewMissions = approvalScopes.tenant || approvalScopes.branchIds.length > 0 || approvalScopes.departmentIds.length > 0;
+  // The approvals inbox still uses legacy role/managed-branch filtering. Only
+  // link it here when the queue and the dashboard's approval scope coincide.
+  const canOpenApprovalInbox = session.role === "COMPANY_OWNER" && approvalScopes.tenant;
+  const reviewLinks = [
+    ...(canOpenLive ? [{ href: "/live", label: t("actionLive") }] : []),
+    ...(canOpenApprovalInbox ? [{ href: "/approvals?status=PENDING", label: t("actionApprovals") }] : []),
+    ...(canReviewMissions ? [{ href: "/missions?status=PENDING", label: t("actionMissions") }] : []),
+  ];
+
   const cards = [
     { label: t("activeEmployees"), value: employees, icon: Users, sub: `${t("branchCountShort", { count: branches })} · ${t("departmentCountShort", { count: departments })}` },
     { label: t("scheduledToday"), value: schedulesToday, icon: CalendarClock, sub: t("policyCountShort", { count: policies }) },
@@ -154,6 +165,29 @@ export default async function DashboardPage() {
           </p>
         </div>
       </div>
+
+      {reviewLinks.length > 0 ? (
+        <Card className="ba-enter border-amber-500/30">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <AlertCircle aria-hidden="true" className="size-4 shrink-0 text-amber-700" />
+              {t("actionTitle")}
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">{t("actionDescription")}</p>
+          </CardHeader>
+          <CardContent>
+            <ul className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              {reviewLinks.map(({ href, label }) => (
+                <li key={href}>
+                  <Button asChild variant="outline" className="min-h-11 w-full justify-start sm:w-auto">
+                    <Link href={href}>{label}</Link>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      ) : null}
 
       {setup ? (
         <Card className="ba-enter border-primary/30 bg-gradient-to-br from-primary/[0.06] to-brand-accent/[0.06]" style={{ "--d": "60ms" } as React.CSSProperties}>

@@ -104,7 +104,7 @@ export default async function PayrollRunsPage({
         }
       />
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-        Payroll Preparation — This is a payroll-ready calculation tool. All amounts require accountant review before payment. Taxes and social insurance are not calculated.
+        {t("taxNote")}
       </div>
 
       <StatGrid columns={6}>

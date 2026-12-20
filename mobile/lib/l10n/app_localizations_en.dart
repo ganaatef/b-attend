@@ -654,4 +654,94 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get geofenceUnknown => 'Your location is checked when you clock';
+
+  @override
+  String get loginUsePhone => 'Sign in by phone';
+
+  @override
+  String get loginUsePassword => 'Use email and password instead';
+
+  @override
+  String get loginPhoneNumber => 'Egyptian mobile number';
+
+  @override
+  String get loginSendCode => 'Send verification code';
+
+  @override
+  String get loginCode => 'Verification code';
+
+  @override
+  String get loginCodeInstructions =>
+      'Enter the code sent to your mobile number.';
+
+  @override
+  String get loginVerifyCode => 'Verify code';
+
+  @override
+  String get loginResendCode => 'Send another code';
+
+  @override
+  String loginResendAfter(int seconds) {
+    return 'Send again in $seconds s';
+  }
+
+  @override
+  String get loginChangeNumber => 'Change mobile number';
+
+  @override
+  String get loginChooseWorkspace => 'Choose your workspace';
+
+  @override
+  String get errPhoneUnavailable =>
+      'Phone sign-in is unavailable. Use email and password.';
+
+  @override
+  String get errPhoneInvalid =>
+      'Enter an Egyptian mobile number starting with 01 or +20.';
+
+  @override
+  String get errPhoneWait => 'Please wait before requesting another code.';
+
+  @override
+  String get errPhoneCodeInvalid => 'Enter the correct six-digit code.';
+
+  @override
+  String get errPhoneExpired =>
+      'The code or sign-in session expired. Request a new code.';
+
+  @override
+  String get homeConfirmedPunch => 'Last confirmed attendance';
+
+  @override
+  String get homeNoConfirmedPunch => 'No confirmed attendance shown';
+
+  @override
+  String get homeAttemptRejected => 'Latest attempt rejected';
+
+  @override
+  String get homeAttemptReview => 'Latest attempt under review';
+
+  @override
+  String get homeAttemptUnconfirmed => 'Latest attempt not confirmed';
+
+  @override
+  String get loginPilotUseEmail => 'Use email and password';
+
+  @override
+  String get loginPilotUseMobile => 'Use mobile number and password';
+
+  @override
+  String get loginPilotFirstSignIn =>
+      'First sign-in: replace the temporary password before continuing.';
+
+  @override
+  String get loginPilotNewPassword => 'New password';
+
+  @override
+  String get loginPilotPasswordRequirements =>
+      'Choose a different password with at least 12 characters and a digit (0–9).';
+
+  @override
+  String get loginPilotPasswordExpired =>
+      'The temporary password expired. Ask your company owner for a new one.';
 }

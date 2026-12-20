@@ -169,7 +169,7 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
         }
       />
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-        Payroll Preparation — This is a payroll-ready calculation tool. All amounts require accountant review before payment. Taxes and social insurance are not calculated.
+        {t("taxNote")}
       </div>
 
       {showActions && (
@@ -231,17 +231,6 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
           </CardContent>
         </Card>
       )}
-
-      <Card className="border-border bg-blue-50/30 border-blue-200">
-        <CardContent className="pt-3 pb-3">
-          <div className="flex items-start gap-2">
-            <Info className="h-4 w-4 text-blue-500 mt-0.5 shrink-0" />
-            <p className="text-xs text-blue-600">
-              {t("taxNote")}
-            </p>
-          </div>
-        </CardContent>
-      </Card>
 
       {lockReadiness && (
         <Card className={`border ${lockReadiness.ready ? "border-emerald-200 bg-emerald-50/30" : "border-amber-200 bg-amber-50/30"}`}>
@@ -365,7 +354,7 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
                         title={`Insurance ${line.insuranceEmployee} · Tax ${line.incomeTax} · Martyrs fund ${line.martyrsFund} · Employer insurance ${line.insuranceEmployer}`}
                       >
                         {formatCurrency(line.netAmount)}
-                        {line.needsAccountant ? <span className="ms-1 text-amber-700" title="Needs accountant sign-off">⚠</span> : null}
+                        {line.needsAccountant ? <span className="ms-1 text-amber-700" title={t("accountantReviewRequired")}>⚠</span> : null}
                       </td>
                     </tr>
                   ))}

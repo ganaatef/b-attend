@@ -21,6 +21,66 @@ class BAttendApi {
     return LoginResult.fromJson(json);
   }
 
+  Future<LoginResult> loginWithPhonePassword({
+    required String phone,
+    required String password,
+    String? newPassword,
+    String? workspace,
+  }) async => LoginResult.fromJson(
+    await client.post('/api/mobile/auth/login', {
+      'phone': phone.trim(),
+      'password': password,
+      'newPassword': ?newPassword,
+      if (workspace != null && workspace.trim().isNotEmpty)
+        'workspace': workspace.trim(),
+    }, auth: false),
+  );
+
+  Future<({bool sms, bool password})> phoneLoginModes() async {
+    final json = await client.get('/api/mobile/auth/phone', auth: false);
+    return (
+      sms: json['enabled'] == true,
+      password: json['passwordPilot'] == true,
+    );
+  }
+
+  Future<bool> phoneLoginEnabled() async {
+    final json = await client.get('/api/mobile/auth/phone', auth: false);
+    return json['enabled'] == true;
+  }
+
+  Future<({String requestId, int retryAfterSeconds})> startPhoneLogin(
+    String phone,
+  ) async {
+    final json = await client.post('/api/mobile/auth/phone/start', {
+      'phone': phone,
+    }, auth: false);
+    final requestId = json['requestId'];
+    if (requestId is! String || requestId.isEmpty) {
+      throw ApiException(ApiException.invalidResponse);
+    }
+    final retry = json['retryAfterSeconds'];
+    return (requestId: requestId, retryAfterSeconds: retry is int ? retry : 30);
+  }
+
+  Future<Map<String, dynamic>> verifyPhoneLogin(
+    String requestId,
+    String code,
+  ) => client.post('/api/mobile/auth/phone/verify', {
+    'requestId': requestId,
+    'code': code,
+  }, auth: false);
+
+  Future<LoginResult> selectPhoneWorkspace(
+    String selectionToken,
+    String workspaceId,
+  ) async => LoginResult.fromJson(
+    await client.post('/api/mobile/auth/phone/select', {
+      'selectionToken': selectionToken,
+      'workspaceId': workspaceId,
+    }, auth: false),
+  );
+
   Future<Dashboard> dashboard() async =>
       Dashboard.fromJson(await client.get('/api/mobile/dashboard'));
 

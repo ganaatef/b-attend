@@ -94,7 +94,7 @@ export async function launchLoginAction(
   }
 
   const tenantUser = await db.user.findFirst({
-    where: { email: normalizedEmail, deletedAt: null },
+    where: { email: normalizedEmail, deletedAt: null, mobilePhoneOnly: false },
     include: { tenant: { include: { subscription: true } } },
   });
 

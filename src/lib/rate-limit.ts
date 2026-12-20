@@ -135,3 +135,31 @@ export const RATE_LIMITS = {
   auth: 10,
   kiosk: 30,
 } as const;
+
+/** A paid SMS send must fail closed if the distributed limit is unavailable. */
+export function checkStrictRateLimit(
+  subject: string, category: string, limit: number, windowMs: number,
+): Promise<RateLimitResult | null> {
+  return checkRateLimitRedis(subject, category, limit, windowMs);
+}
+
+/** Atomic cooldown shared by every deployment instance. No local fallback. */
+export async function reserveStrictCooldown(key: string, seconds: number): Promise<boolean | null> {
+  const endpoint = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!endpoint || !token) return null;
+  try {
+    const response = await fetch(`${endpoint.replace(/\/$/, "")}/pipeline`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify([["SET", `battend:cooldown:${key}`, "1", "NX", "EX", seconds]]),
+      signal: AbortSignal.timeout(1000),
+    });
+    if (!response.ok) return null;
+    const [entry] = await response.json() as Array<{ result?: unknown; error?: string }>;
+    if (!entry || entry.error) return null;
+    return entry.result === "OK" ? true : entry.result === null ? false : null;
+  } catch {
+    return null;
+  }
+}

@@ -203,6 +203,21 @@ class _HomeScreenState extends State<HomeScreen> {
     return (GeofenceStatus.unknown, null);
   }
 
+  PunchSummary? _latestPunch(Dashboard dashboard) {
+    final server = dashboard.lastPunch;
+    final local = _lastResult;
+    final timestamp = local?.timestamp;
+    if (local == null || timestamp == null) return server;
+    final serverTime = server?.timestamp;
+    // At the same timestamp the server has the latest review verdict.
+    if (serverTime != null && !timestamp.isAfter(serverTime)) return server;
+    return PunchSummary(
+      type: local.type,
+      status: local.status,
+      timestamp: timestamp,
+    );
+  }
+
   Widget _content(BuildContext context, HomeData data) {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
@@ -210,7 +225,18 @@ class _HomeScreenState extends State<HomeScreen> {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final dashboard = data.dashboard;
     final today = dashboard.todaySchedule;
-    final clockedIn = dashboard.nextAction == PunchType.clockOut;
+    // A pending clock-in may still make the server ask for a clock-out.
+    // Keep the next action, but never use it as proof of attendance.
+    final nextIsClockOut = dashboard.nextAction == PunchType.clockOut;
+    final latest = _latestPunch(dashboard);
+    final confirmed = latest?.status == PunchStatus.accepted
+        ? latest
+        : dashboard.recentPunches
+              .where((p) => p.status == PunchStatus.accepted)
+              .firstOrNull;
+    final attempt = latest != null && latest.status != PunchStatus.accepted
+        ? latest
+        : null;
     final canClock =
         dashboard.mobileClockEnabled && (today?.allowsMobileClockIn ?? true);
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
@@ -250,17 +276,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
-              if (branch != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: Gap.s),
-                  child: Pill(
-                    key: const Key('home.branch'),
-                    icon: Icons.place_outlined,
-                    label: branch,
-                    color: scheme.onSurface,
-                    background: scheme.onSurface.withValues(alpha: 0.06),
-                  ),
-                ),
             ],
           ),
         ),
@@ -275,6 +290,7 @@ class _HomeScreenState extends State<HomeScreen> {
         FadeSlideIn(
           index: 1,
           child: SurfaceCard(
+            key: const Key('home.today'),
             padding: const EdgeInsets.all(Gap.m + 2),
             margin: EdgeInsets.zero,
             child: Column(
@@ -301,31 +317,29 @@ class _HomeScreenState extends State<HomeScreen> {
                                 formatTime(locale, today.expectedEnd),
                               ),
                         shiftName: today?.shiftName,
-                        clockedIn: clockedIn,
+                        branchName: branch,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: Gap.m),
                 GeofencePill(status: geofence, label: geofenceText),
+                const SizedBox(height: Gap.m),
+                if (!canClock)
+                  ErrorBanner(message: l.mobileClockDisabledBanner)
+                else
+                  ClockActionButton(
+                    clockedIn: nextIsClockOut,
+                    busy: _stage != null,
+                    label: nextIsClockOut ? l.clockOut : l.clockIn,
+                    onPressed: () => _clock(
+                      nextIsClockOut ? PunchType.clockOut : PunchType.clockIn,
+                    ),
+                  ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: Gap.xl),
-        if (!canClock)
-          ErrorBanner(message: l.mobileClockDisabledBanner)
-        else
-          FadeSlideIn(
-            index: 2,
-            child: ClockActionButton(
-              clockedIn: clockedIn,
-              busy: _stage != null,
-              label: clockedIn ? l.clockOut : l.clockIn,
-              onPressed: () =>
-                  _clock(clockedIn ? PunchType.clockOut : PunchType.clockIn),
-            ),
-          ),
         AnimatedSize(
           duration: AppMotion.reduced(context)
               ? Duration.zero
@@ -348,9 +362,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
         ),
         const SizedBox(height: Gap.l),
-        _StatusRow(
-          clockedIn: clockedIn,
-          lastPunch: dashboard.lastPunch,
+        _AttendanceEvidence(
+          confirmed: confirmed,
+          attempt: attempt,
           locale: locale,
         ),
         const SizedBox(height: Gap.xl),
@@ -439,56 +453,30 @@ class _HeroGlow extends StatelessWidget {
   }
 }
 
-/// "Now 9:41", today's shift and a live dot, beside the map.
+/// Current time, shift, and branch beside the map.
 class _NowAndShift extends StatelessWidget {
   const _NowAndShift({
     required this.shiftText,
     required this.shiftName,
-    required this.clockedIn,
+    required this.branchName,
   });
 
   final String shiftText;
   final String? shiftName;
-  final bool clockedIn;
+  final String? branchName;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final brand = BrandTheme.of(context);
     final muted = theme.textTheme.labelMedium?.copyWith(
       color: scheme.onSurfaceVariant,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(child: Text(l.nowLabel, style: muted)),
-            // A live green dot while clocked in, as on the web mockup.
-            AnimatedOpacity(
-              opacity: clockedIn ? 1 : 0,
-              duration: AppMotion.reduced(context)
-                  ? Duration.zero
-                  : AppMotion.standard,
-              child: Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: brand.success,
-                  boxShadow: [
-                    BoxShadow(
-                      color: brand.success.withValues(alpha: 0.5),
-                      blurRadius: 8,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
+        Text(l.nowLabel, style: muted),
         LiveClock(
           style: theme.textTheme.displaySmall?.copyWith(
             fontWeight: FontWeight.w800,
@@ -510,6 +498,12 @@ class _NowAndShift extends StatelessWidget {
                 children: [
                   Text(l.todayShift, style: muted),
                   Text(shiftText, style: theme.textTheme.titleSmall),
+                  if (branchName != null)
+                    Text(
+                      branchName!,
+                      key: const Key('home.branch'),
+                      style: muted,
+                    ),
                   if (shiftName != null)
                     Text(
                       shiftName!,
@@ -571,56 +565,70 @@ class _DateBadge extends StatelessWidget {
   }
 }
 
-class _StatusRow extends StatelessWidget {
-  const _StatusRow({
-    required this.clockedIn,
-    required this.lastPunch,
+class _AttendanceEvidence extends StatelessWidget {
+  const _AttendanceEvidence({
+    required this.confirmed,
+    required this.attempt,
     required this.locale,
   });
 
-  final bool clockedIn;
-  final PunchSummary? lastPunch;
+  final PunchSummary? confirmed;
+  final PunchSummary? attempt;
   final String locale;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final brand = BrandTheme.of(context);
-    final color = clockedIn ? brand.success : scheme.onSurfaceVariant;
-    return AnimatedSwitcher(
-      duration: AppMotion.reduced(context) ? Duration.zero : AppMotion.standard,
-      child: Row(
-        key: ValueKey(clockedIn),
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            clockedIn ? Icons.check_circle : Icons.radio_button_unchecked,
-            color: color,
+    final scheme = Theme.of(context).colorScheme;
+    String entry(PunchSummary punch, {bool isAttempt = false}) {
+      final time = formatTime(locale, punch.timestamp);
+      final detail = isAttempt
+          ? time
+          : switch (punch.type) {
+              PunchType.clockIn => l.resultClockIn(time),
+              PunchType.clockOut => l.resultClockOut(time),
+              _ => l.lastPunchAt(time),
+            };
+      final at = punch.timestamp;
+      return at == null ? detail : '${formatDate(locale, at)} · $detail';
+    }
+
+    final accepted = confirmed;
+    final recentAttempt = attempt;
+    final String? attemptTitle = switch (recentAttempt?.status) {
+      null => null,
+      PunchStatus.rejected => l.homeAttemptRejected,
+      PunchStatus.needsApproval => l.homeAttemptReview,
+      _ => l.homeAttemptUnconfirmed,
+    };
+    final rejected = recentAttempt?.status == PunchStatus.rejected;
+    return Column(
+      children: [
+        ListTile(
+          key: const Key('home.confirmed'),
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(
+            accepted == null ? Icons.info_outline : Icons.check_circle,
+            color: accepted == null ? scheme.onSurfaceVariant : brand.success,
           ),
-          const SizedBox(width: Gap.s),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  clockedIn ? l.statusClockedIn : l.statusClockedOut,
-                  style: theme.textTheme.titleSmall,
-                ),
-                if (lastPunch != null)
-                  Text(
-                    '${l.lastPunchAt(formatTime(locale, lastPunch!.timestamp))}'
-                    ' · ${punchStatusLabel(l, lastPunch!.status)}',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-              ],
+          title: Text(
+            accepted == null ? l.homeNoConfirmedPunch : l.homeConfirmedPunch,
+          ),
+          subtitle: accepted == null ? null : Text(entry(accepted)),
+        ),
+        if (recentAttempt != null && attemptTitle != null)
+          ListTile(
+            key: const Key('home.attempt'),
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              rejected ? Icons.cancel_outlined : Icons.hourglass_top,
+              color: rejected ? scheme.error : brand.warning,
             ),
+            title: Text(attemptTitle),
+            subtitle: Text(entry(recentAttempt, isAttempt: true)),
           ),
-        ],
-      ),
+      ],
     );
   }
 }
@@ -642,7 +650,12 @@ Future<bool> showClockResult(BuildContext context, ClockResult result) async {
       Icons.cancel,
       Theme.of(context).colorScheme.error,
     ),
-    _ => (l.resultReviewTitle, Icons.hourglass_top, brand.warning),
+    PunchStatus.needsApproval => (
+      l.resultReviewTitle,
+      Icons.hourglass_top,
+      brand.warning,
+    ),
+    _ => (l.homeAttemptUnconfirmed, Icons.info_outline, brand.warning),
   };
   final time = formatTime(locale, result.timestamp ?? DateTime.now());
   final reasons = result.status == PunchStatus.accepted

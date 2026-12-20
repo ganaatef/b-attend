@@ -7,6 +7,7 @@ import '../auth/auth_controller.dart';
 import 'app_scope.dart';
 import 'fx.dart';
 import 'messages.dart';
+import 'phone_login_form.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -20,9 +21,16 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
+  final _phone = TextEditingController();
+  final _newPassword = TextEditingController();
   final _password = TextEditingController();
   final _workspace = TextEditingController();
   bool _showWorkspace = false;
+  bool _phoneAvailable = false;
+  bool _usePhone = false;
+  bool _phonePasswordAvailable = false;
+  bool _usePhonePassword = false;
+  bool _mustChangePassword = false;
   bool _busy = false;
   bool _obscure = true;
   String? _error;
@@ -32,16 +40,39 @@ class _LoginScreenState extends State<LoginScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final auth = AppScope.of(context).auth;
+      final scope = AppScope.of(context);
+      final auth = scope.auth;
+      _checkPhoneAvailability();
       if (auth.signOutReason == SignOutReason.sessionExpired) {
         setState(() => _error = AppLocalizations.of(context).errSessionExpired);
       }
     });
   }
 
+  Future<void> _checkPhoneAvailability() async {
+    final api = AppScope.of(context).api;
+    try {
+      final modes = await api.phoneLoginModes();
+      if ((modes.sms || modes.password) && mounted) {
+        setState(() {
+          final untouched =
+              !_busy && _email.text.isEmpty && _password.text.isEmpty;
+          _phoneAvailable = modes.sms && !modes.password;
+          _phonePasswordAvailable = modes.password;
+          _usePhonePassword = modes.password && untouched;
+          _usePhone = _phoneAvailable && untouched;
+        });
+      }
+    } on Object {
+      // Older or unavailable servers keep the existing password sign-in.
+    }
+  }
+
   @override
   void dispose() {
     _email.dispose();
+    _phone.dispose();
+    _newPassword.dispose();
     _password.dispose();
     _workspace.dispose();
     super.dispose();
@@ -50,12 +81,23 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _submit() async {
     if (_busy || !(_formKey.currentState?.validate() ?? false)) return;
     final l = AppLocalizations.of(context);
-    final auth = AppScope.of(context).auth;
+    final scope = AppScope.of(context);
+    final auth = scope.auth;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
+      if (_usePhonePassword) {
+        final result = await scope.api.loginWithPhonePassword(
+          phone: _phone.text,
+          password: _password.text,
+          newPassword: _mustChangePassword ? _newPassword.text : null,
+          workspace: _showWorkspace ? _workspace.text : null,
+        );
+        await auth.completeLogin(result);
+        return;
+      }
       await auth.signIn(
         email: _email.text,
         password: _password.text,
@@ -64,7 +106,16 @@ class _LoginScreenState extends State<LoginScreen> {
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = apiErrorMessage(l, error);
+        if (error.code == 'PASSWORD_CHANGE_REQUIRED' && _usePhonePassword) {
+          _mustChangePassword = true;
+          _error = null;
+        } else {
+          _error = switch (error.code) {
+            'INVALID_NEW_PASSWORD' => l.loginPilotPasswordRequirements,
+            'TEMP_PASSWORD_EXPIRED' => l.loginPilotPasswordExpired,
+            _ => apiErrorMessage(l, error),
+          };
+        }
         if (error.code == 'WORKSPACE_REQUIRED') _showWorkspace = true;
       });
     } on Object catch (error) {
@@ -129,7 +180,54 @@ class _LoginScreenState extends State<LoginScreen> {
                                 18,
                                 18,
                               ),
-                              child: _form(l),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (_usePhone)
+                                    PhoneLoginForm(
+                                      onPassword: () =>
+                                          setState(() => _usePhone = false),
+                                      sessionNotice: _error,
+                                    )
+                                  else ...[
+                                    _form(l),
+                                    if (_phonePasswordAvailable)
+                                      TextButton(
+                                        key: const Key(
+                                          'login.togglePhonePassword',
+                                        ),
+                                        onPressed: _busy
+                                            ? null
+                                            : () => setState(() {
+                                                _usePhonePassword =
+                                                    !_usePhonePassword;
+                                                _mustChangePassword = false;
+                                                _password.clear();
+                                                _newPassword.clear();
+                                                _workspace.clear();
+                                                _showWorkspace = false;
+                                                _error = null;
+                                              }),
+                                        child: Text(
+                                          _usePhonePassword
+                                              ? l.loginPilotUseEmail
+                                              : l.loginPilotUseMobile,
+                                        ),
+                                      ),
+                                    if (_phoneAvailable)
+                                      TextButton(
+                                        key: const Key('login.usePhone'),
+                                        onPressed: _busy
+                                            ? null
+                                            : () => setState(() {
+                                                _error = null;
+                                                _usePhone = true;
+                                              }),
+                                        child: Text(l.loginUsePhone),
+                                      ),
+                                  ],
+                                ],
+                              ),
                             ),
                           ),
                         ],
@@ -157,37 +255,56 @@ class _LoginScreenState extends State<LoginScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextFormField(
-              key: const Key('login.email'),
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              textDirection: TextDirection.ltr,
-              autofillHints: const [AutofillHints.email],
-              textInputAction: TextInputAction.next,
-              decoration: InputDecoration(
-                labelText: l.email,
-                prefixIcon: const Icon(Icons.email_outlined),
+            if (_usePhonePassword)
+              TextFormField(
+                key: const Key('login.phonePasswordNumber'),
+                controller: _phone,
+                readOnly: _mustChangePassword,
+                keyboardType: TextInputType.phone,
+                textDirection: TextDirection.ltr,
+                autofillHints: const [AutofillHints.telephoneNumber],
+                textInputAction: TextInputAction.next,
+                decoration: InputDecoration(
+                  labelText: l.loginPhoneNumber,
+                  prefixIcon: const Icon(Icons.phone_outlined),
+                ),
+                validator: (value) =>
+                    (value?.trim().isEmpty ?? true) ? l.fieldRequired : null,
+              )
+            else
+              TextFormField(
+                key: const Key('login.email'),
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                textDirection: TextDirection.ltr,
+                autofillHints: const [AutofillHints.email],
+                textInputAction: TextInputAction.next,
+                decoration: InputDecoration(
+                  labelText: l.email,
+                  prefixIcon: const Icon(Icons.email_outlined),
+                ),
+                validator: (value) {
+                  final text = value?.trim() ?? '';
+                  if (text.isEmpty) return l.fieldRequired;
+                  if (!text.contains('@') || !text.contains('.')) {
+                    return l.invalidEmail;
+                  }
+                  return null;
+                },
               ),
-              validator: (value) {
-                final text = value?.trim() ?? '';
-                if (text.isEmpty) return l.fieldRequired;
-                if (!text.contains('@') || !text.contains('.')) {
-                  return l.invalidEmail;
-                }
-                return null;
-              },
-            ),
             const SizedBox(height: 16),
             TextFormField(
               key: const Key('login.password'),
               controller: _password,
               obscureText: _obscure,
+              readOnly: _mustChangePassword,
               textDirection: TextDirection.ltr,
               autofillHints: const [AutofillHints.password],
-              textInputAction: _showWorkspace
+              textInputAction: (_showWorkspace || _mustChangePassword)
                   ? TextInputAction.next
                   : TextInputAction.done,
-              onFieldSubmitted: (_) => _showWorkspace ? null : _submit(),
+              onFieldSubmitted: (_) =>
+                  (_showWorkspace || _mustChangePassword) ? null : _submit(),
               decoration: InputDecoration(
                 labelText: l.password,
                 prefixIcon: const Icon(Icons.lock_outline),
@@ -203,8 +320,30 @@ class _LoginScreenState extends State<LoginScreen> {
               validator: (value) =>
                   (value == null || value.isEmpty) ? l.fieldRequired : null,
             ),
+            if (_mustChangePassword) ...[
+              const SizedBox(height: 12),
+              Text(l.loginPilotFirstSignIn),
+              const SizedBox(height: 8),
+              TextFormField(
+                key: const Key('login.newPassword'),
+                controller: _newPassword,
+                obscureText: true,
+                textDirection: TextDirection.ltr,
+                autofillHints: const [AutofillHints.newPassword],
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _submit(),
+                decoration: InputDecoration(labelText: l.loginPilotNewPassword),
+                validator: (value) =>
+                    value == null ||
+                        value.length < 12 ||
+                        !RegExp(r'[0-9]').hasMatch(value) ||
+                        value == _password.text
+                    ? l.loginPilotPasswordRequirements
+                    : null,
+              ),
+            ],
             const SizedBox(height: 8),
-            if (!_showWorkspace)
+            if (!_showWorkspace && !_mustChangePassword)
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton(
@@ -212,7 +351,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Text(l.haveWorkspaceCode),
                 ),
               )
-            else ...[
+            else if (_showWorkspace) ...[
               const SizedBox(height: 8),
               TextFormField(
                 key: const Key('login.workspace'),
