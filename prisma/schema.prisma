@@ -255,6 +255,12 @@ enum AttendanceDayStatus {
   PENDING_APPROVAL
   OFF
   LEAVE
+  /// Worked on the employee's weekly day off (no schedule).
+  REST_DAY_WORK
+  /// Public holiday, no work.
+  HOLIDAY
+  /// Worked on a public holiday.
+  HOLIDAY_WORK
 }
 
 enum ScheduleStatus {
@@ -411,6 +417,7 @@ model Tenant {
   payrollRunLines                  PayrollRunLine[]
   payrollAdjustments               PayrollAdjustment[]
   salaryAdvances                   SalaryAdvance[]
+  publicHolidays                   PublicHoliday[]
 
   @@index([status])
   @@index([businessType])
@@ -828,6 +835,12 @@ model Employee {
   userId                String?
   salary                Int?
   notes                 String?
+  /// Planned working minutes per day for this employee. null = the shift
+  /// policy's overtimeStartsAfterMinutes. Overtime counts after this target.
+  dailyWorkMinutes      Int?
+  /// The employee's own weekly days off, same format as ShiftPolicy.weekendDays
+  /// ("FRIDAY,SATURDAY"). null = the default shift policy's days; "" = none.
+  weeklyDaysOff         String?
   onboardingStatus      String         @default("PENDING")
   offboardingStatus     String         @default("NONE")
   createdAt             DateTime       @default(now())
@@ -2277,4 +2290,25 @@ model PayrollRuleSet {
 
   @@unique([key, effectiveFrom])
   @@index([key])
+}
+
+/// An official public holiday for one company (date = day key: UTC midnight of
+/// the tenant's calendar date). No absence, no auto-generated schedules, not a
+/// leave day; work on it is holiday work (CompanySettings.holidayWorkRate).
+model PublicHoliday {
+  id        String   @id @default(cuid())
+  companyId String
+  tenant    Tenant   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  date      DateTime
+  name      String
+  nameAr    String?
+  paid      Boolean  @default(true)
+  /// True for a date added from a preset that HR has not confirmed yet
+  /// (lunar holidays depend on moon sighting and the government decree).
+  estimated Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([companyId, date])
+  @@index([companyId])
 }

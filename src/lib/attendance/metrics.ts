@@ -4,6 +4,8 @@
  * No database or clock access, so it can be tested directly.
  */
 
+import type { DayType } from "./work-rules";
+
 export interface MetricsPolicy {
   lateGraceMinutes: number;
   earlyLeaveGraceMinutes: number;
@@ -24,6 +26,8 @@ export interface MetricsPunch {
   status: string;
   timestamp: Date;
   insideGeofence: boolean | null;
+  /** Set when the punch was made on an approved mission (off-site work). */
+  missionId?: string | null;
 }
 
 export interface AttendanceMetricsInput {
@@ -37,6 +41,16 @@ export interface AttendanceMetricsInput {
    * (the end of the shift, or the end of the tenant day without a shift end).
    */
   absentAfter: Date;
+  /**
+   * What the day is for this employee: a working day (default), one of their
+   * weekly days off, or a public holiday. Nobody is ABSENT on a day off or a
+   * holiday, and work on those days is recorded as rest-day / holiday work.
+   */
+  dayType?: DayType;
+  /** The employee's own daily target; replaces the policy's overtime start. */
+  dailyTargetMinutes?: number | null;
+  /** Company switch: overtime needs approval (combined with the shift policy's). Default true. */
+  overtimeApprovalRequired?: boolean;
 }
 
 export interface AttendanceMetrics {
@@ -52,7 +66,24 @@ export interface AttendanceMetrics {
   requiresApproval: boolean;
 }
 
-export function computeAttendanceMetrics({ schedule, punches, now, absentAfter }: AttendanceMetricsInput): AttendanceMetrics {
+function minutesBetween(from: Date, to: Date): number {
+  return Math.round((to.getTime() - from.getTime()) / 60000);
+}
+
+/** A punch outside the geofence that needs a look: not rejected and not on an approved mission. */
+function isUnexplainedOutsidePunch(p: MetricsPunch): boolean {
+  return p.insideGeofence === false && p.status !== "REJECTED" && !p.missionId;
+}
+
+export function computeAttendanceMetrics({
+  schedule,
+  punches,
+  now,
+  absentAfter,
+  dayType = "WORKDAY",
+  dailyTargetMinutes,
+  overtimeApprovalRequired = true,
+}: AttendanceMetricsInput): AttendanceMetrics {
   const sorted = [...punches].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
   const clockIns = sorted.filter((p) => p.type === "CLOCK_IN" && p.status === "ACCEPTED");
   const clockOuts = sorted.filter((p) => p.type === "CLOCK_OUT" && p.status === "ACCEPTED");
@@ -69,7 +100,31 @@ export function computeAttendanceMetrics({ schedule, punches, now, absentAfter }
   const exceptionFlags: string[] = [];
   let requiresApproval = false;
 
-  if (!schedule && sorted.length > 0) {
+  // Work on a weekly day off or a public holiday: never ABSENT, no lateness;
+  // all worked minutes are rest-day / holiday work (paid at the company's rate),
+  // so they are not counted again as overtime.
+  const restOrHoliday = dayType === "DAY_OFF" || dayType === "HOLIDAY";
+  const scheduleIsWorking = !!schedule && schedule.status !== "OFF" && schedule.status !== "LEAVE";
+  const holidayWithSchedule = dayType === "HOLIDAY" && scheduleIsWorking;
+
+  if ((!schedule && restOrHoliday) || holidayWithSchedule) {
+    if (actualClockIn) {
+      status = dayType === "HOLIDAY" ? "HOLIDAY_WORK" : "REST_DAY_WORK";
+      exceptionFlags.push(status);
+      if (actualClockOut && actualClockOut > actualClockIn) {
+        workedMinutes = Math.max(0, minutesBetween(actualClockIn, actualClockOut) - breakMinutes);
+      } else {
+        exceptionFlags.push("MISSING_CLOCK_OUT");
+        requiresApproval = true;
+      }
+    } else {
+      status = dayType === "HOLIDAY" ? "HOLIDAY" : "OFF";
+    }
+    if (sorted.some(isUnexplainedOutsidePunch)) {
+      exceptionFlags.push("OUTSIDE_GEOFENCE");
+      requiresApproval = true;
+    }
+  } else if (!schedule && sorted.length > 0) {
     status = "NO_SCHEDULE";
     requiresApproval = true;
     if (actualClockIn && actualClockOut) {
@@ -81,7 +136,11 @@ export function computeAttendanceMetrics({ schedule, punches, now, absentAfter }
     status = "LEAVE";
   } else if (schedule && schedule.shiftPolicy) {
     const policy = schedule.shiftPolicy;
-    if (!actualClockIn && absentAfter < now) {
+    const overtimeStartsAfter = dailyTargetMinutes && dailyTargetMinutes > 0 ? dailyTargetMinutes : policy.overtimeStartsAfterMinutes;
+    if (!actualClockIn && dayType === "DAY_OFF") {
+      // A shift left on the employee's own day off: nobody is absent on a day off.
+      status = "OFF";
+    } else if (!actualClockIn && absentAfter < now) {
       status = "ABSENT";
     } else if (actualClockIn && schedule.expectedStart) {
       const lateMs = actualClockIn.getTime() - schedule.expectedStart.getTime();
@@ -101,10 +160,10 @@ export function computeAttendanceMetrics({ schedule, punches, now, absentAfter }
             else status = "EARLY_LEAVE";
           }
         }
-        if (workedMinutes > policy.overtimeStartsAfterMinutes) {
-          overtimeMinutes = workedMinutes - policy.overtimeStartsAfterMinutes;
+        if (workedMinutes > overtimeStartsAfter) {
+          overtimeMinutes = workedMinutes - overtimeStartsAfter;
           exceptionFlags.push("OVERTIME");
-          if (policy.requiresOvertimeApproval) requiresApproval = true;
+          if (policy.requiresOvertimeApproval && overtimeApprovalRequired) requiresApproval = true;
           if (status === "ON_TIME") status = "OVERTIME";
         }
       } else {
@@ -114,7 +173,7 @@ export function computeAttendanceMetrics({ schedule, punches, now, absentAfter }
       }
     }
 
-    const outsideGeofence = sorted.some((p) => p.insideGeofence === false && p.status !== "REJECTED");
+    const outsideGeofence = sorted.some(isUnexplainedOutsidePunch);
     if (outsideGeofence) {
       exceptionFlags.push("OUTSIDE_GEOFENCE");
       requiresApproval = true;

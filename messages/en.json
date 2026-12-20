@@ -143,7 +143,8 @@
     "usageReport": "Usage report",
     "platformUsers": "Users",
     "system": "System",
-    "users": "Users & Access"
+    "users": "Users & Access",
+    "workRules": "Work rules & holidays"
   },
   "navGroups": {
     "company": "Company",
@@ -630,7 +631,11 @@
     "errorCodeRangeFull": "This department's number range is full. Type a code by hand or extend the range in Departments.",
     "employeeAddedWithCode": "Employee added with code {code}.",
     "fullNamePlaceholder": "Ahmed Mansour",
-    "errorGeneric": "Could not add the employee. Check the details and try again."
+    "errorGeneric": "Could not add the employee. Check the details and try again.",
+    "workPatternSection": "Working hours and days off (optional)",
+    "workRulesTitle": "Working hours and days off",
+    "workRulesSummary": "Daily hours: {hours} · Days off: {days}",
+    "noDaysOff": "none"
   },
   "branches": {
     "title": "Branches",
@@ -810,7 +815,11 @@
     "inBranchCount": "({count} in branch)",
     "conflictsCount": "{count, plural, one {# conflict.} other {# conflicts.}}",
     "deleteConfirm": "Delete this schedule?",
-    "deleteSchedule": "Delete schedule"
+    "deleteSchedule": "Delete schedule",
+    "workRulesSkipped": "Skipped {daysOff, plural, one {one own day off} other {# own days off}} and {holidays, plural, one {one public holiday} other {# public holiday days}}.",
+    "publicHolidayBanner": "Public holiday: {name}",
+    "publicHolidayHint": "Nobody is marked absent today; whoever works gets holiday-work pay.",
+    "publicHolidayEstimated": "This date is an estimate HR hasn't confirmed yet."
   },
   "shiftPolicies": {
     "title": "Shift Policies",
@@ -1072,7 +1081,9 @@
     "trustRequireDeviceIntegrity": "Require native device integrity verification",
     "trustRequireFace": "Require face match verification",
     "trustRequireLiveness": "Require face liveness verification",
-    "verificationPolicyNotice": "Device, face, or liveness requirements cannot be enabled until a real verification provider is connected. B-Attend never treats client assertions as trusted evidence."
+    "verificationPolicyNotice": "Device, face, or liveness requirements cannot be enabled until a real verification provider is connected. B-Attend never treats client assertions as trusted evidence.",
+    "workRulesLink": "Work rules and holidays",
+    "workRulesLinkDesc": "Official holidays, rest-day attendance, overtime and holiday-work pay."
   },
   "billing": {
     "title": "Billing",
@@ -3389,5 +3400,51 @@
     "linePlan": "B-Attend subscription — {name} plan",
     "lineSubscription": "B-Attend subscription",
     "footer": "Invoice status: {status}. Questions about this invoice? Contact us from the support page in B-Attend."
+  },
+  "workRules": {
+    "title": "Work rules and holidays",
+    "subtitle": "Official holidays, working on days off, and how overtime and holiday work are paid.",
+    "backToSettings": "← Settings",
+    "forbidden": "Only the company owner or HR can change work rules.",
+    "genericError": "Couldn't save. Check the fields and try again.",
+    "saving": "Saving…",
+    "dailyHoursLabel": "Daily working hours",
+    "hoursUnit": "hours",
+    "minutesUnit": "minutes",
+    "dailyHoursHint": "Leave empty to follow the shift policy. Overtime starts after these hours.",
+    "daysOffLabel": "Weekly days off",
+    "followPolicy": "Follow the shift policy",
+    "ownDaysOff": "Own days off",
+    "ownDaysOffHint": "No schedules are generated on these days and nobody is marked absent on them.",
+    "noFixedDayOff": "No fixed day off.",
+    "saveWorkRules": "Save work rules",
+    "savedWorkRules": "Work rules saved.",
+    "invalidDailyHours": "Daily hours must be between 30 minutes and 16 hours.",
+    "holidaysTitle": "Official public holidays",
+    "holidaysDesc": "On a holiday nobody is marked absent, no schedules are generated, leave doesn't count it, and anyone who works is paid holiday work.",
+    "holidayYear": "Year",
+    "presetExplain": "Add Egypt's official holidays for 2027 in one click. Fixed dates are set by law; Islamic holidays are estimates until the government announces them, so review and confirm each one.",
+    "addEgypt2027": "Add Egypt's official holidays for 2027",
+    "presetAdded": "{added, plural, =0 {No new holidays added} one {Added one holiday} other {Added # holidays}}{skipped, plural, =0 {.} other {; # dates already had a holiday.}}",
+    "estimatedWarning": "{count, plural, one {One holiday date is an estimate.} other {# holiday dates are estimates.}} Confirm them once the government announces the official days.",
+    "noHolidays": "No holidays for {year} yet.",
+    "estimatedBadge": "Estimated date",
+    "unpaidBadge": "Unpaid",
+    "addHolidayTitle": "Add a holiday",
+    "holidayDate": "Date",
+    "holidayNameEn": "Name (English)",
+    "holidayNameAr": "Name (Arabic)",
+    "holidayPaid": "Paid holiday",
+    "addHoliday": "Add holiday",
+    "holidaySaved": "Saved.",
+    "holidayDuplicate": "There's already a holiday on this date.",
+    "holidayInvalid": "Enter a date and a name of at least 2 letters.",
+    "editHoliday": "Edit",
+    "reviewHoliday": "Review and confirm",
+    "confirmOnSave": "Saving confirms this date as the official one.",
+    "confirmHoliday": "Confirm date",
+    "saveHoliday": "Save",
+    "deleteHoliday": "Delete",
+    "deleteHolidayConfirm": "Delete this holiday? Attendance on that date will be recalculated."
   }
 }

@@ -17,6 +17,7 @@ import { getManagedBranchIds } from "@/lib/hr/permissions";
 import { manualPunchInstant } from "@/lib/attendance/clock-rules";
 import { addDaysYmd, dayKeyFromYmd, isYmd, normalizeDayKey, tenantDayKey, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
+import { loadHolidayYmds } from "@/lib/attendance/holidays";
 
 async function requireTenant() {
   const s = await getSession();
@@ -298,7 +299,9 @@ export async function decideRequestAction(prev: any, formData: FormData) {
         const data = req.requestedData ? JSON.parse(req.requestedData) : {};
         const lastYmd = typeof data.dateTo === "string" && isYmd(data.dateTo) ? data.dateTo : dayYmd;
         const capYmd = addDaysYmd(dayYmd, 365);
+        const holidayYmds = await loadHolidayYmds(s.tenantId, dayYmd, lastYmd < capYmd ? lastYmd : capYmd);
         for (let ymd = dayYmd; ymd <= lastYmd && ymd <= capYmd; ymd = addDaysYmd(ymd, 1)) {
+          if (holidayYmds.has(ymd)) continue;
           const date = dayKeyFromYmd(ymd);
           await db.schedule.updateMany({ where: { companyId: s.tenantId, employeeId: req.employeeId, date }, data: { status: "LEAVE" } });
           await db.attendanceDay.upsert({

@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { createEmployeeAction, type CreateEmployeeState } from "../actions";
 import type { Branch, Department, ShiftPolicy } from "@prisma/client";
 import { Loader2 } from "lucide-react";
+import { WorkPatternFields } from "@/components/employees/WorkPatternFields";
 
 export function EmployeeForm({
   branches,
@@ -105,6 +106,10 @@ export function EmployeeForm({
         <Select name="defaultShiftPolicyId"><SelectTrigger id="defaultShiftPolicyId"><SelectValue placeholder="—" /></SelectTrigger><SelectContent>{policies.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select>
       </div>
       <div><Label htmlFor="pinCode">{t("pinLabel")}</Label><Input id="pinCode" name="pinCode" placeholder="0000" /></div>
+      <details className="sm:col-span-3 rounded-xl border border-border/70 bg-muted/20 px-3 py-2">
+        <summary className="cursor-pointer text-sm font-medium text-foreground">{t("workPatternSection")}</summary>
+        <div className="pt-3"><WorkPatternFields idPrefix="new-employee-pattern" /></div>
+      </details>
       <div className="sm:col-span-3 flex items-center gap-3">
         {!state.ok && errorText && <p className="text-xs text-destructive">{errorText}</p>}
         {state.ok && <p role="status" className="text-xs font-medium text-brand-success">{state.employeeCode ? t("employeeAddedWithCode", { code: state.employeeCode }) : t("employeeAdded")}</p>}

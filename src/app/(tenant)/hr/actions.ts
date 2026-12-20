@@ -12,6 +12,7 @@
 
 import { revalidatePath } from "next/cache";
 import { addDaysYmd, dayKeyFromYmd, monthKeyBounds, ymdFromDayKey } from "@/lib/time/tenant-time";
+import { loadHolidayYmds } from "@/lib/attendance/holidays";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
@@ -705,8 +706,10 @@ export async function approveLeaveRequestAction(leaveRequestId: string) {
       if (!managedIds.includes(targetEmployee.branchId)) return { ok: false, error: "Permission denied: employee not in your branch" };
     }
 
-    // Leave dates are day keys (UTC midnight of tenant dates); walk calendar dates.
-    const days = leaveDayKeys(lr.startDate, lr.endDate);
+    // Leave dates are day keys (UTC midnight of tenant dates); walk calendar
+    // dates. Public holidays inside the leave stay holidays, not leave days.
+    const holidayYmds = await loadHolidayYmds(s.tenantId, ymdFromDayKey(lr.startDate), ymdFromDayKey(lr.endDate));
+    const days = leaveDayKeys(lr.startDate, lr.endDate).filter((day) => !holidayYmds.has(ymdFromDayKey(day)));
     const balanceTarget = { companyId: s.tenantId, employeeId: lr.employeeId, leaveTypeId: lr.leaveTypeId, year: leaveYear(lr.startDate) };
     const fits = await checkLeaveBalance(balanceTarget, "approve", lr.daysCount);
     if (!fits.ok) return { ok: false, error: LEAVE_REQUEST_ERROR_MESSAGES.INSUFFICIENT_LEAVE_BALANCE };

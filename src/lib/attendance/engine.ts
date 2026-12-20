@@ -23,6 +23,9 @@ import {
   ymdFromDayKey,
 } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
+import { dailyTargetMinutes, effectiveDayType, hasOwnDaysOff, isWeeklyDayOff } from "./work-rules";
+import { parseWeekendDays } from "@/lib/weekdays";
+import { loadHolidayYmds, loadHolidayYmdsByCompany } from "./holidays";
 
 export function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371000; // meters
@@ -110,26 +113,42 @@ async function loadDayPunches(params: {
 export async function recalculateAttendanceDay({ employeeId, date, timeZone }: RecalcOptions) {
   const employee = await db.employee.findUnique({
     where: { id: employeeId },
-    include: { branch: true },
+    include: { branch: true, defaultShiftPolicy: { select: { weekendDays: true, overtimeStartsAfterMinutes: true } } },
   });
   if (!employee) throw new Error("Employee not found");
 
   const tz = timeZone ?? await getCompanyTimeZone(employee.companyId);
   const dayKey = normalizeDayKey(date);
-  const bounds = tenantDayBounds(ymdFromDayKey(dayKey), tz);
+  const ymd = ymdFromDayKey(dayKey);
+  const bounds = tenantDayBounds(ymd, tz);
 
-  const schedule = await db.schedule.findUnique({
-    where: { companyId_employeeId_date: { companyId: employee.companyId, employeeId, date: dayKey } },
-    include: { shiftPolicy: true },
-  });
+  const [schedule, settings, holidayYmds] = await Promise.all([
+    db.schedule.findUnique({
+      where: { companyId_employeeId_date: { companyId: employee.companyId, employeeId, date: dayKey } },
+      include: { shiftPolicy: true },
+    }),
+    db.companySettings.findUnique({ where: { companyId: employee.companyId }, select: { requireApprovalOvertime: true } }),
+    loadHolidayYmds(employee.companyId, ymd, ymd),
+  ]);
 
   const punches = await loadDayPunches({ employeeId, schedule, bounds });
+
+  const dayType = effectiveDayType({
+    ymd,
+    hasSchedule: !!schedule,
+    employee,
+    policy: schedule?.shiftPolicy ?? employee.defaultShiftPolicy,
+    holidayYmds,
+  });
 
   const metrics = computeAttendanceMetrics({
     schedule,
     punches,
     now: new Date(),
     absentAfter: schedule?.expectedEnd ?? bounds.end,
+    dayType,
+    dailyTargetMinutes: dailyTargetMinutes(employee, schedule?.shiftPolicy ?? employee.defaultShiftPolicy),
+    overtimeApprovalRequired: settings?.requireApprovalOvertime ?? true,
   });
 
   const existing = await db.attendanceDay.findUnique({
@@ -192,14 +211,32 @@ export async function markAbsentForPastScheduledDays(opts: { companyId?: string;
   };
   if (companyId) where.companyId = companyId;
 
-  const candidates = await db.schedule.findMany({ where });
-  const schedules = candidates.filter((s) => {
+  const candidates = await db.schedule.findMany({
+    where,
+    include: { employee: { select: { weeklyDaysOff: true } } },
+  });
+  const inWindow = candidates.filter((s) => {
     const tz = zoneOf(s.companyId);
     const todayYmd = tenantYmd(now, tz);
     const ymd = ymdFromDayKey(s.date);
     if (ymd < addDaysYmd(todayYmd, -(daysBack + 1)) || ymd > todayYmd) return false;
     const shiftOver = s.expectedEnd ?? tenantDayBounds(ymd, tz).end;
     return shiftOver < now;
+  });
+  if (inWindow.length === 0) return { marked: 0 };
+
+  // Nobody is absent on a public holiday or on their own weekly day off.
+  const ymds = inWindow.map((s) => ymdFromDayKey(s.date)).sort();
+  const holidaysByCompany = await loadHolidayYmdsByCompany(
+    [...new Set(inWindow.map((s) => s.companyId))],
+    ymds[0],
+    ymds[ymds.length - 1],
+  );
+  const schedules = inWindow.filter((s) => {
+    const ymd = ymdFromDayKey(s.date);
+    if (holidaysByCompany.get(s.companyId)?.has(ymd)) return false;
+    if (hasOwnDaysOff(s.employee) && isWeeklyDayOff(ymd, parseWeekendDays(s.employee.weeklyDaysOff))) return false;
+    return true;
   });
   if (schedules.length === 0) return { marked: 0 };
 
@@ -277,4 +314,23 @@ export async function markAbsentForPastScheduledDays(opts: { companyId?: string;
   }
 
   return { marked };
+}
+
+/**
+ * Recalculate every attendance day a company already has on one date, e.g.
+ * after a public holiday is added or removed for that date. Future dates have
+ * no attendance yet and are skipped by the caller.
+ */
+export async function recalculateCompanyDate(companyId: string, ymd: string, timeZone?: string): Promise<number> {
+  const date = dayKeyFromYmd(ymd);
+  const tz = timeZone ?? await getCompanyTimeZone(companyId);
+  const days = await db.attendanceDay.findMany({
+    where: { companyId, date },
+    select: { employeeId: true },
+    take: 5000,
+  });
+  for (const day of days) {
+    await recalculateAttendanceDay({ employeeId: day.employeeId, date, timeZone: tz });
+  }
+  return days.length;
 }

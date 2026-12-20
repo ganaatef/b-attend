@@ -41,6 +41,7 @@ import {
   Shield,
   ChevronDown,
   HandCoins,
+  CalendarHeart,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Logo } from "./Logo";
@@ -121,6 +122,7 @@ const tenantManagementNavKeys: NavItem[] = [
   { href: "/policies", labelKey: "shiftPolicies", icon: Clock, permission: "schedules.manage", group: "attendance" },
   { href: "/schedules", labelKey: "schedules", icon: CalendarDays, permission: "schedules.team.view", group: "attendance" },
   { href: "/approvals", labelKey: "approvals", icon: CheckSquare, permission: "attendance.approve", group: "attendance" },
+  { href: "/settings/work-rules", labelKey: "workRules", icon: CalendarHeart, permission: "company.settings.manage", group: "attendance" },
   { href: "/kiosk", labelKey: "kiosk", icon: TabletSmartphone, permission: "kiosk.manage", group: "attendance" },
   { href: "/hr", labelKey: "hrDashboard", icon: Briefcase, permission: "employees.view", group: "hr" },
   { href: "/hr/leaves", labelKey: "leaveManagement", icon: CalendarDays, permission: "leave.team.view", group: "hr" },

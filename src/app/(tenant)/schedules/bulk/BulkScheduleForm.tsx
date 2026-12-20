@@ -15,7 +15,7 @@ import { DEFAULT_WEEKEND_DAYS } from "@/lib/weekdays";
 import { ServerError } from "@/components/forms/ServerError";
 
 export function BulkScheduleForm({ branches, employees, policies }: { branches: Branch[]; employees: Employee[]; policies: ShiftPolicy[] }) {
-  const [state, formAction] = useActionState(bulkScheduleAction, { ok: false } as { ok: boolean; error?: string; created?: number; skipped?: number; conflicts?: number });
+  const [state, formAction] = useActionState(bulkScheduleAction, { ok: false } as { ok: boolean; error?: string; created?: number; skipped?: number; conflicts?: number; daysOffSkipped?: number; holidaysSkipped?: number });
   const { pending } = useFormStatus();
   const t = useTranslations("schedules");
   const [selectedBranch, setSelectedBranch] = useState("");
@@ -76,7 +76,7 @@ export function BulkScheduleForm({ branches, employees, policies }: { branches: 
         <input type="hidden" id="employeeIds-hidden" name="employeeIds" value="" />
       </div>
       {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
-      {state.ok && <p className="text-xs text-brand-success">{t("createdSchedules", { count: state.created ?? 0, skipped: state.skipped ?? 0 })}{(state.conflicts ?? 0) > 0 ? ` ${t("conflictsCount", { count: state.conflicts ?? 0 })}` : ""}</p>}
+      {state.ok && <p className="text-xs text-brand-success">{t("createdSchedules", { count: state.created ?? 0, skipped: state.skipped ?? 0 })}{(state.conflicts ?? 0) > 0 ? ` ${t("conflictsCount", { count: state.conflicts ?? 0 })}` : ""}{(state.daysOffSkipped ?? 0) + (state.holidaysSkipped ?? 0) > 0 ? ` ${t("workRulesSkipped", { daysOff: state.daysOffSkipped ?? 0, holidays: state.holidaysSkipped ?? 0 })}` : ""}</p>}
       <Button type="submit" size="sm" disabled={pending}>{pending ? <><Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> {t("generating")}</> : t("generateSchedulesBtn")}</Button>
     </form>
   );

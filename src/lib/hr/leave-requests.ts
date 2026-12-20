@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { dayKeyFromYmd, isYmd } from "@/lib/time/tenant-time";
 import { applyLeaveBalanceChange, checkLeaveBalance, ensureDefaultLeaveTypes } from "./leave-balances";
 import { leaveDaysCount, leaveYear } from "./leave-rules";
+import { countNonHolidayDays, loadHolidayYmds } from "@/lib/attendance/holidays";
 
 /** Longest single leave request, in days. */
 export const MAX_LEAVE_REQUEST_DAYS = 366;
@@ -28,12 +29,17 @@ export type CreateLeaveRequestError =
   | "INVALID_DATE_RANGE"
   | "LEAVE_TYPE_NOT_FOUND"
   | "OVERLAPPING_LEAVE_REQUEST"
-  | "INSUFFICIENT_LEAVE_BALANCE";
+  | "INSUFFICIENT_LEAVE_BALANCE"
+  | "ONLY_PUBLIC_HOLIDAYS";
 
 export async function createLeaveRequest(input: CreateLeaveRequestInput) {
   if (!isYmd(input.startYmd) || !isYmd(input.endYmd)) return { ok: false as const, code: "INVALID_DATE_RANGE" as CreateLeaveRequestError };
-  const daysCount = leaveDaysCount(input.startYmd, input.endYmd);
-  if (daysCount < 1 || daysCount > MAX_LEAVE_REQUEST_DAYS) return { ok: false as const, code: "INVALID_DATE_RANGE" as CreateLeaveRequestError };
+  const calendarDays = leaveDaysCount(input.startYmd, input.endYmd);
+  if (calendarDays < 1 || calendarDays > MAX_LEAVE_REQUEST_DAYS) return { ok: false as const, code: "INVALID_DATE_RANGE" as CreateLeaveRequestError };
+  // Public holidays inside the leave are not leave days.
+  const holidays = await loadHolidayYmds(input.companyId, input.startYmd, input.endYmd);
+  const daysCount = countNonHolidayDays(input.startYmd, input.endYmd, holidays);
+  if (daysCount < 1) return { ok: false as const, code: "ONLY_PUBLIC_HOLIDAYS" as CreateLeaveRequestError };
   const startDate = dayKeyFromYmd(input.startYmd);
   const endDate = dayKeyFromYmd(input.endYmd);
 
@@ -89,4 +95,5 @@ export const LEAVE_REQUEST_ERROR_MESSAGES: Record<CreateLeaveRequestError, strin
   LEAVE_TYPE_NOT_FOUND: "Leave type not found",
   OVERLAPPING_LEAVE_REQUEST: "This leave overlaps another pending or approved leave",
   INSUFFICIENT_LEAVE_BALANCE: "Not enough leave balance",
+  ONLY_PUBLIC_HOLIDAYS: "Every day of this leave is a public holiday",
 };

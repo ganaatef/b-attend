@@ -24,6 +24,10 @@ import { getStatusLabel } from "@/lib/status-labels";
 import { ensureLeaveBalances } from "@/lib/hr/leave-balances";
 import { leaveTypeDisplayName } from "@/lib/hr/leave-rules";
 import { formatDayKey, tenantToday } from "@/lib/time/tenant-time";
+import { WorkRulesCard } from "./WorkRulesCard";
+import { parseWeekendDays } from "@/lib/weekdays";
+import { resolveWeeklyDaysOff } from "@/lib/attendance/work-rules";
+import { weekdayLabelsAr, weekdayLabelsEn } from "@/lib/locale-display";
 import { displayEmploymentType, displayPunchType, displayDocumentType, displayContractType, displayWarningType, displayPaymentMethod, displayAuditAction } from "@/lib/locale-display";
 
 export const dynamic = "force-dynamic";
@@ -66,6 +70,10 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
     },
   });
 
+  const employeeScope = { branchId: employee.branchId, departmentId: employee.departmentId, targetUserId: employee.userId };
+  const workRulesAccess = await evaluatePermission({
+    companyId: tid, userId: session.sub, legacyRole: session.role, permission: "employees.edit", scope: employeeScope,
+  });
   const isSelf = session.sub === employee.userId;
   const isBranchManager = role === "BRANCH_MANAGER";
   const isOwnerOrHr = role === "COMPANY_OWNER" || role === "HR_ADMIN";
@@ -76,6 +84,12 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
   const canViewPayroll = hasPerm(role, "VIEW_PAYROLL") || hasPerm(role, "MANAGE_PAYROLL");
   const canApproveLeave = hasPerm(role, "APPROVE_LEAVE");
   const canManageWarnings = hasPerm(role, "MANAGE_WARNINGS");
+
+  const weekdayLabels = locale === "ar" ? weekdayLabelsAr : weekdayLabelsEn;
+  const daysText = (days: string[]) => days.length === 0 ? t("noDaysOff") : days.map((d) => weekdayLabels[d] ?? d).join(locale === "ar" ? "، " : ", ");
+  const policyDaysLabel = employee.defaultShiftPolicy ? daysText(parseWeekendDays(employee.defaultShiftPolicy.weekendDays)) : undefined;
+  const effectiveDaysOff = daysText(resolveWeeklyDaysOff(employee, employee.defaultShiftPolicy));
+  const effectiveDailyMinutes = employee.dailyWorkMinutes ?? employee.defaultShiftPolicy?.overtimeStartsAfterMinutes ?? null;
 
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -188,6 +202,28 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                 <div><span className="text-muted-foreground">{t("statusLabel")}</span> <span className="font-medium">{getStatusLabel(employee.status, locale)}</span></div>
               </div>
             </CardContent>
+          </Card>
+
+          <Card className="mt-4">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold text-foreground">{t("workRulesTitle")}</CardTitle>
+              <p className="text-xs text-muted-foreground">
+                {t("workRulesSummary", {
+                  hours: effectiveDailyMinutes === null ? "—" : `${Math.floor(effectiveDailyMinutes / 60)}:${String(effectiveDailyMinutes % 60).padStart(2, "0")}`,
+                  days: effectiveDaysOff,
+                })}
+              </p>
+            </CardHeader>
+            {workRulesAccess.allowed && (
+              <CardContent>
+                <WorkRulesCard
+                  employeeId={employee.id}
+                  dailyWorkMinutes={employee.dailyWorkMinutes}
+                  weeklyDaysOff={employee.weeklyDaysOff}
+                  policyDaysLabel={policyDaysLabel}
+                />
+              </CardContent>
+            )}
           </Card>
         </TabsContent>
 

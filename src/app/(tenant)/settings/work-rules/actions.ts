@@ -1,0 +1,160 @@
+"use server";
+
+/**
+ * Work rules settings: public holidays, rest-day attendance per department,
+ * and the company's overtime / holiday-work pay rules.
+ * Everything here needs company.settings.manage (owner and HR admin).
+ */
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { getSession } from "@/lib/auth/session";
+import { evaluatePermission } from "@/lib/auth/authorization";
+import { logTenantEvent } from "@/lib/auth/audit";
+import { recalculateCompanyDate } from "@/lib/attendance/engine";
+import { egyptHolidays2027 } from "@/lib/attendance/holiday-presets";
+import { dayKeyFromYmd, isYmd, tenantYmd, ymdFromDayKey } from "@/lib/time/tenant-time";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
+
+export type WorkRulesActionState = { ok: boolean; error?: string; errorCode?: string; added?: number; skipped?: number };
+
+async function requireSettingsManager() {
+  const s = await getSession();
+  if (!s || s.kind !== "tenant" || !s.tenantId) throw new Error("UNAUTHENTICATED");
+  const decision = await evaluatePermission({
+    companyId: s.tenantId,
+    userId: s.sub,
+    legacyRole: s.role,
+    permission: "company.settings.manage",
+  });
+  if (!decision.allowed) throw new Error("PERMISSION_DENIED:company.settings.manage");
+  return { ...s, tenantId: s.tenantId };
+}
+
+function revalidateWorkRules() {
+  revalidatePath("/settings/work-rules");
+  revalidatePath("/schedules");
+  revalidatePath("/my-schedule");
+}
+
+/** Attendance already recorded on a past or current date is recalculated. */
+async function recalcIfPast(companyId: string, ymd: string) {
+  const timeZone = await getCompanyTimeZone(companyId);
+  if (ymd <= tenantYmd(new Date(), timeZone)) await recalculateCompanyDate(companyId, ymd, timeZone);
+}
+
+const HolidaySchema = z.object({
+  date: z.string().refine(isYmd, "Invalid date"),
+  name: z.string().trim().min(2).max(120),
+  nameAr: z.string().trim().max(120).optional(),
+  paid: z.boolean(),
+});
+
+function readHoliday(formData: FormData) {
+  return HolidaySchema.safeParse({
+    date: formData.get("date"),
+    name: formData.get("name"),
+    nameAr: (formData.get("nameAr") as string | null) || undefined,
+    paid: formData.get("paid") === "true" || formData.get("paid") === "on",
+  });
+}
+
+export async function createHolidayAction(_prev: WorkRulesActionState, formData: FormData): Promise<WorkRulesActionState> {
+  try {
+    const s = await requireSettingsManager();
+    const parsed = readHoliday(formData);
+    if (!parsed.success) return { ok: false, errorCode: "INVALID", error: parsed.error.issues[0]?.message };
+    const d = parsed.data;
+    const date = dayKeyFromYmd(d.date);
+    const existing = await db.publicHoliday.findUnique({ where: { companyId_date: { companyId: s.tenantId, date } } });
+    if (existing) return { ok: false, errorCode: "DUPLICATE_DATE", error: "A holiday already exists on this date" };
+    const holiday = await db.publicHoliday.create({
+      data: { companyId: s.tenantId, date, name: d.name, nameAr: d.nameAr || null, paid: d.paid, estimated: false },
+    });
+    await logTenantEvent({ companyId: s.tenantId, actorId: s.sub, actorEmail: s.email, action: "PUBLIC_HOLIDAY_CREATED", entityType: "PublicHoliday", entityId: holiday.id, afterData: { date: d.date, name: d.name, nameAr: d.nameAr ?? null, paid: d.paid } });
+    await recalcIfPast(s.tenantId, d.date);
+    revalidateWorkRules();
+    return { ok: true };
+  } catch (e) {
+    console.error("[work-rules] createHolidayAction failed:", e);
+    return { ok: false, error: "An unexpected error occurred. Please try again." };
+  }
+}
+
+/** Edit a holiday. Saving a preset (estimated) holiday also confirms its date. */
+export async function updateHolidayAction(holidayId: string, _prev: WorkRulesActionState, formData: FormData): Promise<WorkRulesActionState> {
+  try {
+    const s = await requireSettingsManager();
+    const holiday = await db.publicHoliday.findFirst({ where: { id: holidayId, companyId: s.tenantId } });
+    if (!holiday) return { ok: false, errorCode: "NOT_FOUND", error: "Holiday not found" };
+    const parsed = readHoliday(formData);
+    if (!parsed.success) return { ok: false, errorCode: "INVALID", error: parsed.error.issues[0]?.message };
+    const d = parsed.data;
+    const date = dayKeyFromYmd(d.date);
+    const clash = await db.publicHoliday.findFirst({ where: { companyId: s.tenantId, date, id: { not: holidayId } }, select: { id: true } });
+    if (clash) return { ok: false, errorCode: "DUPLICATE_DATE", error: "A holiday already exists on this date" };
+    const oldYmd = ymdFromDayKey(holiday.date);
+    await db.publicHoliday.update({
+      where: { id: holidayId },
+      data: { date, name: d.name, nameAr: d.nameAr || null, paid: d.paid, estimated: false },
+    });
+    await logTenantEvent({
+      companyId: s.tenantId, actorId: s.sub, actorEmail: s.email, action: "PUBLIC_HOLIDAY_UPDATED", entityType: "PublicHoliday", entityId: holidayId,
+      beforeData: { date: oldYmd, name: holiday.name, nameAr: holiday.nameAr, paid: holiday.paid, estimated: holiday.estimated },
+      afterData: { date: d.date, name: d.name, nameAr: d.nameAr ?? null, paid: d.paid, estimated: false },
+    });
+    await recalcIfPast(s.tenantId, oldYmd);
+    if (oldYmd !== d.date) await recalcIfPast(s.tenantId, d.date);
+    revalidateWorkRules();
+    return { ok: true };
+  } catch (e) {
+    console.error("[work-rules] updateHolidayAction failed:", e);
+    return { ok: false, error: "An unexpected error occurred. Please try again." };
+  }
+}
+
+export async function deleteHolidayAction(holidayId: string): Promise<WorkRulesActionState> {
+  try {
+    const s = await requireSettingsManager();
+    const holiday = await db.publicHoliday.findFirst({ where: { id: holidayId, companyId: s.tenantId } });
+    if (!holiday) return { ok: false, errorCode: "NOT_FOUND", error: "Holiday not found" };
+    await db.publicHoliday.delete({ where: { id: holidayId } });
+    const ymd = ymdFromDayKey(holiday.date);
+    await logTenantEvent({ companyId: s.tenantId, actorId: s.sub, actorEmail: s.email, action: "PUBLIC_HOLIDAY_DELETED", entityType: "PublicHoliday", entityId: holidayId, beforeData: { date: ymd, name: holiday.name } });
+    await recalcIfPast(s.tenantId, ymd);
+    revalidateWorkRules();
+    return { ok: true };
+  } catch (e) {
+    console.error("[work-rules] deleteHolidayAction failed:", e);
+    return { ok: false, error: "An unexpected error occurred. Please try again." };
+  }
+}
+
+/** One click: add Egypt's 2027 official holidays. Dates that already have a holiday are kept as they are. */
+export async function addEgyptHolidays2027Action(_prev: WorkRulesActionState, _formData: FormData): Promise<WorkRulesActionState> {
+  try {
+    const s = await requireSettingsManager();
+    const presets = egyptHolidays2027();
+    const result = await db.publicHoliday.createMany({
+      data: presets.map((p) => ({
+        companyId: s.tenantId,
+        date: dayKeyFromYmd(p.ymd),
+        name: p.name,
+        nameAr: p.nameAr,
+        paid: true,
+        estimated: p.estimated,
+      })),
+      skipDuplicates: true,
+    });
+    await logTenantEvent({
+      companyId: s.tenantId, actorId: s.sub, actorEmail: s.email, action: "PUBLIC_HOLIDAYS_PRESET_ADDED", entityType: "PublicHoliday",
+      reason: `Egypt 2027: added ${result.count} of ${presets.length}`,
+    });
+    revalidateWorkRules();
+    return { ok: true, added: result.count, skipped: presets.length - result.count };
+  } catch (e) {
+    console.error("[work-rules] addEgyptHolidays2027Action failed:", e);
+    return { ok: false, error: "An unexpected error occurred. Please try again." };
+  }
+}

@@ -6,7 +6,7 @@ import { getSession } from "@/lib/auth/session";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
-import { CalendarClock, Plus } from "lucide-react";
+import { CalendarClock, PartyPopper, Plus } from "lucide-react";
 import { ScheduleForm } from "./ScheduleForm";
 import { DeleteScheduleButton } from "./DeleteScheduleButton";
 import { DateNavigator } from "./DateNavigator";
@@ -43,7 +43,7 @@ export default async function SchedulesPage({ searchParams }: { searchParams: Pr
   const empWhere: any = { companyId: session.tenantId, deletedAt: null };
   if (isBranchManager) empWhere.branchId = { in: managedBranchIds };
 
-  const [schedules, branches, employees, policies] = await Promise.all([
+  const [schedules, branches, employees, policies, holiday] = await Promise.all([
     db.schedule.findMany({
       where: scheduleWhere,
       include: { employee: true, branch: true, shiftPolicy: true },
@@ -52,6 +52,7 @@ export default async function SchedulesPage({ searchParams }: { searchParams: Pr
     db.branch.findMany({ where: branchWhere }),
     db.employee.findMany({ where: empWhere, orderBy: { fullName: "asc" } }),
     db.shiftPolicy.findMany({ where: { companyId: session.tenantId } }),
+    db.publicHoliday.findFirst({ where: { companyId: session.tenantId, date } }),
   ]);
 
   const prevDay = addDaysYmd(dayStr, -1);
@@ -73,6 +74,15 @@ export default async function SchedulesPage({ searchParams }: { searchParams: Pr
         <DateNavigator defaultValue={dayStr} />
         <Link href={`/schedules?date=${nextDay}`} className="rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted">{t("nextDay")}</Link>
       </div>
+      {holiday && (
+        <div className="flex items-start gap-3 rounded-xl border border-violet-300/60 bg-violet-50/60 p-3 text-sm dark:border-violet-500/30 dark:bg-violet-500/10">
+          <PartyPopper className="mt-0.5 h-4 w-4 shrink-0 text-violet-700 dark:text-violet-300" />
+          <div>
+            <p className="font-medium text-foreground">{t("publicHolidayBanner", { name: statusLocale === "ar" ? (holiday.nameAr || holiday.name) : holiday.name })}</p>
+            <p className="text-xs text-muted-foreground">{holiday.estimated ? t("publicHolidayEstimated") : t("publicHolidayHint")}</p>
+          </div>
+        </div>
+      )}
       <Card className="border-border p-4">
         <h2 className="mb-3 text-sm font-semibold text-foreground">{t("addSingleSchedule")}</h2>
         <ScheduleForm branches={branches} employees={employees} policies={policies} />

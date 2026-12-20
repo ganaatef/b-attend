@@ -5,7 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CustomerSettingsForm } from "./CustomerSettingsForm";
 import { runMarkAbsentAction } from "./actions";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, CalendarHeart } from "lucide-react";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,13 @@ export default async function SettingsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div><h1 className="text-lg font-bold text-foreground">{t("title")}</h1><p className="text-sm text-muted-foreground">{t("companyDesc")}</p></div>
+      <Link href="/settings/work-rules" className="flex items-center gap-3 rounded-xl border border-border bg-card/70 p-3 text-sm transition-colors hover:bg-muted/40">
+        <CalendarHeart className="h-5 w-5 shrink-0 text-brand-accent" />
+        <span className="flex-1">
+          <span className="block font-medium text-foreground">{t("workRulesLink")}</span>
+          <span className="block text-xs text-muted-foreground">{t("workRulesLinkDesc")}</span>
+        </span>
+      </Link>
       <Card>
         <CardHeader><CardTitle className="text-sm font-semibold text-foreground">{t("general")}</CardTitle></CardHeader>
         <CardContent><CustomerSettingsForm settings={settings} /></CardContent>

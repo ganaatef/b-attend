@@ -476,6 +476,11 @@ export const auditActionLabelsAr: Record<string, string> = {
   WARNING_CREATED: "إصدار إنذار",
   WARNING_RESOLVED: "إغلاق إنذار",
   WARNING_UPDATED: "تعديل إنذار",
+  EMPLOYEE_WORK_RULES_UPDATED: "تعديل قواعد عمل الموظف",
+  PUBLIC_HOLIDAY_CREATED: "إضافة عطلة رسمية",
+  PUBLIC_HOLIDAY_UPDATED: "تعديل عطلة رسمية",
+  PUBLIC_HOLIDAY_DELETED: "حذف عطلة رسمية",
+  PUBLIC_HOLIDAYS_PRESET_ADDED: "إضافة العطلات الرسمية الجاهزة",
 };
 
 export const auditActionLabelsEn: Record<string, string> = {
@@ -492,6 +497,11 @@ export const auditActionLabelsEn: Record<string, string> = {
   SEATS_CHANGED: "Paid seats changed",
   SEAT_DECREASE_SCHEDULED: "Seat decrease scheduled",
   SEAT_DECREASE_CANCELLED: "Seat decrease cancelled",
+  EMPLOYEE_WORK_RULES_UPDATED: "Employee work rules updated",
+  PUBLIC_HOLIDAY_CREATED: "Public holiday added",
+  PUBLIC_HOLIDAY_UPDATED: "Public holiday updated",
+  PUBLIC_HOLIDAY_DELETED: "Public holiday deleted",
+  PUBLIC_HOLIDAYS_PRESET_ADDED: "Official holidays preset added",
 };
 
 /** "BRANCH_CREATED" -> "Branch created", for actions without an explicit label. */

@@ -23,6 +23,7 @@ import {
 } from "@/lib/employee-codes-server";
 import { employeeCap } from "@/lib/billing/seat-pricing";
 import { DEFAULT_WEEKEND_DAYS, WEEKDAY_NUMBERS, parseWeekendDays, serializeWeekendDays } from "@/lib/weekdays";
+import { parseWorkPatternForm } from "@/lib/attendance/work-pattern-form";
 
 async function requireTenant() {
   const s = await getSession();
@@ -453,6 +454,8 @@ export async function createEmployeeAction(prev: any, formData: FormData): Promi
     });
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message };
     const d = parsed.data;
+    const pattern = parseWorkPatternForm(formData);
+    if (!pattern.ok) return { ok: false, error: "Daily working hours must be between 30 minutes and 16 hours" };
     const { session: s } = await requirePermission("employees.create", {
       branchId: d.branchId,
       departmentId: d.departmentId || null,
@@ -511,6 +514,8 @@ export async function createEmployeeAction(prev: any, formData: FormData): Promi
       departmentId: d.departmentId || null,
       employmentType: d.employmentType,
       defaultShiftPolicyId: d.defaultShiftPolicyId || null,
+      dailyWorkMinutes: pattern.dailyWorkMinutes,
+      weeklyDaysOff: pattern.weeklyDaysOff,
       pinHash,
       status: "ACTIVE" as const,
       startDate: new Date(),
@@ -595,6 +600,50 @@ export async function updateEmployeeAction(employeeId: string, data: Record<stri
   }
 }
 
+export type WorkRulesFormState = { ok: boolean; error?: string; errorCode?: "INVALID_DAILY_HOURS" | "FORBIDDEN" | "NOT_FOUND" };
+
+/**
+ * An employee's own work rules: daily working minutes and weekly days off
+ * (employees.edit in the employee's scope). Clocking at any branch is set
+ * separately (it needs attendance.manage).
+ */
+export async function updateEmployeeWorkRulesAction(employeeId: string, _prev: WorkRulesFormState, formData: FormData): Promise<WorkRulesFormState> {
+  try {
+    const base = await requireTenant();
+    const emp = await db.employee.findFirst({ where: { id: employeeId, companyId: base.tenantId, deletedAt: null } });
+    if (!emp) return { ok: false, errorCode: "NOT_FOUND", error: "Employee not found" };
+    const scope = { branchId: emp.branchId, departmentId: emp.departmentId, targetUserId: emp.userId };
+    const decision = await evaluatePermission({ companyId: base.tenantId, userId: base.sub, legacyRole: base.role, permission: "employees.edit", scope });
+    if (!decision.allowed) return { ok: false, errorCode: "FORBIDDEN", error: "Permission denied" };
+    if (decision.source === "legacy" && isManager(base.role) && (!emp.branchId || !(await getManagedBranchIds(base.sub, base.tenantId)).includes(emp.branchId))) {
+      return { ok: false, errorCode: "FORBIDDEN", error: "Permission denied" };
+    }
+    const pattern = parseWorkPatternForm(formData);
+    if (!pattern.ok) return { ok: false, errorCode: pattern.error, error: "Daily working hours must be between 30 minutes and 16 hours" };
+
+    const data: { dailyWorkMinutes: number | null; weeklyDaysOff: string | null; canClockAtAnyBranch?: boolean } = {
+      dailyWorkMinutes: pattern.dailyWorkMinutes,
+      weeklyDaysOff: pattern.weeklyDaysOff,
+    };
+    await db.employee.update({ where: { id: employeeId, companyId: base.tenantId }, data });
+    await logTenantEvent({
+      companyId: base.tenantId,
+      actorId: base.sub,
+      actorEmail: base.email,
+      action: "EMPLOYEE_WORK_RULES_UPDATED",
+      entityType: "Employee",
+      entityId: employeeId,
+      beforeData: { dailyWorkMinutes: emp.dailyWorkMinutes, weeklyDaysOff: emp.weeklyDaysOff },
+      afterData: data,
+    });
+    revalidatePath(`/employees/${employeeId}`);
+    return { ok: true };
+  } catch (e) {
+    console.error("[actions] updateEmployeeWorkRulesAction failed:", e);
+    return { ok: false, error: "An unexpected error occurred. Please try again." };
+  }
+}
+
 export async function deleteEmployeeAction(employeeId: string) {
   try {
     const base = await requireTenant();
@@ -674,6 +723,8 @@ export async function createPolicyAction(prev: any, formData: FormData) {
 import { getManagedBranchIds } from "@/lib/hr/permissions";
 import { addDaysYmd, dayKeyFromYmd, isYmd, shiftInstants, weekdayOfYmd, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
+import { hasOwnDaysOff, isWeeklyDayOff } from "@/lib/attendance/work-rules";
+import { loadHolidayYmds } from "@/lib/attendance/holidays";
 
 function isManager(role: string) { return role === "BRANCH_MANAGER"; }
 
@@ -719,6 +770,11 @@ export async function createScheduleAction(prev: any, formData: FormData) {
     }
 
     if (!isYmd(d.date)) return { ok: false, error: "Invalid date" };
+    // The employee's own weekly days off are never scheduled. (A public
+    // holiday may still be scheduled on purpose: that shift is holiday work.)
+    if (hasOwnDaysOff(employee) && isWeeklyDayOff(d.date, parseWeekendDays(employee.weeklyDaysOff))) {
+      return { ok: false, error: "This date is the employee's weekly day off" };
+    }
     const date = dayKeyFromYmd(d.date);
     const policy = await db.shiftPolicy.findFirst({ where: { id: d.shiftPolicyId, companyId: s.tenantId! } });
     if (!policy) return { ok: false, error: "Shift policy not found" };
@@ -842,7 +898,7 @@ export async function bulkScheduleAction(prev: any, formData: FormData) {
 
     // Always bind selected employees to the target branch; this is a data-
     // integrity rule, not merely a branch-manager role rule.
-    const branchEmps = await db.employee.findMany({ where: { companyId: s.tenantId, branchId: d.branchId, deletedAt: null }, select: { id: true } });
+    const branchEmps = await db.employee.findMany({ where: { companyId: s.tenantId, branchId: d.branchId, deletedAt: null }, select: { id: true, weeklyDaysOff: true } });
     const allowedIds = new Set(branchEmps.map((e) => e.id));
     const invalid = employeeIds.filter((id) => !allowedIds.has(id));
     if (invalid.length > 0) return { ok: false, error: "Some employees do not belong to the selected branch" };
@@ -865,13 +921,25 @@ export async function bulkScheduleAction(prev: any, formData: FormData) {
     if (!isYmd(d.dateFrom) || !isYmd(d.dateTo)) return { ok: false, error: "Invalid date" };
     if (d.dateTo < d.dateFrom) return { ok: false, error: "End date must be after start date" };
     const timeZone = await getCompanyTimeZone(s.tenantId!);
+    // Public holidays are never generated; an employee's own weekly days off
+    // replace the form's days off for that employee.
+    const holidayYmds = await loadHolidayYmds(s.tenantId, d.dateFrom, d.dateTo);
+    const patternById = new Map(branchEmps.map((e) => [e.id, e]));
 
     let created = 0;
     let skipped = 0;
     let conflicts = 0;
+    let daysOffSkipped = 0;
+    let holidaysSkipped = 0;
     for (const empId of employeeIds) {
+      const pattern = patternById.get(empId);
+      const ownDaysOff = hasOwnDaysOff(pattern) ? parseWeekendDays(pattern!.weeklyDaysOff) : null;
       for (let ymd = d.dateFrom; ymd <= d.dateTo; ymd = addDaysYmd(ymd, 1)) {
-        if (weekendNums.has(weekdayOfYmd(ymd))) continue;
+        if (holidayYmds.has(ymd)) { holidaysSkipped++; continue; }
+        if (ownDaysOff ? isWeeklyDayOff(ymd, ownDaysOff) : weekendNums.has(weekdayOfYmd(ymd))) {
+          if (ownDaysOff) daysOffSkipped++;
+          continue;
+        }
         const date = dayKeyFromYmd(ymd);
         const existing = await db.schedule.findUnique({ where: { companyId_employeeId_date: { companyId: s.tenantId!, employeeId: empId, date } } });
         if (existing) { skipped++; continue; }
@@ -884,10 +952,10 @@ export async function bulkScheduleAction(prev: any, formData: FormData) {
         created++;
       }
     }
-    await logTenantEvent({ companyId: s.tenantId!, actorId: s.sub, actorEmail: s.email, action: "SCHEDULE_GENERATED", reason: `Bulk: created ${created}, skipped ${skipped}, conflicts ${conflicts}` });
+    await logTenantEvent({ companyId: s.tenantId!, actorId: s.sub, actorEmail: s.email, action: "SCHEDULE_GENERATED", reason: `Bulk: created ${created}, skipped ${skipped}, conflicts ${conflicts}, own days off ${daysOffSkipped}, holidays ${holidaysSkipped}` });
     revalidatePath("/schedules");
     revalidatePath("/my-schedule");
-    return { ok: true, created, skipped, conflicts };
+    return { ok: true, created, skipped, conflicts, daysOffSkipped, holidaysSkipped };
   } catch (e) {
     console.error("[actions] bulkScheduleAction failed:", e);
     return { ok: false, error: "An unexpected error occurred. Please try again." };

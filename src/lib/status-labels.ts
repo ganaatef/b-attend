@@ -142,6 +142,9 @@ export const statusLabelsAr: Record<string, string> = {
   SUCCESS: "ناجح",
   FAILED: "فشل",
   BLOCKED: "محظور",
+  REST_DAY_WORK: "عمل في يوم الراحة",
+  HOLIDAY: "عطلة رسمية",
+  HOLIDAY_WORK: "عمل في عطلة رسمية",
 };
 
 export const statusLabelsEn: Record<string, string> = {
@@ -273,6 +276,9 @@ export const statusLabelsEn: Record<string, string> = {
   SUCCESS: "Success",
   FAILED: "Failed",
   BLOCKED: "Blocked",
+  REST_DAY_WORK: "Rest-day work",
+  HOLIDAY: "Public holiday",
+  HOLIDAY_WORK: "Holiday work",
 };
 
 export function getStatusLabel(status: string, locale?: string): string {
