@@ -84,9 +84,6 @@ export default async function PayrollRunsPage({
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-800 mb-4">
-        Payroll Preparation — This is a payroll-ready calculation tool. All amounts require accountant review before payment. Taxes and social insurance are not calculated.
-      </div>
       <PageHeader
         title={t("title")}
         icon={PageIcon}
@@ -100,11 +97,15 @@ export default async function PayrollRunsPage({
             </Link>
           </>
         }
-      >
-        <p className="text-sm text-muted-foreground">
-          {t("totalRuns")} · {latestRun && `${t(monthKeys[latestRun.month])} ${latestRun.year}`}
-        </p>
-      </PageHeader>
+        description={
+          <>
+            {t("totalRuns")} · {latestRun && `${t(monthKeys[latestRun.month])} ${latestRun.year}`}
+          </>
+        }
+      />
+      <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+        Payroll Preparation — This is a payroll-ready calculation tool. All amounts require accountant review before payment. Taxes and social insurance are not calculated.
+      </div>
 
       <StatGrid columns={6}>
         <StatCard label={t("totalRuns")} value={statusCounts.total} icon={LayersIcon} />

@@ -299,12 +299,13 @@ export default async function HRReportsPage({
             )}
           </>
         }
-      >
-        <p className="text-sm text-muted-foreground">
-          {t("reportsAvailable", { count: visibleReports.length })}
-          {isBranchManager && ` · ${t("branchScoped")}`}
-        </p>
-      </PageHeader>
+        description={
+          <>
+            {t("reportsAvailable", { count: visibleReports.length })}
+            {isBranchManager && ` · ${t("branchScoped")}`}
+          </>
+        }
+      />
 
       <div className="ba-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {visibleReports.map((report) => {
