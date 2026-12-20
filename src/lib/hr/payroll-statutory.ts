@@ -3,6 +3,7 @@
  * All results stay UNVERIFIED until the accountant signs off the rule rows.
  */
 import type { IncomeTaxRule, MartyrsFundRule, OvertimeRule, SocialInsuranceRule } from "./payroll-rules";
+import { weekdayOfYmd, ymdFromDayKey } from "@/lib/time/tenant-time";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -128,11 +129,10 @@ export interface OvertimeClassification extends OvertimeHours {
 
 const CAIRO = "Africa/Cairo";
 
-function cairoParts(d: Date): { weekday: number; minuteOfDay: number } {
-  const f = new Intl.DateTimeFormat("en-US", { timeZone: CAIRO, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+function cairoParts(d: Date): { minuteOfDay: number } {
+  const f = new Intl.DateTimeFormat("en-US", { timeZone: CAIRO, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const parts = Object.fromEntries(f.formatToParts(d).map((p) => [p.type, p.value]));
-  const map: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-  return { weekday: map[parts.weekday], minuteOfDay: Number(parts.hour) * 60 + Number(parts.minute) };
+  return { minuteOfDay: Number(parts.hour) * 60 + Number(parts.minute) };
 }
 
 /**
@@ -146,7 +146,8 @@ export function classifyOvertimeDay(day: OvertimeDayInput, rule: OvertimeRule): 
   const out: OvertimeClassification = { day: 0, night: 0, restDay: 0, excessHours: 0, assumptions };
   if (day.overtimeMinutes <= 0) return out;
   const restWeekday = rule.restWeekday ?? 5;
-  const isRest = day.status === "OFF" || cairoParts(day.date).weekday === restWeekday;
+  // day.date is a day key (UTC midnight of the tenant date); read its weekday by calendar date.
+  const isRest = day.status === "OFF" || weekdayOfYmd(ymdFromDayKey(day.date)) === restWeekday;
   const regularMin = Math.max(0, day.workedMinutes - day.overtimeMinutes);
   const capMin = rule.maxHoursPerDay * 60;
   const paidMin = Math.max(0, Math.min(day.overtimeMinutes, capMin - (isRest ? 0 : regularMin)));

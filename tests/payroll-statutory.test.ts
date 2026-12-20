@@ -58,3 +58,27 @@ describe("overtime classification", () => {
     expect(sumOvertime([r]).excessHours).toBe(1);
   });
 });
+
+import { dayKeyFromYmd, shiftInstants } from "@/lib/time/tenant-time";
+describe("overtime classification with tenant-zone shift times", () => {
+  const dayOf = (ymd: string, start: string, end: string, over: number) => ({
+    date: dayKeyFromYmd(ymd),
+    status: "OVERTIME",
+    workedMinutes: 480 + over,
+    overtimeMinutes: over,
+    scheduledEnd: shiftInstants(ymd, start, end, "Africa/Cairo").expectedEnd,
+  });
+
+  it("puts 2h after a 09:00–17:00 Cairo winter shift in the day tier", () => {
+    // A server-zone (UTC) build of 17:00 would be 19:00 Cairo and land in the night tier.
+    expect(classifyOvertimeDay(dayOf("2026-12-21", "09:00", "17:00", 120), ot)).toMatchObject({ day: 2, night: 0, restDay: 0 });
+  });
+
+  it("puts overtime after a 22:00–06:00 night shift ending at 06:00 Cairo in the day tier", () => {
+    expect(classifyOvertimeDay(dayOf("2026-12-21", "22:00", "06:00", 60), ot)).toMatchObject({ day: 1, night: 0 });
+  });
+
+  it("reads Friday from the day key whatever the server zone", () => {
+    expect(classifyOvertimeDay(dayOf("2026-12-25", "09:00", "17:00", 60), ot).restDay).toBe(1);
+  });
+});
