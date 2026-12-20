@@ -63,13 +63,14 @@ export async function summarizeAttendanceForPayroll(
   employeeId: string,
   companyId: string,
   year: number,
-  month: number
+  month: number,
+  client: Prisma.TransactionClient = db
 ): Promise<AttendanceSummary> {
   // Day keys are UTC midnight of tenant dates; bound them by calendar month.
   const { start: monthStart, end: monthEnd } = monthKeyBounds(year, month);
 
   const [attendanceDays, schedules] = await Promise.all([
-    db.attendanceDay.findMany({
+    client.attendanceDay.findMany({
       where: {
         employeeId,
         companyId,
@@ -77,7 +78,7 @@ export async function summarizeAttendanceForPayroll(
       },
       orderBy: { date: "asc" },
     }),
-    db.schedule.findMany({
+    client.schedule.findMany({
       where: {
         employeeId,
         companyId,
@@ -288,13 +289,14 @@ export async function calculatePayrollLine(
   companyId: string,
   year: number,
   month: number,
-  payrollRunId?: string
+  payrollRunId?: string,
+  client: Prisma.TransactionClient = db
 ): Promise<PayrollCalcResult> {
-  const profile = await db.payrollProfile.findFirst({
+  const profile = await client.payrollProfile.findFirst({
     where: { employeeId, companyId, active: true },
   });
 
-  const summary = await summarizeAttendanceForPayroll(employeeId, companyId, year, month);
+  const summary = await summarizeAttendanceForPayroll(employeeId, companyId, year, month, client);
   const notes: string[] = [];
 
   if (!profile) {
@@ -325,7 +327,7 @@ export async function calculatePayrollLine(
   let overtimePay: number;
   let overtimeFlag = false;
   const statutoryOn = !!(profile as { statutoryEnabled?: boolean }).statutoryEnabled;
-  const otRule = statutoryOn && summary.overtimeHours > 0 && summary.overtimeDays?.length ? await loadRuleForMonth("overtime", year, month) : null;
+  const otRule = statutoryOn && summary.overtimeHours > 0 && summary.overtimeDays?.length ? await loadRuleForMonth("overtime", year, month, client) : null;
   if (otRule) {
     const tiers = sumOvertime(summary.overtimeDays!.map((d) => classifyOvertimeDay(d, otRule.value)));
     overtimePay = Math.round(calcOvertime(overtimeMonthlyWage(profile), tiers, otRule.value).pay);
@@ -343,7 +345,7 @@ export async function calculatePayrollLine(
   // Only approved adjustments explicitly linked to this run count. Adjustments
   // with no run are not applied, so they cannot leak into every month.
   const adjustmentRows = payrollRunId
-    ? await db.payrollAdjustment.findMany({
+    ? await client.payrollAdjustment.findMany({
         where: { employeeId, companyId, payrollRunId, status: "APPROVED" },
         select: { type: true, amount: true, status: true },
       })
@@ -356,7 +358,7 @@ export async function calculatePayrollLine(
   // Salary advances this run recovers. Like adjustment deductions they come
   // off net pay after statutory deductions, so they never change taxable pay.
   const advanceRows = payrollRunId
-    ? await db.salaryAdvance.findMany({
+    ? await client.salaryAdvance.findMany({
         where: { employeeId, companyId, deductInPayrollRunId: payrollRunId, status: "DEDUCTED" },
         select: { amount: true },
       })
@@ -376,9 +378,9 @@ export async function calculatePayrollLine(
   const p = profile as typeof profile & { statutoryEnabled?: boolean; insuranceEnrolled?: boolean; insurableWage?: number | null };
   if (p.statutoryEnabled) {
     const [insR, taxR, mfR] = await Promise.all([
-      loadRuleForMonth("social_insurance", year, month),
-      loadRuleForMonth("income_tax", year, month),
-      loadRuleForMonth("martyrs_fund", year, month),
+      loadRuleForMonth("social_insurance", year, month, client),
+      loadRuleForMonth("income_tax", year, month, client),
+      loadRuleForMonth("martyrs_fund", year, month, client),
     ]);
     if (insR && taxR && mfR) {
       const st = computeStatutory(grossEarnings, p.insurableWage ?? profile.baseSalary, !!p.insuranceEnrolled, {
@@ -445,16 +447,24 @@ export interface GenerateRunResult {
 }
 
 export async function generatePayrollRun(options: GenerateRunOptions): Promise<GenerateRunResult> {
+  // A failed calculation must not leave an empty draft or consume advances.
+  return db.$transaction((client) => generatePayrollRunInTransaction(options, client), { timeout: 60_000 });
+}
+
+async function generatePayrollRunInTransaction(
+  options: GenerateRunOptions,
+  client: Prisma.TransactionClient,
+): Promise<GenerateRunResult> {
   const { companyId, month, year, createdById, notes } = options;
 
-  const existing = await db.payrollRun.findFirst({
+  const existing = await client.payrollRun.findFirst({
     where: { companyId, month, year, status: { not: "CANCELLED" } },
   });
   if (existing) {
     throw new Error(`A payroll run for ${month}/${year} already exists (status: ${existing.status}). Cancel it first to create a new one.`);
   }
 
-  const activeEmployees = await db.employee.findMany({
+  const activeEmployees = await client.employee.findMany({
     where: { companyId, deletedAt: null, status: "ACTIVE" },
     select: { id: true, fullName: true, employeeCode: true },
     orderBy: { fullName: "asc" },
@@ -467,7 +477,7 @@ export async function generatePayrollRun(options: GenerateRunOptions): Promise<G
   const missingProfileEmployeeIds: string[] = [];
   const warnings: string[] = [];
 
-  const run = await db.payrollRun.create({
+  const run = await client.payrollRun.create({
     data: {
       companyId,
       month,
@@ -480,7 +490,7 @@ export async function generatePayrollRun(options: GenerateRunOptions): Promise<G
 
   // Approved salary advances due by this month are deducted in this run.
   // Only employees with an active payroll profile get a real line to deduct from.
-  const profiled = await db.payrollProfile.findMany({
+  const profiled = await client.payrollProfile.findMany({
     where: { companyId, active: true, employeeId: { in: activeEmployees.map((e) => e.id) } },
     select: { employeeId: true },
   });
@@ -490,7 +500,7 @@ export async function generatePayrollRun(options: GenerateRunOptions): Promise<G
     year,
     month,
     employeeIds: profiled.map((p) => p.employeeId),
-  });
+  }, client);
   if (advancesClaimed > 0) warnings.push(`${advancesClaimed} approved salary advance(s) deducted in this run.`);
 
   const lineData: Array<{
@@ -523,7 +533,7 @@ export async function generatePayrollRun(options: GenerateRunOptions): Promise<G
   }> = [];
 
   for (const emp of activeEmployees) {
-    const calc = await calculatePayrollLine(emp.id, companyId, year, month, run.id);
+    const calc = await calculatePayrollLine(emp.id, companyId, year, month, run.id, client);
     const summary = calc.summary;
 
     if (calc.notes.includes("WARNING: No active payroll profile")) {
@@ -561,7 +571,7 @@ export async function generatePayrollRun(options: GenerateRunOptions): Promise<G
     });
   }
 
-  await db.payrollRunLine.createMany({ data: lineData });
+  await client.payrollRunLine.createMany({ data: lineData });
 
   return {
     runId: run.id,

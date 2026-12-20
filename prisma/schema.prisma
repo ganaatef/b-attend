@@ -1990,7 +1990,8 @@ model PayrollRun {
   adjustments    PayrollAdjustment[]
   salaryAdvances SalaryAdvance[]
 
-  @@unique([companyId, month, year])
+  // At most one non-cancelled run per company/month/year: SQL partial unique index.
+  // Prisma 6 cannot declare its WHERE predicate. Keep it in the migration.
   @@index([companyId])
   @@index([status])
 }

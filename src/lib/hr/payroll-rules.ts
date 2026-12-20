@@ -9,6 +9,7 @@
  * Nothing here is wired into net pay yet (that is step 3).
  */
 
+import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 
 export type RuleKey =
@@ -142,13 +143,15 @@ export function payrollMonthStart(year: number, month: number): Date {
 export async function loadRuleForMonth<K extends RuleKey>(
   key: K,
   year: number,
-  month: number
+  month: number,
+  client: Prisma.TransactionClient = db
 ): Promise<RuleRow<K> | null> {
   const at = payrollMonthStart(year, month);
   let dbRows: Array<{ key: string; effectiveFrom: Date; effectiveTo: Date | null; valueJson: string; source: string; verifiedByAccountant: boolean }> = [];
   try {
-    dbRows = await db.payrollRuleSet.findMany({ where: { key } });
-  } catch {
+    dbRows = await client.payrollRuleSet.findMany({ where: { key } });
+  } catch (error) {
+    if (client !== db) throw error; // PostgreSQL cannot continue an aborted transaction.
     dbRows = []; // table unavailable (e.g. migration not applied): fall back to code defaults
   }
   const rows: RuleRow[] = dbRows.map((r) => ({

@@ -184,15 +184,23 @@ describe("salary advance from the mobile app to payroll", () => {
     expect(list).toMatchObject({ maxAmount: 6000, outstanding: 0 });
     expect(list.advances.find((a: { id: string }) => a.id === advanceId)).toMatchObject({ status: "DEDUCTED", deductMonth: `${NEXT_MONTH.year}-${String(NEXT_MONTH.month).padStart(2, "0")}` });
 
-    // Cancelling the run gives the advances back to the next run.
+    // Cancelling keeps history and enables a replacement for the same month.
     await asOwner();
     expect(await cancelPayrollRunAction(runId)).toEqual({ ok: true });
     const released = await db.salaryAdvance.findMany({ where: { id: { in: [advanceId, recordedId] } } });
     expect(released.every((a) => a.status === "APPROVED" && a.deductInPayrollRunId === null)).toBe(true);
 
+    const replacementRunId = await createRun(NEXT_MONTH);
+    expect(replacementRunId).not.toBe(runId);
+    const original = await db.payrollRun.findUniqueOrThrow({ where: { id: runId } });
+    expect(original.status).toBe("CANCELLED");
+    const replacementLine = await db.payrollRunLine.findFirstOrThrow({ where: { payrollRunId: replacementRunId, employeeId } });
+    expect(replacementLine).toMatchObject({ grossDeductions: 2500, netAmount: 3500 });
+    expect(await db.salaryAdvance.count({ where: { companyId: tenantId, status: "DEDUCTED", deductInPayrollRunId: replacementRunId } })).toBe(2);
+    await expect(createRun(NEXT_MONTH)).rejects.toThrow("already exists");
+
     const laterRunId = await createRun(MONTH_AFTER);
     const laterLine = await db.payrollRunLine.findFirstOrThrow({ where: { payrollRunId: laterRunId, employeeId } });
-    expect(laterLine).toMatchObject({ grossDeductions: 2500, netAmount: 3500 });
-    expect(await db.salaryAdvance.count({ where: { id: { in: [advanceId, recordedId] }, status: "DEDUCTED", deductInPayrollRunId: laterRunId } })).toBe(2);
+    expect(laterLine).toMatchObject({ grossDeductions: 0, netAmount: 6000 });
   });
 });
