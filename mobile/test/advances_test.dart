@@ -198,7 +198,7 @@ void main() {
       expect(find.text('1,500 ج.م'), findsOneWidget);
       expect(find.text('معتمدة'), findsOneWidget);
       expect(find.text('مرفوضة'), findsOneWidget);
-      expect(find.text('تُخصم من راتب يناير 2027'), findsOneWidget);
+      expect(find.text('تُخصم من راتب يناير ٢٠٢٧'), findsOneWidget);
       expect(find.byKey(const Key('advances.new')), findsOneWidget);
     });
 

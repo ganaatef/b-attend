@@ -30,7 +30,9 @@ class _AdvancesScreenState extends State<AdvancesScreen> {
 
   Future<void> _refresh() async {
     final future = AppScope.of(context).api.advances();
-    setState(() => _future = future);
+    setState(() {
+      _future = future;
+    });
     try {
       await future;
     } on Object {

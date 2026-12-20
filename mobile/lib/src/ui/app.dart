@@ -1,5 +1,3 @@
-import 'package:flutter_localizations/flutter_localizations.dart'
-    show GlobalWidgetsLocalizations;
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -68,11 +66,9 @@ class _LocalizedApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         locale: scope.locale.locale,
         supportedLocales: LocaleController.supported,
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-        ],
+        // Includes the Cupertino delegate: without it Arabic has no
+        // CupertinoLocalizations and Flutter reports the locale as unsupported.
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         theme: _theme(Brightness.light),
         darkTheme: _theme(Brightness.dark),
         home: switch (scope.auth.status) {

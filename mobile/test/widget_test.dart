@@ -149,6 +149,9 @@ void main() {
       );
 
       await tester.enterText(find.byKey(const Key('login.workspace')), 'acme');
+      // The extra field pushes the button below the 800x600 test screen.
+      await tester.ensureVisible(find.byKey(const Key('login.submit')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('login.submit')));
       await tester.pumpAndSettle();
 
