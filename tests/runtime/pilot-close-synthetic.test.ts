@@ -7,6 +7,7 @@ import ExcelJS from "exceljs";
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
+vi.mock("next-intl/server", async (original) => ({ ...await original<typeof import("next-intl/server")>(), getLocale: vi.fn().mockResolvedValue("ar") }));
 import { cookies } from "next/headers";
 import { approveLeaveRequestAction, rejectLeaveRequestAction, movePayrollRunToReviewAction, approvePayrollRunAction, lockPayrollRunAction } from "@/app/(tenant)/hr/actions";
 import { approveSalaryAdvanceAction } from "@/app/(tenant)/hr/advances/actions";
@@ -82,5 +83,7 @@ it("moves approved/rejected leave into balances and a staff advance into next mo
   const book=new ExcelJS.Workbook();
   await book.xlsx.load(Buffer.from(await exported.arrayBuffer()) as any);
   expect(JSON.stringify(book.worksheets.map(sheet=>sheet.getSheetValues()))).toContain("موظف اختبار المرتبات");
+  expect(book.worksheets).toHaveLength(8);
+  expect(book.worksheets.every(sheet => sheet.views.some(view => view.rightToLeft === true))).toBe(true);
   expect((await db.payrollRun.findUniqueOrThrow({where:{id:nextMonth.runId}})).status).toBe("LOCKED");
 });

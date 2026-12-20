@@ -1,15 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getLocale } from "next-intl/server";
 import { formatDayKey, formatTenantDate, monthKeyBounds } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { getSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import {
   createWorkbook,
+  applyRTLIfNeeded,
   addReportHeaderSheet,
   addWorksheetFromRows,
   sendWorkbookResponse,
   excelFilename,
   type ExcelColumn,
+  type ExcelRow,
 } from "@/lib/excel/exporter";
 import { getRolePermissions } from "@/lib/hr/permissions";
 import { logTenantEvent } from "@/lib/auth/audit";
@@ -17,11 +20,64 @@ import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { formatNumber } from "@/lib/utils";
 import { checkPayrollLockReadiness } from "@/app/(tenant)/hr/actions";
 
-const EMPTY_COL: ExcelColumn[] = [
-  { key: "msg", label: "Info", width: 40 },
-];
+const ARABIC_COLUMNS: Record<string, string> = {
+  "Employee Code": "كود الموظف",
+  "Employee Name": "اسم الموظف",
+  "Branch": "الفرع",
+  "Department": "القسم",
+  "Salary Type": "نوع الأجر",
+  "Scheduled Days": "أيام العمل المجدولة",
+  "Present Days": "أيام الحضور",
+  "Absent Days": "أيام الغياب",
+  "Leave Days": "أيام الإجازة",
+  "Off Days": "أيام الراحة",
+  "Worked Hours": "ساعات العمل",
+  "OT Hours": "ساعات إضافية",
+  "Late Min": "دقائق التأخير",
+  "Early Leave Min": "دقائق الانصراف المبكر",
+  "Base Salary": "الراتب الأساسي",
+  "OT Pay": "أجر العمل الإضافي",
+  "Additions": "الإضافات",
+  "Deductions": "الخصومات",
+  "Employee Insurance": "تأمينات الموظف",
+  "Income Tax": "ضريبة الدخل",
+  "Martyrs Fund": "صندوق الشهداء",
+  "Employer Insurance": "تأمينات صاحب العمل",
+  "Needs Accountant": "يتطلب مراجعة المحاسب",
+  "Net Amount": "صافي المبلغ",
+  "Status": "الحالة",
+  "Notes": "ملاحظات",
+  "Date": "التاريخ",
+  "Attendance Status": "حالة الحضور",
+  "Worked Minutes": "دقائق العمل",
+  "Overtime Minutes": "دقائق العمل الإضافي",
+  "Overtime Hours": "ساعات العمل الإضافي",
+  "Late Minutes": "دقائق التأخير",
+  "Early Leave Minutes": "دقائق الانصراف المبكر",
+  "Exception Flags": "حالات استثنائية",
+  "Requires Approval": "يتطلب اعتمادًا",
+  "Overtime Pay": "أجر العمل الإضافي",
+  "Approval Status": "حالة الاعتماد",
+  "Deduction Type": "نوع الخصم",
+  "Source": "المصدر",
+  "Amount": "المبلغ",
+  "Reason / Calculation Note": "السبب / ملاحظات الحساب",
+  "Employee": "الموظف",
+  "Type": "النوع",
+  "Reason": "السبب",
+  "Created": "تاريخ الإنشاء",
+  "Approval Type": "نوع طلب الاعتماد"
+};
 
-const NO_RECORDS_ROW = [{ msg: "No records found." }];
+const ARABIC_SHEETS: Record<string, string> = {
+  "Payroll Lines": "بنود الرواتب",
+  "Attendance Details": "تفاصيل الحضور",
+  "Overtime": "العمل الإضافي",
+  "Deductions": "الخصومات",
+  "Adjustments": "التعديلات",
+  "Pending Approvals": "الطلبات المعلقة",
+  "Missing Profiles": "ملفات الرواتب الناقصة"
+};
 
 export async function GET(
   req: NextRequest,
@@ -116,30 +172,57 @@ export async function GET(
 
   const lockReadiness = await checkPayrollLockReadiness(run.id, tid);
 
+  const isArabic = (await getLocale()) === "ar";
+  const label = (en: string, ar: string) => isArabic ? ar : en;
   const wb = createWorkbook();
-  addReportHeaderSheet(wb, {
-    companyName: tenant?.name ?? "Company",
-    reportTitle: `Payroll Run — ${run.month}/${run.year}`,
+  const addPayrollSheet = (name: string, columns: ExcelColumn[], rows: ExcelRow[]) => {
+    const localizedColumns = isArabic ? columns.map((col) => ({
+      ...col, label: ARABIC_COLUMNS[col.label] ?? col.label,
+    })) : columns;
+    const sheet = addWorksheetFromRows(
+      wb,
+      isArabic ? ARABIC_SHEETS[name] ?? name : name,
+      localizedColumns,
+      rows.length ? rows : [{ [columns[0].key]: label("No records found.", "لا توجد سجلات.") }],
+    );
+    // The shared formatter updates the sheet view when freezing the heading.
+    applyRTLIfNeeded(sheet, isArabic);
+  };
+  const summary = addReportHeaderSheet(wb, {
+    companyName: tenant?.name ?? label("Company", "الشركة"),
+    reportTitle: label("Payroll Run", "مسير الرواتب") + ` — ${run.month}/${run.year}`,
     generatedBy: session.email,
     generatedAt: new Date(),
     timeZone,
+    labels: isArabic ? {
+      sheetName: "الملخص",
+      generatedBy: "أعدّه:",
+      generatedAt: "وقت الإنشاء:",
+      filters: "الفلاتر المطبقة",
+      note: "ملاحظة",
+      privacy: "أُنشئ هذا التقرير من B-Attend. البيانات خاصة بالشركة وسرية.",
+    } : undefined,
     filters: {
-      Status: run.status,
-      Month: String(run.month),
-      Year: String(run.year),
-      "Total Lines": String(run.lines.length),
-      "Total Base Salary": formatNumber(totalBase),
-      "Total Net Amount": formatNumber(totalNet),
-      "Lock Ready": lockReadiness.ready ? "Yes" : "No",
-      "Pending Adjustments": String(lockReadiness.pendingAdjustments),
-      "Pending Approval Requests": String(lockReadiness.pendingApprovalRequests),
-      "Attendance Requiring Approval": String(lockReadiness.attendanceRequiresApproval),
-      "Pending Attendance Statuses": String(lockReadiness.pendingAttendanceStatuses),
-      "Pending Leave Requests": String(lockReadiness.pendingLeaveRequests),
-      "Missing Payroll Profiles": String(lockReadiness.missingPayrollProfiles),
+      [label("Status", "الحالة")]: run.status,
+      [label("Month", "الشهر")]: String(run.month),
+      [label("Year", "السنة")]: String(run.year),
+      [label("Total Lines", "إجمالي البنود")]: String(run.lines.length),
+      [label("Total Base Salary", "إجمالي الرواتب الأساسية")]: formatNumber(totalBase),
+      [label("Total Net Amount", "إجمالي الصافي")]: formatNumber(totalNet),
+      [label("Lock Ready", "جاهز للإقفال")]: lockReadiness.ready ? label("Yes", "نعم") : label("No", "لا"),
+      [label("Pending Adjustments", "التعديلات المعلقة")]: String(lockReadiness.pendingAdjustments),
+      [label("Pending Approval Requests", "طلبات الاعتماد المعلقة")]: String(lockReadiness.pendingApprovalRequests),
+      [label("Attendance Requiring Approval", "الحضور المطلوب اعتماده")]: String(lockReadiness.attendanceRequiresApproval),
+      [label("Pending Attendance Statuses", "حالات الحضور المعلقة")]: String(lockReadiness.pendingAttendanceStatuses),
+      [label("Pending Leave Requests", "طلبات الإجازة المعلقة")]: String(lockReadiness.pendingLeaveRequests),
+      [label("Missing Payroll Profiles", "ملفات الرواتب الناقصة")]: String(lockReadiness.missingPayrollProfiles),
     },
-    planNote: "Tax and social insurance are not calculated in this MVP. All outputs require accountant review before real salary payment.",
+    planNote: label(
+      "Statutory estimates are optional and depend on the rules configured for this payroll month. Have your accountant verify the rules and all amounts before payment.",
+      "تقديرات الخصومات القانونية اختيارية وتعتمد على القواعد المسجّلة لشهر الرواتب. خلي المحاسب يتأكد من القواعد ويراجع كل المبالغ قبل الصرف.",
+    ),
   });
+  applyRTLIfNeeded(summary, isArabic);
 
   // ── Sheet 1: Payroll Lines ──
   const lineColumns: ExcelColumn[] = [
@@ -194,13 +277,13 @@ export async function GET(
     incomeTax: Number(line.incomeTax ?? 0),
     martyrsFund: Number(line.martyrsFund ?? 0),
     insuranceEmployer: Number(line.insuranceEmployer ?? 0),
-    needsAccountant: line.needsAccountant ? "YES" : "",
+    needsAccountant: line.needsAccountant ? label("YES", "نعم") : "",
     netAmount: Number(line.netAmount ?? 0),
     status: line.status ?? "",
     notes: line.notes ?? "",
   }));
 
-  addWorksheetFromRows(wb, "Payroll Lines", lineColumns, lineRows.length > 0 ? lineRows : NO_RECORDS_ROW);
+  addPayrollSheet("Payroll Lines", lineColumns, lineRows);
 
   // ── Sheet 2: Attendance Details ──
   const attColumns: ExcelColumn[] = [
@@ -244,11 +327,11 @@ export async function GET(
       lateMinutes: ad.lateMinutes ?? 0,
       earlyLeaveMinutes: ad.earlyLeaveMinutes ?? 0,
       exceptionFlags: exceptions.join(", "),
-      requiresApproval: requiresApproval ? "Yes" : "No",
+      requiresApproval: requiresApproval ? label("Yes", "نعم") : label("No", "لا"),
     };
   });
 
-  addWorksheetFromRows(wb, "Attendance Details", attColumns, attRows.length > 0 ? attRows : NO_RECORDS_ROW);
+  addPayrollSheet("Attendance Details", attColumns, attRows);
 
   // ── Sheet 3: Overtime ──
   const otColumns: ExcelColumn[] = [
@@ -300,7 +383,7 @@ export async function GET(
       };
     });
 
-  addWorksheetFromRows(wb, "Overtime", otColumns, otRows.length > 0 ? otRows : NO_RECORDS_ROW);
+  addPayrollSheet("Overtime", otColumns, otRows);
 
   // ── Sheet 4: Deductions ──
   const deductionColumns: ExcelColumn[] = [
@@ -369,7 +452,7 @@ export async function GET(
     }
   }
 
-  addWorksheetFromRows(wb, "Deductions", deductionColumns, deductionRows.length > 0 ? deductionRows : NO_RECORDS_ROW);
+  addPayrollSheet("Deductions", deductionColumns, deductionRows);
 
   // ── Sheet 5: Adjustments ──
   const adjColumns: ExcelColumn[] = [
@@ -390,7 +473,7 @@ export async function GET(
     createdAt: adj.createdAt ? formatTenantDate(adj.createdAt, timeZone, "en-US", { year: "numeric", month: "numeric", day: "numeric" }) : "",
   }));
 
-  addWorksheetFromRows(wb, "Adjustments", adjColumns, adjRows.length > 0 ? adjRows : NO_RECORDS_ROW);
+  addPayrollSheet("Adjustments", adjColumns, adjRows);
 
   // ── Sheet 6: Pending Approvals ──
   const pendingColumns: ExcelColumn[] = [
@@ -514,7 +597,7 @@ export async function GET(
     });
   }
 
-  addWorksheetFromRows(wb, "Pending Approvals", pendingColumns, pendingRows.length > 0 ? pendingRows : NO_RECORDS_ROW);
+  addPayrollSheet("Pending Approvals", pendingColumns, pendingRows);
 
   // ── Sheet 7: Missing Profiles ──
   const missingProfiles = run.lines.filter((line) => !line.employee?.payrollProfile);
@@ -532,7 +615,7 @@ export async function GET(
     department: line.employee?.department?.name ?? "",
   }));
 
-  addWorksheetFromRows(wb, "Missing Profiles", mpColumns, mpRows.length > 0 ? mpRows : NO_RECORDS_ROW);
+  addPayrollSheet("Missing Profiles", mpColumns, mpRows);
 
   const filename = excelFilename(`payroll-run-${run.month}-${run.year}`, undefined, timeZone);
 
