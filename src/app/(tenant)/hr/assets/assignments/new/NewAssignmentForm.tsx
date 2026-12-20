@@ -33,7 +33,7 @@ export function NewAssignmentForm({ availableAssets, employees }: { availableAss
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="assetId">Asset *</Label>
-          <select id="assetId" name="assetId" className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm" required>
+          <select id="assetId" name="assetId" className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm" required>
             <option value="">Select asset</option>
             {availableAssets.map((a) => (
               <option key={a.id} value={a.id}>{a.name} ({a.code ?? a.type})</option>
@@ -42,7 +42,7 @@ export function NewAssignmentForm({ availableAssets, employees }: { availableAss
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="employeeId">Employee *</Label>
-          <select id="employeeId" name="employeeId" className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm" required>
+          <select id="employeeId" name="employeeId" className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm" required>
             <option value="">Select employee</option>
             {employees.map((e) => (
               <option key={e.id} value={e.id}>{e.fullName} ({e.employeeCode})</option>
@@ -58,7 +58,7 @@ export function NewAssignmentForm({ availableAssets, employees }: { availableAss
 
       <div className="space-y-1.5">
         <Label htmlFor="notes">{t("notesCard")}</Label>
-        <textarea id="notes" name="notes" rows={3} className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm" placeholder={t("optionalNotes")} />
+        <textarea id="notes" name="notes" rows={3} className="flex w-full rounded-lg border border-input bg-card px-3 py-2 text-sm" placeholder={t("optionalNotes")} />
       </div>
 
       <div className="flex justify-end gap-2">

@@ -130,7 +130,7 @@ export default async function AssignmentDetailPage({ params }: { params: Promise
               }} className="flex items-end gap-2">
                 <div className="space-y-1.5">
                   <label className="text-xs text-muted-foreground">{t("scorePercent")}</label>
-                  <input name="score" type="number" min="0" max="100" placeholder={t("optional")} className="flex h-9 w-32 rounded-md border border-input bg-transparent px-3 text-sm" />
+                  <input name="score" type="number" min="0" max="100" placeholder={t("optional")} className="flex h-9 w-32 rounded-lg border border-input bg-card px-3 text-sm" />
                 </div>
                 <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-brand-success px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-success/90">
                   {t("markCompleted")}

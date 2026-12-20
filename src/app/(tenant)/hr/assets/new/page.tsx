@@ -47,7 +47,7 @@ export default function NewAssetPage() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="type">{t("typeRequired")}</Label>
-                <select id="type" name="type" className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm" required>
+                <select id="type" name="type" className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm" required>
                   <option value="UNIFORM">{t("uniform")}</option>
                   <option value="DEVICE">{t("device")}</option>
                   <option value="CARD">{t("card")}</option>
@@ -65,7 +65,7 @@ export default function NewAssetPage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="notes">{t("notesCard")}</Label>
-              <textarea id="notes" name="notes" rows={3} className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm" placeholder={t("optionalNotes")} />
+              <textarea id="notes" name="notes" rows={3} className="flex w-full rounded-lg border border-input bg-card px-3 py-2 text-sm" placeholder={t("optionalNotes")} />
             </div>
 
             <div className="flex justify-end gap-2">

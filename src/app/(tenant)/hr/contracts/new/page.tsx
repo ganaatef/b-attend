@@ -61,7 +61,7 @@ export default function NewContractPage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="contractType">{t("contractTypeLabel")}</Label>
-              <select id="contractType" name="contractType" className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm" required>
+              <select id="contractType" name="contractType" className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm" required>
                 <option value="FULL_TIME">{t("fullTime")}</option>
                 <option value="PART_TIME">{t("partTime")}</option>
                 <option value="TEMPORARY">{t("temporary")}</option>
@@ -95,7 +95,7 @@ export default function NewContractPage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="notes">{t("notesLabel")}</Label>
-              <textarea id="notes" name="notes" rows={3} className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm" placeholder={t("notesPlaceholder")} />
+              <textarea id="notes" name="notes" rows={3} className="flex w-full rounded-lg border border-input bg-card px-3 py-2 text-sm" placeholder={t("notesPlaceholder")} />
             </div>
 
             <div className="flex justify-end gap-2">

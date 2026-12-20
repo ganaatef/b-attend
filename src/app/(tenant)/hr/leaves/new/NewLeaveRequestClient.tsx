@@ -85,7 +85,7 @@ export default function NewLeaveRequestClient({ employees, leaveTypes }: { emplo
 
             <div className="space-y-1.5">
               <Label htmlFor="reason">{t("reasonLabel")}</Label>
-              <textarea id="reason" name="reason" rows={3} className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm" placeholder={t("reasonPlaceholder")} />
+              <textarea id="reason" name="reason" rows={3} className="flex w-full rounded-lg border border-input bg-card px-3 py-2 text-sm" placeholder={t("reasonPlaceholder")} />
             </div>
 
             <div className="flex justify-end gap-2">

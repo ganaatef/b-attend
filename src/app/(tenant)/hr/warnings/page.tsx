@@ -146,7 +146,7 @@ export default async function WarningsListPage({ searchParams }: { searchParams:
             <CardTitle className="text-sm font-semibold text-foreground me-2 mb-1">{t("filters")}</CardTitle>
             <div className="flex flex-col gap-1">
               <label className="text-xs text-muted-foreground">Branch</label>
-              <select name="branch" defaultValue={sp.branch || ""} className="flex h-8 rounded-md border border-input bg-transparent px-2 text-xs">
+              <select name="branch" defaultValue={sp.branch || ""} className="flex h-8 rounded-lg border border-input bg-card px-2 text-xs">
                 <option value="">{t("allBranches")}</option>
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>{b.name}</option>
@@ -155,7 +155,7 @@ export default async function WarningsListPage({ searchParams }: { searchParams:
             </div>
             <div className="flex flex-col gap-1">
               <label className="text-xs text-muted-foreground">Severity</label>
-              <select name="severity" defaultValue={sp.severity || ""} className="flex h-8 rounded-md border border-input bg-transparent px-2 text-xs">
+              <select name="severity" defaultValue={sp.severity || ""} className="flex h-8 rounded-lg border border-input bg-card px-2 text-xs">
                 <option value="">{t("allSeverity")}</option>
                 <option value="LOW">{getStatusLabel("LOW", locale)}</option>
                 <option value="MEDIUM">{getStatusLabel("MEDIUM", locale)}</option>
@@ -165,7 +165,7 @@ export default async function WarningsListPage({ searchParams }: { searchParams:
             </div>
             <div className="flex flex-col gap-1">
               <label className="text-xs text-muted-foreground">Status</label>
-              <select name="status" defaultValue={sp.status || ""} className="flex h-8 rounded-md border border-input bg-transparent px-2 text-xs">
+              <select name="status" defaultValue={sp.status || ""} className="flex h-8 rounded-lg border border-input bg-card px-2 text-xs">
                 <option value="">{t("allStatus")}</option>
                 <option value="OPEN">{getStatusLabel("OPEN", locale)}</option>
                 <option value="ACKNOWLEDGED">{getStatusLabel("ACKNOWLEDGED", locale)}</option>

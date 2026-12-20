@@ -58,15 +58,15 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           <form className="grid gap-3 sm:grid-cols-3">
             <div>
               <Label htmlFor="from">{t("from")}</Label>
-              <input id="from" name="from" type="date" defaultValue={from} className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm" />
+              <input id="from" name="from" type="date" defaultValue={from} className="flex h-9 w-full rounded-lg border border-input bg-card px-3 py-1 text-sm" />
             </div>
             <div>
               <Label htmlFor="to">{t("to")}</Label>
-              <input id="to" name="to" type="date" defaultValue={to} className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm" />
+              <input id="to" name="to" type="date" defaultValue={to} className="flex h-9 w-full rounded-lg border border-input bg-card px-3 py-1 text-sm" />
             </div>
             <div>
               <Label htmlFor="branchId">{t("branch")}</Label>
-              <select id="branchId" name="branchId" defaultValue={params.branchId ?? ""} className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm">
+              <select id="branchId" name="branchId" defaultValue={params.branchId ?? ""} className="flex h-9 w-full rounded-lg border border-input bg-card px-3 py-1 text-sm">
                 <option value="">{t("allBranches")}</option>
                 {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
               </select>

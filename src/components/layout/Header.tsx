@@ -32,7 +32,7 @@ export function Header({ user, onLogout }: { user: SidebarUser; onLogout: () => 
         className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#1e88e5]/35 to-transparent"
       />
       <Logo className="h-7 w-7 shrink-0 rounded-lg md:hidden" />
-      <h1 className="min-w-0 truncate text-sm font-bold text-foreground sm:text-base">{title}</h1>
+      <p className="min-w-0 truncate text-sm font-bold text-foreground sm:text-base">{title}</p>
       <div className="ms-auto flex items-center gap-2">
         <LanguageSwitcher />
         <button

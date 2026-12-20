@@ -134,7 +134,7 @@ export default async function ContractDetailPage({ params }: { params: Promise<{
               }} className="flex items-end gap-2">
                 <div>
                   <label className="text-xs text-muted-foreground">{t("newEndDate")}</label>
-                  <input type="date" name="newEndDate" required className="flex h-8 rounded-md border border-input bg-transparent px-2 text-xs" />
+                  <input type="date" name="newEndDate" required className="flex h-8 rounded-lg border border-input bg-card px-2 text-xs" />
                 </div>
                 <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700">
                   <RefreshCw className="h-3.5 w-3.5" /> {t("renew")}

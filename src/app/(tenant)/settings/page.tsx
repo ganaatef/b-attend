@@ -51,7 +51,7 @@ export default async function SettingsPage() {
             </div>
           </div>
           <form action={async (fd) => { "use server"; await runMarkAbsentAction(Number(fd.get("daysBack") ?? 1)); }} className="flex items-center gap-2">
-            <input type="number" name="daysBack" min={1} max={90} defaultValue={1} className="h-9 w-24 rounded-md border border-input bg-transparent px-3 text-sm" />
+            <input type="number" name="daysBack" min={1} max={90} defaultValue={1} className="h-9 w-24 rounded-lg border border-input bg-card px-3 text-sm" />
             <Button type="submit" size="sm" variant="outline">{t("runMarkAbsent")}</Button>
           </form>
         </CardContent>

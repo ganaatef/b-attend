@@ -55,7 +55,7 @@ export default function NewDocumentPage() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="documentType">{t("documentTypeLabel")}</Label>
-                <select id="documentType" name="documentType" className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm" required>
+                <select id="documentType" name="documentType" className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm" required>
                   <option value="NATIONAL_ID">{t("nationalId")}</option>
                   <option value="PASSPORT">{t("passport")}</option>
                   <option value="WORK_PERMIT">{t("workPermit")}</option>
@@ -87,7 +87,7 @@ export default function NewDocumentPage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="notes">{t("notesLabel")}</Label>
-              <textarea id="notes" name="notes" rows={3} className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm" placeholder={t("optionalNotes")} />
+              <textarea id="notes" name="notes" rows={3} className="flex w-full rounded-lg border border-input bg-card px-3 py-2 text-sm" placeholder={t("optionalNotes")} />
             </div>
 
             <div className="flex justify-end gap-2">

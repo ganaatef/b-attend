@@ -149,7 +149,7 @@ export default async function PayrollProfilesListPage({
             <CardTitle className="text-sm font-semibold text-foreground me-2 mb-1">{t("filtersLabel")}</CardTitle>
             <div className="flex flex-col gap-1">
               <label className="text-xs text-muted-foreground">{t("branch")}</label>
-              <select name="branch" defaultValue={sp.branch || ""} className="flex h-8 rounded-md border border-input bg-transparent px-2 text-xs">
+              <select name="branch" defaultValue={sp.branch || ""} className="flex h-8 rounded-lg border border-input bg-card px-2 text-xs">
                 <option value="">{t("allBranches")}</option>
                 {branches.map((b) => (
                   <option key={b.id} value={b.id}>{b.name}</option>
@@ -158,7 +158,7 @@ export default async function PayrollProfilesListPage({
             </div>
             <div className="flex flex-col gap-1">
               <label className="text-xs text-muted-foreground">{t("department")}</label>
-              <select name="department" defaultValue={sp.department || ""} className="flex h-8 rounded-md border border-input bg-transparent px-2 text-xs">
+              <select name="department" defaultValue={sp.department || ""} className="flex h-8 rounded-lg border border-input bg-card px-2 text-xs">
                 <option value="">{t("allDepartments")}</option>
                 {departments.map((d) => (
                   <option key={d.id} value={d.id}>{d.name}</option>
@@ -167,7 +167,7 @@ export default async function PayrollProfilesListPage({
             </div>
             <div className="flex flex-col gap-1">
               <label className="text-xs text-muted-foreground">{t("salaryType")}</label>
-              <select name="salaryType" defaultValue={sp.salaryType || ""} className="flex h-8 rounded-md border border-input bg-transparent px-2 text-xs">
+              <select name="salaryType" defaultValue={sp.salaryType || ""} className="flex h-8 rounded-lg border border-input bg-card px-2 text-xs">
                 <option value="">{t("allTypes")}</option>
                 <option value="MONTHLY">{t("monthly")}</option>
                 <option value="DAILY">{t("daily")}</option>

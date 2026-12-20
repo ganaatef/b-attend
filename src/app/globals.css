@@ -791,6 +791,14 @@ html[lang="en"] {
 .ba-table-wrap::-webkit-scrollbar-thumb { background: rgba(11, 37, 69, 0.18); border-radius: 9999px; }
 .ba-table-wrap::-webkit-scrollbar-track { background: transparent; }
 
+/* A card that is mostly a table: the table runs edge to edge and the card's
+   rounded corners clip the header band. */
+[data-slot="card"]:has(> .ba-table-wrap) {
+  padding-block: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
 .ba-table {
   width: 100%;
   border-collapse: separate;

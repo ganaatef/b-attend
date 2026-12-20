@@ -47,13 +47,13 @@ export default function NewCoursePage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="description">{t("courseDescription")}</Label>
-              <textarea id="description" name="description" rows={3} className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm" placeholder="Optional course description" />
+              <textarea id="description" name="description" rows={3} className="flex w-full rounded-lg border border-input bg-card px-3 py-2 text-sm" placeholder="Optional course description" />
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="category">{t("categoryRequired")}</Label>
-                <select id="category" name="category" className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm" required>
+                <select id="category" name="category" className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm" required>
                   <option value="FOOD_SAFETY">Food Safety</option>
                   <option value="CUSTOMER_SERVICE">Customer Service</option>
                   <option value="CASHIER">Cashier</option>

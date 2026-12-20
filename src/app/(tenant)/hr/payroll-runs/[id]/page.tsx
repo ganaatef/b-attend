@@ -439,7 +439,7 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
               </div>
               <div className="space-y-1">
                 <Label htmlFor="adj-type" className="text-xs">{t("formType")}</Label>
-                <select id="adj-type" name="type" required className="flex h-8 w-full rounded-md border border-input bg-transparent px-2 text-xs">
+                <select id="adj-type" name="type" required className="flex h-8 w-full rounded-lg border border-input bg-card px-2 text-xs">
                   <option value="BONUS">{t("adjustmentBonus")}</option>
                   <option value="DEDUCTION">{t("adjustmentDeduction")}</option>
                   <option value="ALLOWANCE">{t("adjustmentAllowance")}</option>

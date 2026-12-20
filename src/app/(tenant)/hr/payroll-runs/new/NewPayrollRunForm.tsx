@@ -87,7 +87,7 @@ export function NewPayrollRunForm() {
                   name="month"
                   defaultValue={currentMonth}
                   required
-                  className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm"
+                  className="flex h-9 w-full rounded-lg border border-input bg-card px-3 py-1 text-sm"
                 >
                   {monthKeys.slice(1).map((key, i) => (
                     <option key={i + 1} value={i + 1}>
@@ -116,7 +116,7 @@ export function NewPayrollRunForm() {
                 id="notes"
                 name="notes"
                 rows={3}
-                className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm"
+                className="flex w-full rounded-lg border border-input bg-card px-3 py-2 text-sm"
                 placeholder={t("optionalNotes")}
               />
             </div>
