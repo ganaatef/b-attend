@@ -38,11 +38,11 @@ export default async function AdminUsersPage() {
           <table className="w-full text-sm">
             <thead className="border-b border-border text-xs text-muted-foreground">
               <tr>
-                <th className="px-4 py-2.5 text-left font-medium">{t("name")}</th>
-                <th className="px-4 py-2.5 text-left font-medium">{t("email")}</th>
-                <th className="px-4 py-2.5 text-left font-medium">{t("role")}</th>
-                <th className="px-4 py-2.5 text-left font-medium">{t("status")}</th>
-                <th className="px-4 py-2.5 text-left font-medium">{t("lastLogin")}</th>
+                <th className="px-4 py-2.5 text-start font-medium">{t("name")}</th>
+                <th className="px-4 py-2.5 text-start font-medium">{t("email")}</th>
+                <th className="px-4 py-2.5 text-start font-medium">{t("role")}</th>
+                <th className="px-4 py-2.5 text-start font-medium">{t("status")}</th>
+                <th className="px-4 py-2.5 text-start font-medium">{t("lastLogin")}</th>
               </tr>
             </thead>
             <tbody>
@@ -51,7 +51,7 @@ export default async function AdminUsersPage() {
                   <td className="px-4 py-2.5 font-medium text-foreground">{u.name}</td>
                   <td className="px-4 py-2.5 text-muted-foreground">{u.email}</td>
                   <td className="px-4 py-2.5"><Badge variant="outline" className="text-xs">{getStatusLabel(u.role, locale)}</Badge></td>
-                  <td className="px-4 py-2.5"><Badge variant={u.status === "ACTIVE" ? "default" : "destructive"} className={u.status === "ACTIVE" ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>{getStatusLabel(u.status, locale)}</Badge></td>
+                  <td className="px-4 py-2.5"><Badge variant={u.status === "ACTIVE" ? "success" : "danger"}>{getStatusLabel(u.status, locale)}</Badge></td>
                   <td className="px-4 py-2.5 text-xs text-muted-foreground">{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : "—"}</td>
                 </tr>
               ))}
@@ -67,11 +67,11 @@ export default async function AdminUsersPage() {
             <table className="w-full text-sm">
               <thead className="sticky top-0 border-b border-border bg-card text-xs text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-2.5 text-left font-medium">{t("name")}</th>
-                  <th className="px-4 py-2.5 text-left font-medium">{t("email")}</th>
-                  <th className="px-4 py-2.5 text-left font-medium">{t("tenant")}</th>
-                  <th className="px-4 py-2.5 text-left font-medium">{t("role")}</th>
-                  <th className="px-4 py-2.5 text-left font-medium">{t("status")}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t("name")}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t("email")}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t("tenant")}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t("role")}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t("status")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -81,7 +81,7 @@ export default async function AdminUsersPage() {
                     <td className="px-4 py-2.5 text-muted-foreground">{u.email}</td>
                     <td className="px-4 py-2.5 text-muted-foreground">{u.tenant?.name ?? "—"}</td>
                     <td className="px-4 py-2.5"><Badge variant="outline" className="text-xs">{getStatusLabel(u.role, locale)}</Badge></td>
-                    <td className="px-4 py-2.5"><Badge variant={u.status === "ACTIVE" ? "default" : "destructive"} className={u.status === "ACTIVE" ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>{getStatusLabel(u.status, locale)}</Badge></td>
+                    <td className="px-4 py-2.5"><Badge variant={u.status === "ACTIVE" ? "success" : "danger"}>{getStatusLabel(u.status, locale)}</Badge></td>
                   </tr>
                 ))}
               </tbody>

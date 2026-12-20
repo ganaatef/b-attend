@@ -42,13 +42,13 @@ export default async function AdminReportsPage() {
             <table className="w-full text-sm">
               <thead className="border-b border-border text-xs text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3 text-left font-medium">{t("tenant")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("plan")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("status")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("employees")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("branches")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("punches")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("mrr")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("tenant")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("plan")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("status")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("employees")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("branches")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("punches")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("mrr")}</th>
                 </tr>
               </thead>
               <tbody>

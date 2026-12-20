@@ -12,6 +12,7 @@ import { MobileBottomNav } from "./MobileBottomNav";
 import { SubscriptionBanner } from "@/components/banners/SubscriptionBanner";
 import { DemoBanner } from "@/components/DemoBanner";
 import { isDemoMode } from "@/lib/demo-mode";
+import { cn } from "@/lib/utils";
 
 // Build-time constant: production builds leave NEXT_PUBLIC_DEMO_MODE unset.
 const SHOW_DEMO_BANNER = isDemoMode();
@@ -35,7 +36,16 @@ export function AppShell({ session, children }: { session: AppShellSession; chil
     <MotionConfig reducedMotion="user">
       <div className="flex min-h-screen bg-background">
         <div className="contents print:hidden"><Sidebar user={session} /></div>
-        <div className="flex min-w-0 flex-1 flex-col bg-[radial-gradient(70%_340px_at_50%_0%,rgba(30,136,229,0.08),transparent)] bg-no-repeat print:bg-none">
+        {/* Platform admin pages get the teal accent (.ba-admin) so they feel
+            distinct from a company's own app. */}
+        <div
+          className={cn(
+            "flex min-w-0 flex-1 flex-col bg-no-repeat print:bg-none",
+            session.kind === "platform"
+              ? "ba-admin bg-[radial-gradient(70%_340px_at_50%_0%,rgba(13,148,136,0.08),transparent)]"
+              : "bg-[radial-gradient(70%_340px_at_50%_0%,rgba(30,136,229,0.08),transparent)]",
+          )}
+        >
           <div className="print:hidden">
             {session.subscriptionStatus && session.subscriptionStatus !== "ACTIVE" && (
               <SubscriptionBanner status={session.subscriptionStatus} trialEndsAt={session.trialEndsAt} />

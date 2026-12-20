@@ -41,7 +41,7 @@ export function ReplyForm({ ticketId }: { ticketId: string }) {
       </div>
       {state && !state.ok && state.error ? <p className="text-xs text-destructive">{state.error}</p> : null}
       <Button type="submit" size="sm" disabled={pending}>
-        {pending ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> Sending...</> : <><Send className="mr-1.5 h-3.5 w-3.5" /> Send reply</>}
+        {pending ? <><Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> Sending...</> : <><Send className="me-1.5 h-3.5 w-3.5" /> Send reply</>}
       </Button>
     </form>
   );

@@ -31,7 +31,7 @@ export default async function ProfilePage() {
           <div><span className="text-muted-foreground">{t("name")}:</span> <span className="font-medium text-foreground">{user.name}</span></div>
           <div><span className="text-muted-foreground">{t("email")}:</span> <span className="font-medium text-foreground">{user.email}</span></div>
           <div><span className="text-muted-foreground">{t("role")}:</span> <Badge variant="outline" className="text-xs">{getStatusLabel(user.role, locale)}</Badge></div>
-          <div><span className="text-muted-foreground">{t("status")}:</span> <Badge variant={user.status === "ACTIVE" ? "default" : "destructive"} className={user.status === "ACTIVE" ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>{getStatusLabel(user.status, locale)}</Badge></div>
+          <div><span className="text-muted-foreground">{t("status")}:</span> <Badge variant={user.status === "ACTIVE" ? "success" : "danger"}>{getStatusLabel(user.status, locale)}</Badge></div>
           <div><span className="text-muted-foreground">{t("company")}:</span> <span className="font-medium text-foreground">{locale === "ar" ? (tenant?.nameAr || tenant?.name) : tenant?.name}</span></div>
           <div><span className="text-muted-foreground">{t("lastLogin")}:</span> <span className="text-foreground">{user.lastLoginAt ? formatDateTime(user.lastLoginAt, "en-US", timeZone) : "—"}</span></div>
         </CardContent>

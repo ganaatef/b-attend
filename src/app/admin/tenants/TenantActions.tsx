@@ -51,15 +51,15 @@ export function TenantActions({ tenantId, status }: { tenantId: string; status: 
       {status === "PENDING_ACTIVATION" && (
         <>
           <Button size="sm" onClick={() => run("trial", () => activateTrialAction(tenantId))} disabled={loading === "trial"}>
-            <Hourglass className="mr-1.5 h-3.5 w-3.5" /> {t("activateTrial")}
+            <Hourglass className="me-1.5 h-3.5 w-3.5" /> {t("activateTrial")}
           </Button>
           <Button size="sm" onClick={() => run("activate", () => activatePaidTenantAction(tenantId))} disabled={loading === "activate"}>
-            <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" /> {t("activatePaid")}
+            <CheckCircle2 className="me-1.5 h-3.5 w-3.5" /> {t("activatePaid")}
           </Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button size="sm" variant="destructive" disabled={loading === "reject"}>
-                <XCircle className="mr-1.5 h-3.5 w-3.5" /> {t("reject")}
+                <XCircle className="me-1.5 h-3.5 w-3.5" /> {t("reject")}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
@@ -82,7 +82,7 @@ export function TenantActions({ tenantId, status }: { tenantId: string; status: 
 
       {(status === "TRIAL_ACTIVE" || status === "PAST_DUE" || status === "GRACE_PERIOD") && (
         <Button size="sm" onClick={() => run("activate", () => activatePaidTenantAction(tenantId))} disabled={loading === "activate"}>
-          <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" /> {t("activatePaid")}
+          <CheckCircle2 className="me-1.5 h-3.5 w-3.5" /> {t("activatePaid")}
         </Button>
       )}
 
@@ -90,7 +90,7 @@ export function TenantActions({ tenantId, status }: { tenantId: string; status: 
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button size="sm" variant="outline" disabled={loading === "suspend"}>
-              <PauseCircle className="mr-1.5 h-3.5 w-3.5" /> {t("suspend")}
+              <PauseCircle className="me-1.5 h-3.5 w-3.5" /> {t("suspend")}
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
@@ -112,7 +112,7 @@ export function TenantActions({ tenantId, status }: { tenantId: string; status: 
 
       {status === "SUSPENDED" && (
         <Button size="sm" onClick={() => run("reactivate", () => reactivateTenantAction(tenantId))} disabled={loading === "reactivate"}>
-          <PlayCircle className="mr-1.5 h-3.5 w-3.5" /> {t("reactivate")}
+          <PlayCircle className="me-1.5 h-3.5 w-3.5" /> {t("reactivate")}
         </Button>
       )}
 
@@ -120,7 +120,7 @@ export function TenantActions({ tenantId, status }: { tenantId: string; status: 
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button size="sm" variant="destructive" disabled={loading === "cancel"}>
-              <XCircle className="mr-1.5 h-3.5 w-3.5" /> {t("cancel")}
+              <XCircle className="me-1.5 h-3.5 w-3.5" /> {t("cancel")}
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
@@ -143,7 +143,7 @@ export function TenantActions({ tenantId, status }: { tenantId: string; status: 
       <AlertDialog>
         <AlertDialogTrigger asChild>
           <Button size="sm" variant="secondary" disabled={loading === "impersonate"}>
-            <UserCog className="mr-1.5 h-3.5 w-3.5" /> {t("impersonate")}
+            <UserCog className="me-1.5 h-3.5 w-3.5" /> {t("impersonate")}
           </Button>
         </AlertDialogTrigger>
         <AlertDialogContent>

@@ -99,7 +99,7 @@ export default async function MyLeavePage() {
                     <p className="font-medium text-foreground">{leaveTypeDisplayName(lb.leaveType, isArabic)}</p>
                     <p className="text-xs text-muted-foreground">{lb.leaveType.code}</p>
                   </div>
-                  <div className="text-right text-xs">
+                  <div className="text-end text-xs">
                     <p className="font-medium text-foreground">{lb.remaining}/{lb.openingBalance + lb.accrued} {t("remainingCount")}</p>
                     <p className="text-muted-foreground">{t("usedLabel")} {lb.used} · {t("pendingLabel")} {lb.pending}</p>
                   </div>

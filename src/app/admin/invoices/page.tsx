@@ -72,12 +72,12 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
             <table className="w-full text-sm">
               <thead className="border-b border-border text-xs text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3 text-left font-medium">{t("invoice")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("tenant")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("total")}</th>
-                  <th className="hidden px-4 py-3 text-left font-medium sm:table-cell">{t("dueDate")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("status")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("actions")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("invoice")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("tenant")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("total")}</th>
+                  <th className="hidden px-4 py-3 text-start font-medium sm:table-cell">{t("dueDate")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("status")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("actions")}</th>
                 </tr>
               </thead>
               <tbody>

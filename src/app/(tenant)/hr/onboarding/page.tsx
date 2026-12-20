@@ -166,7 +166,7 @@ export default async function OnboardingPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <div className="text-right">
+                      <div className="text-end">
                         <p className="text-xs font-medium text-foreground">{done}/{total} {t("tasksLabel")}</p>
                         <div className="mt-1 h-1.5 w-24 rounded-full bg-muted">
                           <div className="h-full rounded-full bg-brand-accent" style={{ width: `${pct}%` }} />

@@ -70,12 +70,12 @@ export default async function TenantsPage({ searchParams }: { searchParams: Prom
             <table className="w-full text-sm">
               <thead className="border-b border-border text-xs text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3 text-left font-medium">{t("company")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("owner")}</th>
-                  <th className="hidden px-4 py-3 text-left font-medium sm:table-cell">{t("plan")}</th>
-                  <th className="hidden px-4 py-3 text-left font-medium sm:table-cell">{t("usage")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("status")}</th>
-                  <th className="hidden px-4 py-3 text-left font-medium sm:table-cell">{t("createdAt")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("company")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("owner")}</th>
+                  <th className="hidden px-4 py-3 text-start font-medium sm:table-cell">{t("plan")}</th>
+                  <th className="hidden px-4 py-3 text-start font-medium sm:table-cell">{t("usage")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("status")}</th>
+                  <th className="hidden px-4 py-3 text-start font-medium sm:table-cell">{t("createdAt")}</th>
                 </tr>
               </thead>
               <tbody>

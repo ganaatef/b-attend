@@ -130,7 +130,7 @@ export default async function HrContractsPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <div className="text-right text-xs text-muted-foreground">
+                    <div className="text-end text-xs text-muted-foreground">
                       <p><bdi dir="ltr">{new Date(c.startDate).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US")}</bdi> — {c.endDate ? <bdi dir="ltr">{new Date(c.endDate).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US")}</bdi> : t("openLabel")}</p>
                       {isExpiring && <p className="flex items-center gap-1 text-amber-600 font-medium"><AlertTriangle className="h-3 w-3" /> {t("expiringSoonBadge")}</p>}
                     </div>

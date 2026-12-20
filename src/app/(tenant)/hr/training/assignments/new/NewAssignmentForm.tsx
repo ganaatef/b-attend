@@ -69,7 +69,7 @@ export function NewAssignmentForm({ employees, courses }: { employees: { id: str
 
             <div className="flex justify-end gap-2">
               <Link href="/hr/training/assignments"><Button type="button" variant="outline" size="sm">{t("cancel")}</Button></Link>
-              <Button type="submit" size="sm" disabled={pending}>{pending ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> {t("assigning")}</> : t("assignTraining")}</Button>
+              <Button type="submit" size="sm" disabled={pending}>{pending ? <><Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> {t("assigning")}</> : t("assignTraining")}</Button>
             </div>
           </form>
         </CardContent>

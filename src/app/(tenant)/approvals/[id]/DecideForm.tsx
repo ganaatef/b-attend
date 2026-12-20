@@ -26,10 +26,10 @@ export function DecideForm({ requestId }: { requestId: string }) {
       {state.ok && <p className="text-xs text-brand-success">{t("decisionRecorded")}</p>}
       <div className="flex gap-2">
         <Button type="submit" name="decision" value="APPROVED" disabled={pending} className="bg-brand-success hover:bg-brand-success/90">
-          {pending ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Check className="mr-1.5 h-3.5 w-3.5" />} {t("approve")}
+          {pending ? <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> : <Check className="me-1.5 h-3.5 w-3.5" />} {t("approve")}
         </Button>
         <Button type="submit" name="decision" value="REJECTED" variant="destructive" disabled={pending}>
-          {pending ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <X className="mr-1.5 h-3.5 w-3.5" />} {t("reject")}
+          {pending ? <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> : <X className="me-1.5 h-3.5 w-3.5" />} {t("reject")}
         </Button>
       </div>
     </form>

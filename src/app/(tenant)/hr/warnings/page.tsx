@@ -151,7 +151,7 @@ export default async function WarningsListPage({ searchParams }: { searchParams:
       <Card className="border-border">
         <CardHeader className="pb-3">
           <form method="GET" action="/hr/warnings" className="flex flex-wrap items-end gap-2">
-            <CardTitle className="text-sm font-semibold text-foreground mr-2 mb-1">{t("filters")}</CardTitle>
+            <CardTitle className="text-sm font-semibold text-foreground me-2 mb-1">{t("filters")}</CardTitle>
             <div className="flex flex-col gap-1">
               <label className="text-xs text-muted-foreground">Branch</label>
               <select name="branch" defaultValue={sp.branch || ""} className="flex h-8 rounded-md border border-input bg-transparent px-2 text-xs">
@@ -197,27 +197,27 @@ export default async function WarningsListPage({ searchParams }: { searchParams:
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-border text-left text-xs font-medium text-muted-foreground">
-                    <th className="pb-2 pr-4">{t("tableEmployee")}</th>
-                    <th className="pb-2 pr-4">{t("tableType")}</th>
-                    <th className="pb-2 pr-4">{t("tableSeverity")}</th>
-                    <th className="pb-2 pr-4">{t("tableDate")}</th>
-                    <th className="pb-2 pr-4">{t("tableStatus")}</th>
-                    <th className="pb-2 text-right">{t("tableActions")}</th>
+                  <tr className="border-b border-border text-start text-xs font-medium text-muted-foreground">
+                    <th className="pb-2 pe-4">{t("tableEmployee")}</th>
+                    <th className="pb-2 pe-4">{t("tableType")}</th>
+                    <th className="pb-2 pe-4">{t("tableSeverity")}</th>
+                    <th className="pb-2 pe-4">{t("tableDate")}</th>
+                    <th className="pb-2 pe-4">{t("tableStatus")}</th>
+                    <th className="pb-2 text-end">{t("tableActions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/60">
                   {warnings.map((w) => (
                     <tr key={w.id} className="text-foreground">
-                      <td className="py-3 pr-4">
+                      <td className="py-3 pe-4">
                         <p className="font-medium">{w.employee.fullName}</p>
                         <p className="text-xs text-muted-foreground">{w.employee.employeeCode} · {w.employee.branch?.name ?? "—"}</p>
                       </td>
-                      <td className="py-3 pr-4 text-xs">{displayWarningType(w.type, locale)}</td>
-                      <td className="py-3 pr-4">{severityBadge(w.severity)}</td>
-                      <td className="py-3 pr-4 text-xs">{new Date(w.date).toLocaleDateString()}</td>
-                      <td className="py-3 pr-4">{statusBadge(w.status)}</td>
-                      <td className="py-3 text-right">
+                      <td className="py-3 pe-4 text-xs">{displayWarningType(w.type, locale)}</td>
+                      <td className="py-3 pe-4">{severityBadge(w.severity)}</td>
+                      <td className="py-3 pe-4 text-xs">{new Date(w.date).toLocaleDateString()}</td>
+                      <td className="py-3 pe-4">{statusBadge(w.status)}</td>
+                      <td className="py-3 text-end">
                         <Link href={`/hr/warnings/${w.id}`} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs font-medium text-foreground hover:bg-muted/40">
                           <Eye className="h-3 w-3" /> {t("view")}
                         </Link>

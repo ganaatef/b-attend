@@ -144,7 +144,7 @@ export default async function PayrollRunsPage({
         ))}
         {years.length > 1 && (
           <>
-            <span className="text-muted-foreground ml-2">{t("yearLabel")}</span>
+            <span className="text-muted-foreground ms-2">{t("yearLabel")}</span>
             <Link
               href={`/hr/payroll-runs${statusFilter ? `?status=${statusFilter}` : ""}`}
               className={`rounded-md px-2 py-1 ${!yearFilter ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
@@ -192,7 +192,7 @@ export default async function PayrollRunsPage({
                       <p className="font-medium text-foreground">
                         {t(monthKeys[run.month])} {run.year}
                         {run.id === latestRun?.id && (
-                          <span className="ml-2 text-xs font-medium text-brand-accent">{t("latest")}</span>
+                          <span className="ms-2 text-xs font-medium text-brand-accent">{t("latest")}</span>
                         )}
                       </p>
                       <p className="text-xs text-muted-foreground">

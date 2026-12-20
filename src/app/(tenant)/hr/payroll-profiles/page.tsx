@@ -154,7 +154,7 @@ export default async function PayrollProfilesListPage({
       <Card className="border-border">
         <CardHeader className="pb-3">
           <form method="GET" action="/hr/payroll-profiles" className="flex flex-wrap items-end gap-2">
-            <CardTitle className="text-sm font-semibold text-foreground mr-2 mb-1">{t("filtersLabel")}</CardTitle>
+            <CardTitle className="text-sm font-semibold text-foreground me-2 mb-1">{t("filtersLabel")}</CardTitle>
             <div className="flex flex-col gap-1">
               <label className="text-xs text-muted-foreground">{t("branch")}</label>
               <select name="branch" defaultValue={sp.branch || ""} className="flex h-8 rounded-md border border-input bg-transparent px-2 text-xs">
@@ -198,31 +198,31 @@ export default async function PayrollProfilesListPage({
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-border text-left text-xs font-medium text-muted-foreground">
-                    <th className="pb-2 pr-4">{t("employee")}</th>
-                    <th className="pb-2 pr-4">{t("code")}</th>
-                    <th className="pb-2 pr-4">{t("branch")}</th>
-                    <th className="pb-2 pr-4">{t("department")}</th>
-                    <th className="pb-2 pr-4">{t("salaryType")}</th>
-                    <th className="pb-2 pr-4">{t("baseSalary")}</th>
-                    <th className="pb-2 pr-4">{t("paymentMethod")}</th>
+                  <tr className="border-b border-border text-start text-xs font-medium text-muted-foreground">
+                    <th className="pb-2 pe-4">{t("employee")}</th>
+                    <th className="pb-2 pe-4">{t("code")}</th>
+                    <th className="pb-2 pe-4">{t("branch")}</th>
+                    <th className="pb-2 pe-4">{t("department")}</th>
+                    <th className="pb-2 pe-4">{t("salaryType")}</th>
+                    <th className="pb-2 pe-4">{t("baseSalary")}</th>
+                    <th className="pb-2 pe-4">{t("paymentMethod")}</th>
                     <th className="pb-2">{tc("status")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/60">
                   {profiles.map((p) => (
                     <tr key={p.id} className="text-foreground">
-                      <td className="py-3 pr-4">
+                      <td className="py-3 pe-4">
                         <Link href={`/hr/payroll-profiles/${p.employeeId}`} className="font-medium hover:text-brand-accent">
                           {p.employee.fullName}
                         </Link>
                       </td>
-                      <td className="py-3 pr-4 text-xs text-muted-foreground">{p.employee.employeeCode}</td>
-                      <td className="py-3 pr-4 text-xs">{p.employee.branch?.name ?? "—"}</td>
-                      <td className="py-3 pr-4 text-xs">{p.employee.department?.name ?? "—"}</td>
-                      <td className="py-3 pr-4">{salaryTypeBadge(p.salaryType)}</td>
-                      <td className="py-3 pr-4 text-xs font-medium">{formatMoney(p.baseSalary, p.currency, locale)}</td>
-                      <td className="py-3 pr-4 text-xs">{displayPaymentMethod(p.paymentMethod, locale)}</td>
+                      <td className="py-3 pe-4 text-xs text-muted-foreground">{p.employee.employeeCode}</td>
+                      <td className="py-3 pe-4 text-xs">{p.employee.branch?.name ?? "—"}</td>
+                      <td className="py-3 pe-4 text-xs">{p.employee.department?.name ?? "—"}</td>
+                      <td className="py-3 pe-4">{salaryTypeBadge(p.salaryType)}</td>
+                      <td className="py-3 pe-4 text-xs font-medium">{formatMoney(p.baseSalary, p.currency, locale)}</td>
+                      <td className="py-3 pe-4 text-xs">{displayPaymentMethod(p.paymentMethod, locale)}</td>
                       <td className="py-3">
                         {p.active ? (
                           <Badge variant="default" className="text-xs bg-emerald-50 text-emerald-600 border-emerald-200">{tc("active")}</Badge>

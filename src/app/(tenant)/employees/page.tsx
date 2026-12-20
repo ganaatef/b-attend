@@ -50,12 +50,12 @@ export default async function EmployeesPage() {
             <table className="w-full text-sm">
               <thead className="border-b border-border text-xs text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3 text-left font-medium">{t("code")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("name")}</th>
-                  <th className="hidden px-4 py-3 text-left font-medium sm:table-cell">{t("branch")}</th>
-                  <th className="hidden px-4 py-3 text-left font-medium sm:table-cell">{t("department")}</th>
-                  <th className="hidden px-4 py-3 text-left font-medium sm:table-cell">{t("jobTitle")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("status")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("code")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("name")}</th>
+                  <th className="hidden px-4 py-3 text-start font-medium sm:table-cell">{t("branch")}</th>
+                  <th className="hidden px-4 py-3 text-start font-medium sm:table-cell">{t("department")}</th>
+                  <th className="hidden px-4 py-3 text-start font-medium sm:table-cell">{t("jobTitle")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("status")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -66,7 +66,7 @@ export default async function EmployeesPage() {
                     <td className="hidden px-4 py-3 text-muted-foreground sm:table-cell">{e.branch?.name ?? "—"}</td>
                     <td className="hidden px-4 py-3 text-muted-foreground sm:table-cell">{e.department?.name ?? "—"}</td>
                     <td className="hidden px-4 py-3 text-muted-foreground sm:table-cell">{e.jobTitle ?? "—"}</td>
-                    <td className="px-4 py-3"><Badge variant={e.status === "ACTIVE" ? "default" : "destructive"} className={e.status === "ACTIVE" ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>{getStatusLabel(e.status, locale)}</Badge></td>
+                    <td className="px-4 py-3"><Badge variant={e.status === "ACTIVE" ? "success" : "danger"}>{getStatusLabel(e.status, locale)}</Badge></td>
                   </tr>
                 ))}
               </tbody>

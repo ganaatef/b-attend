@@ -137,7 +137,7 @@ export default async function MySchedulePage() {
                     <p className="text-sm font-medium text-foreground">{dayNames[weekdayOfYmd(ymdFromDayKey(s.date))]} {formatDayKey(s.date, "en-US", { year: "numeric", month: "numeric", day: "numeric" })}</p>
                     <p className="text-xs text-muted-foreground">{s.shiftPolicy?.name ?? "—"}</p>
                   </div>
-                  <div className="text-right">
+                  <div className="text-end">
                     <p className="text-xs text-muted-foreground"><TimeRange start={formatTime(s.expectedStart)} end={formatTime(s.expectedEnd)} /></p>
                     {calcMins(s.expectedStart, s.expectedEnd) > 0 && (
                       <p className="text-xs text-muted-foreground">(<Duration minutes={calcMins(s.expectedStart, s.expectedEnd)} locale={locale} />)</p>

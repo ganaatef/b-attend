@@ -127,8 +127,8 @@ export function ClockPage({ employee, schedule, lastPunch, nextAction, timeZone 
             <input type="hidden" name="employeeId" value={employee.id} />
             <input type="hidden" name="type" value={nextAction} />
             <Button type="submit" size="lg" className="w-full" disabled={pending}>
-              {pending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t("capturingLocation")}</> :
-                nextAction === "CLOCK_IN" ? <><LogIn className="mr-2 h-4 w-4" /> {t("clockIn")}</> : <><LogOut className="mr-2 h-4 w-4" /> {t("clockOut")}</>}
+              {pending ? <><Loader2 className="me-2 h-4 w-4 animate-spin" /> {t("capturingLocation")}</> :
+                nextAction === "CLOCK_IN" ? <><LogIn className="me-2 h-4 w-4" /> {t("clockIn")}</> : <><LogOut className="me-2 h-4 w-4" /> {t("clockOut")}</>}
             </Button>
           </form>
           {geoError && (

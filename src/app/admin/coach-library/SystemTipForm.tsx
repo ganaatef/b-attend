@@ -38,7 +38,7 @@ export function SystemTipForm() {
       <div className="sm:col-span-2 flex items-center gap-3">
         {state.error && <p className="text-xs text-destructive">{state.error}</p>}
         {state.ok && <p className="text-xs text-brand-success">System tip created.</p>}
-        <Button type="submit" size="sm" disabled={pending} className="ml-auto">{pending ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> Saving...</> : "Add system tip"}</Button>
+        <Button type="submit" size="sm" disabled={pending} className="ms-auto">{pending ? <><Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> Saving...</> : "Add system tip"}</Button>
       </div>
     </form>
   );

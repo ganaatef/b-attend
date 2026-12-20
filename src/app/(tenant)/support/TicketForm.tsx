@@ -50,7 +50,7 @@ export function TicketForm() {
       <div><Label htmlFor="message">{t("message")} *</Label><Textarea id="message" name="message" rows={5} required placeholder={t("placeholderMessage")} /></div>
       {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
       {state.ok && <p className="text-xs text-brand-success">{t("ticketCreated")}</p>}
-      <Button type="submit" size="sm" disabled={pending}>{pending ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> {t("sending")}</> : <><Send className="mr-1.5 h-3.5 w-3.5" /> {t("submitTicket")}</>}</Button>
+      <Button type="submit" size="sm" disabled={pending}>{pending ? <><Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> {t("sending")}</> : <><Send className="me-1.5 h-3.5 w-3.5" /> {t("submitTicket")}</>}</Button>
     </form>
   );
 }

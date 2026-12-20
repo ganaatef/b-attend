@@ -76,7 +76,7 @@ export function RequestForm({ employeeId, branchId, today }: { employeeId: strin
       </div>
       {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
       {state.ok && <p className="text-xs text-brand-success">{t("submittedMessage")}</p>}
-      <Button type="submit" size="sm" disabled={pending}>{pending ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> {t("submitting")}</> : t("submitRequest")}</Button>
+      <Button type="submit" size="sm" disabled={pending}>{pending ? <><Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> {t("submitting")}</> : t("submitRequest")}</Button>
     </form>
   );
 }

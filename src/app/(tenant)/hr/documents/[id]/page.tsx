@@ -90,7 +90,7 @@ export default async function DocumentDetailPage({ params }: { params: Promise<{
           <p className="text-xs text-muted-foreground">{t("expiryDate")}</p>
           <p className="text-sm font-semibold text-foreground">
             {doc.expiryDate ? new Date(doc.expiryDate).toLocaleDateString() : "—"}
-            {isExpiring && <span className="ml-2 text-xs text-amber-600 font-medium">{t("expiringSoonBadge")}</span>}
+            {isExpiring && <span className="ms-2 text-xs text-amber-600 font-medium">{t("expiringSoonBadge")}</span>}
           </p>
         </Card>
       </div>

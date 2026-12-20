@@ -194,13 +194,13 @@ export default async function LivePage() {
             <table className="w-full text-sm">
               <thead className="sticky top-0 border-b border-border bg-card text-xs text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-2.5 text-left font-medium">{t("time")}</th>
-                  <th className="px-4 py-2.5 text-left font-medium">{t("employee")}</th>
-                  <th className="hidden px-4 py-2.5 text-left font-medium sm:table-cell">{t("branch")}</th>
-                  <th className="px-4 py-2.5 text-left font-medium">{t("action")}</th>
-                  <th className="hidden px-4 py-2.5 text-left font-medium sm:table-cell">{t("source")}</th>
-                  <th className="px-4 py-2.5 text-left font-medium">{t("geofence")}</th>
-                  <th className="px-4 py-2.5 text-left font-medium">{isArabic ? "الثقة" : "Trust"}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t("time")}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t("employee")}</th>
+                  <th className="hidden px-4 py-2.5 text-start font-medium sm:table-cell">{t("branch")}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t("action")}</th>
+                  <th className="hidden px-4 py-2.5 text-start font-medium sm:table-cell">{t("source")}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{t("geofence")}</th>
+                  <th className="px-4 py-2.5 text-start font-medium">{isArabic ? "الثقة" : "Trust"}</th>
                 </tr>
               </thead>
               <tbody>

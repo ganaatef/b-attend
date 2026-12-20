@@ -156,7 +156,7 @@ export function KioskPage({ branches, deviceIdentifier: deviceProp }: KioskProps
               {!deviceSecret && <p className="text-sm text-destructive text-center">{t("deviceSecretMissing")}</p>}
               {lookup?.error && <p className="text-sm text-destructive text-center">{lookup.error}</p>}
               <Button type="submit" size="lg" className="w-full h-14 text-base" disabled={pending || !branchId || !code || !pin || !deviceIdentifier || !deviceSecret}>
-                {pending ? <Loader2 className="h-5 w-5 animate-spin" /> : <><Search className="mr-2 h-5 w-5" /> {t("findEmployee")}</>}
+                {pending ? <Loader2 className="h-5 w-5 animate-spin" /> : <><Search className="me-2 h-5 w-5" /> {t("findEmployee")}</>}
               </Button>
             </form>
           ) : (
@@ -188,14 +188,14 @@ export function KioskPage({ branches, deviceIdentifier: deviceProp }: KioskProps
                   onClick={() => handleClock(lookup.nextAction as "CLOCK_IN" | "CLOCK_OUT")}
                 >
                   {pending ? <Loader2 className="h-6 w-6 animate-spin" /> :
-                    lookup.nextAction === "CLOCK_IN" ? <><LogIn className="mr-2 h-6 w-6" /> {t("clockInBtn")}</> : <><LogOut className="mr-2 h-6 w-6" /> {t("clockOutBtn")}</>}
+                    lookup.nextAction === "CLOCK_IN" ? <><LogIn className="me-2 h-6 w-6" /> {t("clockInBtn")}</> : <><LogOut className="me-2 h-6 w-6" /> {t("clockOutBtn")}</>}
                 </Button>
               )}
 
               {clockResult?.error && <p className="text-sm text-destructive text-center">{clockResult.error}</p>}
 
               <Button variant="ghost" size="sm" onClick={reset} className="w-full">
-                <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> {t("cancel")}
+                <RotateCcw className="me-1.5 h-3.5 w-3.5" /> {t("cancel")}
               </Button>
             </div>
           )}

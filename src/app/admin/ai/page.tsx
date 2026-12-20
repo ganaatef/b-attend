@@ -112,11 +112,11 @@ export default async function AdminAiPage() {
               <table className="w-full text-sm">
                 <thead className="sticky top-0 border-b border-border bg-card text-xs text-muted-foreground">
                   <tr>
-                    <th className="px-3 py-2 text-left font-medium">When</th>
-                    <th className="px-3 py-2 text-left font-medium">Tenant</th>
-                    <th className="px-3 py-2 text-left font-medium">{t("feature")}</th>
-                    <th className="px-3 py-2 text-left font-medium">{t("provider")}</th>
-                    <th className="px-3 py-2 text-left font-medium">Status</th>
+                    <th className="px-3 py-2 text-start font-medium">When</th>
+                    <th className="px-3 py-2 text-start font-medium">Tenant</th>
+                    <th className="px-3 py-2 text-start font-medium">{t("feature")}</th>
+                    <th className="px-3 py-2 text-start font-medium">{t("provider")}</th>
+                    <th className="px-3 py-2 text-start font-medium">Status</th>
                   </tr>
                 </thead>
                 <tbody>

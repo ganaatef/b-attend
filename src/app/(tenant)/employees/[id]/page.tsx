@@ -148,7 +148,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
         <h1 className="mt-1 text-lg font-bold text-foreground">{employee.fullName}</h1>
         <p className="text-sm text-muted-foreground">{employee.employeeCode} · {employee.jobTitleRef?.title ?? employee.jobTitle ?? "—"}</p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <Badge variant={employee.status === "ACTIVE" ? "default" : "destructive"} className={employee.status === "ACTIVE" ? "bg-brand-success text-white border-transparent" : ""}>{getStatusLabel(employee.status, locale)}</Badge>
+          <Badge variant={employee.status === "ACTIVE" ? "success" : "danger"}>{getStatusLabel(employee.status, locale)}</Badge>
           <Badge variant="outline">{displayEmploymentType(employee.employmentType, locale)}</Badge>
           {biometricAccess.allowed && (
             <Link
@@ -253,7 +253,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                   {punches.map((p) => (
                     <div key={p.id} className="flex items-center justify-between rounded-md border border-border/60 bg-card px-3 py-2 text-xs">
                        <div><p className="font-medium text-foreground">{displayPunchType(p.type, locale)}</p><p className="text-muted-foreground">{formatDateTime(p.timestamp, "en-US", timeZone)}</p></div>
-                      <div className="text-right"><p className="text-muted-foreground">{getStatusLabel(p.source, locale)}</p><p className="text-muted-foreground">{p.insideGeofence ? t("inGeofence") : t("outsideGeofence")}</p></div>
+                      <div className="text-end"><p className="text-muted-foreground">{getStatusLabel(p.source, locale)}</p><p className="text-muted-foreground">{p.insideGeofence ? t("inGeofence") : t("outsideGeofence")}</p></div>
                     </div>
                   ))}
                 </div>
@@ -334,7 +334,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                           <p className="font-medium text-foreground">{leaveTypeDisplayName(lb.leaveType, isArabic)}</p>
                           <p className="text-muted-foreground">{lb.leaveType.code} · {lb.leaveType.paid ? t("paid") : t("unpaid")}</p>
                         </div>
-                        <div className="text-right">
+                        <div className="text-end">
                           <p className="font-medium text-foreground">{lb.remaining}/{lb.openingBalance + lb.accrued} {t("daysLabel")}</p>
                           <p className="text-muted-foreground">{t("usedLabel")} {lb.used} · {t("pendingLabel")} {lb.pending}</p>
                         </div>

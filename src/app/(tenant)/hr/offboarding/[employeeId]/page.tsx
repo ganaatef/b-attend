@@ -81,7 +81,7 @@ export default async function OffboardingDetailPage({ params }: { params: Promis
             </div>
           </div>
           {total > 0 && (
-            <div className="text-right">
+            <div className="text-end">
               <p className="text-xs font-medium text-foreground">{done}/{total} ({pct}%)</p>
             </div>
           )}
@@ -186,7 +186,7 @@ export default async function OffboardingDetailPage({ params }: { params: Promis
                     {task.dueDate && <p className="text-xs text-muted-foreground mt-0.5">{t("dueLabel")} {new Date(task.dueDate).toLocaleDateString()}</p>}
                   </div>
                   {canManage && (task.status === "PENDING" || task.status === "IN_PROGRESS") && (
-                    <div className="flex items-center gap-1 ml-3">
+                    <div className="flex items-center gap-1 ms-3">
                       <form action={async () => { "use server"; await completeOffboardingTaskAction(task.id); }}>
                         <button type="submit" className="inline-flex items-center gap-1 rounded-md bg-brand-success px-2 py-1 text-xs font-medium text-white hover:bg-brand-success/90">
                           <CheckCircle2 className="h-3 w-3" /> {t("complete")}

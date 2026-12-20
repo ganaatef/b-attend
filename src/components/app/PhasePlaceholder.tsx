@@ -47,7 +47,7 @@ export function PhasePlaceholder({
           The route, navigation entry, and database models are in place. The
           full feature arrives in Phase {phase} per the B-Attend build plan.
         </p>
-        {children ? <div className="mt-6 text-left">{children}</div> : null}
+        {children ? <div className="mt-6 text-start">{children}</div> : null}
       </div>
     </div>
   );

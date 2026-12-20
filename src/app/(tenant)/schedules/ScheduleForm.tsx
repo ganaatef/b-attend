@@ -79,7 +79,7 @@ export function ScheduleForm({ branches, employees, policies }: { branches: Bran
       </div>
       <div className="sm:col-span-5 flex items-center gap-3 border-t border-border pt-3">
         <Button type="button" variant={useCustomTimes ? "default" : "outline"} size="sm" onClick={toggleCustomTimes} className="text-xs">
-          {useCustomTimes ? <><Sun className="mr-1 h-3 w-3" /> {t("customTimes")}</> : <><Moon className="mr-1 h-3 w-3" /> {t("usePolicyTimes")}</>}
+          {useCustomTimes ? <><Sun className="me-1 h-3 w-3" /> {t("customTimes")}</> : <><Moon className="me-1 h-3 w-3" /> {t("usePolicyTimes")}</>}
         </Button>
         {duration && <span className="text-xs text-muted-foreground">{t("durationLabel", duration)}</span>}
         {isOvernight && <span className="text-xs text-amber-600">{t("overnightShift")}</span>}
@@ -105,7 +105,7 @@ export function ScheduleForm({ branches, employees, policies }: { branches: Bran
       <div className="sm:col-span-5 flex items-center gap-3">
         {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
         {state.ok && <p className="text-xs text-brand-success">{t("scheduleAdded")}</p>}
-        <Button type="submit" size="sm" disabled={pending} className="ml-auto">{pending ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> {t("saving")}</> : t("addScheduleBtn")}</Button>
+        <Button type="submit" size="sm" disabled={pending} className="ms-auto">{pending ? <><Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> {t("saving")}</> : t("addScheduleBtn")}</Button>
       </div>
     </form>
   );

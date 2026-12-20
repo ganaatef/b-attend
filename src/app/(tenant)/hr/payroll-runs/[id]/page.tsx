@@ -165,7 +165,7 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
             </p>
           </div>
           <Badge variant="outline" className={`text-xs ${cfg.cls}`}>
-            <Icon className="mr-1 h-3 w-3" />
+            <Icon className="me-1 h-3 w-3" />
             {statusLabel[run.status] ?? cfg.label}
           </Badge>
         </div>
@@ -336,49 +336,49 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-border text-left text-muted-foreground">
-                    <th className="pb-2 pr-4 font-medium">{t("tableEmployee")}</th>
-                    <th className="pb-2 pr-4 font-medium">{t("tableCode")}</th>
-                    <th className="pb-2 pr-4 font-medium">{t("tableBranch")}</th>
-                    <th className="pb-2 pr-4 font-medium">{t("tableDept")}</th>
-                    <th className="pb-2 pr-4 font-medium text-right">{t("tableSchd")}</th>
-                    <th className="pb-2 pr-4 font-medium text-right">{t("tablePres")}</th>
-                    <th className="pb-2 pr-4 font-medium text-right">{t("tableAbs")}</th>
-                    <th className="pb-2 pr-4 font-medium text-right">{t("tableLeave")}</th>
-                    <th className="pb-2 pr-4 font-medium text-right">{t("tableOff")}</th>
-                    <th className="pb-2 pr-4 font-medium text-right">{t("tableHours")}</th>
-                    <th className="pb-2 pr-4 font-medium text-right">{t("tableOtHrs")}</th>
-                    <th className="pb-2 pr-4 font-medium text-right">{t("tableLate")}</th>
-                    <th className="pb-2 pr-4 font-medium text-right">{t("tableBaseSalary")}</th>
-                    <th className="pb-2 pr-4 font-medium text-right">{t("tableAdditions")}</th>
-                    <th className="pb-2 pr-4 font-medium text-right">{t("tableDeductions")}</th>
-                    <th className="pb-2 font-medium text-right">{t("tableNet")}</th>
+                  <tr className="border-b border-border text-start text-muted-foreground">
+                    <th className="pb-2 pe-4 font-medium">{t("tableEmployee")}</th>
+                    <th className="pb-2 pe-4 font-medium">{t("tableCode")}</th>
+                    <th className="pb-2 pe-4 font-medium">{t("tableBranch")}</th>
+                    <th className="pb-2 pe-4 font-medium">{t("tableDept")}</th>
+                    <th className="pb-2 pe-4 font-medium text-end">{t("tableSchd")}</th>
+                    <th className="pb-2 pe-4 font-medium text-end">{t("tablePres")}</th>
+                    <th className="pb-2 pe-4 font-medium text-end">{t("tableAbs")}</th>
+                    <th className="pb-2 pe-4 font-medium text-end">{t("tableLeave")}</th>
+                    <th className="pb-2 pe-4 font-medium text-end">{t("tableOff")}</th>
+                    <th className="pb-2 pe-4 font-medium text-end">{t("tableHours")}</th>
+                    <th className="pb-2 pe-4 font-medium text-end">{t("tableOtHrs")}</th>
+                    <th className="pb-2 pe-4 font-medium text-end">{t("tableLate")}</th>
+                    <th className="pb-2 pe-4 font-medium text-end">{t("tableBaseSalary")}</th>
+                    <th className="pb-2 pe-4 font-medium text-end">{t("tableAdditions")}</th>
+                    <th className="pb-2 pe-4 font-medium text-end">{t("tableDeductions")}</th>
+                    <th className="pb-2 font-medium text-end">{t("tableNet")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/40">
                   {run.lines.map((line) => (
                     <tr key={line.id} className="hover:bg-muted/20">
-                      <td className="py-2 pr-4 font-medium text-foreground">{line.employee.fullName}</td>
-                      <td className="py-2 pr-4 text-muted-foreground">{line.employee.employeeCode}</td>
-                      <td className="py-2 pr-4 text-muted-foreground">{line.employee.branch?.name ?? "—"}</td>
-                      <td className="py-2 pr-4 text-muted-foreground">{line.employee.department?.name ?? "—"}</td>
-                      <td className="py-2 pr-4 text-right tabular-nums">{line.scheduledDays}</td>
-                      <td className="py-2 pr-4 text-right tabular-nums">{line.presentDays}</td>
-                      <td className="py-2 pr-4 text-right tabular-nums">{line.absentDays}</td>
-                      <td className="py-2 pr-4 text-right tabular-nums">{line.leaveDays}</td>
-                      <td className="py-2 pr-4 text-right tabular-nums">{line.offDays}</td>
-                      <td className="py-2 pr-4 text-right tabular-nums">{line.workedHours.toFixed(1)}</td>
-                      <td className="py-2 pr-4 text-right tabular-nums">{line.overtimeHours.toFixed(1)}</td>
-                      <td className="py-2 pr-4 text-right tabular-nums">{line.lateMinutes}</td>
-                      <td className="py-2 pr-4 text-right tabular-nums">{formatCurrency(line.baseSalary)}</td>
-                      <td className="py-2 pr-4 text-right tabular-nums text-brand-success">
+                      <td className="py-2 pe-4 font-medium text-foreground">{line.employee.fullName}</td>
+                      <td className="py-2 pe-4 text-muted-foreground">{line.employee.employeeCode}</td>
+                      <td className="py-2 pe-4 text-muted-foreground">{line.employee.branch?.name ?? "—"}</td>
+                      <td className="py-2 pe-4 text-muted-foreground">{line.employee.department?.name ?? "—"}</td>
+                      <td className="py-2 pe-4 text-end tabular-nums">{line.scheduledDays}</td>
+                      <td className="py-2 pe-4 text-end tabular-nums">{line.presentDays}</td>
+                      <td className="py-2 pe-4 text-end tabular-nums">{line.absentDays}</td>
+                      <td className="py-2 pe-4 text-end tabular-nums">{line.leaveDays}</td>
+                      <td className="py-2 pe-4 text-end tabular-nums">{line.offDays}</td>
+                      <td className="py-2 pe-4 text-end tabular-nums">{line.workedHours.toFixed(1)}</td>
+                      <td className="py-2 pe-4 text-end tabular-nums">{line.overtimeHours.toFixed(1)}</td>
+                      <td className="py-2 pe-4 text-end tabular-nums">{line.lateMinutes}</td>
+                      <td className="py-2 pe-4 text-end tabular-nums">{formatCurrency(line.baseSalary)}</td>
+                      <td className="py-2 pe-4 text-end tabular-nums text-brand-success">
                         {line.grossAdditions > 0 ? formatCurrency(line.grossAdditions) : "—"}
                       </td>
-                      <td className="py-2 pr-4 text-right tabular-nums text-destructive">
+                      <td className="py-2 pe-4 text-end tabular-nums text-destructive">
                         {line.grossDeductions > 0 ? formatCurrency(line.grossDeductions) : "—"}
                       </td>
                       <td
-                        className="py-2 text-right tabular-nums font-medium"
+                        className="py-2 text-end tabular-nums font-medium"
                         title={`Insurance ${line.insuranceEmployee} · Tax ${line.incomeTax} · Martyrs fund ${line.martyrsFund} · Employer insurance ${line.insuranceEmployer}`}
                       >
                         {formatCurrency(line.netAmount)}
@@ -389,19 +389,19 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
                 </tbody>
                 <tfoot>
                   <tr className="border-t border-border font-medium text-foreground">
-                    <td className="pt-2 pr-4" colSpan={4}>{t("totals")}</td>
-                    <td className="pt-2 pr-4 text-right tabular-nums">{run.lines.reduce((s, l) => s + l.scheduledDays, 0)}</td>
-                    <td className="pt-2 pr-4 text-right tabular-nums">{run.lines.reduce((s, l) => s + l.presentDays, 0)}</td>
-                    <td className="pt-2 pr-4 text-right tabular-nums">{run.lines.reduce((s, l) => s + l.absentDays, 0)}</td>
-                    <td className="pt-2 pr-4 text-right tabular-nums">{run.lines.reduce((s, l) => s + l.leaveDays, 0)}</td>
-                    <td className="pt-2 pr-4 text-right tabular-nums">{run.lines.reduce((s, l) => s + l.offDays, 0)}</td>
-                    <td className="pt-2 pr-4 text-right tabular-nums">{run.lines.reduce((s, l) => s + l.workedHours, 0).toFixed(1)}</td>
-                    <td className="pt-2 pr-4 text-right tabular-nums">{totalOvertimeHours.toFixed(1)}</td>
-                    <td className="pt-2 pr-4 text-right tabular-nums">{run.lines.reduce((s, l) => s + l.lateMinutes, 0)}</td>
-                    <td className="pt-2 pr-4 text-right tabular-nums">{formatCurrency(totalBaseSalary)}</td>
-                    <td className="pt-2 pr-4 text-right tabular-nums text-brand-success">{formatCurrency(totalGrossAdditions)}</td>
-                    <td className="pt-2 pr-4 text-right tabular-nums text-destructive">{formatCurrency(totalGrossDeductions)}</td>
-                    <td className="pt-2 text-right tabular-nums">{formatCurrency(totalNetAmount)}</td>
+                    <td className="pt-2 pe-4" colSpan={4}>{t("totals")}</td>
+                    <td className="pt-2 pe-4 text-end tabular-nums">{run.lines.reduce((s, l) => s + l.scheduledDays, 0)}</td>
+                    <td className="pt-2 pe-4 text-end tabular-nums">{run.lines.reduce((s, l) => s + l.presentDays, 0)}</td>
+                    <td className="pt-2 pe-4 text-end tabular-nums">{run.lines.reduce((s, l) => s + l.absentDays, 0)}</td>
+                    <td className="pt-2 pe-4 text-end tabular-nums">{run.lines.reduce((s, l) => s + l.leaveDays, 0)}</td>
+                    <td className="pt-2 pe-4 text-end tabular-nums">{run.lines.reduce((s, l) => s + l.offDays, 0)}</td>
+                    <td className="pt-2 pe-4 text-end tabular-nums">{run.lines.reduce((s, l) => s + l.workedHours, 0).toFixed(1)}</td>
+                    <td className="pt-2 pe-4 text-end tabular-nums">{totalOvertimeHours.toFixed(1)}</td>
+                    <td className="pt-2 pe-4 text-end tabular-nums">{run.lines.reduce((s, l) => s + l.lateMinutes, 0)}</td>
+                    <td className="pt-2 pe-4 text-end tabular-nums">{formatCurrency(totalBaseSalary)}</td>
+                    <td className="pt-2 pe-4 text-end tabular-nums text-brand-success">{formatCurrency(totalGrossAdditions)}</td>
+                    <td className="pt-2 pe-4 text-end tabular-nums text-destructive">{formatCurrency(totalGrossDeductions)}</td>
+                    <td className="pt-2 text-end tabular-nums">{formatCurrency(totalNetAmount)}</td>
                   </tr>
                 </tfoot>
               </table>
@@ -436,7 +436,7 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
           <CardTitle className="text-sm font-semibold text-foreground">
             {t("adjustmentsCard", { count: run.adjustments.length })}
             {pendingAdjustments.length > 0 && (
-              <span className="ml-2 text-xs text-amber-600">({pendingAdjustments.length} pending)</span>
+              <span className="ms-2 text-xs text-amber-600">({pendingAdjustments.length} pending)</span>
             )}
           </CardTitle>
         </CardHeader>

@@ -33,7 +33,7 @@ export default function PrivacyPage() {
             <p className="mt-2 text-sm text-muted-foreground">
               We collect the following categories of information:
             </p>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+            <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-muted-foreground">
               <li>
                 <strong>Tenant (company) information:</strong> company name, business type, owner name,
                 owner email, and billing details submitted during sign-up or billing.
@@ -64,7 +64,7 @@ export default function PrivacyPage() {
               We process personal data solely for the purposes of providing and improving the
               workforce management services you subscribe to, including:
             </p>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+            <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-muted-foreground">
               <li>Recording and verifying employee attendance.</li>
               <li>Enforcing shift policies and geofence rules configured by the tenant.</li>
               <li>Generating payroll-ready reports and analytics.</li>
@@ -78,7 +78,7 @@ export default function PrivacyPage() {
             <p className="mt-2 text-sm text-muted-foreground">
               Access to data within a tenant is governed by role-based permissions:
             </p>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+            <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-muted-foreground">
               <li>
                 <strong>Company Owner / HR Admin:</strong> full access to all employee records,
                 attendance data, reports, and HR modules within their tenant.
@@ -115,7 +115,7 @@ export default function PrivacyPage() {
               If you are an employee whose data is processed through B-Attend, you have the
               following rights:
             </p>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+            <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-muted-foreground">
               <li>
                 <strong>Access:</strong> request a copy of all personal data we hold about you.
               </li>

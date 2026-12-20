@@ -73,7 +73,7 @@ export default async function OnboardingDetailPage({ params }: { params: Promise
             <p className="text-sm text-muted-foreground">{employee.employeeCode} &middot; {employee.branch?.name ?? "—"} &middot; {employee.department?.name ?? "—"}</p>
           </div>
           {total > 0 && (
-            <div className="text-right">
+            <div className="text-end">
               <p className="text-xs font-medium text-foreground">{done}/{total} ({pct}%)</p>
             </div>
           )}
@@ -153,7 +153,7 @@ export default async function OnboardingDetailPage({ params }: { params: Promise
                     {task.dueDate && <p className="text-xs text-muted-foreground mt-0.5">{t("dueLabel")} {new Date(task.dueDate).toLocaleDateString()}</p>}
                   </div>
                   {canManage && (task.status === "PENDING" || task.status === "IN_PROGRESS") && (
-                    <div className="flex items-center gap-1 ml-3">
+                    <div className="flex items-center gap-1 ms-3">
                       <form action={async () => { "use server"; await completeOnboardingTaskAction(task.id); }}>
                         <button type="submit" className="inline-flex items-center gap-1 rounded-md bg-brand-success px-2 py-1 text-xs font-medium text-white hover:bg-brand-success/90">
                           <CheckCircle2 className="h-3 w-3" /> {t("complete")}

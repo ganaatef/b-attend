@@ -69,12 +69,12 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
             <table className="w-full text-sm">
               <thead className="border-b border-border text-xs text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3 text-left font-medium">{t("employee")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("type")}</th>
-                  <th className="hidden px-4 py-3 text-left font-medium sm:table-cell">{t("date")}</th>
-                  <th className="hidden px-4 py-3 text-left font-medium sm:table-cell">{t("reason")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("status")}</th>
-                  <th className="hidden px-4 py-3 text-left font-medium sm:table-cell">{t("created")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("employee")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("type")}</th>
+                  <th className="hidden px-4 py-3 text-start font-medium sm:table-cell">{t("date")}</th>
+                  <th className="hidden px-4 py-3 text-start font-medium sm:table-cell">{t("reason")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("status")}</th>
+                  <th className="hidden px-4 py-3 text-start font-medium sm:table-cell">{t("created")}</th>
                 </tr>
               </thead>
               <tbody>

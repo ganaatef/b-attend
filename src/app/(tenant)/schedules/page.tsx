@@ -93,12 +93,12 @@ export default async function SchedulesPage({ searchParams }: { searchParams: Pr
             <table className="w-full text-sm">
               <thead className="border-b border-border text-xs text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3 text-left font-medium">{t("employee")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("branch")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("shift")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("expected")}</th>
-                  <th className="px-4 py-3 text-left font-medium">{t("status")}</th>
-                  {canManage && <th className="px-4 py-3 text-left font-medium"></th>}
+                  <th className="px-4 py-3 text-start font-medium">{t("employee")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("branch")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("shift")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("expected")}</th>
+                  <th className="px-4 py-3 text-start font-medium">{t("status")}</th>
+                  {canManage && <th className="px-4 py-3 text-start font-medium"></th>}
                 </tr>
               </thead>
               <tbody>

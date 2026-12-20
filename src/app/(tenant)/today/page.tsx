@@ -117,7 +117,7 @@ export default async function TodayPage() {
           )}
           <Link href="/clock" className="mt-4 block">
             <Button size="lg" className="w-full">
-              {nextAction === "CLOCK_IN" ? <><LogIn className="mr-2 h-4 w-4" /> {t("clockIn")}</> : <><LogOut className="mr-2 h-4 w-4" /> {t("clockOut")}</>}
+              {nextAction === "CLOCK_IN" ? <><LogIn className="me-2 h-4 w-4" /> {t("clockIn")}</> : <><LogOut className="me-2 h-4 w-4" /> {t("clockOut")}</>}
             </Button>
           </Link>
         </CardContent>
