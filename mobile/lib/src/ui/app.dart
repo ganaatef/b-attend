@@ -7,6 +7,7 @@ import '../api/battend_api.dart';
 import '../auth/auth_controller.dart';
 import '../clock/clock_service.dart';
 import '../locale_controller.dart';
+import 'advances_screen.dart';
 import 'app_scope.dart';
 import 'history_screen.dart';
 import 'home_screen.dart';
@@ -95,7 +96,8 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _index = 0;
-  // Bumped when a tab is opened so History/Requests reload fresh data.
+  // Bumped when a tab is opened so History/Requests/Advances reload fresh
+  // data.
   int _reloadKey = 0;
 
   Future<void> _confirmSignOut() async {
@@ -123,7 +125,7 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final titles = [l.navHome, l.navHistory, l.navRequests];
+    final titles = [l.navHome, l.navHistory, l.navRequests, l.navAdvances];
     return Scaffold(
       appBar: AppBar(
         title: Text(titles[_index]),
@@ -143,6 +145,7 @@ class _MainShellState extends State<MainShell> {
           const HomeScreen(),
           HistoryScreen(key: ValueKey('history$_reloadKey')),
           RequestsScreen(key: ValueKey('requests$_reloadKey')),
+          AdvancesScreen(key: ValueKey('advances$_reloadKey')),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -163,6 +166,11 @@ class _MainShellState extends State<MainShell> {
           NavigationDestination(
             icon: const Icon(Icons.event_note_outlined),
             label: l.navRequests,
+          ),
+          NavigationDestination(
+            key: const Key('nav.advances'),
+            icon: const Icon(Icons.payments_outlined),
+            label: l.navAdvances,
           ),
         ],
       ),

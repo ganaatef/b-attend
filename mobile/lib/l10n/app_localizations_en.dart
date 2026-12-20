@@ -370,4 +370,114 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errInvalidDateRange =>
       'Check the dates: the end date must be on or after the start date.';
+
+  @override
+  String get navAdvances => 'Advances';
+
+  @override
+  String get currencyEgp => 'EGP';
+
+  @override
+  String moneyAmount(String amount, String currency) {
+    return '$amount $currency';
+  }
+
+  @override
+  String get advancesAvailableTitle => 'You can request up to';
+
+  @override
+  String get advancesNoLimit => 'Your company reviews each request.';
+
+  @override
+  String advancesOutstanding(String amount) {
+    return 'Not yet deducted from your salary: $amount';
+  }
+
+  @override
+  String get advancesNoneAvailable =>
+      'You can\'t request a new advance until your current advances are deducted from your salary.';
+
+  @override
+  String get myAdvances => 'My advances';
+
+  @override
+  String get noAdvances => 'No advance requests yet';
+
+  @override
+  String get newAdvance => 'Request an advance';
+
+  @override
+  String get advanceAmount => 'Amount';
+
+  @override
+  String get advanceAmountHelper => 'Whole Egyptian pounds, no piasters';
+
+  @override
+  String advanceMaxHint(String amount) {
+    return 'Available to you: $amount';
+  }
+
+  @override
+  String get advanceReason => 'Reason (optional)';
+
+  @override
+  String advanceRequestedOn(String date) {
+    return 'Requested $date';
+  }
+
+  @override
+  String advanceDeductIn(String month) {
+    return 'To be deducted from $month payroll';
+  }
+
+  @override
+  String advanceDeductedIn(String month) {
+    return 'Deducted from $month payroll';
+  }
+
+  @override
+  String advanceDecisionNote(String note) {
+    return 'HR note: $note';
+  }
+
+  @override
+  String get advancePending => 'Pending';
+
+  @override
+  String get advanceApproved => 'Approved';
+
+  @override
+  String get advanceRejected => 'Rejected';
+
+  @override
+  String get advanceCancelled => 'Cancelled';
+
+  @override
+  String get advanceDeducted => 'Deducted';
+
+  @override
+  String get advanceSubmitted => 'Advance request sent';
+
+  @override
+  String get errAdvanceAmountInvalid => 'Enter a whole amount above zero.';
+
+  @override
+  String get errAdvanceAmountTooLarge => 'This amount is too large.';
+
+  @override
+  String errAdvanceAboveLimit(String amount) {
+    return 'The most you can request right now is $amount.';
+  }
+
+  @override
+  String get errAdvanceAboveSalary =>
+      'This amount is more than your monthly salary allows.';
+
+  @override
+  String get errAdvancesUnavailable =>
+      'Salary advances are not enabled for your company.';
+
+  @override
+  String get errInvalidAdvance =>
+      'Check the amount: it must be a whole number of pounds above zero.';
 }

@@ -51,6 +51,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
     final l = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final theme = Theme.of(context);
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
     return FutureBuilder<RequestsOverview>(
       future: _future,
       builder: (context, snapshot) => Scaffold(
@@ -77,7 +78,9 @@ class _RequestsScreenState extends State<RequestsScreen> {
                   for (final balance in overview.balances)
                     Card(
                       child: ListTile(
-                        title: Text(balance.leaveType.name),
+                        title: Text(
+                          balance.leaveType.displayName(arabic: arabic),
+                        ),
                         subtitle: Text(
                           l.balanceRemaining(
                             formatDays(balance.remaining),
@@ -104,7 +107,9 @@ class _RequestsScreenState extends State<RequestsScreen> {
                     Card(
                       child: ListTile(
                         minVerticalPadding: 12,
-                        title: Text(request.leaveType.name),
+                        title: Text(
+                          request.leaveType.displayName(arabic: arabic),
+                        ),
                         subtitle: Text(
                           '${formatDate(locale, request.startDate)} → '
                           '${formatDate(locale, request.endDate)}\n'
@@ -201,6 +206,7 @@ class _NewLeaveRequestScreenState extends State<NewLeaveRequestScreen> {
     final l = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final dates = _dates;
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
     return Scaffold(
       appBar: AppBar(title: Text(l.newLeaveRequest)),
       body: SafeArea(
@@ -223,7 +229,7 @@ class _NewLeaveRequestScreenState extends State<NewLeaveRequestScreen> {
                         for (final type in widget.leaveTypes)
                           DropdownMenuItem(
                             value: type.id,
-                            child: Text(type.name),
+                            child: Text(type.displayName(arabic: arabic)),
                           ),
                       ],
                       onChanged: (value) =>

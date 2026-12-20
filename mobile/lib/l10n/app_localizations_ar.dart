@@ -366,4 +366,112 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get errInvalidDateRange =>
       'راجع التواريخ: يجب أن يكون تاريخ النهاية في يوم البداية أو بعده.';
+
+  @override
+  String get navAdvances => 'السلف';
+
+  @override
+  String get currencyEgp => 'ج.م';
+
+  @override
+  String moneyAmount(String amount, String currency) {
+    return '$amount $currency';
+  }
+
+  @override
+  String get advancesAvailableTitle => 'يمكنك طلب حتى';
+
+  @override
+  String get advancesNoLimit => 'تراجع شركتك كل طلب على حدة.';
+
+  @override
+  String advancesOutstanding(String amount) {
+    return 'سلف لم تُخصم من راتبك بعد: $amount';
+  }
+
+  @override
+  String get advancesNoneAvailable =>
+      'لا يمكنك طلب سلفة جديدة قبل خصم سلفك الحالية من الراتب.';
+
+  @override
+  String get myAdvances => 'طلبات السلف';
+
+  @override
+  String get noAdvances => 'لا توجد طلبات سلفة بعد';
+
+  @override
+  String get newAdvance => 'طلب سلفة';
+
+  @override
+  String get advanceAmount => 'المبلغ';
+
+  @override
+  String get advanceAmountHelper => 'بالجنيه المصري، بدون قروش';
+
+  @override
+  String advanceMaxHint(String amount) {
+    return 'المتاح لك: $amount';
+  }
+
+  @override
+  String get advanceReason => 'السبب (اختياري)';
+
+  @override
+  String advanceRequestedOn(String date) {
+    return 'طُلبت $date';
+  }
+
+  @override
+  String advanceDeductIn(String month) {
+    return 'تُخصم من راتب $month';
+  }
+
+  @override
+  String advanceDeductedIn(String month) {
+    return 'خُصمت من راتب $month';
+  }
+
+  @override
+  String advanceDecisionNote(String note) {
+    return 'ملاحظة الموارد البشرية: $note';
+  }
+
+  @override
+  String get advancePending => 'قيد المراجعة';
+
+  @override
+  String get advanceApproved => 'معتمدة';
+
+  @override
+  String get advanceRejected => 'مرفوضة';
+
+  @override
+  String get advanceCancelled => 'ملغاة';
+
+  @override
+  String get advanceDeducted => 'تم الخصم';
+
+  @override
+  String get advanceSubmitted => 'تم إرسال طلب السلفة';
+
+  @override
+  String get errAdvanceAmountInvalid => 'اكتب مبلغًا صحيحًا أكبر من صفر.';
+
+  @override
+  String get errAdvanceAmountTooLarge => 'المبلغ كبير جدًا.';
+
+  @override
+  String errAdvanceAboveLimit(String amount) {
+    return 'أقصى مبلغ يمكنك طلبه الآن $amount.';
+  }
+
+  @override
+  String get errAdvanceAboveSalary => 'المبلغ أكبر مما يسمح به راتبك الشهري.';
+
+  @override
+  String get errAdvancesUnavailable => 'السلف غير مفعّلة لشركتك.';
+
+  @override
+  String get errInvalidAdvance =>
+      'راجع المبلغ: يجب أن يكون عددًا صحيحًا من الجنيهات أكبر من صفر.';
 }

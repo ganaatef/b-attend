@@ -5,6 +5,8 @@ DateTime? _date(Object? value) =>
 
 double? _double(Object? value) => value is num ? value.toDouble() : null;
 
+int? _int(Object? value) => value is num ? value.round() : null;
+
 String? _string(Object? value) => value is String ? value : null;
 
 Map<String, dynamic> _map(Object? value) =>
@@ -261,17 +263,29 @@ class ClockResult {
 }
 
 class LeaveType {
-  const LeaveType({required this.id, required this.name, this.code});
+  const LeaveType({
+    required this.id,
+    required this.name,
+    this.code,
+    this.nameAr,
+  });
 
   factory LeaveType.fromJson(Map<String, dynamic> json) => LeaveType(
     id: json['id'] as String,
     name: _string(json['name']) ?? '',
     code: _string(json['code']),
+    nameAr: _string(json['nameAr']),
   );
 
   final String id;
   final String name;
   final String? code;
+
+  /// Arabic name of a built-in leave type; null for names HR typed.
+  final String? nameAr;
+
+  String displayName({required bool arabic}) =>
+      arabic && (nameAr?.isNotEmpty ?? false) ? nameAr! : name;
 }
 
 class LeaveBalance {
@@ -348,4 +362,93 @@ class RequestsOverview {
   final List<LeaveType> leaveTypes;
   final List<LeaveBalance> balances;
   final List<LeaveRequest> requests;
+}
+
+class AdvanceStatus {
+  static const String pending = 'PENDING';
+  static const String approved = 'APPROVED';
+  static const String rejected = 'REJECTED';
+  static const String cancelled = 'CANCELLED';
+  static const String deducted = 'DEDUCTED';
+}
+
+/// A salary advance (سلفة). Amounts are whole Egyptian pounds.
+class SalaryAdvance {
+  const SalaryAdvance({
+    required this.id,
+    required this.amount,
+    required this.currency,
+    required this.status,
+    this.reason,
+    this.decisionNote,
+    this.decidedAt,
+    this.deductMonth,
+    this.createdAt,
+  });
+
+  factory SalaryAdvance.fromJson(Map<String, dynamic> json) => SalaryAdvance(
+    id: json['id'] as String,
+    amount: _int(json['amount']) ?? 0,
+    currency: _string(json['currency']) ?? 'EGP',
+    status: _string(json['status']) ?? AdvanceStatus.pending,
+    reason: _string(json['reason']),
+    decisionNote: _string(json['decisionNote']),
+    decidedAt: _date(json['decidedAt']),
+    deductMonth: parseApiMonth(json['deductMonth']),
+    createdAt: _date(json['createdAt']),
+  );
+
+  final String id;
+  final int amount;
+  final String currency;
+  final String status;
+  final String? reason;
+  final String? decisionNote;
+  final DateTime? decidedAt;
+
+  /// First day of the payroll month it is (or will be) deducted in.
+  final DateTime? deductMonth;
+  final DateTime? createdAt;
+}
+
+/// Answer of `GET /api/mobile/advances`.
+class AdvancesOverview {
+  const AdvancesOverview({
+    required this.canRequest,
+    required this.currency,
+    required this.outstanding,
+    required this.advances,
+    this.maxAmount,
+  });
+
+  factory AdvancesOverview.fromJson(Map<String, dynamic> json) =>
+      AdvancesOverview(
+        canRequest: json['canRequest'] == true,
+        currency: _string(json['currency']) ?? 'EGP',
+        maxAmount: _int(json['maxAmount']),
+        outstanding: _int(json['outstanding']) ?? 0,
+        advances: _list(json['advances']).map(SalaryAdvance.fromJson).toList(),
+      );
+
+  /// False when the company's plan does not include advances.
+  final bool canRequest;
+  final String currency;
+
+  /// Most the employee can ask for now; null when no salary is on file
+  /// (the server then applies no salary limit).
+  final int? maxAmount;
+
+  /// Pending and approved advances not yet deducted.
+  final int outstanding;
+  final List<SalaryAdvance> advances;
+}
+
+/// `YYYY-MM` from the server, as the first day of that month.
+DateTime? parseApiMonth(Object? value) {
+  if (value is! String) return null;
+  final match = RegExp(r'^(\d{4})-(\d{2})$').firstMatch(value.trim());
+  if (match == null) return null;
+  final month = int.parse(match.group(2)!);
+  if (month < 1 || month > 12) return null;
+  return DateTime(int.parse(match.group(1)!), month);
 }

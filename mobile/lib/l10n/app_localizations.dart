@@ -712,6 +712,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check the dates: the end date must be on or after the start date.'**
   String get errInvalidDateRange;
+
+  /// No description provided for @navAdvances.
+  ///
+  /// In en, this message translates to:
+  /// **'Advances'**
+  String get navAdvances;
+
+  /// Short label for Egyptian pounds shown after amounts.
+  ///
+  /// In en, this message translates to:
+  /// **'EGP'**
+  String get currencyEgp;
+
+  /// An amount with its currency, e.g. 1,500 EGP.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} {currency}'**
+  String moneyAmount(String amount, String currency);
+
+  /// No description provided for @advancesAvailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You can request up to'**
+  String get advancesAvailableTitle;
+
+  /// No description provided for @advancesNoLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Your company reviews each request.'**
+  String get advancesNoLimit;
+
+  /// No description provided for @advancesOutstanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet deducted from your salary: {amount}'**
+  String advancesOutstanding(String amount);
+
+  /// No description provided for @advancesNoneAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t request a new advance until your current advances are deducted from your salary.'**
+  String get advancesNoneAvailable;
+
+  /// No description provided for @myAdvances.
+  ///
+  /// In en, this message translates to:
+  /// **'My advances'**
+  String get myAdvances;
+
+  /// No description provided for @noAdvances.
+  ///
+  /// In en, this message translates to:
+  /// **'No advance requests yet'**
+  String get noAdvances;
+
+  /// No description provided for @newAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Request an advance'**
+  String get newAdvance;
+
+  /// No description provided for @advanceAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get advanceAmount;
+
+  /// No description provided for @advanceAmountHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole Egyptian pounds, no piasters'**
+  String get advanceAmountHelper;
+
+  /// No description provided for @advanceMaxHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Available to you: {amount}'**
+  String advanceMaxHint(String amount);
+
+  /// No description provided for @advanceReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (optional)'**
+  String get advanceReason;
+
+  /// No description provided for @advanceRequestedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested {date}'**
+  String advanceRequestedOn(String date);
+
+  /// No description provided for @advanceDeductIn.
+  ///
+  /// In en, this message translates to:
+  /// **'To be deducted from {month} payroll'**
+  String advanceDeductIn(String month);
+
+  /// No description provided for @advanceDeductedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Deducted from {month} payroll'**
+  String advanceDeductedIn(String month);
+
+  /// No description provided for @advanceDecisionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'HR note: {note}'**
+  String advanceDecisionNote(String note);
+
+  /// No description provided for @advancePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get advancePending;
+
+  /// No description provided for @advanceApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get advanceApproved;
+
+  /// No description provided for @advanceRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get advanceRejected;
+
+  /// No description provided for @advanceCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get advanceCancelled;
+
+  /// No description provided for @advanceDeducted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deducted'**
+  String get advanceDeducted;
+
+  /// No description provided for @advanceSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance request sent'**
+  String get advanceSubmitted;
+
+  /// No description provided for @errAdvanceAmountInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole amount above zero.'**
+  String get errAdvanceAmountInvalid;
+
+  /// No description provided for @errAdvanceAmountTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This amount is too large.'**
+  String get errAdvanceAmountTooLarge;
+
+  /// No description provided for @errAdvanceAboveLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The most you can request right now is {amount}.'**
+  String errAdvanceAboveLimit(String amount);
+
+  /// No description provided for @errAdvanceAboveSalary.
+  ///
+  /// In en, this message translates to:
+  /// **'This amount is more than your monthly salary allows.'**
+  String get errAdvanceAboveSalary;
+
+  /// No description provided for @errAdvancesUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Salary advances are not enabled for your company.'**
+  String get errAdvancesUnavailable;
+
+  /// No description provided for @errInvalidAdvance.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the amount: it must be a whole number of pounds above zero.'**
+  String get errInvalidAdvance;
 }
 
 class _AppLocalizationsDelegate

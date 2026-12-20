@@ -122,6 +122,13 @@ void main() {
           'balances': <Object>[],
           'requests': <Object>[],
         }),
+        'GET /api/mobile/advances': (_) => json({
+          'canRequest': true,
+          'currency': 'EGP',
+          'maxAmount': null,
+          'outstanding': 0,
+          'advances': <Object>[],
+        }),
       });
       final harness = Harness(server);
       await harness.pump(tester);
@@ -185,6 +192,13 @@ void main() {
         'leaveTypes': <Object>[],
         'balances': <Object>[],
         'requests': <Object>[],
+      }),
+      'GET /api/mobile/advances': (_) => json({
+        'canRequest': true,
+        'currency': 'EGP',
+        'maxAmount': null,
+        'outstanding': 0,
+        'advances': <Object>[],
       }),
       'POST /api/mobile/clock/challenge': (_) => json({
         'verificationRequired': false,

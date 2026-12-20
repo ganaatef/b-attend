@@ -81,6 +81,15 @@ String apiErrorMessage(AppLocalizations l, ApiException error) {
     case 'INVALID_DATE_RANGE':
     case 'INVALID_LEAVE_REQUEST':
       return l.errInvalidDateRange;
+    case 'ADVANCES_FEATURE_UNAVAILABLE':
+      return l.errAdvancesUnavailable;
+    case 'INVALID_ADVANCE_REQUEST':
+      return l.errInvalidAdvance;
+    case 'ADVANCE_ABOVE_LIMIT':
+      final max = error.body?['maxAmount'];
+      if (max is! num) return l.errAdvanceAboveSalary;
+      if (max <= 0) return l.advancesNoneAvailable;
+      return l.errAdvanceAboveLimit(formatMoney(l, max.round()));
     default:
       return l.errUnknown(error.code);
   }
@@ -131,6 +140,53 @@ String leaveStatusLabel(AppLocalizations l, String status) {
     default:
       return status;
   }
+}
+
+String advanceStatusLabel(AppLocalizations l, String status) {
+  switch (status) {
+    case AdvanceStatus.pending:
+      return l.advancePending;
+    case AdvanceStatus.approved:
+      return l.advanceApproved;
+    case AdvanceStatus.rejected:
+      return l.advanceRejected;
+    case AdvanceStatus.cancelled:
+      return l.advanceCancelled;
+    case AdvanceStatus.deducted:
+      return l.advanceDeducted;
+    default:
+      return status;
+  }
+}
+
+/// Whole pounds with the currency: "1,500 ج.م" / "1,500 EGP".
+String formatMoney(AppLocalizations l, int amount, [String currency = 'EGP']) {
+  final number = NumberFormat.decimalPattern(l.localeName).format(amount);
+  return l.moneyAmount(number, currency == 'EGP' ? l.currencyEgp : currency);
+}
+
+/// "January 2027" / "يناير 2027".
+String formatMonth(String locale, DateTime? value) =>
+    value == null ? '—' : DateFormat.yMMMM(locale).format(value);
+
+/// Reads a typed amount, accepting Arabic-Indic digits and thousands
+/// separators. Null when it is not a whole number.
+int? parseWholeAmount(String text) {
+  final buffer = StringBuffer();
+  for (final rune in text.trim().runes) {
+    if (rune >= 0x30 && rune <= 0x39) {
+      buffer.writeCharCode(rune);
+    } else if (rune >= 0x0660 && rune <= 0x0669) {
+      buffer.writeCharCode(rune - 0x0660 + 0x30); // ٠–٩
+    } else if (rune >= 0x06F0 && rune <= 0x06F9) {
+      buffer.writeCharCode(rune - 0x06F0 + 0x30); // ۰–۹
+    } else if (rune == 0x2C || rune == 0x066C || rune == 0x20) {
+      continue; // , ٬ and spaces between thousands
+    } else {
+      return null;
+    }
+  }
+  return buffer.isEmpty ? null : int.tryParse(buffer.toString());
 }
 
 String formatTime(String locale, DateTime? value) =>

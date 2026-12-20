@@ -59,6 +59,21 @@ class BAttendApi {
     });
     return LeaveRequest.fromJson(json);
   }
+
+  Future<AdvancesOverview> advances() async =>
+      AdvancesOverview.fromJson(await client.get('/api/mobile/advances'));
+
+  /// Asks for a salary advance of [amount] whole pounds.
+  Future<SalaryAdvance> requestAdvance({
+    required int amount,
+    String? reason,
+  }) async {
+    final json = await client.post('/api/mobile/advances', {
+      'amount': amount,
+      if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+    });
+    return SalaryAdvance.fromJson(json);
+  }
 }
 
 /// `YYYY-MM-DD` as expected by the server's `z.string().date()`.
