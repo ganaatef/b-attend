@@ -52,7 +52,11 @@ String apiErrorMessage(AppLocalizations l, ApiException error) {
     case 'CLOCK_IN_REQUIRED':
       return l.errClockInRequired;
     case 'NO_SCHEDULE':
-      return l.errNoSchedule;
+      return switch (error.body?['dayType']) {
+        DayType.holiday => l.errNoScheduleHoliday,
+        DayType.dayOff => l.errNoScheduleDayOff,
+        _ => l.errNoSchedule,
+      };
     case 'MOBILE_CLOCK_DISABLED':
       return l.errMobileClockDisabled;
     case 'VERIFICATION_REQUIRED':
@@ -81,6 +85,16 @@ String apiErrorMessage(AppLocalizations l, ApiException error) {
     case 'INVALID_DATE_RANGE':
     case 'INVALID_LEAVE_REQUEST':
       return l.errInvalidDateRange;
+    case 'ONLY_PUBLIC_HOLIDAYS':
+      return l.errOnlyPublicHolidays;
+    case 'INVALID_DATE':
+    case 'END_BEFORE_START':
+    case 'MISSION_TOO_LONG':
+    case 'MISSION_TOO_OLD':
+    case 'MISSION_TOO_FAR_AHEAD':
+    case 'OVERLAPPING_MISSION':
+    case 'NOT_CANCELLABLE':
+      return missionCodeMessage(l, error.code)!;
     case 'ADVANCES_FEATURE_UNAVAILABLE':
       return l.errAdvancesUnavailable;
     case 'INVALID_ADVANCE_REQUEST':
@@ -94,6 +108,55 @@ String apiErrorMessage(AppLocalizations l, ApiException error) {
       return l.errUnknown(error.code);
   }
 }
+
+/// Errors of the missions endpoints. `NOT_FOUND` there means the mission is
+/// gone (elsewhere it is a missing route, so it is only mapped here).
+String missionErrorMessage(AppLocalizations l, Object error) {
+  if (error is ApiException && error.code == 'NOT_FOUND') {
+    return l.errMissionNotFound;
+  }
+  return errorMessage(l, error);
+}
+
+/// Message for a mission error code from the server or from
+/// [missionDateError]; null for other codes.
+String? missionCodeMessage(AppLocalizations l, String code) => switch (code) {
+  'INVALID_DATE' => l.errMissionInvalidDate,
+  'END_BEFORE_START' => l.errMissionEndBeforeStart,
+  'MISSION_TOO_LONG' => l.errMissionTooLong,
+  'MISSION_TOO_OLD' => l.errMissionTooOld,
+  'MISSION_TOO_FAR_AHEAD' => l.errMissionTooFarAhead,
+  'OVERLAPPING_MISSION' => l.errOverlappingMission,
+  'NOT_CANCELLABLE' => l.errMissionNotCancellable,
+  _ => null,
+};
+
+String missionStatusLabel(AppLocalizations l, String status) {
+  switch (status) {
+    case MissionStatus.pending:
+      return l.missionPending;
+    case MissionStatus.approved:
+      return l.missionApproved;
+    case MissionStatus.rejected:
+      return l.missionRejected;
+    case MissionStatus.cancelled:
+      return l.missionCancelled;
+    default:
+      return status;
+  }
+}
+
+/// What the day type of a punch means for the employee, or null on a normal
+/// working day.
+String? dayTypeMessage(
+  AppLocalizations l, {
+  required String? dayType,
+  required bool restDayWork,
+}) => switch (dayType) {
+  DayType.holiday => restDayWork ? l.dayTypeHolidayWork : l.dayTypeHoliday,
+  DayType.dayOff => restDayWork ? l.dayTypeDayOffWork : l.dayTypeDayOff,
+  _ => null,
+};
 
 /// The trust engine's reasons are English sentences
 /// (src/lib/attendance/trust-engine.ts); translate the ones employees see

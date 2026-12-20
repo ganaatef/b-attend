@@ -95,6 +95,13 @@ class ApiClient {
     );
   }
 
+  Future<Map<String, dynamic>> delete(String path) async {
+    return _send(
+      () async => _http.delete(_uri(path), headers: await _headers(auth: true)),
+      auth: true,
+    );
+  }
+
   Future<Map<String, dynamic>> _send(
     Future<http.Response> Function() request, {
     required bool auth,

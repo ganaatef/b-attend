@@ -892,6 +892,276 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check the amount: it must be a whole number of pounds above zero.'**
   String get errInvalidAdvance;
+
+  /// No description provided for @errOnlyPublicHolidays.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day you picked is a public holiday, so you don\'t need leave for them.'**
+  String get errOnlyPublicHolidays;
+
+  /// No description provided for @navMissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Missions'**
+  String get navMissions;
+
+  /// No description provided for @missionsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A mission lets you clock in away from your branch on the days your manager approves.'**
+  String get missionsIntro;
+
+  /// No description provided for @myMissions.
+  ///
+  /// In en, this message translates to:
+  /// **'My missions'**
+  String get myMissions;
+
+  /// No description provided for @noMissions.
+  ///
+  /// In en, this message translates to:
+  /// **'No mission requests yet'**
+  String get noMissions;
+
+  /// No description provided for @newMission.
+  ///
+  /// In en, this message translates to:
+  /// **'Request a mission'**
+  String get newMission;
+
+  /// No description provided for @missionStartDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date: {date}'**
+  String missionStartDate(String date);
+
+  /// No description provided for @missionEndDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Until: {date}'**
+  String missionEndDate(String date);
+
+  /// No description provided for @missionAddEndDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an end date (more than one day)'**
+  String get missionAddEndDate;
+
+  /// No description provided for @missionRemoveEndDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the end date'**
+  String get missionRemoveEndDate;
+
+  /// No description provided for @missionReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get missionReason;
+
+  /// No description provided for @missionReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Visiting a client in Maadi'**
+  String get missionReasonHint;
+
+  /// No description provided for @missionLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Place (optional)'**
+  String get missionLocation;
+
+  /// No description provided for @missionDecisionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Manager\'s note: {note}'**
+  String missionDecisionNote(String note);
+
+  /// No description provided for @missionPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get missionPending;
+
+  /// No description provided for @missionApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get missionApproved;
+
+  /// No description provided for @missionRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get missionRejected;
+
+  /// No description provided for @missionCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get missionCancelled;
+
+  /// No description provided for @missionCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel mission'**
+  String get missionCancel;
+
+  /// No description provided for @missionCancelConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this mission request?'**
+  String get missionCancelConfirm;
+
+  /// No description provided for @missionKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get missionKeep;
+
+  /// No description provided for @missionCancelledNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Mission cancelled'**
+  String get missionCancelledNotice;
+
+  /// No description provided for @missionSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Mission request sent to your manager'**
+  String get missionSubmitted;
+
+  /// No description provided for @missionTodayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved mission today'**
+  String get missionTodayTitle;
+
+  /// No description provided for @missionTodayBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can clock in from outside your branch today.'**
+  String get missionTodayBody;
+
+  /// No description provided for @missionTodayPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Place: {place}'**
+  String missionTodayPlace(String place);
+
+  /// No description provided for @errMissionReasonShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Write at least 3 characters.'**
+  String get errMissionReasonShort;
+
+  /// No description provided for @errMissionInvalidDate.
+  ///
+  /// In en, this message translates to:
+  /// **'This date is not valid.'**
+  String get errMissionInvalidDate;
+
+  /// No description provided for @errMissionEndBeforeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'The end date must be on or after the start date.'**
+  String get errMissionEndBeforeStart;
+
+  /// No description provided for @errMissionTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'A mission can be at most 31 days.'**
+  String get errMissionTooLong;
+
+  /// No description provided for @errMissionTooOld.
+  ///
+  /// In en, this message translates to:
+  /// **'A mission can start at most 7 days ago.'**
+  String get errMissionTooOld;
+
+  /// No description provided for @errMissionTooFarAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'A mission can start at most 90 days from today.'**
+  String get errMissionTooFarAhead;
+
+  /// No description provided for @errOverlappingMission.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have a mission on these days.'**
+  String get errOverlappingMission;
+
+  /// No description provided for @errMissionNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This mission no longer exists.'**
+  String get errMissionNotFound;
+
+  /// No description provided for @errMissionNotCancellable.
+  ///
+  /// In en, this message translates to:
+  /// **'This mission can no longer be cancelled.'**
+  String get errMissionNotCancellable;
+
+  /// No description provided for @outsideWorkAreaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re outside the work area'**
+  String get outsideWorkAreaTitle;
+
+  /// No description provided for @outsideWorkAreaBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no approved mission today. If you\'re working away from the branch, request a mission so your manager can approve it.'**
+  String get outsideWorkAreaBody;
+
+  /// No description provided for @resultOnMission.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded on your approved mission.'**
+  String get resultOnMission;
+
+  /// No description provided for @resultAtOtherBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded at a branch other than yours.'**
+  String get resultAtOtherBranch;
+
+  /// No description provided for @dayTypeHoliday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today is a public holiday.'**
+  String get dayTypeHoliday;
+
+  /// No description provided for @dayTypeDayOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Today is your day off.'**
+  String get dayTypeDayOff;
+
+  /// No description provided for @dayTypeHolidayWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Today is a public holiday — clocking in counts as work on a public holiday.'**
+  String get dayTypeHolidayWork;
+
+  /// No description provided for @dayTypeDayOffWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Today is your day off — clocking in counts as work on a day off.'**
+  String get dayTypeDayOffWork;
+
+  /// No description provided for @errNoScheduleHoliday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today is a public holiday, and clocking in isn\'t open to you today. If you were asked to work, ask your manager to add a shift.'**
+  String get errNoScheduleHoliday;
+
+  /// No description provided for @errNoScheduleDayOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Today is your day off, and clocking in isn\'t open to you today. If you were asked to work, ask your manager to add a shift.'**
+  String get errNoScheduleDayOff;
 }
 
 class _AppLocalizationsDelegate

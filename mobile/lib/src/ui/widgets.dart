@@ -95,6 +95,41 @@ class ErrorBanner extends StatelessWidget {
   }
 }
 
+/// A request's status as a small tinted pill.
+class StatusChip extends StatelessWidget {
+  const StatusChip({super.key, required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(color: color, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
+
+/// Status colours shared by the requests screens; readable in dark mode.
+Color approvedColor(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? Colors.green.shade300
+    : Colors.green.shade700;
+
+Color pendingColor(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? Colors.amber.shade300
+    : Colors.amber.shade800;
+
 /// Generic loading / error / content switcher for a Future.
 class AsyncBody<T> extends StatelessWidget {
   const AsyncBody({

@@ -2,7 +2,8 @@
 
 The employee app for B-Attend: clock in / clock out with GPS and Google Play
 Integrity, see today's shift and upcoming shifts, recent punches, leave
-balances, and leave requests. Arabic first (right-to-left) with an English
+balances, leave requests, missions (مأمورية, approved work away from the
+branch) and salary advances. Arabic first (right-to-left) with an English
 toggle.
 
 | | |
@@ -107,6 +108,17 @@ a Play **internal testing** track.
    Attendance Trust Engine combines geofence, GPS accuracy, device trust and
    the mock-location signal into **Accepted**, **Needs manager review** or
    **Rejected**. The app shows that verdict and the reasons.
+
+**Missions.** On a day with an approved mission (`GET /api/mobile/missions`
+answers `approvedMissionToday`) the home screen shows a "mission today"
+badge and the server accepts a punch outside the geofence. A punch outside
+the work area with no mission comes back with `code: "OUTSIDE_WORK_AREA"` and
+`suggestedAction: "REQUEST_MISSION"`; the verdict sheet then offers "Request a
+mission", which opens the request form for today
+(`POST /api/mobile/missions`). The sheet also says when the day is a public
+holiday or the employee's day off (`dayType`, `restDayWork`). The Missions
+tab lists requests and cancels pending ones, or approved ones that have not
+started (`DELETE /api/mobile/missions/{id}`).
 
 Server side, `isMocked: true` is always treated as high risk, and
 `isMocked: false` is only believed when Play Integrity verified the same

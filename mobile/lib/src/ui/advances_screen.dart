@@ -227,26 +227,16 @@ class _StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final color = switch (status) {
-      AdvanceStatus.approved =>
-        dark ? Colors.green.shade300 : Colors.green.shade700,
+      AdvanceStatus.approved => approvedColor(context),
       AdvanceStatus.deducted => scheme.primary,
       AdvanceStatus.rejected => scheme.error,
       AdvanceStatus.cancelled => scheme.outline,
-      _ => dark ? Colors.amber.shade300 : Colors.amber.shade800,
+      _ => pendingColor(context),
     };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.5)),
-      ),
-      child: Text(
-        advanceStatusLabel(AppLocalizations.of(context), status),
-        style: TextStyle(color: color, fontWeight: FontWeight.w600),
-      ),
+    return StatusChip(
+      label: advanceStatusLabel(AppLocalizations.of(context), status),
+      color: color,
     );
   }
 }

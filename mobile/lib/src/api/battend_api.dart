@@ -74,6 +74,63 @@ class BAttendApi {
     });
     return SalaryAdvance.fromJson(json);
   }
+
+  Future<MissionsOverview> missions() async =>
+      MissionsOverview.fromJson(await client.get('/api/mobile/missions'));
+
+  /// Asks for a mission from [date] to [endDate] (one day when null or the
+  /// same day).
+  Future<Mission> requestMission({
+    required DateTime date,
+    DateTime? endDate,
+    required String reason,
+    String? location,
+  }) async {
+    final json = await client.post(
+      '/api/mobile/missions',
+      missionRequestBody(
+        date: date,
+        endDate: endDate,
+        reason: reason,
+        location: location,
+      ),
+    );
+    return Mission.fromJson(_mission(json));
+  }
+
+  /// Cancels a pending mission, or an approved one that has not started.
+  Future<Mission> cancelMission(String id) async {
+    final json = await client.delete(
+      '/api/mobile/missions/${Uri.encodeComponent(id)}',
+    );
+    return Mission.fromJson(_mission(json));
+  }
+
+  Map<String, dynamic> _mission(Map<String, dynamic> json) {
+    final mission = json['mission'];
+    if (mission is! Map<String, dynamic>) {
+      throw ApiException(ApiException.invalidResponse);
+    }
+    return mission;
+  }
+}
+
+/// Body of `POST /api/mobile/missions`. The end date is left out for a
+/// one-day mission and the location when it is empty.
+Map<String, dynamic> missionRequestBody({
+  required DateTime date,
+  DateTime? endDate,
+  required String reason,
+  String? location,
+}) {
+  final place = location?.trim() ?? '';
+  return {
+    'date': formatApiDate(date),
+    if (endDate != null && formatApiDate(endDate) != formatApiDate(date))
+      'endDate': formatApiDate(endDate),
+    'reason': reason.trim(),
+    if (place.isNotEmpty) 'location': place,
+  };
 }
 
 /// `YYYY-MM-DD` as expected by the server's `z.string().date()`.

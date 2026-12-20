@@ -480,4 +480,159 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errInvalidAdvance =>
       'Check the amount: it must be a whole number of pounds above zero.';
+
+  @override
+  String get errOnlyPublicHolidays =>
+      'Every day you picked is a public holiday, so you don\'t need leave for them.';
+
+  @override
+  String get navMissions => 'Missions';
+
+  @override
+  String get missionsIntro =>
+      'A mission lets you clock in away from your branch on the days your manager approves.';
+
+  @override
+  String get myMissions => 'My missions';
+
+  @override
+  String get noMissions => 'No mission requests yet';
+
+  @override
+  String get newMission => 'Request a mission';
+
+  @override
+  String missionStartDate(String date) {
+    return 'Date: $date';
+  }
+
+  @override
+  String missionEndDate(String date) {
+    return 'Until: $date';
+  }
+
+  @override
+  String get missionAddEndDate => 'Add an end date (more than one day)';
+
+  @override
+  String get missionRemoveEndDate => 'Remove the end date';
+
+  @override
+  String get missionReason => 'Reason';
+
+  @override
+  String get missionReasonHint => 'e.g. Visiting a client in Maadi';
+
+  @override
+  String get missionLocation => 'Place (optional)';
+
+  @override
+  String missionDecisionNote(String note) {
+    return 'Manager\'s note: $note';
+  }
+
+  @override
+  String get missionPending => 'Pending';
+
+  @override
+  String get missionApproved => 'Approved';
+
+  @override
+  String get missionRejected => 'Rejected';
+
+  @override
+  String get missionCancelled => 'Cancelled';
+
+  @override
+  String get missionCancel => 'Cancel mission';
+
+  @override
+  String get missionCancelConfirm => 'Cancel this mission request?';
+
+  @override
+  String get missionKeep => 'Keep it';
+
+  @override
+  String get missionCancelledNotice => 'Mission cancelled';
+
+  @override
+  String get missionSubmitted => 'Mission request sent to your manager';
+
+  @override
+  String get missionTodayTitle => 'Approved mission today';
+
+  @override
+  String get missionTodayBody =>
+      'You can clock in from outside your branch today.';
+
+  @override
+  String missionTodayPlace(String place) {
+    return 'Place: $place';
+  }
+
+  @override
+  String get errMissionReasonShort => 'Write at least 3 characters.';
+
+  @override
+  String get errMissionInvalidDate => 'This date is not valid.';
+
+  @override
+  String get errMissionEndBeforeStart =>
+      'The end date must be on or after the start date.';
+
+  @override
+  String get errMissionTooLong => 'A mission can be at most 31 days.';
+
+  @override
+  String get errMissionTooOld => 'A mission can start at most 7 days ago.';
+
+  @override
+  String get errMissionTooFarAhead =>
+      'A mission can start at most 90 days from today.';
+
+  @override
+  String get errOverlappingMission =>
+      'You already have a mission on these days.';
+
+  @override
+  String get errMissionNotFound => 'This mission no longer exists.';
+
+  @override
+  String get errMissionNotCancellable =>
+      'This mission can no longer be cancelled.';
+
+  @override
+  String get outsideWorkAreaTitle => 'You\'re outside the work area';
+
+  @override
+  String get outsideWorkAreaBody =>
+      'You have no approved mission today. If you\'re working away from the branch, request a mission so your manager can approve it.';
+
+  @override
+  String get resultOnMission => 'Recorded on your approved mission.';
+
+  @override
+  String get resultAtOtherBranch => 'Recorded at a branch other than yours.';
+
+  @override
+  String get dayTypeHoliday => 'Today is a public holiday.';
+
+  @override
+  String get dayTypeDayOff => 'Today is your day off.';
+
+  @override
+  String get dayTypeHolidayWork =>
+      'Today is a public holiday — clocking in counts as work on a public holiday.';
+
+  @override
+  String get dayTypeDayOffWork =>
+      'Today is your day off — clocking in counts as work on a day off.';
+
+  @override
+  String get errNoScheduleHoliday =>
+      'Today is a public holiday, and clocking in isn\'t open to you today. If you were asked to work, ask your manager to add a shift.';
+
+  @override
+  String get errNoScheduleDayOff =>
+      'Today is your day off, and clocking in isn\'t open to you today. If you were asked to work, ask your manager to add a shift.';
 }

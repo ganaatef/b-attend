@@ -474,4 +474,156 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get errInvalidAdvance =>
       'راجع المبلغ: يجب أن يكون عددًا صحيحًا من الجنيهات أكبر من صفر.';
+
+  @override
+  String get errOnlyPublicHolidays =>
+      'كل الأيام التي اخترتها عطلات رسمية، فلا تحتاج إجازة فيها.';
+
+  @override
+  String get navMissions => 'المأموريات';
+
+  @override
+  String get missionsIntro =>
+      'المأمورية تسمح لك بتسجيل الحضور من خارج الفرع في الأيام التي يوافق عليها مديرك.';
+
+  @override
+  String get myMissions => 'طلبات المأمورية';
+
+  @override
+  String get noMissions => 'لا توجد طلبات مأمورية بعد';
+
+  @override
+  String get newMission => 'طلب مأمورية';
+
+  @override
+  String missionStartDate(String date) {
+    return 'التاريخ: $date';
+  }
+
+  @override
+  String missionEndDate(String date) {
+    return 'حتى: $date';
+  }
+
+  @override
+  String get missionAddEndDate => 'إضافة تاريخ نهاية (لأكثر من يوم)';
+
+  @override
+  String get missionRemoveEndDate => 'إزالة تاريخ النهاية';
+
+  @override
+  String get missionReason => 'السبب';
+
+  @override
+  String get missionReasonHint => 'مثلًا: زيارة عميل في المعادي';
+
+  @override
+  String get missionLocation => 'المكان (اختياري)';
+
+  @override
+  String missionDecisionNote(String note) {
+    return 'ملاحظة المدير: $note';
+  }
+
+  @override
+  String get missionPending => 'قيد المراجعة';
+
+  @override
+  String get missionApproved => 'معتمدة';
+
+  @override
+  String get missionRejected => 'مرفوضة';
+
+  @override
+  String get missionCancelled => 'ملغاة';
+
+  @override
+  String get missionCancel => 'إلغاء المأمورية';
+
+  @override
+  String get missionCancelConfirm => 'هل تريد إلغاء طلب المأمورية هذا؟';
+
+  @override
+  String get missionKeep => 'تراجع';
+
+  @override
+  String get missionCancelledNotice => 'تم إلغاء المأمورية';
+
+  @override
+  String get missionSubmitted => 'تم إرسال طلب المأمورية لمديرك';
+
+  @override
+  String get missionTodayTitle => 'لديك مأمورية معتمدة اليوم';
+
+  @override
+  String get missionTodayBody => 'يمكنك تسجيل الحضور اليوم من خارج الفرع.';
+
+  @override
+  String missionTodayPlace(String place) {
+    return 'المكان: $place';
+  }
+
+  @override
+  String get errMissionReasonShort => 'اكتب السبب في 3 أحرف على الأقل.';
+
+  @override
+  String get errMissionInvalidDate => 'التاريخ غير صحيح.';
+
+  @override
+  String get errMissionEndBeforeStart =>
+      'تاريخ النهاية يجب أن يكون في يوم البداية أو بعده.';
+
+  @override
+  String get errMissionTooLong => 'لا يمكن أن تزيد المأمورية عن 31 يومًا.';
+
+  @override
+  String get errMissionTooOld => 'لا يمكن طلب مأمورية بدأت منذ أكثر من 7 أيام.';
+
+  @override
+  String get errMissionTooFarAhead =>
+      'لا يمكن طلب مأمورية تبدأ بعد أكثر من 90 يومًا من اليوم.';
+
+  @override
+  String get errOverlappingMission => 'لديك مأمورية بالفعل في هذه الأيام.';
+
+  @override
+  String get errMissionNotFound => 'هذه المأمورية لم تعد موجودة.';
+
+  @override
+  String get errMissionNotCancellable => 'لم يعد ممكنًا إلغاء هذه المأمورية.';
+
+  @override
+  String get outsideWorkAreaTitle => 'أنت خارج نطاق العمل';
+
+  @override
+  String get outsideWorkAreaBody =>
+      'لا توجد لك مأمورية معتمدة اليوم. لو كنت تعمل خارج الفرع بتكليف، اطلب مأمورية ليوافق عليها مديرك.';
+
+  @override
+  String get resultOnMission => 'سُجّلت ضمن مأموريتك المعتمدة.';
+
+  @override
+  String get resultAtOtherBranch => 'سُجّلت في فرع غير فرعك.';
+
+  @override
+  String get dayTypeHoliday => 'اليوم عطلة رسمية.';
+
+  @override
+  String get dayTypeDayOff => 'اليوم يوم راحتك.';
+
+  @override
+  String get dayTypeHolidayWork =>
+      'اليوم عطلة رسمية، والحضور فيها يُحسب عملًا في عطلة رسمية.';
+
+  @override
+  String get dayTypeDayOffWork =>
+      'اليوم يوم راحتك، والحضور فيه يُحسب عملًا في يوم راحة.';
+
+  @override
+  String get errNoScheduleHoliday =>
+      'اليوم عطلة رسمية، وتسجيل الحضور فيه غير متاح لك. لو مطلوب منك العمل، اطلب من مديرك إضافة وردية.';
+
+  @override
+  String get errNoScheduleDayOff =>
+      'اليوم يوم راحتك، وتسجيل الحضور فيه غير متاح لك. لو مطلوب منك العمل، اطلب من مديرك إضافة وردية.';
 }

@@ -6,12 +6,17 @@ import '../clock/clock_service.dart';
 import '../clock/location_service.dart';
 import 'app_scope.dart';
 import 'messages.dart';
+import 'missions_screen.dart';
 import 'widgets.dart';
 
 class HomeData {
-  const HomeData(this.dashboard, this.upcoming);
+  const HomeData(this.dashboard, this.upcoming, [this.missions]);
   final Dashboard dashboard;
   final List<ScheduleDay> upcoming;
+
+  /// Null when the missions could not be loaded; the home screen works
+  /// without them.
+  final MissionsOverview? missions;
 }
 
 class HomeScreen extends StatefulWidget {
@@ -25,6 +30,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<HomeData>? _future;
   ClockStage? _stage;
 
+  /// The company's today from the last missions answer.
+  DateTime? _missionsToday;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -33,18 +41,24 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<HomeData> _load() async {
     final api = AppScope.of(context).api;
-    final results = await Future.wait<Object>([
+    final results = await Future.wait<Object?>([
       api.dashboard(),
       api.schedule(),
+      api.missions().then<MissionsOverview?>(
+        (value) => value,
+        onError: (Object _) => null,
+      ),
     ]);
     final dashboard = results[0] as Dashboard;
     final schedule = results[1] as List<ScheduleDay>;
+    final missions = results[2] as MissionsOverview?;
     final today = DateUtils.dateOnly(DateTime.now());
     final upcoming = schedule
         .where((day) => day.date != null && day.date!.isAfter(today))
         .take(7)
         .toList();
-    return HomeData(dashboard, upcoming);
+    _missionsToday = missions?.today;
+    return HomeData(dashboard, upcoming, missions);
   }
 
   Future<void> _refresh() async {
@@ -73,7 +87,8 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       if (!mounted) return;
       setState(() => _stage = null);
-      await showClockResult(context, result);
+      final requestMission = await showClockResult(context, result);
+      if (requestMission && mounted) await _requestMission();
       if (mounted) await _refresh();
     } on MockLocationException {
       if (!mounted) return;
@@ -117,6 +132,12 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       if (error is! LocationException) await _refresh();
     }
+  }
+
+  /// Opens the mission form for today, after a punch outside the work area.
+  Future<void> _requestMission() async {
+    final today = _missionsToday ?? DateUtils.dateOnly(DateTime.now());
+    await openMissionForm(context, initialDate: today, today: today);
   }
 
   @override
@@ -165,6 +186,10 @@ class _HomeScreenState extends State<HomeScreen> {
               style: theme.textTheme.bodyMedium,
             ),
           ),
+        if (data.missions?.onMissionToday ?? false) ...[
+          const SizedBox(height: 16),
+          MissionTodayBanner(mission: data.missions!.missionToday),
+        ],
         const SizedBox(height: 20),
         Card(
           child: Padding(
@@ -359,8 +384,9 @@ class _ClockButton extends StatelessWidget {
   }
 }
 
-/// Bottom sheet with the server's verdict on a punch.
-Future<void> showClockResult(BuildContext context, ClockResult result) {
+/// Bottom sheet with the server's verdict on a punch. Completes with true
+/// when the employee chose to request a mission from it.
+Future<bool> showClockResult(BuildContext context, ClockResult result) async {
   final l = AppLocalizations.of(context);
   final locale = Localizations.localeOf(context).toLanguageTag();
   final (title, icon, color) = switch (result.status) {
@@ -380,63 +406,157 @@ Future<void> showClockResult(BuildContext context, ClockResult result) {
   final reasons = result.status == PunchStatus.accepted
       ? const <String>[]
       : result.reasons.map((reason) => trustReason(l, reason)).toSet().toList();
+  final dayNote = dayTypeMessage(
+    l,
+    dayType: result.dayType,
+    restDayWork: result.restDayWork,
+  );
+  final notes = <String>[
+    ?dayNote,
+    if (result.missionId != null) l.resultOnMission,
+    if (result.atOtherBranch) l.resultAtOtherBranch,
+  ];
 
-  return showModalBottomSheet<void>(
+  final choice = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
     builder: (context) => SafeArea(
-      child: Padding(
-        key: Key('clock.result.${result.status}'),
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Icon(icon, size: 64, color: color),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              result.type == PunchType.clockOut
-                  ? l.resultClockOut(time)
-                  : l.resultClockIn(time),
-              textAlign: TextAlign.center,
-            ),
-            if (result.insideGeofence == false) ...[
-              const SizedBox(height: 8),
-              Text(l.resultOutsideGeofence, textAlign: TextAlign.center),
-            ],
-            if (result.distanceMeters != null && result.distanceMeters! > 0)
+      // Scrolls on short screens, where the verdict, notes and the mission
+      // prompt don't all fit.
+      child: SingleChildScrollView(
+        child: Padding(
+          key: Key('clock.result.${result.status}'),
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Icon(icon, size: 64, color: color),
+              const SizedBox(height: 12),
               Text(
-                l.resultDistance(result.distanceMeters!.round()),
+                title,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                result.type == PunchType.clockOut
+                    ? l.resultClockOut(time)
+                    : l.resultClockIn(time),
                 textAlign: TextAlign.center,
               ),
-            if (reasons.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              Text(
-                l.resultReasons,
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              for (final reason in reasons)
+              if (result.insideGeofence == false) ...[
+                const SizedBox(height: 8),
+                Text(l.resultOutsideGeofence, textAlign: TextAlign.center),
+              ],
+              if (result.distanceMeters != null && result.distanceMeters! > 0)
+                Text(
+                  l.resultDistance(result.distanceMeters!.round()),
+                  textAlign: TextAlign.center,
+                ),
+              for (final note in notes)
                 Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text('• $reason'),
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    note,
+                    key: const Key('clock.result.note'),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              if (result.suggestsMission) ...[
+                const SizedBox(height: 16),
+                _OutsideWorkAreaPrompt(
+                  onRequest: () => Navigator.of(context).pop(true),
+                ),
+              ],
+              if (reasons.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Text(
+                  l.resultReasons,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                for (final reason in reasons)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text('• $reason'),
+                  ),
+              ],
+              const SizedBox(height: 20),
+              if (result.suggestsMission)
+                OutlinedButton(
+                  key: const Key('clock.result.ok'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(56),
+                  ),
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: Text(l.ok),
+                )
+              else
+                BigButton(
+                  key: const Key('clock.result.ok'),
+                  label: l.ok,
+                  icon: Icons.check,
+                  onPressed: () => Navigator.of(context).pop(false),
                 ),
             ],
-            const SizedBox(height: 20),
-            BigButton(
-              label: l.ok,
-              icon: Icons.check,
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ],
+          ),
         ),
       ),
     ),
   );
+  return choice ?? false;
+}
+
+/// "You're outside the work area" with a button to request a mission.
+class _OutsideWorkAreaPrompt extends StatelessWidget {
+  const _OutsideWorkAreaPrompt({required this.onRequest});
+
+  final VoidCallback onRequest;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      key: const Key('clock.outsideWorkArea'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: scheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.wrong_location, color: scheme.onSecondaryContainer),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l.outsideWorkAreaTitle,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: scheme.onSecondaryContainer,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            l.outsideWorkAreaBody,
+            style: TextStyle(color: scheme.onSecondaryContainer),
+          ),
+          const SizedBox(height: 12),
+          BigButton(
+            key: const Key('clock.requestMission'),
+            label: l.newMission,
+            icon: Icons.business_center_outlined,
+            onPressed: onRequest,
+          ),
+        ],
+      ),
+    );
+  }
 }

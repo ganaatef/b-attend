@@ -223,6 +223,13 @@ class ClockResult {
     this.decision,
     this.approvalRequired = false,
     this.idempotentReplay = false,
+    this.branchId,
+    this.atOtherBranch = false,
+    this.dayType,
+    this.restDayWork = false,
+    this.missionId,
+    this.code,
+    this.suggestedAction,
   });
 
   factory ClockResult.fromJson(Map<String, dynamic> json) {
@@ -245,6 +252,13 @@ class ClockResult {
           json['approvalRequired'] == true ||
           status == PunchStatus.needsApproval,
       idempotentReplay: json['idempotentReplay'] == true,
+      branchId: _string(json['branchId']),
+      atOtherBranch: json['atOtherBranch'] == true,
+      dayType: _string(json['dayType']),
+      restDayWork: json['restDayWork'] == true,
+      missionId: _string(json['missionId']),
+      code: _string(json['code']),
+      suggestedAction: _string(json['suggestedAction']),
     );
   }
 
@@ -260,6 +274,41 @@ class ClockResult {
   final List<String> reasons;
   final bool approvalRequired;
   final bool idempotentReplay;
+
+  /// Branch the punch was recorded at (the nearest one for employees who may
+  /// clock at any branch).
+  final String? branchId;
+
+  /// True when the punch was recorded at a branch other than the employee's.
+  final bool atOtherBranch;
+
+  /// [DayType] of the attendance day, e.g. a public holiday or a day off.
+  final String? dayType;
+
+  /// True when this counts as work on a day off or a public holiday.
+  final bool restDayWork;
+
+  /// The approved mission that covered a punch outside the work area.
+  final String? missionId;
+
+  /// `OUTSIDE_WORK_AREA` for an outside punch with no approved mission.
+  final String? code;
+
+  /// `REQUEST_MISSION` when the app should offer to ask for a mission.
+  final String? suggestedAction;
+
+  /// Outside the work area with no approved mission: offer "Request a
+  /// mission".
+  bool get suggestsMission =>
+      code == 'OUTSIDE_WORK_AREA' && suggestedAction == 'REQUEST_MISSION';
+}
+
+/// How the server classified an attendance day
+/// (`DayType` in src/lib/attendance/work-rules.ts).
+class DayType {
+  static const String workday = 'WORKDAY';
+  static const String dayOff = 'DAY_OFF';
+  static const String holiday = 'HOLIDAY';
 }
 
 class LeaveType {
@@ -451,4 +500,144 @@ DateTime? parseApiMonth(Object? value) {
   final month = int.parse(match.group(2)!);
   if (month < 1 || month > 12) return null;
   return DateTime(int.parse(match.group(1)!), month);
+}
+
+/// `YYYY-MM-DD` from the server, as that calendar day (local midnight).
+DateTime? parseApiDay(Object? value) {
+  if (value is! String) return null;
+  final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(value.trim());
+  if (match == null) return null;
+  final year = int.parse(match.group(1)!);
+  final month = int.parse(match.group(2)!);
+  final day = int.parse(match.group(3)!);
+  final date = DateTime(year, month, day);
+  // Rejects 2026-02-30 and the like instead of rolling over.
+  if (date.month != month || date.day != day) return null;
+  return date;
+}
+
+/// Calendar days from [from] to [to] (negative when [to] is earlier),
+/// ignoring the time of day and daylight-saving shifts.
+int daysBetween(DateTime from, DateTime to) => DateTime.utc(
+  to.year,
+  to.month,
+  to.day,
+).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
+
+class MissionStatus {
+  static const String pending = 'PENDING';
+  static const String approved = 'APPROVED';
+  static const String rejected = 'REJECTED';
+  static const String cancelled = 'CANCELLED';
+}
+
+/// A mission (مأمورية): approved work away from the branch. On an approved
+/// mission day a punch outside the geofence is accepted.
+class Mission {
+  const Mission({
+    required this.id,
+    required this.date,
+    required this.reason,
+    required this.status,
+    this.endDate,
+    this.location,
+    this.decisionNotes,
+    this.decidedAt,
+    this.createdAt,
+  });
+
+  factory Mission.fromJson(Map<String, dynamic> json) => Mission(
+    id: json['id'] as String,
+    date: parseApiDay(json['date']) ?? DateTime(1970),
+    endDate: parseApiDay(json['endDate']),
+    reason: _string(json['reason']) ?? '',
+    location: _string(json['location']),
+    status: _string(json['status']) ?? MissionStatus.pending,
+    decisionNotes: _string(json['decisionNotes']),
+    decidedAt: _date(json['decidedAt']),
+    createdAt: _date(json['createdAt']),
+  );
+
+  final String id;
+
+  /// First day (the company's calendar date).
+  final DateTime date;
+
+  /// Last day; null for a one-day mission.
+  final DateTime? endDate;
+  final String reason;
+  final String? location;
+  final String status;
+  final String? decisionNotes;
+  final DateTime? decidedAt;
+  final DateTime? createdAt;
+
+  DateTime get lastDay => endDate ?? date;
+
+  int get days => daysBetween(date, lastDay) + 1;
+
+  bool covers(DateTime day) =>
+      daysBetween(date, day) >= 0 && daysBetween(day, lastDay) >= 0;
+
+  /// Same rule as the server's `canCancelMission`: pending, or approved and
+  /// not started yet.
+  bool canCancel(DateTime today) =>
+      status == MissionStatus.pending ||
+      (status == MissionStatus.approved && daysBetween(today, date) > 0);
+}
+
+/// Answer of `GET /api/mobile/missions`.
+class MissionsOverview {
+  const MissionsOverview({
+    required this.missions,
+    this.today,
+    this.approvedMissionToday,
+  });
+
+  factory MissionsOverview.fromJson(Map<String, dynamic> json) =>
+      MissionsOverview(
+        today: parseApiDay(json['today']),
+        approvedMissionToday: _string(json['approvedMissionToday']),
+        missions: _list(json['missions']).map(Mission.fromJson).toList(),
+      );
+
+  /// Today in the company's time zone.
+  final DateTime? today;
+
+  /// Id of the approved mission covering today, if any.
+  final String? approvedMissionToday;
+  final List<Mission> missions;
+
+  bool get onMissionToday => approvedMissionToday != null;
+
+  Mission? get missionToday {
+    final id = approvedMissionToday;
+    if (id == null) return null;
+    for (final mission in missions) {
+      if (mission.id == id) return mission;
+    }
+    return null;
+  }
+}
+
+/// Mission date limits (src/lib/attendance/mission-rules.ts).
+const int maxMissionDays = 31;
+const int missionBackdateDays = 7;
+const int missionAheadDays = 90;
+
+/// The server's date check for a mission, run before sending: the error
+/// code it would answer, or null when the dates are fine.
+String? missionDateError({
+  required DateTime start,
+  DateTime? end,
+  required DateTime today,
+}) {
+  final last = end ?? start;
+  if (daysBetween(start, last) < 0) return 'END_BEFORE_START';
+  if (daysBetween(start, last) > maxMissionDays - 1) return 'MISSION_TOO_LONG';
+  if (daysBetween(start, today) > missionBackdateDays) return 'MISSION_TOO_OLD';
+  if (daysBetween(today, start) > missionAheadDays) {
+    return 'MISSION_TOO_FAR_AHEAD';
+  }
+  return null;
 }
