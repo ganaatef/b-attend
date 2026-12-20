@@ -1,7 +1,10 @@
 /** /employees */
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { suggestEmployeeCodes } from "@/lib/employee-codes-server";
+import { notFound } from "next/navigation";
+import { getPermissionAccessScopes } from "@/lib/auth/authorization";
+import { employeeDirectoryWhere, hasEmployeeCreationScope } from "@/lib/auth/employee-directory-scope";
+import { loadEmployeeFormData } from "./form-data";
 import { getSession } from "@/lib/auth/session";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -19,29 +22,28 @@ export default async function EmployeesPage() {
   const locale = await getLocale();
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "EMPLOYEE") return null;
-  const [employees, branches, departments, policies, nextCodes] = await Promise.all([
-    db.employee.findMany({
-      where: { companyId: session.tenantId, deletedAt: null },
-      include: { branch: true, department: true },
-      orderBy: { employeeCode: "asc" },
-    }),
-    db.branch.findMany({ where: { companyId: session.tenantId, deletedAt: null } }),
-    db.department.findMany({ where: { companyId: session.tenantId } }),
-    db.shiftPolicy.findMany({ where: { companyId: session.tenantId } }),
-    suggestEmployeeCodes(session.tenantId),
+  const identity = { companyId: session.tenantId, userId: session.sub, legacyRole: session.role };
+  const [viewScopes, createScopes] = await Promise.all([
+    getPermissionAccessScopes({ ...identity, permission: "employees.view" }),
+    getPermissionAccessScopes({ ...identity, permission: "employees.create" }),
+  ]);
+  const where = employeeDirectoryWhere(identity.companyId, identity.userId, viewScopes);
+  if (!where) notFound();
+  const [employees, formData] = await Promise.all([
+    db.employee.findMany({ where, include: { branch: true, department: true }, orderBy: { employeeCode: "asc" } }),
+    hasEmployeeCreationScope(createScopes) ? loadEmployeeFormData(identity.companyId, createScopes) : null,
   ]);
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
       <div className="flex items-center justify-between">
         <div><h1 className="text-lg font-bold text-foreground">{t("title")}</h1><p className="text-sm text-muted-foreground">{t("count", { count: employees.length })}</p></div>
-        <Link href="/employees/new" className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90"><Plus className="h-3.5 w-3.5" /> {t("newEmployee")}</Link>
+        {formData && <Link href="/employees/new" className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90"><Plus className="h-3.5 w-3.5" /> {t("newEmployee")}</Link>}
       </div>
-      <Card className="border-border p-4">
+      {formData && <Card className="border-border p-4">
         <h2 className="mb-3 text-sm font-semibold text-foreground">{t("quickAdd")}</h2>
-        <EmployeeForm branches={branches} departments={departments} policies={policies} nextCodes={nextCodes} />
-      </Card>
+        <EmployeeForm {...formData} />
+      </Card>}
       <Card className="border-border">
         {employees.length === 0 ? <EmptyState title={t("noEmployees")} icon={Users} /> : (
           <div className="overflow-x-auto">

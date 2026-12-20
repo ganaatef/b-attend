@@ -164,8 +164,6 @@ async function loadAssignments(companyId: string, userId: string) {
     where: {
       companyId,
       userId,
-      revokedAt: null,
-      OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
     },
     include: {
       role: {
@@ -173,7 +171,12 @@ async function loadAssignments(companyId: string, userId: string) {
       },
     },
   });
-  return assignments.filter((assignment) => assignmentIsActive(assignment, now));
+  // A revoked/expired grant still proves that this identity was provisioned
+  // in IAM. Never restore its legacy permissions just because no grant is active.
+  return {
+    provisioned: assignments.length > 0,
+    active: assignments.filter((assignment) => assignmentIsActive(assignment, now) && !assignment.role.deletedAt),
+  };
 }
 
 /**
@@ -191,8 +194,8 @@ export async function getPermissionAccessScopes(input: {
 
   if (input.legacyRole === "COMPANY_OWNER") return { ...empty, tenant: true };
 
-  const assignments = await loadAssignments(input.companyId, input.userId);
-  if (assignments.length === 0) {
+  const { active: assignments, provisioned } = await loadAssignments(input.companyId, input.userId);
+  if (!provisioned) {
     if (!permissionsForLegacyRole(input.legacyRole).includes(input.permission)) return empty;
     if (input.legacyRole === "HR_ADMIN") return { ...empty, tenant: true };
     if (input.legacyRole === "EMPLOYEE") return { ...empty, self: true };
@@ -238,8 +241,8 @@ export async function evaluatePermission(input: {
     return { allowed: true, permission: input.permission, source: "owner", matchedRoleCode: SYSTEM_ROLE_CODES.OWNER, matchedScopeType: "TENANT" };
   }
 
-  const assignments = await loadAssignments(input.companyId, input.userId);
-  if (assignments.length === 0) {
+  const { active: assignments, provisioned } = await loadAssignments(input.companyId, input.userId);
+  if (!provisioned) {
     const allowed = permissionsForLegacyRole(input.legacyRole).includes(input.permission);
     return {
       allowed,
@@ -319,8 +322,8 @@ export async function getEffectivePermissions(input: {
   legacyRole: string;
 }): Promise<PermissionKey[]> {
   if (input.legacyRole === "COMPANY_OWNER") return [...PERMISSIONS];
-  const assignments = await loadAssignments(input.companyId, input.userId);
-  if (assignments.length === 0) return [...permissionsForLegacyRole(input.legacyRole)];
+  const { active: assignments, provisioned } = await loadAssignments(input.companyId, input.userId);
+  if (!provisioned) return [...permissionsForLegacyRole(input.legacyRole)];
   const keys = new Set<PermissionKey>();
   for (const assignment of assignments) {
     for (const permission of assignment.role.permissions) {
