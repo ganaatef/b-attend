@@ -202,7 +202,8 @@ async function main() {
 
   // 11. Sample Payroll Run (current month, DRAFT)
   const now = new Date();
-  const existingRun = await db.payrollRun.findUnique({ where: { companyId_month_year: { companyId: tid, month: now.getMonth() + 1, year: now.getFullYear() } } });
+  // Do not seed another sample over an existing or deliberately cancelled run.
+  const existingRun = await db.payrollRun.findFirst({ where: { companyId: tid, month: now.getMonth() + 1, year: now.getFullYear() }, select: { id: true } });
   if (!existingRun) {
     await db.payrollRun.create({ data: { companyId: tid, month: now.getMonth() + 1, year: now.getFullYear(), status: "DRAFT", notes: "Initial draft payroll run" } });
     console.log("  ✓ Payroll Run: 1 (DRAFT)");
