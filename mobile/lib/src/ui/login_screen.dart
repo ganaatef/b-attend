@@ -7,6 +7,7 @@ import '../auth/auth_controller.dart';
 import 'app_scope.dart';
 import 'fx.dart';
 import 'messages.dart';
+import 'phone_login_form.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -23,6 +24,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final _password = TextEditingController();
   final _workspace = TextEditingController();
   bool _showWorkspace = false;
+  bool _phoneAvailable = false;
+  bool _usePhone = false;
   bool _busy = false;
   bool _obscure = true;
   String? _error;
@@ -32,11 +35,27 @@ class _LoginScreenState extends State<LoginScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final auth = AppScope.of(context).auth;
+      final scope = AppScope.of(context);
+      final auth = scope.auth;
+      _checkPhoneAvailability();
       if (auth.signOutReason == SignOutReason.sessionExpired) {
         setState(() => _error = AppLocalizations.of(context).errSessionExpired);
       }
     });
+  }
+
+  Future<void> _checkPhoneAvailability() async {
+    final api = AppScope.of(context).api;
+    try {
+      if (await api.phoneLoginEnabled() && mounted) {
+        setState(() {
+          _phoneAvailable = true;
+          _usePhone = !_busy && _email.text.isEmpty && _password.text.isEmpty;
+        });
+      }
+    } on Object {
+      // Older or unavailable servers keep the existing password sign-in.
+    }
   }
 
   @override
@@ -129,7 +148,31 @@ class _LoginScreenState extends State<LoginScreen> {
                                 18,
                                 18,
                               ),
-                              child: _form(l),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (_usePhone)
+                                    PhoneLoginForm(
+                                      onPassword: () =>
+                                          setState(() => _usePhone = false),
+                                      sessionNotice: _error,
+                                    )
+                                  else ...[
+                                    _form(l),
+                                    if (_phoneAvailable)
+                                      TextButton(
+                                        key: const Key('login.usePhone'),
+                                        onPressed: _busy
+                                            ? null
+                                            : () => setState(() {
+                                                _error = null;
+                                                _usePhone = true;
+                                              }),
+                                        child: Text(l.loginUsePhone),
+                                      ),
+                                  ],
+                                ],
+                              ),
                             ),
                           ),
                         ],

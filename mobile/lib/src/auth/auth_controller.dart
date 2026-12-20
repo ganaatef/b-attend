@@ -72,6 +72,11 @@ class AuthController extends ChangeNotifier {
       password: password,
       workspace: workspace,
     );
+    await completeLogin(result);
+  }
+
+  /// Persist a server-verified login regardless of the sign-in method.
+  Future<void> completeLogin(LoginResult result) async {
     final session = StoredSession(
       token: result.token,
       // Expire locally a minute early to avoid racing the server.

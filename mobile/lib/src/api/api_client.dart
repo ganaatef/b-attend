@@ -72,11 +72,12 @@ class ApiClient {
   Future<Map<String, dynamic>> get(
     String path, {
     Map<String, String>? query,
+    bool auth = true,
   }) async {
     return _send(
       () async =>
-          _http.get(_uri(path, query), headers: await _headers(auth: true)),
-      auth: true,
+          _http.get(_uri(path, query), headers: await _headers(auth: auth)),
+      auth: auth,
     );
   }
 

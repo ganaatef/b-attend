@@ -654,4 +654,58 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get geofenceUnknown => 'Your location is checked when you clock';
+
+  @override
+  String get loginUsePhone => 'Sign in by phone';
+
+  @override
+  String get loginUsePassword => 'Use email and password instead';
+
+  @override
+  String get loginPhoneNumber => 'Egyptian mobile number';
+
+  @override
+  String get loginSendCode => 'Send verification code';
+
+  @override
+  String get loginCode => 'Verification code';
+
+  @override
+  String get loginCodeInstructions =>
+      'Enter the code sent to your mobile number.';
+
+  @override
+  String get loginVerifyCode => 'Verify code';
+
+  @override
+  String get loginResendCode => 'Send another code';
+
+  @override
+  String loginResendAfter(int seconds) {
+    return 'Send again in $seconds s';
+  }
+
+  @override
+  String get loginChangeNumber => 'Change mobile number';
+
+  @override
+  String get loginChooseWorkspace => 'Choose your workspace';
+
+  @override
+  String get errPhoneUnavailable =>
+      'Phone sign-in is unavailable. Use email and password.';
+
+  @override
+  String get errPhoneInvalid =>
+      'Enter an Egyptian mobile number starting with 01 or +20.';
+
+  @override
+  String get errPhoneWait => 'Please wait before requesting another code.';
+
+  @override
+  String get errPhoneCodeInvalid => 'Enter the correct six-digit code.';
+
+  @override
+  String get errPhoneExpired =>
+      'The code or sign-in session expired. Request a new code.';
 }

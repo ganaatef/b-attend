@@ -220,5 +220,28 @@
   "@geofenceInside": {"placeholders": {"time": {"type": "String"}}},
   "geofenceOutside": "Outside the branch area at your {time} punch",
   "@geofenceOutside": {"placeholders": {"time": {"type": "String"}}},
-  "geofenceUnknown": "Your location is checked when you clock"
+  "geofenceUnknown": "Your location is checked when you clock",
+  "loginUsePhone": "Sign in by phone",
+  "loginUsePassword": "Use email and password instead",
+  "loginPhoneNumber": "Egyptian mobile number",
+  "loginSendCode": "Send verification code",
+  "loginCode": "Verification code",
+  "loginCodeInstructions": "Enter the code sent to your mobile number.",
+  "loginVerifyCode": "Verify code",
+  "loginResendCode": "Send another code",
+  "loginResendAfter": "Send again in {seconds} s",
+  "loginChangeNumber": "Change mobile number",
+  "loginChooseWorkspace": "Choose your workspace",
+  "errPhoneUnavailable": "Phone sign-in is unavailable. Use email and password.",
+  "errPhoneInvalid": "Enter an Egyptian mobile number starting with 01 or +20.",
+  "errPhoneWait": "Please wait before requesting another code.",
+  "errPhoneCodeInvalid": "Enter the correct six-digit code.",
+  "errPhoneExpired": "The code or sign-in session expired. Request a new code.",
+  "@loginResendAfter": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  }
 }

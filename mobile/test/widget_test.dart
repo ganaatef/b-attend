@@ -102,6 +102,108 @@ void main() {
       );
     });
 
+    testWidgets('phone first only when enabled; password remains available', (
+      tester,
+    ) async {
+      final harness = Harness(
+        FakeServer({
+          'GET /api/mobile/auth/phone': (_) => json({'enabled': true}),
+        }),
+      );
+      await harness.pump(tester);
+      expect(find.byKey(const Key('login.phone.number')), findsOneWidget);
+      expect(find.byKey(const Key('login.email')), findsNothing);
+
+      final password = find.byKey(const Key('login.usePassword'));
+      await tester.ensureVisible(password);
+      await tester.tap(password);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('login.email')), findsOneWidget);
+      expect(find.byKey(const Key('login.password')), findsOneWidget);
+      expect(find.byKey(const Key('login.usePhone')), findsOneWidget);
+    });
+
+    testWidgets('disabled feature keeps the password form', (tester) async {
+      final harness = Harness(
+        FakeServer({
+          'GET /api/mobile/auth/phone': (_) => json({'enabled': false}),
+        }),
+      );
+      await harness.pump(tester);
+      expect(find.byKey(const Key('login.email')), findsOneWidget);
+      expect(find.byKey(const Key('login.usePhone')), findsNothing);
+    });
+
+    testWidgets('manual code retry and workspace selection complete login', (
+      tester,
+    ) async {
+      var verificationAttempts = 0;
+      final harness = Harness(
+        FakeServer({
+          'GET /api/mobile/auth/phone': (_) => json({'enabled': true}),
+          'POST /api/mobile/auth/phone/start': (request) {
+            expect(request.body, {'phone': '+201012345678'});
+            return json({'requestId': 'r1', 'retryAfterSeconds': 30});
+          },
+          'POST /api/mobile/auth/phone/verify': (request) {
+            expect(request.body!['requestId'], 'r1');
+            expect(request.body!['code'], '123456');
+            if (++verificationAttempts == 1) {
+              return json({'error': 'PHONE_CODE_INVALID'}, 400);
+            }
+            return json({
+              'selectionToken': 's1',
+              'workspaces': [
+                {'id': 'w1', 'name': 'North'},
+                {'id': 'w2', 'name': 'South'},
+              ],
+            });
+          },
+          'POST /api/mobile/auth/phone/select': (request) {
+            expect(request.body, {'selectionToken': 's1', 'workspaceId': 'w2'});
+            return json({
+              'token': 'jwt',
+              'expiresInSeconds': 604800,
+              'workspace': 'south',
+              'employee': {'id': 'e1', 'name': 'Mona Adel'},
+            });
+          },
+          'GET /api/mobile/dashboard': (_) => json(dashboardJson()),
+        }),
+      );
+      await harness.pump(tester);
+      final phone = find.byKey(const Key('login.phone.number'));
+      final send = find.byKey(const Key('login.phone.send'));
+      await tester.enterText(phone, '٠١٠١٢٣٤٥٦٧٨');
+      await tester.ensureVisible(send);
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+
+      final code = find.byKey(const Key('login.phone.code'));
+      final verify = find.byKey(const Key('login.phone.verify'));
+      final resend = find.byKey(const Key('login.phone.resend'));
+      expect(tester.widget<TextButton>(resend).onPressed, isNull);
+      expect(find.text('South'), findsNothing);
+      await tester.enterText(code, '١٢٣٤٥٦');
+      await tester.ensureVisible(verify);
+      await tester.tap(verify);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('اكتب كود التحقق الصحيح المكوّن من ٦ أرقام.'),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(verify);
+      await tester.tap(verify);
+      await tester.pumpAndSettle();
+
+      final workspace = find.byKey(const ValueKey('login.phone.workspace.w2'));
+      await tester.ensureVisible(workspace);
+      await tester.tap(workspace);
+      await tester.pumpAndSettle();
+      expect(harness.auth.status, AuthStatus.signedIn);
+      expect(harness.auth.session?.workspace, 'south');
+    });
+
     testWidgets('asks for the workspace code when the server requires it', (
       tester,
     ) async {
