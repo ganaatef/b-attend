@@ -43,6 +43,11 @@ class BAttendApp extends StatelessWidget {
 class _LocalizedApp extends StatelessWidget {
   const _LocalizedApp();
 
+  // Built once: a new ThemeData on every rebuild would make MaterialApp
+  // animate between two equal themes.
+  static final _light = buildAppTheme(Brightness.light);
+  static final _dark = buildAppTheme(Brightness.dark);
+
   @override
   Widget build(BuildContext context) {
     final scope = AppScope.of(context);
@@ -56,8 +61,8 @@ class _LocalizedApp extends StatelessWidget {
         // Includes the Cupertino delegate: without it Arabic has no
         // CupertinoLocalizations and Flutter reports the locale as unsupported.
         localizationsDelegates: AppLocalizations.localizationsDelegates,
-        theme: buildAppTheme(Brightness.light),
-        darkTheme: buildAppTheme(Brightness.dark),
+        theme: _light,
+        darkTheme: _dark,
         home: switch (scope.auth.status) {
           AuthStatus.unknown => const Scaffold(
             body: AuroraBackground(
@@ -160,12 +165,10 @@ class _MainShellState extends State<MainShell> {
           destinations: [
             NavigationDestination(
               icon: const Icon(Icons.fingerprint),
-              selectedIcon: const Icon(Icons.fingerprint),
               label: l.navHome,
             ),
             NavigationDestination(
               icon: const Icon(Icons.history),
-              selectedIcon: const Icon(Icons.manage_history),
               label: l.navHistory,
             ),
             NavigationDestination(

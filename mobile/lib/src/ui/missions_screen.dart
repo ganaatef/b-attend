@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/models.dart';
 import 'app_scope.dart';
+import 'fx.dart';
 import 'messages.dart';
+import 'theme.dart';
 import 'widgets.dart';
 
 /// Opens the mission request form; true when a request was sent.
@@ -139,29 +141,57 @@ class _MissionsScreenState extends State<MissionsScreen> {
     final theme = Theme.of(context);
     final today = overview.today ?? DateUtils.dateOnly(DateTime.now());
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 96),
+      padding: pagePadding(context, bottom: 96),
       children: [
         if (overview.onMissionToday) ...[
-          MissionTodayBanner(mission: overview.missionToday),
-          const SizedBox(height: 12),
+          FadeSlideIn(
+            child: MissionTodayBanner(mission: overview.missionToday),
+          ),
+          const SizedBox(height: Gap.m),
         ],
-        Text(l.missionsIntro, style: theme.textTheme.bodyMedium),
-        const SizedBox(height: 20),
-        Text(l.myMissions, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
+        FadeSlideIn(
+          child: Container(
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 14, 12),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainer,
+              borderRadius: BorderRadius.circular(Radii.m),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.info_outline,
+                  size: 20,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(width: Gap.m),
+                Expanded(
+                  child: Text(
+                    l.missionsIntro,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: Gap.xl),
+        SectionHeader(l.myMissions, icon: Icons.business_center_outlined),
         if (overview.missions.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Text(l.noMissions),
-          )
+          EmptyState(icon: Icons.map_outlined, message: l.noMissions)
         else
-          for (final mission in overview.missions)
-            _MissionCard(
-              mission: mission,
-              busy: _cancelling == mission.id,
-              onCancel: mission.canCancel(today)
-                  ? () => _cancel(mission)
-                  : null,
+          for (final (index, mission) in overview.missions.indexed)
+            FadeSlideIn(
+              index: index + 1,
+              child: _MissionCard(
+                mission: mission,
+                busy: _cancelling == mission.id,
+                onCancel: mission.canCancel(today)
+                    ? () => _cancel(mission)
+                    : null,
+              ),
             ),
       ],
     );
@@ -184,14 +214,33 @@ class MissionTodayBanner extends StatelessWidget {
       key: const Key('missionToday'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: scheme.primaryContainer,
-        borderRadius: BorderRadius.circular(12),
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [
+            scheme.primaryContainer,
+            Color.alphaBlend(
+              BrandColors.glowCyan.withValues(alpha: 0.12),
+              scheme.primaryContainer,
+            ),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(Radii.l),
+        border: Border.all(color: scheme.primary.withValues(alpha: 0.2)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.business_center, color: scheme.onPrimaryContainer),
-          const SizedBox(width: 10),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: scheme.primary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(Radii.s),
+            ),
+            child: Icon(Icons.business_center, color: scheme.primary),
+          ),
+          const SizedBox(width: Gap.m),
           Expanded(
             child: DefaultTextStyle.merge(
               style: TextStyle(color: scheme.onPrimaryContainer),
@@ -240,72 +289,72 @@ class _MissionCard extends StatelessWidget {
               '${formatDate(locale, mission.endDate)}';
     final place = mission.location;
     final note = mission.decisionNotes;
-    return Card(
+    return SurfaceCard(
       key: Key('mission.${mission.id}'),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(dates, style: theme.textTheme.titleMedium),
-                ),
-                const SizedBox(width: 8),
-                _MissionStatusChip(status: mission.status),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(l.daysCount(mission.days)),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(mission.reason, style: theme.textTheme.bodyLarge),
-            ),
-            if (place != null && place.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.place_outlined,
-                      size: 18,
-                      color: theme.colorScheme.outline,
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(child: Text(place)),
-                  ],
-                ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(dates, style: theme.textTheme.titleMedium)),
+              const SizedBox(width: 8),
+              _MissionStatusChip(status: mission.status),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: Gap.xs),
+            child: Text(
+              l.daysCount(mission.days),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
-            if (note != null && note.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(l.missionDecisionNote(note)),
-              ),
-            if (onCancel != null)
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton.icon(
-                  key: Key('mission.cancel.${mission.id}'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: theme.colorScheme.error,
-                    minimumSize: const Size(48, 48),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(mission.reason, style: theme.textTheme.bodyLarge),
+          ),
+          if (place != null && place.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.place_outlined,
+                    size: 18,
+                    color: theme.colorScheme.primary,
                   ),
-                  onPressed: busy ? null : onCancel,
-                  icon: busy
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.close),
-                  label: Text(l.missionCancel),
-                ),
+                  const SizedBox(width: 4),
+                  Expanded(child: Text(place)),
+                ],
               ),
-          ],
-        ),
+            ),
+          if (note != null && note.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(l.missionDecisionNote(note)),
+            ),
+          if (onCancel != null)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton.icon(
+                key: Key('mission.cancel.${mission.id}'),
+                style: TextButton.styleFrom(
+                  foregroundColor: theme.colorScheme.error,
+                  minimumSize: const Size(48, 48),
+                ),
+                onPressed: busy ? null : onCancel,
+                icon: busy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.close),
+                label: Text(l.missionCancel),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -459,7 +508,7 @@ class _NewMissionScreenState extends State<NewMissionScreen> {
         child: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.all(20),
+            padding: pagePadding(context, top: Gap.xl),
             children: [
               OutlinedButton.icon(
                 key: const Key('mission.date'),
