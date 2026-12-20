@@ -115,6 +115,7 @@ const platformNavKeys: NavItem[] = [
 const tenantManagementNavKeys: NavItem[] = [
   { href: "/dashboard", labelKey: "dashboard", icon: LayoutDashboard, permission: "company.view" },
   { href: "/live", labelKey: "liveAttendance", icon: TabletSmartphone, permission: "attendance.team.view" },
+  { href: "/clock", labelKey: "clockInOut", icon: Clock, permission: "attendance.self.clock", group: "attendance" },
   { href: "/branches", labelKey: "branches", icon: Building2, permission: "branches.view", group: "company" },
   { href: "/employees", labelKey: "employees", icon: Users, permission: "employees.view", group: "company" },
   { href: "/hr/departments", labelKey: "departments", icon: FolderTree, permission: "employees.view", group: "company" },
