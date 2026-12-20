@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/models.dart';
 import 'app_scope.dart';
+import 'fx.dart';
 import 'messages.dart';
+import 'theme.dart';
 import 'widgets.dart';
 
 /// Recent punches (the API returns the latest 10 with the dashboard).
@@ -49,46 +51,81 @@ class _HistoryScreenState extends State<HistoryScreen> {
           errorText: (error) => errorMessage(l, error),
           builder: (dashboard) {
             final punches = dashboard.recentPunches;
-            if (punches.isEmpty) {
-              return ListView(
-                padding: const EdgeInsets.all(24),
-                children: [Center(child: Text(l.noPunches))],
-              );
-            }
-            return ListView.separated(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: punches.length + 1,
-              separatorBuilder: (_, index) => index == 0
-                  ? const SizedBox.shrink()
-                  : const Divider(height: 1),
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-                    child: Text(
-                      l.historyTitle,
-                      style: Theme.of(context).textTheme.titleMedium,
+            return ListView(
+              padding: pagePadding(context),
+              children: [
+                SectionHeader(l.historyTitle, icon: Icons.history),
+                if (punches.isEmpty)
+                  EmptyState(icon: Icons.fingerprint, message: l.noPunches)
+                else
+                  for (final (index, punch) in punches.indexed)
+                    FadeSlideIn(
+                      index: index,
+                      child: _PunchCard(punch: punch, locale: locale),
                     ),
-                  );
-                }
-                final punch = punches[index - 1];
-                final isIn = punch.type == PunchType.clockIn;
-                return ListTile(
-                  minVerticalPadding: 12,
-                  leading: Icon(
-                    isIn ? Icons.login : Icons.logout,
-                    color: isIn
-                        ? Colors.teal.shade700
-                        : Colors.deepOrange.shade700,
-                  ),
-                  title: Text(isIn ? l.punchClockIn : l.punchClockOut),
-                  subtitle: Text(formatDateTime(locale, punch.timestamp)),
-                  trailing: _StatusChip(status: punch.status),
-                );
-              },
+              ],
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+class _PunchCard extends StatelessWidget {
+  const _PunchCard({required this.punch, required this.locale});
+
+  final PunchSummary punch;
+  final String locale;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isIn = punch.type == PunchType.clockIn;
+    final tint = isIn ? scheme.primary : const Color(0xFFC2410C);
+    final iconColor = isIn
+        ? scheme.primary
+        : (theme.brightness == Brightness.dark
+              ? const Color(0xFFFDBA74)
+              : const Color(0xFFC2410C));
+    return SurfaceCard(
+      padding: const EdgeInsets.symmetric(horizontal: Gap.m, vertical: 14),
+      margin: const EdgeInsets.only(bottom: Gap.s + 2),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: tint.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(Radii.m),
+            ),
+            child: Icon(isIn ? Icons.login : Icons.logout, color: iconColor),
+          ),
+          const SizedBox(width: Gap.m),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isIn ? l.punchClockIn : l.punchClockOut,
+                  style: theme.textTheme.titleSmall,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  formatDateTime(locale, punch.timestamp),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: Gap.s),
+          _StatusChip(status: punch.status),
+        ],
       ),
     );
   }
@@ -102,20 +139,10 @@ class _StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final color = switch (status) {
-      PunchStatus.accepted => Colors.green.shade700,
+      PunchStatus.accepted => approvedColor(context),
       PunchStatus.rejected => Theme.of(context).colorScheme.error,
-      _ => Colors.amber.shade800,
+      _ => pendingColor(context),
     };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Text(
-        punchStatusLabel(l, status),
-        style: TextStyle(color: color, fontWeight: FontWeight.w600),
-      ),
-    );
+    return StatusChip(label: punchStatusLabel(l, status), color: color);
   }
 }

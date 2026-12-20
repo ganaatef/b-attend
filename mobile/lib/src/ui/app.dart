@@ -7,11 +7,13 @@ import '../clock/clock_service.dart';
 import '../locale_controller.dart';
 import 'advances_screen.dart';
 import 'app_scope.dart';
+import 'fx.dart';
 import 'history_screen.dart';
 import 'home_screen.dart';
 import 'login_screen.dart';
 import 'missions_screen.dart';
 import 'requests_screen.dart';
+import 'theme.dart';
 import 'widgets.dart';
 
 class BAttendApp extends StatelessWidget {
@@ -41,21 +43,10 @@ class BAttendApp extends StatelessWidget {
 class _LocalizedApp extends StatelessWidget {
   const _LocalizedApp();
 
-  ThemeData _theme(Brightness brightness) {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF0F766E),
-      brightness: brightness,
-    );
-    return ThemeData(
-      colorScheme: scheme,
-      useMaterial3: true,
-      visualDensity: VisualDensity.standard,
-      inputDecorationTheme: const InputDecorationTheme(
-        border: OutlineInputBorder(),
-      ),
-      listTileTheme: const ListTileThemeData(minTileHeight: 56),
-    );
-  }
+  // Built once: a new ThemeData on every rebuild would make MaterialApp
+  // animate between two equal themes.
+  static final _light = buildAppTheme(Brightness.light);
+  static final _dark = buildAppTheme(Brightness.dark);
 
   @override
   Widget build(BuildContext context) {
@@ -70,11 +61,15 @@ class _LocalizedApp extends StatelessWidget {
         // Includes the Cupertino delegate: without it Arabic has no
         // CupertinoLocalizations and Flutter reports the locale as unsupported.
         localizationsDelegates: AppLocalizations.localizationsDelegates,
-        theme: _theme(Brightness.light),
-        darkTheme: _theme(Brightness.dark),
+        theme: _light,
+        darkTheme: _dark,
         home: switch (scope.auth.status) {
           AuthStatus.unknown => const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
+            body: AuroraBackground(
+              child: Center(
+                child: CircularProgressIndicator(color: Colors.white),
+              ),
+            ),
           ),
           AuthStatus.signedOut => const LoginScreen(),
           AuthStatus.signedIn => const MainShell(),
@@ -131,7 +126,12 @@ class _MainShellState extends State<MainShell> {
     ];
     return Scaffold(
       appBar: AppBar(
-        title: Text(titles[_index]),
+        title: AnimatedSwitcher(
+          duration: AppMotion.reduced(context)
+              ? Duration.zero
+              : AppMotion.standard,
+          child: Text(titles[_index], key: ValueKey(_index)),
+        ),
         actions: [
           const LanguageButton(),
           IconButton(
@@ -152,37 +152,70 @@ class _MainShellState extends State<MainShell> {
           AdvancesScreen(key: ValueKey('advances$_reloadKey')),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (index) => setState(() {
-          if (index != _index && index != 0) _reloadKey++;
-          _index = index;
-        }),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.fingerprint),
-            label: l.navHome,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.history),
-            label: l.navHistory,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.event_note_outlined),
-            label: l.navRequests,
-          ),
-          NavigationDestination(
-            key: const Key('nav.missions'),
-            icon: const Icon(Icons.business_center_outlined),
-            label: l.navMissions,
-          ),
-          NavigationDestination(
-            key: const Key('nav.advances'),
-            icon: const Icon(Icons.payments_outlined),
-            label: l.navAdvances,
+      bottomNavigationBar: _NavBarFrame(
+        child: NavigationBar(
+          selectedIndex: _index,
+          animationDuration: AppMotion.reduced(context)
+              ? Duration.zero
+              : AppMotion.emphasized,
+          onDestinationSelected: (index) => setState(() {
+            if (index != _index && index != 0) _reloadKey++;
+            _index = index;
+          }),
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.fingerprint),
+              label: l.navHome,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.history),
+              label: l.navHistory,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.event_note_outlined),
+              selectedIcon: const Icon(Icons.event_note),
+              label: l.navRequests,
+            ),
+            NavigationDestination(
+              key: const Key('nav.missions'),
+              icon: const Icon(Icons.business_center_outlined),
+              selectedIcon: const Icon(Icons.business_center),
+              label: l.navMissions,
+            ),
+            NavigationDestination(
+              key: const Key('nav.advances'),
+              icon: const Icon(Icons.payments_outlined),
+              selectedIcon: const Icon(Icons.payments),
+              label: l.navAdvances,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Hairline and soft shadow above the bottom navigation bar.
+class _NavBarFrame extends StatelessWidget {
+  const _NavBarFrame({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = BrandTheme.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: brand.cardBorder)),
+        boxShadow: [
+          BoxShadow(
+            color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.06),
+            blurRadius: 24,
+            offset: const Offset(0, -6),
           ),
         ],
       ),
+      child: child,
     );
   }
 }
