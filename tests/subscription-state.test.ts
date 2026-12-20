@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isTenantOperationalState } from "@/lib/auth/subscription-state";
+import { getSubscriptionBannerStatus, isTenantOperationalState } from "@/lib/auth/subscription-state";
 
 const now = new Date("2026-09-09T20:00:00.000Z");
 
@@ -88,5 +88,27 @@ describe("isTenantOperationalState", () => {
   it("blocks deleted tenants and missing subscriptions", () => {
     expect(isTenantOperationalState(tenant({ deletedAt: now }), now)).toBe(false);
     expect(isTenantOperationalState(tenant({ subscription: null }), now)).toBe(false);
+  });
+});
+
+
+describe("subscription banner status", () => {
+  it.each([
+    ["TRIALING", "trialEndsAt"],
+    ["GRACE_PERIOD", "graceEndsAt"],
+    ["ACTIVE", "currentPeriodEnd"],
+  ])("shows %s as expired at the same instant that access ends", (status, endField) => {
+    const state = tenant({
+      subscription: { status, trialEndsAt: null, graceEndsAt: null, currentPeriodEnd: null, [endField]: now },
+    });
+    const justBefore = new Date(now.getTime() - 1);
+    expect(getSubscriptionBannerStatus(state, justBefore)).toBe(status);
+    expect(isTenantOperationalState(state, justBefore)).toBe(true);
+    expect(getSubscriptionBannerStatus(state, now)).toBe("EXPIRED");
+    expect(isTenantOperationalState(state, now)).toBe(false);
+  });
+
+  it("keeps an explicit administrative hold visible", () => {
+    expect(getSubscriptionBannerStatus(tenant({ status: "SUSPENDED" }), now)).toBe("SUSPENDED");
   });
 });

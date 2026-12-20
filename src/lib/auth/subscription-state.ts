@@ -20,15 +20,24 @@ const BLOCKED_TENANT_STATUSES = new Set([
   "REJECTED",
 ]);
 
+function subscriptionPeriodEnded(subscription: SubscriptionStateInput, now: Date): boolean {
+  const end = subscription.status === "TRIALING" ? subscription.trialEndsAt
+    : subscription.status === "GRACE_PERIOD" ? subscription.graceEndsAt
+    : subscription.status === "ACTIVE" ? subscription.currentPeriodEnd
+    : null;
+  return end !== null && end.getTime() <= now.getTime();
+}
+
+/** The UI must agree with the operational gate even before a scheduled job updates status. */
+export function getSubscriptionBannerStatus(tenant: TenantStateInput, now = new Date()): string | undefined {
+  if (BLOCKED_TENANT_STATUSES.has(tenant.status)) return tenant.status;
+  const subscription = tenant.subscription;
+  if (!subscription) return undefined;
+  return subscriptionPeriodEnded(subscription, now) ? "EXPIRED" : subscription.status;
+}
+
 export function isTenantOperationalState(tenant: TenantStateInput, now = new Date()): boolean {
   const subscription = tenant.subscription;
   if (tenant.deletedAt || BLOCKED_TENANT_STATUSES.has(tenant.status) || !subscription) return false;
-  if (!ACTIVE_SUBSCRIPTION_STATUSES.has(subscription.status)) return false;
-
-  const nowMs = now.getTime();
-  if (subscription.status === "TRIALING" && subscription.trialEndsAt && subscription.trialEndsAt.getTime() <= nowMs) return false;
-  if (subscription.status === "GRACE_PERIOD" && subscription.graceEndsAt && subscription.graceEndsAt.getTime() <= nowMs) return false;
-  if (subscription.status === "ACTIVE" && subscription.currentPeriodEnd && subscription.currentPeriodEnd.getTime() <= nowMs) return false;
-
-  return true;
+  return ACTIVE_SUBSCRIPTION_STATUSES.has(subscription.status) && !subscriptionPeriodEnded(subscription, now);
 }
