@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { formatDayKey, tenantYmd, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { AddHolidayForm, EditHolidayForm, EgyptPresetButton } from "./HolidayForms";
+import { DepartmentRestDayToggle } from "./DepartmentRestDayToggle";
 
 export const dynamic = "force-dynamic";
 
@@ -35,10 +36,13 @@ export default async function WorkRulesPage({ searchParams }: { searchParams: Pr
   const year = Number.isInteger(requested) && requested >= 2000 && requested <= 2100 ? requested : currentYear;
   const years = [...new Set([currentYear - 1, currentYear, currentYear + 1, 2027])].sort();
 
-  const holidays = await db.publicHoliday.findMany({
-    where: { companyId: tid, date: { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) } },
-    orderBy: { date: "asc" },
-  });
+  const [holidays, departments] = await Promise.all([
+    db.publicHoliday.findMany({
+      where: { companyId: tid, date: { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) } },
+      orderBy: { date: "asc" },
+    }),
+    db.department.findMany({ where: { companyId: tid, active: true }, select: { id: true, name: true, allowClockOnDaysOff: true }, orderBy: { name: "asc" } }),
+  ]);
   const dateLocale = locale === "ar" ? "ar-EG" : "en-US";
   const estimatedCount = holidays.filter((h) => h.estimated).length;
 
@@ -113,6 +117,23 @@ export default async function WorkRulesPage({ searchParams }: { searchParams: Pr
             <h3 className="mb-2 text-xs font-semibold text-foreground">{t("addHolidayTitle")}</h3>
             <AddHolidayForm />
           </div>
+        </CardContent>
+      </Card>
+
+      <Card id="rest-days">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-semibold text-foreground">{t("restDayTitle")}</CardTitle>
+          <p className="mt-1 text-xs text-muted-foreground">{t("restDayDesc")}</p>
+        </CardHeader>
+        <CardContent>
+          {departments.length === 0 ? (
+            <p className="text-xs text-muted-foreground">{t("restDayNoDepartments")}</p>
+          ) : (
+            <div className="divide-y divide-border/60 rounded-xl border border-border/70">
+              {departments.map((d) => <DepartmentRestDayToggle key={d.id} departmentId={d.id} name={d.name} allowed={d.allowClockOnDaysOff} />)}
+            </div>
+          )}
+          <p className="mt-2 text-xs text-muted-foreground">{t("restDayNoDepartmentNote")}</p>
         </CardContent>
       </Card>
     </div>

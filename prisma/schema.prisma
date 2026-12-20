@@ -785,6 +785,9 @@ model Department {
   employeeCodeEnd    Int?
   /// Next number to try when auto-allocating a code in this department.
   nextEmployeeNumber Int?
+  /// Employees of this department may clock in on their weekly day off or a
+  /// public holiday when no shift is scheduled (recorded as rest-day/holiday work).
+  allowClockOnDaysOff Boolean   @default(true)
   active             Boolean    @default(true)
   employees          Employee[]
   jobTitles          JobTitle[]
@@ -841,6 +844,9 @@ model Employee {
   /// The employee's own weekly days off, same format as ShiftPolicy.weekendDays
   /// ("FRIDAY,SATURDAY"). null = the default shift policy's days; "" = none.
   weeklyDaysOff         String?
+  /// May clock in at any company branch (checked against the nearest branch's
+  /// geofence), like managers. Set by HR, e.g. for area supervisors.
+  canClockAtAnyBranch   Boolean        @default(false)
   onboardingStatus      String         @default("PENDING")
   offboardingStatus     String         @default("NONE")
   createdAt             DateTime       @default(now())

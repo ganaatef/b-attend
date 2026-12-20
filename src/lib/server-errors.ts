@@ -35,6 +35,7 @@ const SERVER_ERRORS_AR: Record<string, string> = {
   "Not enough leave balance": "رصيد الإجازات غير كافٍ.",
   "Every day of this leave is a public holiday": "كل أيام هذه الإجازة عطلات رسمية، فلا تحتاج إلى طلب إجازة.",
   "This date is the employee's weekly day off": "هذا اليوم إجازة أسبوعية للموظف.",
+  "Clocking in on a day off isn't allowed for your department": "تسجيل الحضور في يوم الإجازة مش مسموح لقسمك.",
   "Daily working hours must be between 30 minutes and 16 hours": "ساعات العمل اليومية لازم تكون بين نص ساعة و١٦ ساعة.",
   "Request is not pending": "الطلب لم يعد معلّقًا.",
   "Only pending requests can be cancelled": "يمكن إلغاء الطلبات المعلّقة فقط.",

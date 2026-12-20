@@ -10,7 +10,8 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { evaluatePermission } from "@/lib/auth/authorization";
 import { logTenantEvent } from "@/lib/auth/audit";
-import { haversineMeters, isInsideGeofence, recalculateAttendanceDay } from "@/lib/attendance/engine";
+import { recalculateAttendanceDay } from "@/lib/attendance/engine";
+import { resolvePunchRules } from "@/lib/attendance/clock-policy";
 import { assessAttendanceTrust } from "@/lib/attendance/trust-engine";
 import { attendanceTrustPolicyFromSettings } from "@/lib/attendance/trust-policy";
 import { persistAttendanceTrustAssessment } from "@/lib/attendance/trust-persistence";
@@ -49,7 +50,11 @@ export async function clockAction(prev: any, formData: FormData) {
 
     const employee = await db.employee.findUnique({
       where: { id: d.employeeId, companyId: s.tenantId },
-      include: { branch: true },
+      include: {
+        branch: true,
+        defaultShiftPolicy: { select: { weekendDays: true, allowNoScheduleClockIn: true } },
+        user: { select: { role: true } },
+      },
     });
     if (!employee) return { ok: false, error: "Employee not found" };
     if (employee.status !== "ACTIVE") return { ok: false, error: "Employee is not active" };
@@ -100,14 +105,29 @@ export async function clockAction(prev: any, formData: FormData) {
     const { now } = clock;
     const { dayKey, schedule } = clock.forType(d.type);
 
-    let distanceMeters = 0;
-    let insideGeofence = true;
-    if (d.source === "MOBILE_WEB" && employee.branch) {
-      if (employee.branch.latitude != null && employee.branch.longitude != null) {
-        distanceMeters = haversineMeters(d.latitude, d.longitude, employee.branch.latitude, employee.branch.longitude);
-        insideGeofence = isInsideGeofence(distanceMeters, employee.branch.geofenceRadius);
-      }
+    // Work rules (web self-service): rest-day / holiday work, and the branch
+    // the punch is checked against (managers and "any branch" employees: the
+    // nearest company branch). Kiosk punches stay bound to the kiosk's branch.
+    const rules = await resolvePunchRules({
+      employee,
+      userRole: employee.user?.role ?? null,
+      dayKey,
+      hasSchedule: !!schedule,
+      companyAllowsNoSchedule: !!settings?.allowNoScheduleClockIn,
+      latitude: d.source === "MOBILE_WEB" ? d.latitude : null,
+      longitude: d.source === "MOBILE_WEB" ? d.longitude : null,
+    });
+    // The web clock has always accepted unscheduled punches on working days
+    // (they go to review). On a day off or holiday it follows the department's
+    // rest-day setting.
+    if (rules.decision === "NO_SCHEDULE" && rules.dayType !== "WORKDAY") {
+      return { ok: false, error: "Clocking in on a day off isn't allowed for your department" };
     }
+
+    const location = rules.location;
+    const distanceMeters = location?.distanceMeters ?? 0;
+    const insideGeofence = location?.insideGeofence ?? true;
+    const punchBranchId = location?.branchId ?? employee.branchId;
 
     // Rejected punches are forensic records, not part of the employee's valid
     // clock sequence. Pending-review punches remain sequence-active to prevent
@@ -149,7 +169,7 @@ export async function clockAction(prev: any, formData: FormData) {
         data: {
           companyId: employee.companyId,
           employeeId: employee.id,
-          branchId: employee.branchId,
+          branchId: punchBranchId,
           scheduleId: schedule?.id,
           type: d.type,
           timestamp: now,
@@ -224,6 +244,9 @@ export async function clockAction(prev: any, formData: FormData) {
         trustDecision: trust.decision,
         trustPolicyVersion: trust.policyVersion,
         approvalCreated: punchStatus === "NEEDS_APPROVAL",
+        atBranchId: punchBranchId,
+        atOtherBranch: location?.atOtherBranch ?? false,
+        dayType: rules.dayType,
       },
     });
 
@@ -238,6 +261,8 @@ export async function clockAction(prev: any, formData: FormData) {
       punchId: punch.id,
       insideGeofence,
       distanceMeters,
+      atOtherBranch: location?.atOtherBranch ?? false,
+      restDayWork: rules.decision === "REST_DAY_WORK" || rules.decision === "HOLIDAY_WORK",
       status: punch.status,
       type: d.type,
       trust: {

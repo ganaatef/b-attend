@@ -481,6 +481,7 @@ export const auditActionLabelsAr: Record<string, string> = {
   PUBLIC_HOLIDAY_UPDATED: "تعديل عطلة رسمية",
   PUBLIC_HOLIDAY_DELETED: "حذف عطلة رسمية",
   PUBLIC_HOLIDAYS_PRESET_ADDED: "إضافة العطلات الرسمية الجاهزة",
+  DEPARTMENT_REST_DAY_CLOCK_UPDATED: "تعديل الحضور في أيام الإجازة للقسم",
 };
 
 export const auditActionLabelsEn: Record<string, string> = {
@@ -502,6 +503,7 @@ export const auditActionLabelsEn: Record<string, string> = {
   PUBLIC_HOLIDAY_UPDATED: "Public holiday updated",
   PUBLIC_HOLIDAY_DELETED: "Public holiday deleted",
   PUBLIC_HOLIDAYS_PRESET_ADDED: "Official holidays preset added",
+  DEPARTMENT_REST_DAY_CLOCK_UPDATED: "Department day-off clock-in updated",
 };
 
 /** "BRANCH_CREATED" -> "Branch created", for actions without an explicit label. */

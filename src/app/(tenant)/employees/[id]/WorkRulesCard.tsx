@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { WorkPatternFields } from "@/components/employees/WorkPatternFields";
 import { updateEmployeeWorkRulesAction, type WorkRulesFormState } from "../../actions";
 
@@ -13,11 +14,19 @@ export function WorkRulesCard({
   dailyWorkMinutes,
   weeklyDaysOff,
   policyDaysLabel,
+  canClockAtAnyBranch,
+  canEditAnyBranch,
+  isManagerByRole,
 }: {
   employeeId: string;
   dailyWorkMinutes: number | null;
   weeklyDaysOff: string | null;
   policyDaysLabel?: string;
+  canClockAtAnyBranch: boolean;
+  /** The viewer manages attendance for this employee (may change the any-branch flag). */
+  canEditAnyBranch: boolean;
+  /** The employee's login is a manager role, who clocks at any branch anyway. */
+  isManagerByRole: boolean;
 }) {
   const t = useTranslations("workRules");
   const [state, formAction, pending] = useActionState<WorkRulesFormState, FormData>(
@@ -28,6 +37,18 @@ export function WorkRulesCard({
   return (
     <form action={formAction} className="space-y-4">
       <WorkPatternFields idPrefix={`employee-${employeeId}-pattern`} dailyWorkMinutes={dailyWorkMinutes} weeklyDaysOff={weeklyDaysOff} policyDaysLabel={policyDaysLabel} />
+      {canEditAnyBranch && (
+        <div className="rounded-xl border border-border/70 bg-muted/20 p-3">
+          <input type="hidden" name="anyBranchField" value="1" />
+          <label htmlFor={`employee-${employeeId}-any-branch`} className="flex cursor-pointer items-start gap-2 text-sm text-foreground">
+            <Checkbox id={`employee-${employeeId}-any-branch`} name="canClockAtAnyBranch" value="true" defaultChecked={canClockAtAnyBranch} className="mt-0.5" />
+            <span>
+              <span className="block font-medium">{t("anyBranchLabel")}</span>
+              <span className="block text-xs text-muted-foreground">{isManagerByRole ? t("anyBranchManagerHint") : t("anyBranchHint")}</span>
+            </span>
+          </label>
+        </div>
+      )}
       <div className="flex items-center gap-3">
         <Button type="submit" size="sm" disabled={pending}>
           {pending ? <><Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> {t("saving")}</> : t("saveWorkRules")}

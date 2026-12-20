@@ -625,6 +625,13 @@ export async function updateEmployeeWorkRulesAction(employeeId: string, _prev: W
       dailyWorkMinutes: pattern.dailyWorkMinutes,
       weeklyDaysOff: pattern.weeklyDaysOff,
     };
+    // "Clock at any branch" is an attendance control: only users who manage
+    // attendance for this employee (owner / HR by default) may change it.
+    if (formData.get("anyBranchField") === "1") {
+      const attendance = await evaluatePermission({ companyId: base.tenantId, userId: base.sub, legacyRole: base.role, permission: "attendance.manage", scope });
+      if (!attendance.allowed) return { ok: false, errorCode: "FORBIDDEN", error: "Permission denied" };
+      data.canClockAtAnyBranch = formData.get("canClockAtAnyBranch") === "true";
+    }
     await db.employee.update({ where: { id: employeeId, companyId: base.tenantId }, data });
     await logTenantEvent({
       companyId: base.tenantId,
@@ -633,7 +640,7 @@ export async function updateEmployeeWorkRulesAction(employeeId: string, _prev: W
       action: "EMPLOYEE_WORK_RULES_UPDATED",
       entityType: "Employee",
       entityId: employeeId,
-      beforeData: { dailyWorkMinutes: emp.dailyWorkMinutes, weeklyDaysOff: emp.weeklyDaysOff },
+      beforeData: { dailyWorkMinutes: emp.dailyWorkMinutes, weeklyDaysOff: emp.weeklyDaysOff, canClockAtAnyBranch: emp.canClockAtAnyBranch },
       afterData: data,
     });
     revalidatePath(`/employees/${employeeId}`);

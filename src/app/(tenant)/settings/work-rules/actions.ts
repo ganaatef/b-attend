@@ -158,3 +158,22 @@ export async function addEgyptHolidays2027Action(_prev: WorkRulesActionState, _f
     return { ok: false, error: "An unexpected error occurred. Please try again." };
   }
 }
+
+/** Department setting: employees may clock in on a day off / holiday with no schedule. */
+export async function setDepartmentRestDayClockAction(departmentId: string, allowed: boolean): Promise<WorkRulesActionState> {
+  try {
+    const s = await requireSettingsManager();
+    const department = await db.department.findFirst({ where: { id: departmentId, companyId: s.tenantId }, select: { id: true, allowClockOnDaysOff: true } });
+    if (!department) return { ok: false, errorCode: "NOT_FOUND", error: "Department not found" };
+    await db.department.update({ where: { id: department.id }, data: { allowClockOnDaysOff: allowed } });
+    await logTenantEvent({
+      companyId: s.tenantId, actorId: s.sub, actorEmail: s.email, action: "DEPARTMENT_REST_DAY_CLOCK_UPDATED", entityType: "Department", entityId: department.id,
+      beforeData: { allowClockOnDaysOff: department.allowClockOnDaysOff }, afterData: { allowClockOnDaysOff: allowed },
+    });
+    revalidatePath("/settings/work-rules");
+    return { ok: true };
+  } catch (e) {
+    console.error("[work-rules] setDepartmentRestDayClockAction failed:", e);
+    return { ok: false, error: "An unexpected error occurred. Please try again." };
+  }
+}

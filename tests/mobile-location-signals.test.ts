@@ -91,6 +91,11 @@ const mocks = vi.hoisted(() => {
       punch: { findUnique: vi.fn(), findFirst: vi.fn() },
       companySettings: { findUnique: vi.fn() },
       schedule: { findUnique: vi.fn(), findMany: vi.fn(), findFirst: vi.fn() },
+      // Work rules lookups: no public holidays, no department rule, no other branches.
+      publicHoliday: { findMany: vi.fn(async () => []) },
+      department: { findFirst: vi.fn(async () => null) },
+      branch: { findMany: vi.fn(async () => []) },
+      missionRequest: { findFirst: vi.fn(async () => null) },
       $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
     },
     requireMobileEmployee: vi.fn(),

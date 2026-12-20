@@ -635,7 +635,8 @@
     "workPatternSection": "Working hours and days off (optional)",
     "workRulesTitle": "Working hours and days off",
     "workRulesSummary": "Daily hours: {hours} · Days off: {days}",
-    "noDaysOff": "none"
+    "noDaysOff": "none",
+    "clocksAtAnyBranch": "Clocks in at any branch"
   },
   "branches": {
     "title": "Branches",
@@ -3445,6 +3446,16 @@
     "confirmHoliday": "Confirm date",
     "saveHoliday": "Save",
     "deleteHoliday": "Delete",
-    "deleteHolidayConfirm": "Delete this holiday? Attendance on that date will be recalculated."
+    "deleteHolidayConfirm": "Delete this holiday? Attendance on that date will be recalculated.",
+    "anyBranchLabel": "Can clock in at any branch",
+    "anyBranchHint": "For area supervisors and similar roles. The punch is checked against the nearest branch instead of only their own.",
+    "anyBranchManagerHint": "This person's login is a manager role, so they already clock in at any branch.",
+    "restDayTitle": "Coming in on a day off",
+    "restDayDesc": "When it's on, an employee with no shift on their weekly day off or a public holiday can still clock in (web and app). The day is recorded as rest-day or holiday work and paid by your rules below. When it's off, the app refuses the punch.",
+    "restDayAllowed": "Can clock in on days off",
+    "restDayBlocked": "Can't clock in on days off",
+    "restDayToggleLabel": "Allow clocking in on days off for {name}",
+    "restDayNoDepartments": "No departments yet.",
+    "restDayNoDepartmentNote": "Employees without a department can clock in on days off."
   }
 }

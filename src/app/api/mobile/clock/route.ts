@@ -3,7 +3,8 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireMobileEmployee } from "@/lib/auth/mobile";
-import { haversineMeters, isInsideGeofence, recalculateAttendanceDay } from "@/lib/attendance/engine";
+import { recalculateAttendanceDay } from "@/lib/attendance/engine";
+import { resolvePunchRules } from "@/lib/attendance/clock-policy";
 import { canPairClockOut, resolveClockContext } from "@/lib/attendance/clock-context";
 import { assessAttendanceTrust } from "@/lib/attendance/trust-engine";
 import { attendanceTrustPolicyFromSettings } from "@/lib/attendance/trust-policy";
@@ -129,8 +130,21 @@ export async function POST(request: NextRequest) {
   if (schedule?.shiftPolicy && !schedule.shiftPolicy.allowsMobileClockIn) {
     return NextResponse.json({ error: "MOBILE_CLOCK_DISABLED" }, { status: 403 });
   }
-  if (!schedule && !context.employee.defaultShiftPolicy?.allowNoScheduleClockIn && !settings?.allowNoScheduleClockIn) {
-    return NextResponse.json({ error: "NO_SCHEDULE" }, { status: 422 });
+  // Work rules: a day off or public holiday with no schedule is rest-day /
+  // holiday work when the employee's department allows it; otherwise a punch
+  // without a schedule is refused as before. Location is checked against the
+  // employee's own branch, or the nearest branch for "any branch" employees.
+  const rules = await resolvePunchRules({
+    employee: context.employee,
+    userRole: "EMPLOYEE",
+    dayKey,
+    hasSchedule: !!schedule,
+    companyAllowsNoSchedule: !!settings?.allowNoScheduleClockIn,
+    latitude: input.latitude,
+    longitude: input.longitude,
+  });
+  if (rules.decision === "NO_SCHEDULE") {
+    return NextResponse.json({ error: "NO_SCHEDULE", dayType: rules.dayType }, { status: 422 });
   }
   if (input.type === "CLOCK_IN" && clock.onTheClock) {
     return NextResponse.json({ error: "ALREADY_CLOCKED_IN" }, { status: 409 });
@@ -213,12 +227,9 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  let distanceMeters = 0;
-  let insideGeofence = true;
-  if (context.employee.branch?.latitude != null && context.employee.branch.longitude != null) {
-    distanceMeters = haversineMeters(input.latitude, input.longitude, context.employee.branch.latitude, context.employee.branch.longitude);
-    insideGeofence = isInsideGeofence(distanceMeters, context.employee.branch.geofenceRadius);
-  }
+  const location = rules.location!;
+  const { distanceMeters, insideGeofence } = location;
+  const punchBranchId = location.branchId ?? context.employee.branchId;
 
   const mockLocationRisk = resolveMockLocationRisk({
     providerMockLocationRisk: verificationResult?.mockLocationRisk,
@@ -295,7 +306,7 @@ export async function POST(request: NextRequest) {
           id: punchId,
           companyId: context.employee.companyId,
           employeeId: context.employee.id,
-          branchId: context.employee.branchId,
+          branchId: punchBranchId,
           scheduleId: schedule?.id,
           type: input.type,
           timestamp: now,
@@ -368,6 +379,10 @@ export async function POST(request: NextRequest) {
             verificationProvider: sanitizedVerification?.provider ?? "none",
             verificationChallengeId: input.verification?.challengeId ?? null,
             approvalRequestId: requestId,
+            atBranchId: punchBranchId,
+            atOtherBranch: location.atOtherBranch,
+            dayType: rules.dayType,
+            workRule: rules.decision,
           }),
         },
       });
@@ -399,6 +414,10 @@ export async function POST(request: NextRequest) {
     status: punch.status,
     insideGeofence,
     distanceMeters,
+    branchId: punchBranchId,
+    atOtherBranch: location.atOtherBranch,
+    dayType: rules.dayType,
+    restDayWork: rules.decision === "REST_DAY_WORK" || rules.decision === "HOLIDAY_WORK",
     approvalRequestId,
     verification: sanitizedVerification
       ? { provider: sanitizedVerification.provider, verifiedAt: sanitizedVerification.verifiedAt }

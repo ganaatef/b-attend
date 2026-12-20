@@ -71,9 +71,12 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
   });
 
   const employeeScope = { branchId: employee.branchId, departmentId: employee.departmentId, targetUserId: employee.userId };
-  const workRulesAccess = await evaluatePermission({
-    companyId: tid, userId: session.sub, legacyRole: session.role, permission: "employees.edit", scope: employeeScope,
-  });
+  const [workRulesAccess, attendanceAccess, employeeLogin] = await Promise.all([
+    evaluatePermission({ companyId: tid, userId: session.sub, legacyRole: session.role, permission: "employees.edit", scope: employeeScope }),
+    evaluatePermission({ companyId: tid, userId: session.sub, legacyRole: session.role, permission: "attendance.manage", scope: employeeScope }),
+    employee.userId ? db.user.findFirst({ where: { id: employee.userId, companyId: tid }, select: { role: true } }) : Promise.resolve(null),
+  ]);
+  const isManagerByRole = !!employeeLogin && employeeLogin.role !== "EMPLOYEE";
   const isSelf = session.sub === employee.userId;
   const isBranchManager = role === "BRANCH_MANAGER";
   const isOwnerOrHr = role === "COMPANY_OWNER" || role === "HR_ADMIN";
@@ -207,6 +210,9 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
           <Card className="mt-4">
             <CardHeader className="pb-3">
               <CardTitle className="text-sm font-semibold text-foreground">{t("workRulesTitle")}</CardTitle>
+              {(employee.canClockAtAnyBranch || isManagerByRole) && (
+                <Badge variant="outline" className="w-fit text-[11px]">{t("clocksAtAnyBranch")}</Badge>
+              )}
               <p className="text-xs text-muted-foreground">
                 {t("workRulesSummary", {
                   hours: effectiveDailyMinutes === null ? "—" : `${Math.floor(effectiveDailyMinutes / 60)}:${String(effectiveDailyMinutes % 60).padStart(2, "0")}`,
@@ -221,6 +227,9 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                   dailyWorkMinutes={employee.dailyWorkMinutes}
                   weeklyDaysOff={employee.weeklyDaysOff}
                   policyDaysLabel={policyDaysLabel}
+                  canClockAtAnyBranch={employee.canClockAtAnyBranch}
+                  canEditAnyBranch={attendanceAccess.allowed}
+                  isManagerByRole={isManagerByRole}
                 />
               </CardContent>
             )}
