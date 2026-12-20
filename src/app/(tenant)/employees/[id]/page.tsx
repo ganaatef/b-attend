@@ -37,6 +37,7 @@ function hasPerm(role: string, perm: HrPermission): boolean {
 }
 
 export default async function EmployeeDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const face = await getTranslations("employeeFaceVerification");
   const t = await getTranslations("employees");
   const tA = await getTranslations("approvals");
   const locale = await getLocale();
@@ -156,7 +157,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
               className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
             >
               <Lock className="h-3.5 w-3.5" />
-              {locale === "ar" ? "الهوية البيومترية" : "Biometric identity"}
+              {face("title")}
             </Link>
           )}
         </div>
