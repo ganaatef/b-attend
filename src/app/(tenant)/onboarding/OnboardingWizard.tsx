@@ -70,8 +70,20 @@ export function OnboardingWizard({
   );
 }
 
+const TIME_ZONES = ["Africa/Cairo", "Asia/Riyadh", "Asia/Dubai", "Asia/Kuwait", "Asia/Qatar", "Asia/Bahrain", "Asia/Amman"];
+const CURRENCIES = ["EGP", "SAR", "AED", "KWD", "QAR", "BHD", "JOD", "USD"];
+
+/** Keeps a value saved earlier in the list even when it isn't one of the usual ones. */
+function withCurrent(options: string[], current: string): string[] {
+  return options.includes(current) ? options : [current, ...options];
+}
+
 function Step1Profile({ settings, tenant }: { settings: CompanySettings | null; tenant: Tenant }) {
   const t = useTranslations("onboarding");
+  const businessTypes = useTranslations("businessTypes");
+  const timezone = settings?.timezone ?? "Africa/Cairo";
+  const currency = settings?.currency ?? "EGP";
+  const industry = settings?.industry || (tenant.businessType && businessTypes.has(tenant.businessType) ? businessTypes(tenant.businessType) : "");
   const [state, setState] = useState<{ ok?: boolean; error?: string }>({});
   const [pending, setPending] = useState(false);
   const router = useRouter();
@@ -93,15 +105,25 @@ function Step1Profile({ settings, tenant }: { settings: CompanySettings | null; 
         </div>
         <div>
           <Label htmlFor="industry">{t("industryLabel")}</Label>
-          <Input id="industry" name="industry" defaultValue={settings?.industry ?? ""} placeholder={t("industryPlaceholder")} />
+          <Input id="industry" name="industry" defaultValue={industry} placeholder={t("industryPlaceholder")} />
         </div>
         <div>
           <Label htmlFor="timezone">{t("timezoneLabel")}</Label>
-          <Input id="timezone" name="timezone" defaultValue={settings?.timezone ?? "Africa/Cairo"} />
+          <Select name="timezone" defaultValue={timezone}>
+            <SelectTrigger id="timezone" dir="ltr"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {withCurrent(TIME_ZONES, timezone).map((zone) => <SelectItem key={zone} value={zone}>{zone}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </div>
         <div>
           <Label htmlFor="currency">{t("currencyLabel")}</Label>
-          <Input id="currency" name="currency" defaultValue={settings?.currency ?? "EGP"} />
+          <Select name="currency" defaultValue={currency}>
+            <SelectTrigger id="currency" dir="ltr"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {withCurrent(CURRENCIES, currency).map((code) => <SelectItem key={code} value={code}>{code}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </div>
         <div>
           <Label htmlFor="defaultLanguage">{t("defaultLanguageLabel")}</Label>

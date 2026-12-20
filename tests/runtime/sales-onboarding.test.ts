@@ -180,6 +180,8 @@ describe("create company from a lead", () => {
     expect(tenant).toMatchObject({ status: "TRIAL_ACTIVE", ownerEmail, ownerName: "Mona Owner", city: "Cairo", businessType: "RESTAURANT" });
     expect(tenant.subscription).toMatchObject({ status: "TRIALING", seats: null });
     expect(tenant.subscription?.plan.isTrial).toBe(true);
+    // The setup wizard's company step starts complete with Egyptian defaults.
+    expect(await db.companySettings.findUnique({ where: { companyId: tenant.id } })).toMatchObject({ timezone: "Africa/Cairo", currency: "EGP", defaultLanguage: "ar" });
     const trialMs = tenant.subscription!.trialEndsAt!.getTime() - Date.now();
     expect(trialMs).toBeGreaterThan(13 * DAY);
 

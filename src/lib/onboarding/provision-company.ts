@@ -182,6 +182,12 @@ export async function provisionCompanyFromLead(input: ProvisionCompanyInput): Pr
         });
       }
 
+      // Company settings with Egyptian defaults, so the setup wizard's first step
+      // starts complete and every time is shown in Cairo time from day one.
+      await tx.companySettings.create({
+        data: { companyId: tenant.id, timezone: "Africa/Cairo", currency: "EGP", defaultLanguage: "ar" },
+      });
+
       // Egyptian default leave types (annual, casual, sick, unpaid), so leave works from day one.
       await tx.leaveType.createMany({ data: defaultLeaveTypeRows(tenant.id), skipDuplicates: true });
 
