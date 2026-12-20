@@ -204,7 +204,7 @@ export default async function CoachPage() {
   const tips = storedTips.length > 0 ? storedTips : defaultCoachTips(locale).slice(0, 6);
 
   const levelColor: Record<string, string> = {
-    EXCELLENT: "bg-brand-success text-white",
+    EXCELLENT: "border-emerald-600/20 bg-emerald-50 text-emerald-800",
     GOOD: "bg-brand-accent text-white",
     NEEDS_ATTENTION: "bg-amber-500 text-white",
     NEEDS_SUPPORT: "bg-orange-500 text-white",

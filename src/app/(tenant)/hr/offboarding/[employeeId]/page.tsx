@@ -79,7 +79,7 @@ export default async function OffboardingDetailPage({ params }: { params: Promis
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <span>{employee.employeeCode}</span>
               <span>&middot;</span>
-              <Badge variant={employee.status === "LEFT" ? "default" : "outline"} className={`text-xs ${employee.status === "LEFT" ? "bg-brand-success text-white border-transparent" : ""}`}>{getStatusLabel(employee.status, locale)}</Badge>
+              <Badge variant={employee.status === "LEFT" ? "default" : "outline"} className={`text-xs ${employee.status === "LEFT" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ""}`}>{getStatusLabel(employee.status, locale)}</Badge>
               <span>&middot;</span>
               <span>{employee.branch?.name ?? "—"}</span>
             </div>

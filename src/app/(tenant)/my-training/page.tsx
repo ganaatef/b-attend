@@ -48,7 +48,7 @@ export default async function MyTrainingPage() {
   const statusBadge = (status: string) => {
     switch (status) {
       case "COMPLETED":
-        return <Badge variant="default" className="bg-brand-success text-white border-transparent">{t("completed")}</Badge>;
+        return <Badge variant="default" className="border-emerald-600/20 bg-emerald-50 text-emerald-800">{t("completed")}</Badge>;
       case "IN_PROGRESS":
         return <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">{t("inProgress")}</Badge>;
       case "ASSIGNED":

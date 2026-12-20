@@ -61,7 +61,7 @@ export default async function OnboardingPage() {
           <ol className="space-y-2">
             {steps.map((s, i) => (
               <li key={s.key} className="flex items-center gap-3">
-                <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${s.done ? "bg-brand-success text-white" : "bg-muted text-muted-foreground"}`}>{i + 1}</span>
+                <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${s.done ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : "bg-muted text-muted-foreground"}`}>{i + 1}</span>
                 <span className="text-sm text-foreground">{s.label}</span>
                 {s.done && <span className="text-xs text-brand-success">✓ {t("stepDone")}</span>}
               </li>

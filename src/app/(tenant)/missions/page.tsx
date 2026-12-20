@@ -22,8 +22,8 @@ export const dynamic = "force-dynamic";
 const STATUSES = ["PENDING", "APPROVED", "REJECTED", "CANCELLED"] as const;
 
 function statusClass(status: string) {
-  if (status === "PENDING") return "bg-amber-100 text-amber-800 border-transparent";
-  if (status === "APPROVED") return "bg-brand-success text-white border-transparent";
+  if (status === "PENDING") return "border-amber-600/25 bg-amber-50 text-amber-900";
+  if (status === "APPROVED") return "border-emerald-600/20 bg-emerald-50 text-emerald-800";
   if (status === "REJECTED") return "bg-destructive/10 text-destructive border-transparent";
   return "";
 }

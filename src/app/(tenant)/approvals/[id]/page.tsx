@@ -58,7 +58,7 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
         back={{ href: "/approvals", label: t("backToApprovals") }}
       >
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant={req.status === "PENDING" ? "secondary" : req.status === "APPROVED" ? "default" : req.status === "REJECTED" ? "destructive" : "outline"} className={req.status === "PENDING" ? "bg-amber-100 text-amber-800 border-transparent text-xs" : req.status === "APPROVED" ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>{getStatusLabel(req.status, locale)}</Badge>
+          <Badge variant={req.status === "PENDING" ? "secondary" : req.status === "APPROVED" ? "default" : req.status === "REJECTED" ? "destructive" : "outline"} className={req.status === "PENDING" ? "border-amber-600/25 bg-amber-50 text-amber-900" : req.status === "APPROVED" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : "text-xs"}>{getStatusLabel(req.status, locale)}</Badge>
           {req.date && <span className="text-xs text-muted-foreground">{t("forLabel")} {formatDayKey(req.date, "en-US", { year: "numeric", month: "numeric", day: "numeric" })}</span>}
         </div>
       </PageHeader>

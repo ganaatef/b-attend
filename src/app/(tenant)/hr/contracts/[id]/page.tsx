@@ -45,7 +45,7 @@ export default async function ContractDetailPage({ params }: { params: Promise<{
 
   const statusColor = (status: string) => {
     switch (status) {
-      case "ACTIVE": return "bg-brand-success text-white border-transparent";
+      case "ACTIVE": return "border-emerald-600/20 bg-emerald-50 text-emerald-800";
       case "EXPIRED": return "bg-destructive/10 text-destructive border-destructive/20";
       case "TERMINATED": return "bg-destructive/10 text-destructive border-destructive/20";
       case "DRAFT": return "bg-muted text-muted-foreground border-border";

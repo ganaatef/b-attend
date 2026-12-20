@@ -80,7 +80,7 @@ export default async function AdminAiPage() {
                     </td>
                     <td className="px-3 py-2 text-xs text-muted-foreground">{tenant.subscription?.plan?.name ?? "—"}</td>
                     <td className="px-3 py-2">
-                      <Badge variant={(tenant.tenantAiSetting?.aiEnabled ?? true) ? "default" : "secondary"} className={(tenant.tenantAiSetting?.aiEnabled ?? true) ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>
+                      <Badge variant={(tenant.tenantAiSetting?.aiEnabled ?? true) ? "default" : "secondary"} className={(tenant.tenantAiSetting?.aiEnabled ?? true) ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : "text-xs"}>
                         {(tenant.tenantAiSetting?.aiEnabled ?? true) ? t("enabled") : t("disabled")}
                       </Badge>
                     </td>
@@ -130,7 +130,7 @@ export default async function AdminAiPage() {
                       <td className="px-3 py-2 text-xs text-foreground">{l.tenant?.name ?? "—"}</td>
                       <td className="px-3 py-2"><Badge variant="outline" className="text-xs">{displayAiFeature(l.feature, locale)}</Badge></td>
                       <td className="px-3 py-2 text-xs text-muted-foreground">{l.provider === "OPENAI_PLACEHOLDER" ? t("providerOpenAi") : l.provider === "MOCK" ? t("providerTemplates") : l.provider}</td>
-                      <td className="px-3 py-2"><Badge variant={l.status === "SUCCESS" ? "default" : l.status === "FAILED" ? "destructive" : "secondary"} className={l.status === "SUCCESS" ? "bg-brand-success text-white border-transparent text-xs" : "text-xs"}>{getStatusLabel(l.status, locale)}</Badge></td>
+                      <td className="px-3 py-2"><Badge variant={l.status === "SUCCESS" ? "default" : l.status === "FAILED" ? "destructive" : "secondary"} className={l.status === "SUCCESS" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : "text-xs"}>{getStatusLabel(l.status, locale)}</Badge></td>
                     </tr>
                   ))}
                 </tbody>

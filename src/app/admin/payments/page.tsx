@@ -62,7 +62,7 @@ export default async function PaymentsPage() {
                     <td className="px-4 py-3 text-xs text-muted-foreground">{p.reference ?? "—"}</td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">{p.paidAt ? new Date(p.paidAt).toLocaleDateString() : "—"}</td>
                     <td className="px-4 py-3">
-                      <Badge variant={p.status === "CONFIRMED" ? "default" : p.status === "PENDING" ? "secondary" : "destructive"} className={p.status === "CONFIRMED" ? "bg-brand-success text-white border-transparent" : ""}>
+                      <Badge variant={p.status === "CONFIRMED" ? "default" : p.status === "PENDING" ? "secondary" : "destructive"} className={p.status === "CONFIRMED" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ""}>
                         {getStatusLabel(p.status, locale)}
                       </Badge>
                     </td>

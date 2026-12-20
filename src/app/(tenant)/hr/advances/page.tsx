@@ -25,7 +25,7 @@ export const dynamic = "force-dynamic";
 const STATUS_STYLE: Record<string, string> = {
   PENDING: "bg-amber-50 text-amber-700 border-amber-200",
   APPROVED: "bg-blue-50 text-blue-600 border-blue-200",
-  DEDUCTED: "bg-brand-success text-white border-transparent",
+  DEDUCTED: "border-emerald-600/20 bg-emerald-50 text-emerald-800",
   REJECTED: "bg-destructive/10 text-destructive border-destructive/20",
   CANCELLED: "bg-muted text-muted-foreground border-border",
 };

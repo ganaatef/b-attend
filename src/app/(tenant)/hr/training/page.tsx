@@ -74,7 +74,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
 
   const statusColor = (status: string) => {
     switch (status) {
-      case "COMPLETED": return "bg-brand-success text-white border-transparent";
+      case "COMPLETED": return "border-emerald-600/20 bg-emerald-50 text-emerald-800";
       case "OVERDUE": return "bg-destructive/10 text-destructive border-destructive/20";
       case "IN_PROGRESS": return "bg-amber-50 text-amber-700 border-amber-200";
       case "ASSIGNED": return "";

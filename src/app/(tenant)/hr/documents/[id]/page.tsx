@@ -45,7 +45,7 @@ export default async function DocumentDetailPage({ params }: { params: Promise<{
 
   const statusColor = (status: string) => {
     switch (status) {
-      case "VALID": return "bg-brand-success text-white border-transparent";
+      case "VALID": return "border-emerald-600/20 bg-emerald-50 text-emerald-800";
       case "EXPIRED": return "bg-destructive/10 text-destructive border-destructive/20";
       case "MISSING": return "bg-destructive/10 text-destructive border-destructive/20";
       case "PENDING_REVIEW": return "bg-amber-50 text-amber-700 border-amber-200";

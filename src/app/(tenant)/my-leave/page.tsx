@@ -72,7 +72,7 @@ export default async function MyLeavePage() {
 
   const requestStatusColor = (status: string) => {
     switch (status) {
-      case "APPROVED": return "bg-brand-success text-white border-transparent";
+      case "APPROVED": return "border-emerald-600/20 bg-emerald-50 text-emerald-800";
       case "REJECTED": return "bg-destructive/10 text-destructive border-destructive/20";
       case "PENDING": return "bg-amber-50 text-amber-700 border-amber-200";
       case "CANCELLED": return "bg-muted text-muted-foreground border-border";

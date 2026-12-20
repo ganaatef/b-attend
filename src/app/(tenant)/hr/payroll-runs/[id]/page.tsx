@@ -39,7 +39,7 @@ const statusConfig: Record<string, { label: string; cls: string; icon: typeof Cr
   DRAFT: { label: "Draft", cls: "bg-muted text-muted-foreground border-border", icon: Clock },
   REVIEW: { label: "In Review", cls: "bg-amber-50 text-amber-700 border-amber-200", icon: Eye },
   APPROVED: { label: "Approved", cls: "bg-blue-50 text-blue-600 border-blue-200", icon: CheckCircle },
-  LOCKED: { label: "Locked", cls: "bg-brand-success text-white border-transparent", icon: Lock },
+  LOCKED: { label: "Locked", cls: "border-emerald-600/20 bg-emerald-50 text-emerald-800", icon: Lock },
   CANCELLED: { label: "Cancelled", cls: "bg-destructive/10 text-destructive border-destructive/20", icon: XCircle },
 };
 
@@ -54,7 +54,7 @@ const adjustmentTypeLabels: Record<string, string> = {
 
 const adjustmentStatusCls: Record<string, string> = {
   PENDING: "bg-amber-50 text-amber-700 border-amber-200",
-  APPROVED: "bg-brand-success text-white border-transparent",
+  APPROVED: "border-emerald-600/20 bg-emerald-50 text-emerald-800",
   REJECTED: "bg-destructive/10 text-destructive border-destructive/20",
   CANCELLED: "bg-muted text-muted-foreground border-border",
 };

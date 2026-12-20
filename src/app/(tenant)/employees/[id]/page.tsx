@@ -286,7 +286,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                          <p className="font-medium text-foreground">{displayDocumentType(d.documentType, locale)}</p>
                         <p className="text-muted-foreground">{d.documentNumber ?? "—"} {d.expiryDate ? `· Expires ${new Date(d.expiryDate).toLocaleDateString()}` : ""}</p>
                       </div>
-                      <Badge variant={d.status === "VALID" ? "default" : d.status === "EXPIRED" ? "destructive" : "outline"} className={d.status === "VALID" ? "bg-brand-success text-white border-transparent" : ""}>{getStatusLabel(d.status, locale)}</Badge>
+                      <Badge variant={d.status === "VALID" ? "default" : d.status === "EXPIRED" ? "destructive" : "outline"} className={d.status === "VALID" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ""}>{getStatusLabel(d.status, locale)}</Badge>
                     </div>
                   ))}
                 </div>
@@ -315,7 +315,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                         <p className="font-medium text-foreground">{c.contractNumber}</p>
                          <p className="text-muted-foreground">{displayContractType(c.contractType, locale)} · <bdi dir="ltr">{new Date(c.startDate).toLocaleDateString(locale)} — {c.endDate ? new Date(c.endDate).toLocaleDateString(locale) : (locale === "ar" ? "مفتوح" : "Open")}</bdi></p>
                       </div>
-                      <Badge variant={c.status === "ACTIVE" ? "default" : "outline"} className={c.status === "ACTIVE" ? "bg-brand-success text-white border-transparent" : ""}>{getStatusLabel(c.status, locale)}</Badge>
+                      <Badge variant={c.status === "ACTIVE" ? "default" : "outline"} className={c.status === "ACTIVE" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ""}>{getStatusLabel(c.status, locale)}</Badge>
                     </Link>
                   ))}
                 </div>
@@ -362,7 +362,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                           {lr.reason && <p className="text-muted-foreground truncate max-w-[250px]">{lr.reason}</p>}
                         </div>
                         <div className="flex items-center gap-2">
-                          <Badge variant={lr.status === "APPROVED" ? "default" : lr.status === "REJECTED" ? "destructive" : lr.status === "PENDING" ? "outline" : "outline"} className={lr.status === "APPROVED" ? "bg-brand-success text-white border-transparent" : ""}>{getStatusLabel(lr.status, locale)}</Badge>
+                          <Badge variant={lr.status === "APPROVED" ? "default" : lr.status === "REJECTED" ? "destructive" : lr.status === "PENDING" ? "outline" : "outline"} className={lr.status === "APPROVED" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ""}>{getStatusLabel(lr.status, locale)}</Badge>
                           {canApproveLeave && lr.status === "PENDING" && (
                             <div className="flex gap-1">
                               <form action={async () => { "use server"; await approveLeaveRequestAction(lr.id); }}>
@@ -396,7 +396,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                         <p className="font-medium text-foreground">{ta.course?.title ?? "—"}</p>
                         <p className="text-muted-foreground">{t("scoreLabel")} {ta.score ?? "—"}</p>
                       </div>
-                      <Badge variant={ta.status === "COMPLETED" ? "default" : ta.status === "OVERDUE" ? "destructive" : "outline"} className={ta.status === "COMPLETED" ? "bg-brand-success text-white border-transparent" : ""}>{getStatusLabel(ta.status, locale)}</Badge>
+                      <Badge variant={ta.status === "COMPLETED" ? "default" : ta.status === "OVERDUE" ? "destructive" : "outline"} className={ta.status === "COMPLETED" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ""}>{getStatusLabel(ta.status, locale)}</Badge>
                     </div>
                   ))}
                 </div>
@@ -471,7 +471,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                     <div><span className="text-muted-foreground">{t("overtimeRate")}</span> <span className="font-medium">{payrollProfile.overtimeRateMultiplier}x</span></div>
                     {payrollProfile.dailyRate && <div><span className="text-muted-foreground">{t("dailyRate")}</span> <span className="font-medium">{formatMoney(payrollProfile.dailyRate, payrollProfile.currency, locale)}</span></div>}
                     {payrollProfile.hourlyRate && <div><span className="text-muted-foreground">{t("hourlyRate")}</span> <span className="font-medium">{formatMoney(payrollProfile.hourlyRate, payrollProfile.currency, locale)}</span></div>}
-                    <div><span className="text-muted-foreground">{t("statusLabel")}</span> <Badge variant={payrollProfile.active ? "default" : "outline"} className={payrollProfile.active ? "bg-brand-success text-white border-transparent" : ""}>{payrollProfile.active ? t("active") : t("inactive")}</Badge></div>
+                    <div><span className="text-muted-foreground">{t("statusLabel")}</span> <Badge variant={payrollProfile.active ? "default" : "outline"} className={payrollProfile.active ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ""}>{payrollProfile.active ? t("active") : t("inactive")}</Badge></div>
                   </div>
                 )}
               </CardContent>
@@ -507,7 +507,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                            <p className="font-medium text-foreground">{getStatusLabel(adj.type, locale)} — {formatNumber(adj.amount)} {t("currencyLabel")}</p>
                           <p className="text-muted-foreground truncate max-w-[300px]">{adj.reason ?? t("noReason")}</p>
                         </div>
-                        <Badge variant={adj.status === "APPROVED" ? "default" : adj.status === "REJECTED" ? "destructive" : "outline"} className={adj.status === "APPROVED" ? "bg-brand-success text-white border-transparent" : ""}>{getStatusLabel(adj.status, locale)}</Badge>
+                        <Badge variant={adj.status === "APPROVED" ? "default" : adj.status === "REJECTED" ? "destructive" : "outline"} className={adj.status === "APPROVED" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ""}>{getStatusLabel(adj.status, locale)}</Badge>
                       </div>
                     ))}
                   </div>
@@ -535,7 +535,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                         <p className="font-medium text-foreground">{ot.title}</p>
                         {ot.description && <p className="text-muted-foreground truncate max-w-[250px]">{ot.description}</p>}
                       </div>
-                      <Badge variant={ot.status === "COMPLETED" ? "default" : ot.status === "CANCELLED" ? "outline" : "outline"} className={ot.status === "COMPLETED" ? "bg-brand-success text-white border-transparent" : ot.status === "IN_PROGRESS" ? "bg-amber-50 text-amber-700 border-amber-200" : ""}>{getStatusLabel(ot.status, locale)}</Badge>
+                      <Badge variant={ot.status === "COMPLETED" ? "default" : ot.status === "CANCELLED" ? "outline" : "outline"} className={ot.status === "COMPLETED" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ot.status === "IN_PROGRESS" ? "bg-amber-50 text-amber-700 border-amber-200" : ""}>{getStatusLabel(ot.status, locale)}</Badge>
                     </div>
                   ))}
                 </div>
@@ -562,7 +562,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                         <p className="font-medium text-foreground">{oft.title}</p>
                         {oft.description && <p className="text-muted-foreground truncate max-w-[250px]">{oft.description}</p>}
                       </div>
-                      <Badge variant={oft.status === "COMPLETED" ? "default" : "outline"} className={oft.status === "COMPLETED" ? "bg-brand-success text-white border-transparent" : oft.status === "IN_PROGRESS" ? "bg-amber-50 text-amber-700 border-amber-200" : ""}>{getStatusLabel(oft.status, locale)}</Badge>
+                      <Badge variant={oft.status === "COMPLETED" ? "default" : "outline"} className={oft.status === "COMPLETED" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : oft.status === "IN_PROGRESS" ? "bg-amber-50 text-amber-700 border-amber-200" : ""}>{getStatusLabel(oft.status, locale)}</Badge>
                     </div>
                   ))}
                 </div>

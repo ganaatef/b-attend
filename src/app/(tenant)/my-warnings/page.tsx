@@ -59,7 +59,7 @@ export default async function MyWarningsPage() {
       case "ACKNOWLEDGED":
         return <Badge variant="default" className="bg-amber-500 text-white border-transparent">{t("acknowledged")}</Badge>;
       case "RESOLVED":
-        return <Badge variant="default" className="bg-brand-success text-white border-transparent">{t("resolved")}</Badge>;
+        return <Badge variant="default" className="border-emerald-600/20 bg-emerald-50 text-emerald-800">{t("resolved")}</Badge>;
       case "CANCELLED":
         return <Badge variant="outline">{t("cancelled")}</Badge>;
       default:

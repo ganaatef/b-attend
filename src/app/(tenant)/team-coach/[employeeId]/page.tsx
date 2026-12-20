@@ -24,7 +24,7 @@ import { PageHeader } from "@/components/app/PageHeader";
 export const dynamic = "force-dynamic";
 
 const levelColor: Record<string, string> = {
-  EXCELLENT: "bg-brand-success text-white",
+  EXCELLENT: "border-emerald-600/20 bg-emerald-50 text-emerald-800",
   GOOD: "bg-brand-accent text-white",
   NEEDS_ATTENTION: "bg-amber-500 text-white",
   NEEDS_SUPPORT: "bg-orange-500 text-white",

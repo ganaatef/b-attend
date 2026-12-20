@@ -52,7 +52,7 @@ function trustRiskLabel(riskLevel: string, isArabic: boolean) {
 
 function trustBadgeClass(riskLevel: string) {
   if (riskLevel === "LOW") return "bg-brand-success/10 text-brand-success border-transparent";
-  if (riskLevel === "MEDIUM") return "bg-amber-100 text-amber-800 border-transparent";
+  if (riskLevel === "MEDIUM") return "border-amber-600/25 bg-amber-50 text-amber-900";
   if (riskLevel === "HIGH") return "bg-orange-100 text-orange-800 border-transparent";
   if (riskLevel === "CRITICAL") return "bg-destructive/10 text-destructive border-transparent";
   return "";

@@ -44,7 +44,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
   const canManage = hasPerm(session.role, "MANAGE_ASSETS");
   const statusColor = (s: string) => {
     switch (s) {
-      case "AVAILABLE": return "bg-brand-success text-white border-transparent";
+      case "AVAILABLE": return "border-emerald-600/20 bg-emerald-50 text-emerald-800";
       case "ASSIGNED": return "bg-blue-50 text-blue-600 border-blue-200";
       case "LOST": return "bg-destructive/10 text-destructive border-destructive/20";
       case "DAMAGED": return "bg-amber-50 text-amber-700 border-amber-200";

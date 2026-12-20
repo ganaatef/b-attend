@@ -18,8 +18,8 @@ import { CheckSquare as PageIcon } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 const statusBadge = (s: string, locale: string) => {
-  if (s === "PENDING") return <Badge variant="secondary" className="bg-amber-100 text-amber-800 border-transparent text-xs">{getStatusLabel(s, locale)}</Badge>;
-  if (s === "APPROVED") return <Badge variant="default" className="bg-brand-success text-white border-transparent text-xs">{getStatusLabel(s, locale)}</Badge>;
+  if (s === "PENDING") return <Badge variant="secondary" className="border-amber-600/25 bg-amber-50 text-amber-900">{getStatusLabel(s, locale)}</Badge>;
+  if (s === "APPROVED") return <Badge variant="default" className="border-emerald-600/20 bg-emerald-50 text-emerald-800">{getStatusLabel(s, locale)}</Badge>;
   if (s === "REJECTED") return <Badge variant="destructive" className="text-xs">{getStatusLabel(s, locale)}</Badge>;
   return <Badge variant="outline" className="text-xs">{getStatusLabel(s, locale)}</Badge>;
 };

@@ -78,7 +78,7 @@ export default async function PayrollRunsPage({
     DRAFT: { label: t("draft"), cls: "bg-muted text-muted-foreground border-border", icon: Clock },
     REVIEW: { label: t("review"), cls: "bg-amber-50 text-amber-700 border-amber-200", icon: Eye },
     APPROVED: { label: t("approved"), cls: "bg-blue-50 text-blue-600 border-blue-200", icon: CheckCircle },
-    LOCKED: { label: t("locked"), cls: "bg-brand-success text-white border-transparent", icon: Lock },
+    LOCKED: { label: t("locked"), cls: "border-emerald-600/20 bg-emerald-50 text-emerald-800", icon: Lock },
     CANCELLED: { label: t("cancelled"), cls: "bg-destructive/10 text-destructive border-destructive/20", icon: XCircle },
   };
 
