@@ -8,9 +8,8 @@
  */
 
 import { importPKCS8, SignJWT } from "jose";
+import { after } from "next/server";
 import { db } from "@/lib/db";
-import arMessages from "../../../messages/ar.json";
-import enMessages from "../../../messages/en.json";
 
 type ServiceAccount = { project_id: string; client_email: string; private_key: string };
 
@@ -56,30 +55,31 @@ async function accessToken(account: ServiceAccount): Promise<string> {
 }
 
 type Locale = "ar" | "en";
-const MESSAGES: Record<Locale, Record<string, string>> = {
-  ar: (arMessages as { notifications: Record<string, string> }).notifications,
-  en: (enMessages as { notifications: Record<string, string> }).notifications,
-};
+/** Do not expose HR details on the lock screen or in the FCM payload. */
+export function pushText(locale: Locale): { title: string; body: string } {
+  return {
+    title: "B-Attend",
+    body: locale === "ar" ? "عندك تحديث جديد. افتح التطبيق للاطلاع عليه." : "Open the app to view a new update.",
+  };
+}
 
-/** Push text for an in-app notification event, in the phone's language. */
-export function pushText(eventType: string, locale: Locale, title?: string | null): { title: string; body: string } {
-  const messages = MESSAGES[locale] ?? MESSAGES.ar;
-  const heading = messages[eventType] ?? title ?? messages.GENERIC ?? "B-Attend";
-  // Event titles stored as keys (e.g. OVERTIME_APPROVED) are not shown as body text.
-  const body = title && title !== eventType && !/^[A-Z_]+$/.test(title) ? title : "";
-  return { title: heading, body };
+export function isUnregisteredFcmError(status: number, body: unknown): boolean {
+  if (status !== 404 || !body || typeof body !== "object" || !("error" in body)) return false;
+  const error = body.error;
+  if (!error || typeof error !== "object" || !("details" in error) || !Array.isArray(error.details)) return false;
+  return error.details.some((detail: unknown) => {
+    if (!detail || typeof detail !== "object") return false;
+    return ("@type" in detail && detail["@type"] === "type.googleapis.com/google.firebase.fcm.v1.FcmError")
+      && ("errorCode" in detail && detail.errorCode === "UNREGISTERED");
+  });
 }
 
 /**
- * Sends a push to every registered phone of these users. Fire and forget:
- * callers do not await delivery.
+ * Sends a generic push to phones registered by the specified tenant users.
  */
 export async function sendPush(params: {
   companyId: string;
   userIds: string[];
-  eventType: string;
-  title?: string | null;
-  link?: string | null;
 }): Promise<{ sent: number; skipped: boolean }> {
   const account = pushServiceAccount();
   if (!account || params.userIds.length === 0) return { sent: 0, skipped: true };
@@ -89,7 +89,7 @@ export async function sendPush(params: {
     const token = await accessToken(account);
     let sent = 0;
     for (const device of devices) {
-      const text = pushText(params.eventType, device.locale === "en" ? "en" : "ar", params.title);
+      const text = pushText(device.locale === "en" ? "en" : "ar");
       const response = await fetch(`https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`, {
         method: "POST",
         headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
@@ -97,16 +97,15 @@ export async function sendPush(params: {
           message: {
             token: device.token,
             notification: { title: text.title, body: text.body || undefined },
-            data: { eventType: params.eventType, link: params.link ?? "" },
+            data: { route: "updates" },
             android: { priority: "high", notification: { channel_id: "b_attend_updates" } },
           },
         }),
       });
       if (response.ok) {
         sent++;
-      } else if (response.status === 404 || response.status === 400) {
-        // UNREGISTERED / INVALID_ARGUMENT: the app was removed or the token is stale.
-        await db.pushDevice.deleteMany({ where: { id: device.id } });
+      } else if (response.status === 404 && isUnregisteredFcmError(404, await response.json().catch(() => null))) {
+        await db.pushDevice.deleteMany({ where: { id: device.id, companyId: params.companyId, userId: device.userId, token: device.token } });
       }
     }
     return { sent, skipped: false };
@@ -119,16 +118,12 @@ export async function sendPush(params: {
 /** Push for rows just written to Notification (same users, event and link). */
 export function pushNotificationRows(companyId: string, rows: Array<{ userId: string | null; eventType: string | null; title?: string | null; link?: string | null }>) {
   if (!pushEnabled()) return;
-  const groups = new Map<string, { eventType: string; title: string | null; link: string | null; userIds: string[] }>();
-  for (const row of rows) {
-    if (!row.userId || !row.eventType) continue;
-    const key = `${row.eventType}|${row.title ?? ""}|${row.link ?? ""}`;
-    const group = groups.get(key) ?? { eventType: row.eventType, title: row.title ?? null, link: row.link ?? null, userIds: [] };
-    group.userIds.push(row.userId);
-    groups.set(key, group);
-  }
-  for (const group of groups.values()) {
-    void sendPush({ companyId, userIds: group.userIds, eventType: group.eventType, title: group.title, link: group.link });
+  const userIds = [...new Set(rows.flatMap((row) => row.userId && row.eventType ? [row.userId] : []))];
+  if (userIds.length === 0) return;
+  try {
+    after(async () => { await sendPush({ companyId, userIds }); });
+  } catch {
+    // Outside a Next request scope, keep the in-app notification authoritative.
   }
 }
 
