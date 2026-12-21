@@ -22,7 +22,7 @@ import { HR_PERMISSION_IAM_MAP, getManagedBranchIds, type HrPermission } from "@
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { applyLeaveBalanceChange, checkLeaveBalance, ensureLeaveBalances } from "@/lib/hr/leave-balances";
 import { leaveDayKeys, leaveYear } from "@/lib/hr/leave-rules";
-import { isUploadedFile, prepareUpload, UPLOAD_ERROR_MESSAGES } from "@/lib/files/attachments";
+import { ATTACHMENT_PURPOSE, isUploadedFile, prepareUpload, storeAttachment, UPLOAD_ERROR_MESSAGES } from "@/lib/files/attachments";
 import { createLeaveRequest, LEAVE_REQUEST_ERROR_MESSAGES } from "@/lib/hr/leave-requests";
 import { releaseAdvancesFromPayrollRun } from "@/lib/hr/salary-advances";
 import { approveLeaveRequest, rejectLeaveRequest } from "@/lib/hr/leave-decisions";
@@ -436,18 +436,27 @@ export async function createDocumentAction(prev: any, formData: FormData) {
 
     const emp = await db.employee.findFirst({ where: { id: parsed.data.employeeId, companyId: s.tenantId, deletedAt: null } });
     if (!emp) return { ok: false, error: "Employee not found" };
+    if (!await hasPermission(s, "MANAGE_DOCUMENTS", { branchId: emp.branchId, departmentId: emp.departmentId, targetUserId: emp.userId })) return { ok: false, error: "Permission denied" };
 
-    const doc = await db.employeeDocument.create({
-      data: {
-        companyId: s.tenantId,
-        employeeId: parsed.data.employeeId,
-        documentType: parsed.data.documentType,
-        documentNumber: parsed.data.documentNumber || null,
-        issueDate: parsed.data.issueDate ? new Date(parsed.data.issueDate) : null,
-        expiryDate: parsed.data.expiryDate ? new Date(parsed.data.expiryDate) : null,
-        notes: parsed.data.notes || null,
-        status: "PENDING_REVIEW",
-      },
+    const upload = await documentFromForm(formData);
+    if (!upload.ok) return { ok: false, error: UPLOAD_ERROR_MESSAGES[upload.code] };
+    const doc = await db.$transaction(async (tx) => {
+      const attachment = upload.file
+        ? await storeAttachment(tx, { companyId: s.tenantId, employeeId: emp.id, uploadedById: s.userId, purpose: ATTACHMENT_PURPOSE.EMPLOYEE_DOCUMENT, file: upload.file })
+        : null;
+      return tx.employeeDocument.create({
+        data: {
+          companyId: s.tenantId,
+          employeeId: parsed.data.employeeId,
+          documentType: parsed.data.documentType,
+          documentNumber: parsed.data.documentNumber || null,
+          issueDate: parsed.data.issueDate ? new Date(parsed.data.issueDate) : null,
+          expiryDate: parsed.data.expiryDate ? new Date(parsed.data.expiryDate) : null,
+          notes: parsed.data.notes || null,
+          attachmentId: attachment?.id ?? null,
+          status: "PENDING_REVIEW",
+        },
+      });
     });
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "DOCUMENT_CREATED", entityType: "EmployeeDocument", entityId: doc.id });
     revalidatePath("/hr/documents");
@@ -482,13 +491,42 @@ export async function updateDocumentAction(documentId: string, data: Record<stri
   }
 }
 
+/** Attaches or replaces the scan of a document; it goes back to review. */
+export async function uploadDocumentFileAction(documentId: string, formData: FormData) {
+  try {
+    const s = await requireHrSession();
+    if (!await hasPermission(s, "MANAGE_DOCUMENTS")) return { ok: false, error: "Permission denied" };
+    const doc = await db.employeeDocument.findFirst({ where: { id: documentId, companyId: s.tenantId }, include: { employee: { select: { branchId: true, departmentId: true, userId: true } } } });
+    if (!doc) return { ok: false, error: "Document not found" };
+    if (!await hasPermission(s, "MANAGE_DOCUMENTS", { branchId: doc.employee.branchId, departmentId: doc.employee.departmentId, targetUserId: doc.employee.userId })) return { ok: false, error: "Permission denied" };
+    const upload = await prepareUpload(formData.get("document"));
+    if (!upload.ok) return { ok: false, error: UPLOAD_ERROR_MESSAGES[upload.code] };
+    await db.$transaction(async (tx) => {
+      const attachment = await storeAttachment(tx, { companyId: s.tenantId, employeeId: doc.employeeId, uploadedById: s.userId, purpose: ATTACHMENT_PURPOSE.EMPLOYEE_DOCUMENT, file: upload.file });
+      await tx.employeeDocument.update({ where: { id: doc.id }, data: { attachmentId: attachment.id, status: "PENDING_REVIEW" } });
+      if (doc.attachmentId) await tx.fileAttachment.deleteMany({ where: { id: doc.attachmentId, companyId: s.tenantId } });
+    });
+    await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "DOCUMENT_UPDATED", entityType: "EmployeeDocument", entityId: doc.id, reason: "File uploaded" });
+    revalidatePath(`/hr/documents/${doc.id}`);
+    revalidatePath("/hr/documents");
+    revalidatePath(`/employees/${doc.employeeId}`);
+    return { ok: true };
+  } catch (e: any) {
+    console.error("[actions] uploadDocumentFileAction failed:", e);
+    return { ok: false, error: "An unexpected error occurred. Please try again." };
+  }
+}
+
 export async function deleteDocumentAction(documentId: string) {
   try {
     const s = await requireHrSession();
     if (!await hasPermission(s, "MANAGE_DOCUMENTS")) return { ok: false, error: "Permission denied" };
     const doc = await db.employeeDocument.findFirst({ where: { id: documentId, companyId: s.tenantId } });
     if (!doc) return { ok: false, error: "Document not found" };
-    await db.employeeDocument.delete({ where: { id: documentId } });
+    await db.$transaction(async (tx) => {
+      await tx.employeeDocument.delete({ where: { id: documentId } });
+      if (doc.attachmentId) await tx.fileAttachment.deleteMany({ where: { id: doc.attachmentId, companyId: s.tenantId } });
+    });
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "DOCUMENT_DELETED", entityType: "EmployeeDocument", entityId: documentId });
     revalidatePath("/hr/documents");
     revalidatePath(`/employees/${doc.employeeId}`);

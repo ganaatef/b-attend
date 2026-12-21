@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { hasHrPermission } from "@/lib/hr/permissions";
-import { FileText, Download, Lock, Plus, AlertTriangle, Eye } from "lucide-react";
+import { FileText, Download, Lock, Plus, AlertTriangle, Eye, Paperclip } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { displayDocumentType, dateLocale } from "@/lib/locale-display";
@@ -26,6 +26,7 @@ export default async function HrDocumentsPage() {
   const tid = session.tenantId;
 
   const t = await getTranslations("hrDocuments");
+  const td = await getTranslations("documents");
   const locale = await getLocale();
 
   const featureCheck = await canUseHrFeature(tid, "hr_documents");
@@ -119,6 +120,7 @@ export default async function HrDocumentsPage() {
                         {d.employee.fullName} ({d.employee.employeeCode}) · {d.documentNumber ?? "—"}
                         {d.employee.branch ? ` · ${d.employee.branch.name}` : ""}
                       </p>
+                      {d.attachmentId && <p className="flex items-center gap-1 text-xs text-primary"><Paperclip className="h-3 w-3" /> {td("hasFile")}</p>}
                     </div>
                   </div>
                   <div className="flex items-center gap-3">

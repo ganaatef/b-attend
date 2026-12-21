@@ -209,7 +209,8 @@
     "workRules": "قواعد العمل والعطلات",
     "attendanceRules": "الجزاءات والحوافز",
     "missions": "المأموريات",
-    "myMissions": "مأمورياتي"
+    "myMissions": "مأمورياتي",
+    "myDocuments": "مستنداتي"
   },
   "navGroups": {
     "company": "الشركة",
@@ -2070,7 +2071,8 @@
     "insuranceForm": "استمارة التأمين",
     "medicalCertificate": "شهادة طبية",
     "notesLabel": "ملاحظات",
-    "optionalNotes": "ملاحظات اختيارية"
+    "optionalNotes": "ملاحظات اختيارية",
+    "chooseEmployee": "اختار الموظف"
   },
   "hrLeaves": {
     "title": "إدارة الإجازات",
@@ -3871,6 +3873,29 @@
     "requiresDocument": "تحتاج مستند",
     "requiresDocumentHint": "الموظف لازم يرفع مستند (زي الشهادة المرضية)",
     "turnOn": "اطلب مستند",
-    "turnOff": "شيل شرط المستند"
+    "turnOff": "شيل شرط المستند",
+    "fileCard": "صورة المستند",
+    "download": "تحميل",
+    "noFileYet": "لسه ما اترفعش ملف للمستند ده.",
+    "uploadFile": "ارفع الملف",
+    "replaceFile": "استبدل الملف",
+    "hasFile": "فيه ملف",
+    "uploadedByEmployee": "رفعه الموظف"
+  },
+  "myDocuments": {
+    "title": "مستنداتي",
+    "description": "ارفع شهادتك الصحية أو بطاقتك أو أي مستند تطلبه الموارد البشرية. كل ملف بيتراجع قبل ما يتقبل.",
+    "empty": "مفيش مستندات لسه.",
+    "uploadNew": "ارفع مستند جديد",
+    "typeLabel": "نوع المستند",
+    "numberLabel": "رقم المستند (اختياري)",
+    "expiryLabel": "تاريخ الانتهاء (اختياري)",
+    "submit": "ارفع",
+    "uploaded": "اترفع. هيتراجع من الموارد البشرية.",
+    "uploadForThis": "ارفع الملف",
+    "reupload": "ارفع تاني",
+    "noEmployee": "حسابك مش مربوط بملف موظف.",
+    "notFound": "المستند ده مش موجود.",
+    "alreadyAccepted": "المستند ده اتقبل خلاص."
   }
 }

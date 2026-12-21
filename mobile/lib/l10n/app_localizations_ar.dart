@@ -1725,4 +1725,83 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get docPdfOpenOnWeb => 'ده ملف PDF، افتحه من الموقع.';
+
+  @override
+  String get docType_NATIONAL_ID => 'البطاقة الشخصية';
+
+  @override
+  String get docType_PASSPORT => 'جواز السفر';
+
+  @override
+  String get docType_WORK_PERMIT => 'تصريح العمل';
+
+  @override
+  String get docType_HEALTH_CERTIFICATE => 'الشهادة الصحية';
+
+  @override
+  String get docType_FOOD_SAFETY_CERTIFICATE => 'شهادة سلامة الغذاء';
+
+  @override
+  String get docType_CONTRACT => 'العقد';
+
+  @override
+  String get docType_INSURANCE_FORM => 'استمارة التأمينات';
+
+  @override
+  String get docType_MEDICAL_CERTIFICATE => 'شهادة طبية';
+
+  @override
+  String get docType_OTHER => 'مستند آخر';
+
+  @override
+  String get docStatus_VALID => 'مقبول';
+
+  @override
+  String get docStatus_EXPIRED => 'منتهي';
+
+  @override
+  String get docStatus_MISSING => 'ناقص';
+
+  @override
+  String get docStatus_PENDING_REVIEW => 'قيد المراجعة';
+
+  @override
+  String get docStatus_REJECTED => 'مرفوض';
+
+  @override
+  String get myDocumentsTitle => 'مستنداتي';
+
+  @override
+  String get myDocumentsEmpty =>
+      'مفيش مستندات لسه. ارفع شهادتك الصحية أو بطاقتك.';
+
+  @override
+  String get myDocumentsAdd => 'ارفع مستند';
+
+  @override
+  String get myDocumentsUpload => 'ارفع الملف';
+
+  @override
+  String get myDocumentsReupload => 'ارفع تاني';
+
+  @override
+  String get docTypeLabel => 'نوع المستند';
+
+  @override
+  String get docNumberLabel => 'رقم المستند (اختياري)';
+
+  @override
+  String get docExpiryLabel => 'تاريخ الانتهاء (اختياري)';
+
+  @override
+  String get docPickExpiry => 'اختار تاريخ الانتهاء';
+
+  @override
+  String get docUploaded => 'اترفع. هيتراجع من الموارد البشرية.';
+
+  @override
+  String get docChooseFile => 'اختار الملف الأول.';
+
+  @override
+  String get docFileTitle => 'صورة المستند';
 }

@@ -26,6 +26,7 @@ export const statusLabelsAr: Record<string, string> = {
   EXPIRED: "منتهي",
   VALID: "ساري",
   MISSING: "مفقود",
+  PENDING_REVIEW: "قيد المراجعة",
   VOID: "ملغاة",
 
   // Billing / Subscription
@@ -172,6 +173,7 @@ export const statusLabelsEn: Record<string, string> = {
   COMPLETED: "Completed",
   EXPIRED: "Expired",
   VALID: "Valid",
+  PENDING_REVIEW: "Pending review",
   MISSING: "Missing",
   VOID: "Void",
   PAID: "Paid",

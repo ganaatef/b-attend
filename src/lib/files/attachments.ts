@@ -5,6 +5,7 @@
  */
 
 import sharp from "sharp";
+import type { Prisma } from "@prisma/client";
 
 /** Largest upload accepted, before compression. Vercel caps bodies at 4.5 MB. */
 export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
@@ -13,6 +14,7 @@ const MAX_IMAGE_EDGE = 2000;
 
 export const ATTACHMENT_PURPOSE = {
   LEAVE_EVIDENCE: "LEAVE_EVIDENCE",
+  EMPLOYEE_DOCUMENT: "EMPLOYEE_DOCUMENT",
 } as const;
 
 export type UploadError = "FILE_MISSING" | "FILE_TOO_LARGE" | "FILE_TYPE_NOT_ALLOWED";
@@ -65,3 +67,25 @@ export const UPLOAD_ERROR_MESSAGES: Record<UploadError, string> = {
   FILE_TOO_LARGE: "The file is larger than 4 MB",
   FILE_TYPE_NOT_ALLOWED: "Only photos (JPG, PNG, HEIC) or PDF files are accepted",
 };
+
+type AttachmentWriter = Pick<Prisma.TransactionClient, "fileAttachment">;
+
+/** Saves a prepared file and returns its id. Pass a transaction client to keep it atomic. */
+export async function storeAttachment(
+  client: AttachmentWriter,
+  input: { companyId: string; employeeId: string | null; uploadedById: string | null; purpose: string; file: PreparedFile },
+) {
+  return client.fileAttachment.create({
+    data: {
+      companyId: input.companyId,
+      employeeId: input.employeeId,
+      uploadedById: input.uploadedById,
+      purpose: input.purpose,
+      fileName: input.file.fileName,
+      mimeType: input.file.mimeType,
+      sizeBytes: input.file.sizeBytes,
+      data: input.file.data,
+    },
+    select: { id: true },
+  });
+}

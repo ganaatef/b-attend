@@ -209,7 +209,8 @@
     "workRules": "Work rules & holidays",
     "attendanceRules": "Penalties & incentives",
     "missions": "Missions",
-    "myMissions": "My missions"
+    "myMissions": "My missions",
+    "myDocuments": "My documents"
   },
   "navGroups": {
     "company": "Company",
@@ -2070,7 +2071,8 @@
     "insuranceForm": "Insurance Form",
     "medicalCertificate": "Medical Certificate",
     "notesLabel": "Notes",
-    "optionalNotes": "Optional notes"
+    "optionalNotes": "Optional notes",
+    "chooseEmployee": "Choose an employee"
   },
   "hrLeaves": {
     "title": "Leave Management",
@@ -3871,6 +3873,29 @@
     "requiresDocument": "Needs document",
     "requiresDocumentHint": "Employees must upload a document (e.g. a medical certificate)",
     "turnOn": "Require document",
-    "turnOff": "Don't require document"
+    "turnOff": "Don't require document",
+    "fileCard": "Document file",
+    "download": "Download",
+    "noFileYet": "No file uploaded for this document yet.",
+    "uploadFile": "Upload file",
+    "replaceFile": "Replace file",
+    "hasFile": "Has file",
+    "uploadedByEmployee": "Uploaded by employee"
+  },
+  "myDocuments": {
+    "title": "My documents",
+    "description": "Upload your health certificate, ID or any document HR asks for. Each file is reviewed before it is accepted.",
+    "empty": "No documents yet.",
+    "uploadNew": "Upload a new document",
+    "typeLabel": "Document type",
+    "numberLabel": "Document number (optional)",
+    "expiryLabel": "Expiry date (optional)",
+    "submit": "Upload",
+    "uploaded": "Uploaded. HR will review it.",
+    "uploadForThis": "Upload file",
+    "reupload": "Upload again",
+    "noEmployee": "Your account is not linked to an employee record.",
+    "notFound": "Document not found.",
+    "alreadyAccepted": "This document was already accepted."
   }
 }

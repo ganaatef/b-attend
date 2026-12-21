@@ -3196,6 +3196,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This is a PDF; open it on the website.'**
   String get docPdfOpenOnWeb;
+
+  /// No description provided for @docType_NATIONAL_ID.
+  ///
+  /// In en, this message translates to:
+  /// **'National ID'**
+  String get docType_NATIONAL_ID;
+
+  /// No description provided for @docType_PASSPORT.
+  ///
+  /// In en, this message translates to:
+  /// **'Passport'**
+  String get docType_PASSPORT;
+
+  /// No description provided for @docType_WORK_PERMIT.
+  ///
+  /// In en, this message translates to:
+  /// **'Work permit'**
+  String get docType_WORK_PERMIT;
+
+  /// No description provided for @docType_HEALTH_CERTIFICATE.
+  ///
+  /// In en, this message translates to:
+  /// **'Health certificate'**
+  String get docType_HEALTH_CERTIFICATE;
+
+  /// No description provided for @docType_FOOD_SAFETY_CERTIFICATE.
+  ///
+  /// In en, this message translates to:
+  /// **'Food safety certificate'**
+  String get docType_FOOD_SAFETY_CERTIFICATE;
+
+  /// No description provided for @docType_CONTRACT.
+  ///
+  /// In en, this message translates to:
+  /// **'Contract'**
+  String get docType_CONTRACT;
+
+  /// No description provided for @docType_INSURANCE_FORM.
+  ///
+  /// In en, this message translates to:
+  /// **'Insurance form'**
+  String get docType_INSURANCE_FORM;
+
+  /// No description provided for @docType_MEDICAL_CERTIFICATE.
+  ///
+  /// In en, this message translates to:
+  /// **'Medical certificate'**
+  String get docType_MEDICAL_CERTIFICATE;
+
+  /// No description provided for @docType_OTHER.
+  ///
+  /// In en, this message translates to:
+  /// **'Other document'**
+  String get docType_OTHER;
+
+  /// No description provided for @docStatus_VALID.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get docStatus_VALID;
+
+  /// No description provided for @docStatus_EXPIRED.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get docStatus_EXPIRED;
+
+  /// No description provided for @docStatus_MISSING.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing'**
+  String get docStatus_MISSING;
+
+  /// No description provided for @docStatus_PENDING_REVIEW.
+  ///
+  /// In en, this message translates to:
+  /// **'Under review'**
+  String get docStatus_PENDING_REVIEW;
+
+  /// No description provided for @docStatus_REJECTED.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get docStatus_REJECTED;
+
+  /// No description provided for @myDocumentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My documents'**
+  String get myDocumentsTitle;
+
+  /// No description provided for @myDocumentsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No documents yet. Upload your health certificate or ID.'**
+  String get myDocumentsEmpty;
+
+  /// No description provided for @myDocumentsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload a document'**
+  String get myDocumentsAdd;
+
+  /// No description provided for @myDocumentsUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload file'**
+  String get myDocumentsUpload;
+
+  /// No description provided for @myDocumentsReupload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload again'**
+  String get myDocumentsReupload;
+
+  /// No description provided for @docTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Document type'**
+  String get docTypeLabel;
+
+  /// No description provided for @docNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Document number (optional)'**
+  String get docNumberLabel;
+
+  /// No description provided for @docExpiryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry date (optional)'**
+  String get docExpiryLabel;
+
+  /// No description provided for @docPickExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose expiry date'**
+  String get docPickExpiry;
+
+  /// No description provided for @docUploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded. HR will review it.'**
+  String get docUploaded;
+
+  /// No description provided for @docChooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the file first.'**
+  String get docChooseFile;
+
+  /// No description provided for @docFileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Document file'**
+  String get docFileTitle;
 }
 
 class _AppLocalizationsDelegate

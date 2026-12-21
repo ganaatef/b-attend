@@ -5,6 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../api/staff_extras.dart';
 import 'app_scope.dart';
 import 'document_picker.dart';
+import 'my_documents_screen.dart';
 import 'fx.dart';
 import 'messages.dart';
 import 'theme.dart';
@@ -672,7 +673,7 @@ class _DocsTab extends StatelessWidget {
           SurfaceCard(
             child: ListTile(
               leading: const Icon(Icons.description_outlined),
-              title: Text(doc['type'] as String? ?? ''),
+              title: Text(documentTypeLabel(l, doc['type'] as String?)),
               subtitle: Text(
                 [
                   doc['number'] as String?,
@@ -685,7 +686,35 @@ class _DocsTab extends StatelessWidget {
                     ),
                 ].whereType<String>().join(' · '),
               ),
-              trailing: Text(doc['status'] as String? ?? ''),
+              trailing: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    documentStatusLabel(l, doc['status'] as String?),
+                    style: TextStyle(
+                      color: documentStatusColor(
+                        context,
+                        doc['status'] as String?,
+                      ),
+                    ),
+                  ),
+                  if (doc['file'] is Map)
+                    InkWell(
+                      onTap: () => showDocument(
+                        context,
+                        (doc['file'] as Map)['id'] as String,
+                        (doc['file'] as Map)['mimeType'] as String? ?? '',
+                      ),
+                      child: Text(
+                        l.docView,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
       ],

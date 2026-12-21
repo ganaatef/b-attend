@@ -1746,4 +1746,83 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get docPdfOpenOnWeb => 'This is a PDF; open it on the website.';
+
+  @override
+  String get docType_NATIONAL_ID => 'National ID';
+
+  @override
+  String get docType_PASSPORT => 'Passport';
+
+  @override
+  String get docType_WORK_PERMIT => 'Work permit';
+
+  @override
+  String get docType_HEALTH_CERTIFICATE => 'Health certificate';
+
+  @override
+  String get docType_FOOD_SAFETY_CERTIFICATE => 'Food safety certificate';
+
+  @override
+  String get docType_CONTRACT => 'Contract';
+
+  @override
+  String get docType_INSURANCE_FORM => 'Insurance form';
+
+  @override
+  String get docType_MEDICAL_CERTIFICATE => 'Medical certificate';
+
+  @override
+  String get docType_OTHER => 'Other document';
+
+  @override
+  String get docStatus_VALID => 'Accepted';
+
+  @override
+  String get docStatus_EXPIRED => 'Expired';
+
+  @override
+  String get docStatus_MISSING => 'Missing';
+
+  @override
+  String get docStatus_PENDING_REVIEW => 'Under review';
+
+  @override
+  String get docStatus_REJECTED => 'Rejected';
+
+  @override
+  String get myDocumentsTitle => 'My documents';
+
+  @override
+  String get myDocumentsEmpty =>
+      'No documents yet. Upload your health certificate or ID.';
+
+  @override
+  String get myDocumentsAdd => 'Upload a document';
+
+  @override
+  String get myDocumentsUpload => 'Upload file';
+
+  @override
+  String get myDocumentsReupload => 'Upload again';
+
+  @override
+  String get docTypeLabel => 'Document type';
+
+  @override
+  String get docNumberLabel => 'Document number (optional)';
+
+  @override
+  String get docExpiryLabel => 'Expiry date (optional)';
+
+  @override
+  String get docPickExpiry => 'Choose expiry date';
+
+  @override
+  String get docUploaded => 'Uploaded. HR will review it.';
+
+  @override
+  String get docChooseFile => 'Choose the file first.';
+
+  @override
+  String get docFileTitle => 'Document file';
 }

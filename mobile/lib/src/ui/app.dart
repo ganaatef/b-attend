@@ -10,6 +10,7 @@ import 'fx.dart';
 import 'attendance_screen.dart';
 import 'home_screen.dart';
 import 'manager_screens.dart';
+import 'my_documents_screen.dart';
 import 'salary_screen.dart';
 import '../api/staff_extras.dart';
 import 'login_screen.dart';
@@ -277,6 +278,14 @@ class MoreScreen extends StatelessWidget {
           () => Navigator.of(
             context,
           ).push(MaterialPageRoute<void>(builder: (_) => const SalaryScreen())),
+        ),
+        item(
+          const Key('more.documents'),
+          Icons.folder_outlined,
+          l.myDocumentsTitle,
+          () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const MyDocumentsScreen()),
+          ),
         ),
         item(
           const Key('more.attendance'),

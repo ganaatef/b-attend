@@ -38,7 +38,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       where: { companyId: actor.companyId, userId: { in: loginIds }, revokedAt: null },
       include: { role: { select: { name: true, permissions: { select: { permissionKey: true } } } } },
     }),
-    db.employeeDocument.findMany({ where: { companyId: actor.companyId, employeeId: employee.id }, orderBy: { createdAt: "desc" }, take: 50 }),
+    db.employeeDocument.findMany({ where: { companyId: actor.companyId, employeeId: employee.id }, include: { attachment: { select: { id: true, mimeType: true } } }, orderBy: { createdAt: "desc" }, take: 50 }),
     payroll ? db.salaryAdvance.findMany({ where: { companyId: actor.companyId, employeeId: employee.id }, orderBy: { createdAt: "desc" }, take: 50 }) : Promise.resolve([]),
   ]);
   const age = employee.dateOfBirth ? Math.floor((Date.now() - employee.dateOfBirth.getTime()) / (365.25 * 24 * 3600 * 1000)) : null;
@@ -58,7 +58,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       legacyRoles: [...new Set(logins.map((l) => l.role))],
       assigned: assignments.map((a) => ({ name: a.role.name, scopeType: a.scopeType, permissions: a.role.permissions.map((p) => permissionLabel(p.permissionKey, arabic)).sort() })),
     },
-    documents: documents.map((d) => ({ id: d.id, type: d.documentType, number: sensitive ? d.documentNumber : null, issueDate: day(d.issueDate), expiryDate: day(d.expiryDate), status: d.status })),
+    documents: documents.map((d) => ({ id: d.id, type: d.documentType, number: sensitive ? d.documentNumber : null, issueDate: day(d.issueDate), expiryDate: day(d.expiryDate), status: d.status, file: sensitive ? d.attachment : null })),
     advances: payroll
       ? advances.map((a) => ({ id: a.id, amount: a.amount, currency: a.currency, status: a.status, reason: a.reason, createdAt: a.createdAt.toISOString(), deductMonth: a.deductMonth ? ymdFromDayKey(a.deductMonth).slice(0, 7) : null }))
       : null,

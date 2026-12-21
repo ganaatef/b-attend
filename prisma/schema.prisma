@@ -1856,20 +1856,23 @@ model EmployeeContract {
 
 // ── Employee Document ──
 model EmployeeDocument {
-  id             String         @id @default(cuid())
+  id             String          @id @default(cuid())
   companyId      String
-  tenant         Tenant         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  tenant         Tenant          @relation(fields: [companyId], references: [id], onDelete: Cascade)
   employeeId     String
-  employee       Employee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employee       Employee        @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   documentType   DocumentType
   documentNumber String?
   issueDate      DateTime?
   expiryDate     DateTime?
-  status         DocumentStatus @default(MISSING)
+  status         DocumentStatus  @default(MISSING)
   fileUrl        String?
+  /// Scan or photo of the document, stored in FileAttachment.
+  attachmentId   String?         @unique
+  attachment     FileAttachment? @relation(fields: [attachmentId], references: [id], onDelete: SetNull)
   notes          String?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
 
   @@index([companyId])
   @@index([employeeId])
@@ -2577,7 +2580,8 @@ model FileAttachment {
   data         Bytes
   createdAt    DateTime @default(now())
 
-  leaveRequest LeaveRequest?
+  leaveRequest     LeaveRequest?
+  employeeDocument EmployeeDocument?
 
   @@index([companyId])
   @@index([employeeId])

@@ -45,6 +45,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
   const t = await getTranslations("employees");
   const tA = await getTranslations("approvals");
   const td = await getTranslations("documents");
+  const tDocs = await getTranslations("hrDocuments");
   const locale = await getLocale();
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
@@ -277,7 +278,10 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-semibold text-foreground">{t("documentsTitle")}</CardTitle>
                 {isOwnerOrHr && (
-                  <Link href="/hr/documents" className="text-xs text-brand-accent hover:underline">{t("manage")}</Link>
+                  <div className="flex items-center gap-3">
+                    <Link href={`/hr/documents/new?employeeId=${employee.id}`} className="text-xs text-brand-accent hover:underline">{tDocs("addDocument")}</Link>
+                    <Link href="/hr/documents" className="text-xs text-brand-accent hover:underline">{t("manage")}</Link>
+                  </div>
                 )}
               </div>
             </CardHeader>
@@ -287,8 +291,9 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                   {documents.map((d) => (
                     <div key={d.id} className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                       <div>
-                         <p className="font-medium text-foreground">{displayDocumentType(d.documentType, locale)}</p>
-                        <p className="text-muted-foreground">{d.documentNumber ?? "—"} {d.expiryDate ? `· Expires ${new Date(d.expiryDate).toLocaleDateString(dateLocale(locale))}` : ""}</p>
+                        <Link href={`/hr/documents/${d.id}`} className="font-medium text-foreground hover:underline">{displayDocumentType(d.documentType, locale)}</Link>
+                        <p className="text-muted-foreground">{d.documentNumber ?? "—"} {d.expiryDate ? `· ${tDocs("expiresLabel", { date: new Date(d.expiryDate).toLocaleDateString(dateLocale(locale)) })}` : ""}</p>
+                        {d.attachmentId && <DocumentLink id={d.attachmentId} label={td("view")} />}
                       </div>
                       <Badge variant={d.status === "VALID" ? "default" : d.status === "EXPIRED" ? "destructive" : "outline"} className={d.status === "VALID" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ""}>{getStatusLabel(d.status, locale)}</Badge>
                     </div>

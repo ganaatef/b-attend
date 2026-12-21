@@ -2,6 +2,7 @@
  * Navigation items shared by the desktop sidebar and the phone menu.
  */
 import {
+  FolderOpen,
   LayoutDashboard,
   Building2,
   Users,
@@ -149,6 +150,7 @@ export const tenantEmployeeNavKeys: NavItem[] = [
   { href: "/missions", labelKey: "myMissions", icon: Plane, permission: "attendance.self.request" },
   { href: "/my-training", labelKey: "myTraining", icon: GraduationCap, permission: "training.self.view" },
   { href: "/my-assets", labelKey: "myAssets", icon: Package, permission: "assets.self.view" },
+  { href: "/my-documents", labelKey: "myDocuments", icon: FolderOpen, permission: "documents.self.view" },
   { href: "/my-warnings", labelKey: "myWarnings", icon: AlertTriangle, permission: "attendance.self.view" },
   { href: "/coach", labelKey: "myCoachAI", icon: Sparkles, permission: "ai.use" },
   { href: "/privacy", labelKey: "privacy", icon: Shield, permission: "company.view" },

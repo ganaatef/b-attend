@@ -22,8 +22,11 @@ class DocumentPickerCard extends StatelessWidget {
     required this.value,
     required this.onChanged,
     required this.onError,
+    this.title,
   });
 
+  /// Heading; defaults to the medical-certificate wording.
+  final String? title;
   final bool required;
   final PickedDocument? value;
   final ValueChanged<PickedDocument?> onChanged;
@@ -80,13 +83,13 @@ class DocumentPickerCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  required ? l.docRequiredTitle : l.docOptionalTitle,
+                  title ?? (required ? l.docRequiredTitle : l.docOptionalTitle),
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
               ),
             ],
           ),
-          if (required) ...[
+          if (required && title == null) ...[
             const SizedBox(height: 4),
             Text(
               l.docRequiredHint,

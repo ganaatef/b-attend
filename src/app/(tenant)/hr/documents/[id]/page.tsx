@@ -14,6 +14,8 @@ import { getLocaleCode } from "@/lib/locale";
 import { PageHeader } from "@/components/app/PageHeader";
 import { ClipboardList as PageIcon } from "lucide-react";
 import { NoAccess } from "@/components/ui-empty/NoAccess";
+import { DocumentLink } from "@/components/forms/DocumentLink";
+import { UploadFileForm } from "./UploadFileForm";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +31,7 @@ export default async function DocumentDetailPage({ params }: { params: Promise<{
   const tid = session.tenantId;
   const t = await getTranslations("hrDocuments");
   const tc = await getTranslations("common");
+  const td = await getTranslations("documents");
   const locale = await getLocaleCode();
 
   const doc = await db.employeeDocument.findFirst({
@@ -98,6 +101,21 @@ export default async function DocumentDetailPage({ params }: { params: Promise<{
           </p>
         </Card>
       </div>
+
+      <Card className="border-border">
+        <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold text-foreground">{td("fileCard")}</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          {doc.attachmentId ? (
+            <div className="flex flex-wrap items-center gap-4">
+              <DocumentLink id={doc.attachmentId} label={td("view")} />
+              <a href={`/api/attachments/${doc.attachmentId}?download=1`} className="text-xs text-muted-foreground hover:underline">{td("download")}</a>
+            </div>
+          ) : (
+            <p className="text-sm text-amber-700">{td("noFileYet")}</p>
+          )}
+          {canManage && <UploadFileForm documentId={doc.id} hasFile={Boolean(doc.attachmentId)} />}
+        </CardContent>
+      </Card>
 
       {doc.notes && (
         <Card className="border-border">
