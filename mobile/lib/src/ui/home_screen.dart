@@ -104,7 +104,11 @@ class _HomeScreenState extends State<HomeScreen> {
     _future ??= _load();
   }
 
+  /// Bumped on every reload so "follow your month" refetches too.
+  int _loads = 0;
+
   Future<HomeData> _load() async {
+    _loads++;
     final api = AppScope.of(context).api;
     final results = await Future.wait<Object?>([
       api.dashboard(),
@@ -437,7 +441,7 @@ class _HomeScreenState extends State<HomeScreen> {
           locale: locale,
         ),
         const SizedBox(height: Gap.xl),
-        const MonthTrackerCard(key: Key('home.month')),
+        MonthTrackerCard(key: ValueKey('home.month.$_loads')),
         const SizedBox(height: Gap.xl),
         SectionHeader(l.upcomingShifts, icon: Icons.event_available_outlined),
         if (data.upcoming.isEmpty)
