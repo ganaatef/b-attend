@@ -1,0 +1,41 @@
+/**
+ * B-Attend Staff (managers): requests waiting for me.
+ * GET  — overtime, leave, salary advances and shift swaps in my scope (never my own).
+ * POST — decide one: { kind, id, decision: "APPROVE" | "REJECT", notes?, minutes? }.
+ *        A rejection needs a reason; minutes (overtime) can only be lowered.
+ */
+import { NextResponse, type NextRequest } from "next/server";
+import { z } from "zod";
+import { requireMobileEmployee } from "@/lib/auth/mobile";
+import { managerActor, managerDecide, managerInbox, managerScopes } from "@/lib/mobile/manager";
+
+const Body = z.object({
+  kind: z.enum(["OVERTIME", "LEAVE", "ADVANCE", "SWAP"]),
+  id: z.string().min(1),
+  decision: z.enum(["APPROVE", "REJECT"]),
+  notes: z.string().trim().max(500).nullish(),
+  minutes: z.number().int().min(1).max(1440).nullish(),
+}).strict();
+
+export async function GET(request: NextRequest) {
+  const context = await requireMobileEmployee(request);
+  if (!context) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+  const actor = await managerActor(context);
+  if (!actor) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+  return NextResponse.json({ items: await managerInbox(actor, await managerScopes(actor)) });
+}
+
+export async function POST(request: NextRequest) {
+  const context = await requireMobileEmployee(request);
+  if (!context) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+  const actor = await managerActor(context);
+  if (!actor) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+  const parsed = Body.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "INVALID_REQUEST" }, { status: 400 });
+  const result = await managerDecide(actor, { ...parsed.data, approve: parsed.data.decision === "APPROVE" });
+  if (!result.ok) {
+    const status = result.error === "NOT_FOUND" ? 404 : result.error === "NOT_PENDING" ? 409 : ["OUT_OF_SCOPE", "OWN_REQUEST", "OWN_SWAP", "WAITING_FOR_HR"].includes(result.error) ? 403 : 422;
+    return NextResponse.json({ error: result.error }, { status });
+  }
+  return NextResponse.json({ ok: true });
+}

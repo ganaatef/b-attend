@@ -24,6 +24,7 @@ import { applyLeaveBalanceChange, checkLeaveBalance, ensureLeaveBalances } from 
 import { leaveDayKeys, leaveYear } from "@/lib/hr/leave-rules";
 import { createLeaveRequest, LEAVE_REQUEST_ERROR_MESSAGES } from "@/lib/hr/leave-requests";
 import { releaseAdvancesFromPayrollRun } from "@/lib/hr/salary-advances";
+import { approveLeaveRequest, rejectLeaveRequest } from "@/lib/hr/leave-decisions";
 import { isValidCodePrefix, normalizeCodePrefix } from "@/lib/employee-codes";
 import { departmentRangeSelect, readDepartmentCodeForm } from "@/lib/employee-codes-server";
 
@@ -677,75 +678,10 @@ export async function createLeaveRequestAction(prev: any, formData: FormData) {
 export async function approveLeaveRequestAction(leaveRequestId: string) {
   try {
     const s = await requireHrSession();
-    const lr = await db.leaveRequest.findFirst({ where: { id: leaveRequestId, companyId: s.tenantId } });
-    if (!lr) return { ok: false, error: "Leave request not found" };
-    const targetEmployee = await db.employee.findFirst({
-      where: { id: lr.employeeId, companyId: s.tenantId, deletedAt: null },
-      select: { branchId: true, departmentId: true, userId: true },
-    });
-    if (!targetEmployee) return { ok: false, error: "Employee not found" };
-    const authorization = await evaluatePermission({
-      companyId: s.tenantId,
-      userId: s.userId,
-      legacyRole: s.role,
-      permission: HR_PERMISSION_IAM_MAP.APPROVE_LEAVE,
-      scope: {
-        branchId: targetEmployee.branchId,
-        departmentId: targetEmployee.departmentId,
-        targetUserId: targetEmployee.userId,
-      },
-    });
-    if (!authorization.allowed) return { ok: false, error: "Permission denied" };
-    if (lr.status !== "PENDING") return { ok: false, error: "Request is not pending" };
-
-    // Only the legacy-role fallback needs the historical managerId boundary.
-    // Explicit IAM assignments have already been scope-matched above.
-    if (authorization.source === "legacy" && s.role === "BRANCH_MANAGER") {
-      if (!targetEmployee.branchId) return { ok: false, error: "Employee has no branch assigned" };
-      const managedIds = await getManagedBranchIds(s.userId, s.tenantId);
-      if (!managedIds.includes(targetEmployee.branchId)) return { ok: false, error: "Permission denied: employee not in your branch" };
-    }
-
-    // Leave dates are day keys (UTC midnight of tenant dates); walk calendar
-    // dates. Public holidays inside the leave stay holidays, not leave days.
-    const holidayYmds = await loadHolidayYmds(s.tenantId, ymdFromDayKey(lr.startDate), ymdFromDayKey(lr.endDate));
-    const days = leaveDayKeys(lr.startDate, lr.endDate).filter((day) => !holidayYmds.has(ymdFromDayKey(day)));
-    const balanceTarget = { companyId: s.tenantId, employeeId: lr.employeeId, leaveTypeId: lr.leaveTypeId, year: leaveYear(lr.startDate) };
-    const fits = await checkLeaveBalance(balanceTarget, "approve", lr.daysCount);
-    if (!fits.ok) return { ok: false, error: LEAVE_REQUEST_ERROR_MESSAGES.INSUFFICIENT_LEAVE_BALANCE };
-
-    const approved = await db.$transaction(async (tx) => {
-      // Only a still-pending request moves, so a double click cannot count the days twice.
-      const decided = await tx.leaveRequest.updateMany({
-        where: { id: leaveRequestId, status: "PENDING" },
-        data: { status: "APPROVED", approvedById: s.userId, approvedAt: new Date() },
-      });
-      if (decided.count !== 1) return false;
-      await applyLeaveBalanceChange(balanceTarget, "approve", lr.daysCount, tx);
-      for (const day of days) {
-        const dayStart = day;
-        await tx.attendanceDay.upsert({
-          where: { companyId_employeeId_date: { companyId: s.tenantId, employeeId: lr.employeeId, date: dayStart } },
-          create: { companyId: s.tenantId, employeeId: lr.employeeId, date: dayStart, status: "LEAVE", notes: "Leave approved" },
-          update: { status: "LEAVE", notes: "Leave approved" },
-        });
-        const existingSchedule = await tx.schedule.findFirst({
-          where: { companyId: s.tenantId, employeeId: lr.employeeId, date: dayStart },
-        });
-        if (existingSchedule) {
-          await tx.schedule.update({
-            where: { id: existingSchedule.id },
-            data: { status: "LEAVE", notes: "Leave approved" },
-          });
-        }
-      }
-      return true;
-    });
-    if (!approved) return { ok: false, error: "Request is not pending" };
-
-    await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "LEAVE_REQUEST_APPROVED", entityType: "LeaveRequest", entityId: leaveRequestId, reason: `${lr.daysCount} days approved` });
+    const result = await approveLeaveRequest(s, leaveRequestId);
+    if (!result.ok) return result;
     revalidatePath("/hr/leaves");
-    revalidatePath(`/employees/${lr.employeeId}`);
+    revalidatePath(`/employees/${result.employeeId}`);
     return { ok: true };
   } catch (e: any) {
     console.error("[actions] approveLeaveRequestAction failed:", e);
@@ -756,48 +692,10 @@ export async function approveLeaveRequestAction(leaveRequestId: string) {
 export async function rejectLeaveRequestAction(leaveRequestId: string, managerNotes?: string) {
   try {
     const s = await requireHrSession();
-    const lr = await db.leaveRequest.findFirst({ where: { id: leaveRequestId, companyId: s.tenantId } });
-    if (!lr) return { ok: false, error: "Leave request not found" };
-    const targetEmployee = await db.employee.findFirst({
-      where: { id: lr.employeeId, companyId: s.tenantId, deletedAt: null },
-      select: { branchId: true, departmentId: true, userId: true },
-    });
-    if (!targetEmployee) return { ok: false, error: "Employee not found" };
-    const authorization = await evaluatePermission({
-      companyId: s.tenantId,
-      userId: s.userId,
-      legacyRole: s.role,
-      permission: HR_PERMISSION_IAM_MAP.APPROVE_LEAVE,
-      scope: {
-        branchId: targetEmployee.branchId,
-        departmentId: targetEmployee.departmentId,
-        targetUserId: targetEmployee.userId,
-      },
-    });
-    if (!authorization.allowed) return { ok: false, error: "Permission denied" };
-    if (lr.status !== "PENDING") return { ok: false, error: "Request is not pending" };
-
-    // Only the legacy-role fallback needs the historical managerId boundary.
-    // Explicit IAM assignments have already been scope-matched above.
-    if (authorization.source === "legacy" && s.role === "BRANCH_MANAGER") {
-      if (!targetEmployee.branchId) return { ok: false, error: "Employee has no branch assigned" };
-      const managedIds = await getManagedBranchIds(s.userId, s.tenantId);
-      if (!managedIds.includes(targetEmployee.branchId)) return { ok: false, error: "Permission denied: employee not in your branch" };
-    }
-
-    const balanceTarget = { companyId: s.tenantId, employeeId: lr.employeeId, leaveTypeId: lr.leaveTypeId, year: leaveYear(lr.startDate) };
-    await ensureLeaveBalances(s.tenantId, lr.employeeId, balanceTarget.year);
-    await db.$transaction(async (tx) => {
-      const decided = await tx.leaveRequest.updateMany({
-        where: { id: leaveRequestId, status: "PENDING" },
-        data: { status: "REJECTED", rejectedById: s.userId, rejectedAt: new Date(), managerNotes: managerNotes || null },
-      });
-      if (decided.count === 1) await applyLeaveBalanceChange(balanceTarget, "reject", lr.daysCount, tx);
-    });
-
-    await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "LEAVE_REQUEST_REJECTED", entityType: "LeaveRequest", entityId: leaveRequestId, reason: managerNotes || "Rejected" });
+    const result = await rejectLeaveRequest(s, leaveRequestId, managerNotes);
+    if (!result.ok) return result;
     revalidatePath("/hr/leaves");
-    revalidatePath(`/employees/${lr.employeeId}`);
+    revalidatePath(`/employees/${result.employeeId}`);
     return { ok: true };
   } catch (e: any) {
     console.error("[actions] rejectLeaveRequestAction failed:", e);
