@@ -961,6 +961,8 @@ class Payslip {
     this.martyrsFund = 0,
     this.grossAdditions = 0,
     this.grossDeductions = 0,
+    this.ruleDeductions = 0,
+    this.ruleIncentives = 0,
     this.netAmount = 0,
   });
 
@@ -983,6 +985,8 @@ class Payslip {
     martyrsFund: _int(json['martyrsFund']) ?? 0,
     grossAdditions: _int(json['grossAdditions']) ?? 0,
     grossDeductions: _int(json['grossDeductions']) ?? 0,
+    ruleDeductions: _int(json['ruleDeductions']) ?? 0,
+    ruleIncentives: _int(json['ruleIncentives']) ?? 0,
     netAmount: _int(json['netAmount']) ?? 0,
   );
 
@@ -1004,6 +1008,8 @@ class Payslip {
   final int martyrsFund;
   final int grossAdditions;
   final int grossDeductions;
+  final int ruleDeductions;
+  final int ruleIncentives;
   final int netAmount;
 }
 

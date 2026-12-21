@@ -10,6 +10,7 @@ import { db } from "@/lib/db";
 import { requireMobileEmployee } from "@/lib/auth/mobile";
 import { hasTeam, inScope, managerActor, managerScopes } from "@/lib/mobile/manager";
 import { ymdFromDayKey } from "@/lib/time/tenant-time";
+import { permissionLabel } from "@/lib/auth/permission-labels";
 
 const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 
@@ -20,6 +21,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!actor) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   const scopes = await managerScopes(actor);
   const { id } = await params;
+  const arabic = (request.nextUrl.searchParams.get("lang") ?? "ar") !== "en";
   const employee = await db.employee.findFirst({
     where: { id, companyId: actor.companyId, deletedAt: null },
     include: { branch: { select: { name: true } }, department: { select: { name: true } } },
@@ -54,7 +56,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     },
     roles: {
       legacyRoles: [...new Set(logins.map((l) => l.role))],
-      assigned: assignments.map((a) => ({ name: a.role.name, scopeType: a.scopeType, permissions: a.role.permissions.map((p) => p.permissionKey).sort() })),
+      assigned: assignments.map((a) => ({ name: a.role.name, scopeType: a.scopeType, permissions: a.role.permissions.map((p) => permissionLabel(p.permissionKey, arabic)).sort() })),
     },
     documents: documents.map((d) => ({ id: d.id, type: d.documentType, number: sensitive ? d.documentNumber : null, issueDate: day(d.issueDate), expiryDate: day(d.expiryDate), status: d.status })),
     advances: payroll

@@ -23,7 +23,8 @@ const emp: Record<string, string> = {};
 const token: Record<string, string> = {};
 const req: Record<string, string> = {};
 
-const call = (who: string, handler: (r: NextRequest, c?: never) => Promise<Response>, path: string, body?: unknown, ctx?: unknown) =>
+ 
+const call = (who: string, handler: (r: NextRequest, c: any) => Promise<Response>, path: string, body?: unknown, ctx?: unknown) =>
   (handler as (r: NextRequest, c?: unknown) => Promise<Response>)(new NextRequest(`http://localhost${path}`, {
     method: body === undefined ? "GET" : "POST",
     headers: { authorization: `Bearer ${token[who]}`, "content-type": "application/json" },

@@ -789,5 +789,108 @@
   "errSwapYouBusy": "You already work on that day.",
   "errSwapAlreadyAsked": "This shift already has an open swap request.",
   "errSwapOtherBranch": "The colleague must be in the same branch.",
-  "errSwapNotPending": "This swap was already answered."
+  "errSwapNotPending": "This swap was already answered.",
+  "salaryTitle": "Salary",
+  "salaryThisMonth": "{month} (so far)",
+  "@salaryThisMonth": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "salaryNet": "Final net salary",
+  "salaryNetEstimate": "Expected net so far",
+  "salaryDetails": "Salary details",
+  "salaryBasic": "Basic salary",
+  "salaryAdditions": "Total additions",
+  "salaryDeductions": "Total deductions",
+  "salaryOvertime": "Overtime and rest-day work",
+  "salaryBonuses": "Bonuses and allowances",
+  "salaryIncentives": "Company incentives",
+  "salaryAbsence": "Absence",
+  "salaryLate": "Lateness",
+  "salaryPenalties": "Company penalties",
+  "salaryOtherDeductions": "Advances and other deductions",
+  "salaryInsurance": "Social insurance",
+  "salaryTax": "Income tax",
+  "salaryMartyrs": "Martyrs fund",
+  "salaryHidden": "Your company has not turned on salary viewing in the app.",
+  "salaryEstimateNote": "An estimate from attendance so far. The final amount is on the approved payslip.",
+  "teamInbox": "My team's requests",
+  "teamInboxCount": "My team's requests ({count})",
+  "@teamInboxCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "teamEmployees": "Employees",
+  "teamNoRequests": "Nothing waiting for you.",
+  "kind_OVERTIME": "Overtime",
+  "kind_LEAVE": "Leave",
+  "kind_ADVANCE": "Advance",
+  "kind_SWAP": "Shift swap",
+  "teamStepHr": "Manager approved: final HR approval",
+  "teamApprove": "Approve",
+  "teamReject": "Reject",
+  "teamRejectReason": "Reason for rejecting",
+  "teamDone": "Decision saved.",
+  "teamMinutesToApprove": "Minutes to approve",
+  "teamLeaveDays": "{days} days",
+  "@teamLeaveDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "teamSwapWith": "With {name}",
+  "@teamSwapWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "teamSearch": "Search by name or code",
+  "fileData": "Employee data",
+  "fileRoles": "Roles and permissions",
+  "fileDocuments": "Company files",
+  "fileAdvances": "Advances",
+  "fileBasic": "Basic data",
+  "filePersonal": "Personal data",
+  "fileContact": "Contact",
+  "fileEmployment": "Employment",
+  "fileNoData": "No data",
+  "filePersonalHidden": "Personal details need the 'sensitive employee data' permission.",
+  "fileAdvancesHidden": "Advances need the payroll permission.",
+  "fileUnderReview": "Under review",
+  "fileApproved": "Approved",
+  "fileRejected": "Rejected",
+  "fieldName": "Name",
+  "fieldCode": "Code",
+  "fieldJob": "Job title",
+  "fieldBranch": "Branch",
+  "fieldDepartment": "Department",
+  "fieldNationalId": "National ID",
+  "fieldBirth": "Date of birth",
+  "fieldAge": "Age",
+  "fieldGender": "Gender",
+  "fieldPhone": "Mobile",
+  "fieldEmail": "Email",
+  "fieldStart": "Start date",
+  "fieldProbation": "Probation ends",
+  "fieldContract": "Contract",
+  "fieldManager": "Manager",
+  "copied": "Copied",
+  "docExpires": "Expires {date}",
+  "@docExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

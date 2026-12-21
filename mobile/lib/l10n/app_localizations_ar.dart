@@ -1441,4 +1441,220 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errSwapNotPending => 'التبديل ده اتردّ عليه قبل كده.';
+
+  @override
+  String get salaryTitle => 'المرتب';
+
+  @override
+  String salaryThisMonth(String month) {
+    return '$month (لحد النهارده)';
+  }
+
+  @override
+  String get salaryNet => 'الراتب الصافي النهائي';
+
+  @override
+  String get salaryNetEstimate => 'الصافي المتوقع لحد النهارده';
+
+  @override
+  String get salaryDetails => 'تفاصيل الراتب';
+
+  @override
+  String get salaryBasic => 'الراتب الأساسي';
+
+  @override
+  String get salaryAdditions => 'إجمالي الإضافات';
+
+  @override
+  String get salaryDeductions => 'إجمالي الخصومات';
+
+  @override
+  String get salaryOvertime => 'الإضافي وشغل أيام الراحة';
+
+  @override
+  String get salaryBonuses => 'مكافآت وبدلات';
+
+  @override
+  String get salaryIncentives => 'حوافز اللائحة';
+
+  @override
+  String get salaryAbsence => 'الغياب';
+
+  @override
+  String get salaryLate => 'التأخير';
+
+  @override
+  String get salaryPenalties => 'جزاءات اللائحة';
+
+  @override
+  String get salaryOtherDeductions => 'سلف وخصومات تانية';
+
+  @override
+  String get salaryInsurance => 'التأمينات الاجتماعية';
+
+  @override
+  String get salaryTax => 'ضريبة كسب العمل';
+
+  @override
+  String get salaryMartyrs => 'صندوق الشهداء';
+
+  @override
+  String get salaryHidden => 'شركتك لسه ما فعّلتش عرض المرتب في التطبيق.';
+
+  @override
+  String get salaryEstimateNote =>
+      'تقدير من الحضور لحد النهارده. المبلغ النهائي في قسيمة المرتب المعتمدة.';
+
+  @override
+  String get teamInbox => 'طلبات فريقي';
+
+  @override
+  String teamInboxCount(int count) {
+    return 'طلبات فريقي ($count)';
+  }
+
+  @override
+  String get teamEmployees => 'الموظفين';
+
+  @override
+  String get teamNoRequests => 'مفيش حاجة مستنياك.';
+
+  @override
+  String get kind_OVERTIME => 'وقت إضافي';
+
+  @override
+  String get kind_LEAVE => 'إجازة';
+
+  @override
+  String get kind_ADVANCE => 'سلفة';
+
+  @override
+  String get kind_SWAP => 'تبديل وردية';
+
+  @override
+  String get teamStepHr => 'المدير وافق: موافقة HR النهائية';
+
+  @override
+  String get teamApprove => 'موافقة';
+
+  @override
+  String get teamReject => 'رفض';
+
+  @override
+  String get teamRejectReason => 'سبب الرفض';
+
+  @override
+  String get teamDone => 'القرار اتسجّل.';
+
+  @override
+  String get teamMinutesToApprove => 'الدقايق اللي هتتعتمد';
+
+  @override
+  String teamLeaveDays(int days) {
+    return '$days يوم';
+  }
+
+  @override
+  String teamSwapWith(String name) {
+    return 'مع $name';
+  }
+
+  @override
+  String get teamSearch => 'دوّر بالاسم أو الكود';
+
+  @override
+  String get fileData => 'بيانات الموظف';
+
+  @override
+  String get fileRoles => 'الأدوار والصلاحيات';
+
+  @override
+  String get fileDocuments => 'ملفات الشركة';
+
+  @override
+  String get fileAdvances => 'سلف';
+
+  @override
+  String get fileBasic => 'البيانات الأساسية';
+
+  @override
+  String get filePersonal => 'البيانات الشخصية';
+
+  @override
+  String get fileContact => 'بيانات الاتصال';
+
+  @override
+  String get fileEmployment => 'بيانات التعيين';
+
+  @override
+  String get fileNoData => 'لا يوجد بيانات';
+
+  @override
+  String get filePersonalHidden =>
+      'البيانات الشخصية محتاجة صلاحية \"بيانات الموظف الحساسة\".';
+
+  @override
+  String get fileAdvancesHidden => 'السلف محتاجة صلاحية المرتبات.';
+
+  @override
+  String get fileUnderReview => 'تحت المراجعة';
+
+  @override
+  String get fileApproved => 'تمت الموافقة';
+
+  @override
+  String get fileRejected => 'تم الرفض';
+
+  @override
+  String get fieldName => 'الاسم';
+
+  @override
+  String get fieldCode => 'الكود';
+
+  @override
+  String get fieldJob => 'المسمى الوظيفي';
+
+  @override
+  String get fieldBranch => 'الفرع';
+
+  @override
+  String get fieldDepartment => 'القسم';
+
+  @override
+  String get fieldNationalId => 'الرقم القومي';
+
+  @override
+  String get fieldBirth => 'تاريخ الميلاد';
+
+  @override
+  String get fieldAge => 'العمر';
+
+  @override
+  String get fieldGender => 'النوع';
+
+  @override
+  String get fieldPhone => 'رقم الموبايل';
+
+  @override
+  String get fieldEmail => 'الإيميل';
+
+  @override
+  String get fieldStart => 'تاريخ التعيين';
+
+  @override
+  String get fieldProbation => 'نهاية الاختبار';
+
+  @override
+  String get fieldContract => 'العقد';
+
+  @override
+  String get fieldManager => 'المدير المباشر';
+
+  @override
+  String get copied => 'اتنسخ';
+
+  @override
+  String docExpires(String date) {
+    return 'بينتهي $date';
+  }
 }

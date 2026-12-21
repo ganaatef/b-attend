@@ -1459,4 +1459,221 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errSwapNotPending => 'This swap was already answered.';
+
+  @override
+  String get salaryTitle => 'Salary';
+
+  @override
+  String salaryThisMonth(String month) {
+    return '$month (so far)';
+  }
+
+  @override
+  String get salaryNet => 'Final net salary';
+
+  @override
+  String get salaryNetEstimate => 'Expected net so far';
+
+  @override
+  String get salaryDetails => 'Salary details';
+
+  @override
+  String get salaryBasic => 'Basic salary';
+
+  @override
+  String get salaryAdditions => 'Total additions';
+
+  @override
+  String get salaryDeductions => 'Total deductions';
+
+  @override
+  String get salaryOvertime => 'Overtime and rest-day work';
+
+  @override
+  String get salaryBonuses => 'Bonuses and allowances';
+
+  @override
+  String get salaryIncentives => 'Company incentives';
+
+  @override
+  String get salaryAbsence => 'Absence';
+
+  @override
+  String get salaryLate => 'Lateness';
+
+  @override
+  String get salaryPenalties => 'Company penalties';
+
+  @override
+  String get salaryOtherDeductions => 'Advances and other deductions';
+
+  @override
+  String get salaryInsurance => 'Social insurance';
+
+  @override
+  String get salaryTax => 'Income tax';
+
+  @override
+  String get salaryMartyrs => 'Martyrs fund';
+
+  @override
+  String get salaryHidden =>
+      'Your company has not turned on salary viewing in the app.';
+
+  @override
+  String get salaryEstimateNote =>
+      'An estimate from attendance so far. The final amount is on the approved payslip.';
+
+  @override
+  String get teamInbox => 'My team\'s requests';
+
+  @override
+  String teamInboxCount(int count) {
+    return 'My team\'s requests ($count)';
+  }
+
+  @override
+  String get teamEmployees => 'Employees';
+
+  @override
+  String get teamNoRequests => 'Nothing waiting for you.';
+
+  @override
+  String get kind_OVERTIME => 'Overtime';
+
+  @override
+  String get kind_LEAVE => 'Leave';
+
+  @override
+  String get kind_ADVANCE => 'Advance';
+
+  @override
+  String get kind_SWAP => 'Shift swap';
+
+  @override
+  String get teamStepHr => 'Manager approved: final HR approval';
+
+  @override
+  String get teamApprove => 'Approve';
+
+  @override
+  String get teamReject => 'Reject';
+
+  @override
+  String get teamRejectReason => 'Reason for rejecting';
+
+  @override
+  String get teamDone => 'Decision saved.';
+
+  @override
+  String get teamMinutesToApprove => 'Minutes to approve';
+
+  @override
+  String teamLeaveDays(int days) {
+    return '$days days';
+  }
+
+  @override
+  String teamSwapWith(String name) {
+    return 'With $name';
+  }
+
+  @override
+  String get teamSearch => 'Search by name or code';
+
+  @override
+  String get fileData => 'Employee data';
+
+  @override
+  String get fileRoles => 'Roles and permissions';
+
+  @override
+  String get fileDocuments => 'Company files';
+
+  @override
+  String get fileAdvances => 'Advances';
+
+  @override
+  String get fileBasic => 'Basic data';
+
+  @override
+  String get filePersonal => 'Personal data';
+
+  @override
+  String get fileContact => 'Contact';
+
+  @override
+  String get fileEmployment => 'Employment';
+
+  @override
+  String get fileNoData => 'No data';
+
+  @override
+  String get filePersonalHidden =>
+      'Personal details need the \'sensitive employee data\' permission.';
+
+  @override
+  String get fileAdvancesHidden => 'Advances need the payroll permission.';
+
+  @override
+  String get fileUnderReview => 'Under review';
+
+  @override
+  String get fileApproved => 'Approved';
+
+  @override
+  String get fileRejected => 'Rejected';
+
+  @override
+  String get fieldName => 'Name';
+
+  @override
+  String get fieldCode => 'Code';
+
+  @override
+  String get fieldJob => 'Job title';
+
+  @override
+  String get fieldBranch => 'Branch';
+
+  @override
+  String get fieldDepartment => 'Department';
+
+  @override
+  String get fieldNationalId => 'National ID';
+
+  @override
+  String get fieldBirth => 'Date of birth';
+
+  @override
+  String get fieldAge => 'Age';
+
+  @override
+  String get fieldGender => 'Gender';
+
+  @override
+  String get fieldPhone => 'Mobile';
+
+  @override
+  String get fieldEmail => 'Email';
+
+  @override
+  String get fieldStart => 'Start date';
+
+  @override
+  String get fieldProbation => 'Probation ends';
+
+  @override
+  String get fieldContract => 'Contract';
+
+  @override
+  String get fieldManager => 'Manager';
+
+  @override
+  String get copied => 'Copied';
+
+  @override
+  String docExpires(String date) {
+    return 'Expires $date';
+  }
 }

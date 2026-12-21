@@ -2662,6 +2662,414 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This swap was already answered.'**
   String get errSwapNotPending;
+
+  /// No description provided for @salaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Salary'**
+  String get salaryTitle;
+
+  /// No description provided for @salaryThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{month} (so far)'**
+  String salaryThisMonth(String month);
+
+  /// No description provided for @salaryNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Final net salary'**
+  String get salaryNet;
+
+  /// No description provided for @salaryNetEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected net so far'**
+  String get salaryNetEstimate;
+
+  /// No description provided for @salaryDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Salary details'**
+  String get salaryDetails;
+
+  /// No description provided for @salaryBasic.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic salary'**
+  String get salaryBasic;
+
+  /// No description provided for @salaryAdditions.
+  ///
+  /// In en, this message translates to:
+  /// **'Total additions'**
+  String get salaryAdditions;
+
+  /// No description provided for @salaryDeductions.
+  ///
+  /// In en, this message translates to:
+  /// **'Total deductions'**
+  String get salaryDeductions;
+
+  /// No description provided for @salaryOvertime.
+  ///
+  /// In en, this message translates to:
+  /// **'Overtime and rest-day work'**
+  String get salaryOvertime;
+
+  /// No description provided for @salaryBonuses.
+  ///
+  /// In en, this message translates to:
+  /// **'Bonuses and allowances'**
+  String get salaryBonuses;
+
+  /// No description provided for @salaryIncentives.
+  ///
+  /// In en, this message translates to:
+  /// **'Company incentives'**
+  String get salaryIncentives;
+
+  /// No description provided for @salaryAbsence.
+  ///
+  /// In en, this message translates to:
+  /// **'Absence'**
+  String get salaryAbsence;
+
+  /// No description provided for @salaryLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Lateness'**
+  String get salaryLate;
+
+  /// No description provided for @salaryPenalties.
+  ///
+  /// In en, this message translates to:
+  /// **'Company penalties'**
+  String get salaryPenalties;
+
+  /// No description provided for @salaryOtherDeductions.
+  ///
+  /// In en, this message translates to:
+  /// **'Advances and other deductions'**
+  String get salaryOtherDeductions;
+
+  /// No description provided for @salaryInsurance.
+  ///
+  /// In en, this message translates to:
+  /// **'Social insurance'**
+  String get salaryInsurance;
+
+  /// No description provided for @salaryTax.
+  ///
+  /// In en, this message translates to:
+  /// **'Income tax'**
+  String get salaryTax;
+
+  /// No description provided for @salaryMartyrs.
+  ///
+  /// In en, this message translates to:
+  /// **'Martyrs fund'**
+  String get salaryMartyrs;
+
+  /// No description provided for @salaryHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Your company has not turned on salary viewing in the app.'**
+  String get salaryHidden;
+
+  /// No description provided for @salaryEstimateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'An estimate from attendance so far. The final amount is on the approved payslip.'**
+  String get salaryEstimateNote;
+
+  /// No description provided for @teamInbox.
+  ///
+  /// In en, this message translates to:
+  /// **'My team\'s requests'**
+  String get teamInbox;
+
+  /// No description provided for @teamInboxCount.
+  ///
+  /// In en, this message translates to:
+  /// **'My team\'s requests ({count})'**
+  String teamInboxCount(int count);
+
+  /// No description provided for @teamEmployees.
+  ///
+  /// In en, this message translates to:
+  /// **'Employees'**
+  String get teamEmployees;
+
+  /// No description provided for @teamNoRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing waiting for you.'**
+  String get teamNoRequests;
+
+  /// No description provided for @kind_OVERTIME.
+  ///
+  /// In en, this message translates to:
+  /// **'Overtime'**
+  String get kind_OVERTIME;
+
+  /// No description provided for @kind_LEAVE.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get kind_LEAVE;
+
+  /// No description provided for @kind_ADVANCE.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance'**
+  String get kind_ADVANCE;
+
+  /// No description provided for @kind_SWAP.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift swap'**
+  String get kind_SWAP;
+
+  /// No description provided for @teamStepHr.
+  ///
+  /// In en, this message translates to:
+  /// **'Manager approved: final HR approval'**
+  String get teamStepHr;
+
+  /// No description provided for @teamApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get teamApprove;
+
+  /// No description provided for @teamReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get teamReject;
+
+  /// No description provided for @teamRejectReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for rejecting'**
+  String get teamRejectReason;
+
+  /// No description provided for @teamDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Decision saved.'**
+  String get teamDone;
+
+  /// No description provided for @teamMinutesToApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Minutes to approve'**
+  String get teamMinutesToApprove;
+
+  /// No description provided for @teamLeaveDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days'**
+  String teamLeaveDays(int days);
+
+  /// No description provided for @teamSwapWith.
+  ///
+  /// In en, this message translates to:
+  /// **'With {name}'**
+  String teamSwapWith(String name);
+
+  /// No description provided for @teamSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or code'**
+  String get teamSearch;
+
+  /// No description provided for @fileData.
+  ///
+  /// In en, this message translates to:
+  /// **'Employee data'**
+  String get fileData;
+
+  /// No description provided for @fileRoles.
+  ///
+  /// In en, this message translates to:
+  /// **'Roles and permissions'**
+  String get fileRoles;
+
+  /// No description provided for @fileDocuments.
+  ///
+  /// In en, this message translates to:
+  /// **'Company files'**
+  String get fileDocuments;
+
+  /// No description provided for @fileAdvances.
+  ///
+  /// In en, this message translates to:
+  /// **'Advances'**
+  String get fileAdvances;
+
+  /// No description provided for @fileBasic.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic data'**
+  String get fileBasic;
+
+  /// No description provided for @filePersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal data'**
+  String get filePersonal;
+
+  /// No description provided for @fileContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get fileContact;
+
+  /// No description provided for @fileEmployment.
+  ///
+  /// In en, this message translates to:
+  /// **'Employment'**
+  String get fileEmployment;
+
+  /// No description provided for @fileNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'No data'**
+  String get fileNoData;
+
+  /// No description provided for @filePersonalHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal details need the \'sensitive employee data\' permission.'**
+  String get filePersonalHidden;
+
+  /// No description provided for @fileAdvancesHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Advances need the payroll permission.'**
+  String get fileAdvancesHidden;
+
+  /// No description provided for @fileUnderReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Under review'**
+  String get fileUnderReview;
+
+  /// No description provided for @fileApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get fileApproved;
+
+  /// No description provided for @fileRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get fileRejected;
+
+  /// No description provided for @fieldName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get fieldName;
+
+  /// No description provided for @fieldCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get fieldCode;
+
+  /// No description provided for @fieldJob.
+  ///
+  /// In en, this message translates to:
+  /// **'Job title'**
+  String get fieldJob;
+
+  /// No description provided for @fieldBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch'**
+  String get fieldBranch;
+
+  /// No description provided for @fieldDepartment.
+  ///
+  /// In en, this message translates to:
+  /// **'Department'**
+  String get fieldDepartment;
+
+  /// No description provided for @fieldNationalId.
+  ///
+  /// In en, this message translates to:
+  /// **'National ID'**
+  String get fieldNationalId;
+
+  /// No description provided for @fieldBirth.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth'**
+  String get fieldBirth;
+
+  /// No description provided for @fieldAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Age'**
+  String get fieldAge;
+
+  /// No description provided for @fieldGender.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get fieldGender;
+
+  /// No description provided for @fieldPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile'**
+  String get fieldPhone;
+
+  /// No description provided for @fieldEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get fieldEmail;
+
+  /// No description provided for @fieldStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start date'**
+  String get fieldStart;
+
+  /// No description provided for @fieldProbation.
+  ///
+  /// In en, this message translates to:
+  /// **'Probation ends'**
+  String get fieldProbation;
+
+  /// No description provided for @fieldContract.
+  ///
+  /// In en, this message translates to:
+  /// **'Contract'**
+  String get fieldContract;
+
+  /// No description provided for @fieldManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Manager'**
+  String get fieldManager;
+
+  /// No description provided for @copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get copied;
+
+  /// No description provided for @docExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires {date}'**
+  String docExpires(String date);
 }
 
 class _AppLocalizationsDelegate

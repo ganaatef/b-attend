@@ -9,6 +9,9 @@ import 'app_scope.dart';
 import 'fx.dart';
 import 'attendance_screen.dart';
 import 'home_screen.dart';
+import 'manager_screens.dart';
+import 'salary_screen.dart';
+import '../api/staff_extras.dart';
 import 'login_screen.dart';
 import 'profile_screen.dart';
 import 'records_screens.dart';
@@ -230,6 +233,51 @@ class MoreScreen extends StatelessWidget {
     return ListView(
       padding: pagePadding(context),
       children: [
+        FutureBuilder<ManagerSummary>(
+          future: AppScope.of(context).api.managerSummary(),
+          builder: (context, snapshot) {
+            final summary = snapshot.data;
+            if (summary == null || !summary.isManager) {
+              return const SizedBox.shrink();
+            }
+            return Column(
+              children: [
+                item(
+                  const Key('more.teamInbox'),
+                  Icons.inbox_outlined,
+                  summary.pending > 0
+                      ? l.teamInboxCount(summary.pending)
+                      : l.teamInbox,
+                  () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const TeamInboxScreen(),
+                    ),
+                  ),
+                ),
+                if (summary.can['employees'] ?? false)
+                  item(
+                    const Key('more.team'),
+                    Icons.people_outline,
+                    l.teamEmployees,
+                    () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const TeamScreen(),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: Gap.m),
+              ],
+            );
+          },
+        ),
+        item(
+          const Key('more.salary'),
+          Icons.payments_outlined,
+          l.salaryTitle,
+          () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => const SalaryScreen())),
+        ),
         item(
           const Key('more.attendance'),
           Icons.insights_outlined,

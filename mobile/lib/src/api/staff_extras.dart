@@ -74,6 +74,7 @@ class MonthTracker {
     required this.permissionsPending,
     this.incentives,
     this.expectedNet,
+    this.expected = const {},
   });
 
   factory MonthTracker.fromJson(Map<String, dynamic> j) {
@@ -106,6 +107,9 @@ class MonthTracker {
       expectedNet: expected is Map<String, dynamic>
           ? _intOrNull(expected['net'])
           : null,
+      expected: expected is Map<String, dynamic>
+          ? expected.map((k, v) => MapEntry(k, _int(v)))
+          : const {},
     );
   }
 
@@ -128,6 +132,10 @@ class MonthTracker {
   final int permissionsPending;
   final int? incentives;
   final int? expectedNet;
+
+  /// Expected pay so far: net, base, overtimePay, absenceDeduction,
+  /// lateDeduction, ruleDeductions, ruleIncentives (empty when hidden).
+  final Map<String, int> expected;
 }
 
 class OvertimeRequestItem {
@@ -356,4 +364,167 @@ extension StaffExtras on BAttendApi {
       'locale': locale,
     });
   }
+}
+
+// ------------------------------------------------------------------ Manager
+
+class ManagerSummary {
+  const ManagerSummary({
+    required this.isManager,
+    required this.can,
+    required this.pending,
+  });
+
+  factory ManagerSummary.fromJson(Map<String, dynamic> j) => ManagerSummary(
+    isManager: j['isManager'] == true,
+    can: _map(j['can']).map((k, v) => MapEntry(k, v == true)),
+    pending: _int(j['pending']),
+  );
+
+  final bool isManager;
+  final Map<String, bool> can;
+  final int pending;
+}
+
+class InboxItem {
+  const InboxItem({
+    required this.kind,
+    required this.id,
+    required this.employee,
+    this.date,
+    this.endDate,
+    this.minutes,
+    this.step = 1,
+    this.days,
+    this.leaveType,
+    this.amount,
+    this.currency = 'EGP',
+    this.reason,
+    this.colleague,
+    this.exchange = false,
+  });
+
+  factory InboxItem.fromJson(Map<String, dynamic> j) => InboxItem(
+    kind: _str(j['kind']) ?? '',
+    id: _str(j['id']) ?? '',
+    employee: SwapPerson.fromJson(_map(j['employee'])),
+    date: _day(j['date']),
+    endDate: _day(j['endDate']),
+    minutes: _intOrNull(j['minutes']),
+    step: _int(j['step']) == 0 ? 1 : _int(j['step']),
+    days: _intOrNull(j['days']),
+    leaveType: _str(j['leaveType']),
+    amount: _intOrNull(j['amount']),
+    currency: _str(j['currency']) ?? 'EGP',
+    reason: _str(j['reason']),
+    colleague: _str(_map(j['swap'])['colleague']),
+    exchange: _map(j['swap'])['exchange'] == true,
+  );
+
+  final String kind;
+  final String id;
+  final SwapPerson employee;
+  final DateTime? date;
+  final DateTime? endDate;
+  final int? minutes;
+  final int step;
+  final int? days;
+  final String? leaveType;
+  final int? amount;
+  final String currency;
+  final String? reason;
+  final String? colleague;
+  final bool exchange;
+}
+
+class TeamMember {
+  const TeamMember({
+    required this.person,
+    this.code,
+    this.jobTitle,
+    this.branch,
+  });
+
+  factory TeamMember.fromJson(Map<String, dynamic> j) => TeamMember(
+    person: SwapPerson.fromJson(j),
+    code: _str(j['code']),
+    jobTitle: _str(j['jobTitle']),
+    branch: _str(j['branch']),
+  );
+
+  final SwapPerson person;
+  final String? code;
+  final String? jobTitle;
+  final String? branch;
+}
+
+/// One employee's file as the manager may see it (sections can be null).
+class EmployeeFile {
+  const EmployeeFile(this.json);
+  final Map<String, dynamic> json;
+
+  Map<String, dynamic> get basic => _map(json['basic']);
+  Map<String, dynamic>? get personal =>
+      json['personal'] is Map<String, dynamic> ? json['personal'] : null;
+  Map<String, dynamic> get contact => _map(json['contact']);
+  Map<String, dynamic> get employment => _map(json['employment']);
+  List<String> get legacyRoles =>
+      (_map(json['roles'])['legacyRoles'] as List? ?? const [])
+          .whereType<String>()
+          .toList();
+  List<({String name, String scope, List<String> permissions})> get roles =>
+      _list(_map(json['roles'])['assigned'])
+          .map(
+            (r) => (
+              name: _str(r['name']) ?? '',
+              scope: _str(r['scopeType']) ?? '',
+              permissions: (r['permissions'] as List? ?? const [])
+                  .whereType<String>()
+                  .toList(),
+            ),
+          )
+          .toList();
+  List<Map<String, dynamic>> get documents => _list(json['documents']);
+  List<Map<String, dynamic>>? get advances =>
+      json['advances'] is List ? _list(json['advances']) : null;
+}
+
+extension ManagerApi on BAttendApi {
+  Future<ManagerSummary> managerSummary() async =>
+      ManagerSummary.fromJson(await client.get('/api/mobile/manager'));
+
+  Future<List<InboxItem>> managerInbox() async => _list(
+    (await client.get('/api/mobile/manager/inbox'))['items'],
+  ).map(InboxItem.fromJson).toList();
+
+  Future<void> managerDecide({
+    required String kind,
+    required String id,
+    required bool approve,
+    String? notes,
+    int? minutes,
+  }) async {
+    await client.post('/api/mobile/manager/inbox', {
+      'kind': kind,
+      'id': id,
+      'decision': approve ? 'APPROVE' : 'REJECT',
+      if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+      'minutes': ?minutes,
+    });
+  }
+
+  Future<List<TeamMember>> team(String query) async => _list(
+    (await client.get(
+      '/api/mobile/manager/employees',
+      query: query.trim().isEmpty ? null : {'q': query.trim()},
+    ))['employees'],
+  ).map(TeamMember.fromJson).toList();
+
+  Future<EmployeeFile> employeeFile(String id, {String lang = 'ar'}) async =>
+      EmployeeFile(
+        await client.get(
+          '/api/mobile/manager/employees/${Uri.encodeComponent(id)}',
+          query: {'lang': lang},
+        ),
+      );
 }
