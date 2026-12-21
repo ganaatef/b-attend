@@ -8,7 +8,7 @@ import { getSession } from "@/lib/auth/session";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
-import { Users, Plus } from "lucide-react";
+import { Users, Plus, FileSpreadsheet } from "lucide-react";
 import { EmployeeForm } from "./EmployeeForm";
 import { getTranslations, getLocale } from "next-intl/server";
 import { employeeDisplayName } from "@/lib/employee-display";
@@ -44,6 +44,7 @@ export default async function EmployeesPage() {
         icon={PageIcon}
         actions={
           <>
+            {formData && <Link href="/employees/import" className="ba-action"><FileSpreadsheet className="h-3.5 w-3.5" /> {t("importExcel")}</Link>}
             {formData && <Link href="/employees/new" className="ba-action"><Plus className="h-3.5 w-3.5" /> {t("newEmployee")}</Link>}
           </>
         }
