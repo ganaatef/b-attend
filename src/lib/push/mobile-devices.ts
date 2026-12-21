@@ -29,7 +29,7 @@ export async function forgetMobilePushDevice(owner: DeviceOwner, token: string):
 }
 
 /** Only use this for the explicit recipient of an already-authorized in-app update. */
-export async function mobileUpdateTokens(owner: DeviceOwner): Promise<string[]> {
+export async function mobileUpdateTokens(owner: DeviceOwner, employeeId?: string): Promise<string[]> {
   if (!mobilePushEnabled() || !(await requireActiveSubscription(owner.companyId))) return [];
   const maxAge = 30 * 24 * 60 * 60 * 1000;
   const devices = await db.mobilePushDevice.findMany({
@@ -42,7 +42,7 @@ export async function mobileUpdateTokens(owner: DeviceOwner): Promise<string[]> 
         status: "ACTIVE",
         forcePasswordChange: false,
         deletedAt: null,
-        employee: { companyId: owner.companyId, status: "ACTIVE", deletedAt: null },
+        employee: { id: employeeId, companyId: owner.companyId, status: "ACTIVE", deletedAt: null },
       },
     },
     take: 5,

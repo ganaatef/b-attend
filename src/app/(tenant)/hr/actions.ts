@@ -15,6 +15,7 @@ import { addDaysYmd, dayKeyFromYmd, monthKeyBounds, ymdFromDayKey } from "@/lib/
 import { loadHolidayYmds } from "@/lib/attendance/holidays";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { queueEmployeeMobileUpdate } from "@/lib/push/employee-updates";
 import { getSession } from "@/lib/auth/session";
 import { evaluatePermission, type AuthorizationScope } from "@/lib/auth/authorization";
 import { logTenantEvent } from "@/lib/auth/audit";
@@ -717,7 +718,7 @@ export async function approveLeaveRequestAction(leaveRequestId: string) {
     const approved = await db.$transaction(async (tx) => {
       // Only a still-pending request moves, so a double click cannot count the days twice.
       const decided = await tx.leaveRequest.updateMany({
-        where: { id: leaveRequestId, status: "PENDING" },
+        where: { id: leaveRequestId, companyId: s.tenantId, status: "PENDING" },
         data: { status: "APPROVED", approvedById: s.userId, approvedAt: new Date() },
       });
       if (decided.count !== 1) return false;
@@ -742,6 +743,7 @@ export async function approveLeaveRequestAction(leaveRequestId: string) {
       return true;
     });
     if (!approved) return { ok: false, error: "Request is not pending" };
+    queueEmployeeMobileUpdate({ companyId: s.tenantId, employeeId: lr.employeeId });
 
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "LEAVE_REQUEST_APPROVED", entityType: "LeaveRequest", entityId: leaveRequestId, reason: `${lr.daysCount} days approved` });
     revalidatePath("/hr/leaves");
@@ -787,13 +789,17 @@ export async function rejectLeaveRequestAction(leaveRequestId: string, managerNo
 
     const balanceTarget = { companyId: s.tenantId, employeeId: lr.employeeId, leaveTypeId: lr.leaveTypeId, year: leaveYear(lr.startDate) };
     await ensureLeaveBalances(s.tenantId, lr.employeeId, balanceTarget.year);
-    await db.$transaction(async (tx) => {
+    const rejected = await db.$transaction(async (tx) => {
       const decided = await tx.leaveRequest.updateMany({
-        where: { id: leaveRequestId, status: "PENDING" },
+        where: { id: leaveRequestId, companyId: s.tenantId, status: "PENDING" },
         data: { status: "REJECTED", rejectedById: s.userId, rejectedAt: new Date(), managerNotes: managerNotes || null },
       });
-      if (decided.count === 1) await applyLeaveBalanceChange(balanceTarget, "reject", lr.daysCount, tx);
+      if (decided.count !== 1) return false;
+      await applyLeaveBalanceChange(balanceTarget, "reject", lr.daysCount, tx);
+      return true;
     });
+    if (!rejected) return { ok: false, error: "Request is not pending" };
+    queueEmployeeMobileUpdate({ companyId: s.tenantId, employeeId: lr.employeeId });
 
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "LEAVE_REQUEST_REJECTED", entityType: "LeaveRequest", entityId: leaveRequestId, reason: managerNotes || "Rejected" });
     revalidatePath("/hr/leaves");

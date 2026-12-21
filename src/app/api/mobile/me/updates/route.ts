@@ -18,7 +18,7 @@ type Update = {
 /**
  * What happened to the employee in the last 30 days, newest first: decisions
  * on their leave, mission and advance requests, new warnings, training and
- * items handed over. The app polls this; there are no push notifications.
+ * items handed over. The app polls this authoritative feed; push is only a generic prompt.
  */
 export async function GET(request: NextRequest) {
   const context = await requireMobileEmployee(request);

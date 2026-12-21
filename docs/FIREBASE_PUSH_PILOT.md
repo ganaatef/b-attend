@@ -27,8 +27,9 @@ owns recipients and business rules.
    Test permission allowed/denied on Android 13+, foreground/background, tapping
    a notification into authenticated updates, logout on a shared phone,
    a fresh login and a refreshed token.
-4. Verify a real test event after enabling its producer. A console test push can
-   prove transport only, not authorization or delivery from a business event.
+4. Approve or reject a real **QA** leave request. That committed decision is
+   the first producer. A console test push can prove transport only, not
+   authorization or delivery from a business event.
    Verify with two test accounts that one cannot receive the other's
    notifications, including after signin on the same phone.
 5. Once the notification works on a physical phone, only then review production
