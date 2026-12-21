@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { pushEnabled, pushServiceAccount, pushText } from "@/lib/notifications/push";
+import { isUnregisteredFcmError, pushEnabled, pushNotificationRows, pushServiceAccount, pushText } from "@/lib/notifications/push";
 
+const after = vi.hoisted(() => vi.fn());
+vi.mock("next/server", () => ({ after }));
 vi.mock("@/lib/db", () => ({ db: {} }));
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => { vi.unstubAllEnvs(); after.mockReset(); });
 
 describe("push notifications", () => {
   it("is off without a service account, and with a broken one", () => {
@@ -21,9 +23,26 @@ describe("push notifications", () => {
     expect(pushEnabled()).toBe(true);
   });
 
-  it("uses the event's text in the phone's language; key-like titles are not shown as body", () => {
-    expect(pushText("OVERTIME_APPROVED", "ar", "OVERTIME_APPROVED").title).toContain("الإضافي");
-    expect(pushText("OVERTIME_APPROVED", "en", "OVERTIME_APPROVED")).toEqual({ title: "Your overtime was approved", body: "" });
-    expect(pushText("OVERTIME_REQUESTED", "en", "Mona · منى").body).toBe("Mona · منى");
+  it("uses only generic lock-screen copy in the phone's language", () => {
+    expect(pushText("ar")).toEqual({ title: "B-Attend", body: "عندك تحديث جديد. افتح التطبيق للاطلاع عليه." });
+    expect(pushText("en")).toEqual({ title: "B-Attend", body: "Open the app to view a new update." });
+  });
+
+  it("only prunes on a typed UNREGISTERED error, not invalid requests or a missing project", () => {
+    const error = { error: { details: [{ "@type": "type.googleapis.com/google.firebase.fcm.v1.FcmError", errorCode: "UNREGISTERED" }] } };
+    expect(isUnregisteredFcmError(404, error)).toBe(true);
+    expect(isUnregisteredFcmError(400, error)).toBe(false);
+    expect(isUnregisteredFcmError(404, { error: { status: "NOT_FOUND" } })).toBe(false);
+    expect(isUnregisteredFcmError(404, null)).toBe(false);
+  });
+
+  it("schedules via the Next request lifecycle only when configured", () => {
+    const rows = [{ userId: "qa-user", eventType: "OVERTIME_APPROVED" }];
+    vi.stubEnv("FIREBASE_SERVICE_ACCOUNT", "");
+    pushNotificationRows("qa-company", rows);
+    expect(after).not.toHaveBeenCalled();
+    vi.stubEnv("FIREBASE_SERVICE_ACCOUNT", JSON.stringify({ project_id: "p", client_email: "a@example.com", private_key: "placeholder" }));
+    pushNotificationRows("qa-company", rows);
+    expect(after).toHaveBeenCalledExactlyOnceWith(expect.any(Function));
   });
 });
