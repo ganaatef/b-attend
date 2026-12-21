@@ -95,6 +95,50 @@ class BAttendApi {
         .toList();
   }
 
+  /// Schedule between two tenant dates (at most 31 days apart).
+  Future<List<ScheduleDay>> scheduleRange(DateTime from, DateTime to) async {
+    final json = await client.get(
+      '/api/mobile/schedule?from=${formatApiDate(from)}&to=${formatApiDate(to)}',
+    );
+    return _list(json['schedules']).map(ScheduleDay.fromJson).toList();
+  }
+
+  Future<EmployeeProfile> profile() async =>
+      EmployeeProfile.fromJson(await client.get('/api/mobile/profile'));
+
+  /// Month of attendance: `month` is the first day of the month.
+  Future<MonthSummary> monthSummary(DateTime month) async {
+    final key =
+        '${month.year.toString().padLeft(4, '0')}-${month.month.toString().padLeft(2, '0')}';
+    return MonthSummary.fromJson(
+      await client.get('/api/mobile/attendance/summary?month=$key'),
+    );
+  }
+
+  /// Changes the password; returns the new session token and its lifetime.
+  Future<({String token, int expiresInSeconds})> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final json = await client.post('/api/mobile/profile/password', {
+      'currentPassword': currentPassword,
+      'newPassword': newPassword,
+    });
+    final token = json['token'];
+    if (token is! String || token.isEmpty) {
+      throw ApiException(ApiException.invalidResponse);
+    }
+    final expires = json['expiresInSeconds'];
+    return (
+      token: token,
+      expiresInSeconds: expires is int ? expires : 60 * 60 * 24 * 7,
+    );
+  }
+
+  Future<BiometricStatus> biometricStatus() async => BiometricStatus.fromJson(
+    await client.get('/api/mobile/biometrics/config'),
+  );
+
   Future<ClockChallenge> clockChallenge() async => ClockChallenge.fromJson(
     await client.post('/api/mobile/clock/challenge', const {}),
   );
@@ -198,3 +242,7 @@ String formatApiDate(DateTime date) {
   String two(int value) => value.toString().padLeft(2, '0');
   return '${date.year.toString().padLeft(4, '0')}-${two(date.month)}-${two(date.day)}';
 }
+
+List<Map<String, dynamic>> _list(Object? value) => value is List
+    ? value.whereType<Map<String, dynamic>>().toList()
+    : const <Map<String, dynamic>>[];

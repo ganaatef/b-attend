@@ -1366,6 +1366,420 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The mobile number or password is incorrect.'**
   String get loginPilotInvalidCredentials;
+
+  /// No description provided for @navAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get navAttendance;
+
+  /// No description provided for @navSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule'**
+  String get navSchedule;
+
+  /// No description provided for @navProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get navProfile;
+
+  /// No description provided for @requestsLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get requestsLeave;
+
+  /// No description provided for @monthSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get monthSummaryTitle;
+
+  /// No description provided for @prevMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get prevMonth;
+
+  /// No description provided for @nextMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get nextMonth;
+
+  /// No description provided for @statDaysWorked.
+  ///
+  /// In en, this message translates to:
+  /// **'Days worked'**
+  String get statDaysWorked;
+
+  /// No description provided for @statLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Late'**
+  String get statLate;
+
+  /// No description provided for @statAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Absent'**
+  String get statAbsent;
+
+  /// No description provided for @statHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours worked'**
+  String get statHours;
+
+  /// No description provided for @statOvertime.
+  ///
+  /// In en, this message translates to:
+  /// **'Overtime'**
+  String get statOvertime;
+
+  /// No description provided for @statEarlyLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Left early'**
+  String get statEarlyLeave;
+
+  /// No description provided for @statLeaveDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave days'**
+  String get statLeaveDays;
+
+  /// No description provided for @statMissingOut.
+  ///
+  /// In en, this message translates to:
+  /// **'No clock-out'**
+  String get statMissingOut;
+
+  /// No description provided for @lateTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} times · {minutes} min'**
+  String lateTimes(int count, int minutes);
+
+  /// No description provided for @hoursValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String hoursValue(String hours);
+
+  /// No description provided for @minutesValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String minutesValue(int minutes);
+
+  /// No description provided for @daysTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Day by day'**
+  String get daysTitle;
+
+  /// No description provided for @noDaysThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'No attendance recorded this month yet.'**
+  String get noDaysThisMonth;
+
+  /// No description provided for @pendingReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending review'**
+  String get pendingReview;
+
+  /// No description provided for @recentPunchesButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest punches'**
+  String get recentPunchesButton;
+
+  /// No description provided for @dayOn_ON_TIME.
+  ///
+  /// In en, this message translates to:
+  /// **'On time'**
+  String get dayOn_ON_TIME;
+
+  /// No description provided for @dayOn_LATE.
+  ///
+  /// In en, this message translates to:
+  /// **'Late'**
+  String get dayOn_LATE;
+
+  /// No description provided for @dayOn_ABSENT.
+  ///
+  /// In en, this message translates to:
+  /// **'Absent'**
+  String get dayOn_ABSENT;
+
+  /// No description provided for @dayOn_EARLY_LEAVE.
+  ///
+  /// In en, this message translates to:
+  /// **'Left early'**
+  String get dayOn_EARLY_LEAVE;
+
+  /// No description provided for @dayOn_LATE_AND_EARLY_LEAVE.
+  ///
+  /// In en, this message translates to:
+  /// **'Late & left early'**
+  String get dayOn_LATE_AND_EARLY_LEAVE;
+
+  /// No description provided for @dayOn_OVERTIME.
+  ///
+  /// In en, this message translates to:
+  /// **'Overtime'**
+  String get dayOn_OVERTIME;
+
+  /// No description provided for @dayOn_MISSING_CLOCK_OUT.
+  ///
+  /// In en, this message translates to:
+  /// **'No clock-out'**
+  String get dayOn_MISSING_CLOCK_OUT;
+
+  /// No description provided for @dayOn_OUTSIDE_GEOFENCE.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside area'**
+  String get dayOn_OUTSIDE_GEOFENCE;
+
+  /// No description provided for @dayOn_NO_SCHEDULE.
+  ///
+  /// In en, this message translates to:
+  /// **'No shift'**
+  String get dayOn_NO_SCHEDULE;
+
+  /// No description provided for @dayOn_PENDING_APPROVAL.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending approval'**
+  String get dayOn_PENDING_APPROVAL;
+
+  /// No description provided for @dayOn_OFF.
+  ///
+  /// In en, this message translates to:
+  /// **'Day off'**
+  String get dayOn_OFF;
+
+  /// No description provided for @dayOn_LEAVE.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get dayOn_LEAVE;
+
+  /// No description provided for @dayOn_REST_DAY_WORK.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked on day off'**
+  String get dayOn_REST_DAY_WORK;
+
+  /// No description provided for @dayOn_HOLIDAY.
+  ///
+  /// In en, this message translates to:
+  /// **'Holiday'**
+  String get dayOn_HOLIDAY;
+
+  /// No description provided for @dayOn_HOLIDAY_WORK.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked on holiday'**
+  String get dayOn_HOLIDAY_WORK;
+
+  /// No description provided for @scheduleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My schedule'**
+  String get scheduleTitle;
+
+  /// No description provided for @noShiftsThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'No shifts scheduled this month.'**
+  String get noShiftsThisMonth;
+
+  /// No description provided for @today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get today;
+
+  /// No description provided for @shiftOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Day off'**
+  String get shiftOff;
+
+  /// No description provided for @shiftLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get shiftLeave;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My account'**
+  String get profileTitle;
+
+  /// No description provided for @profileCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Employee code'**
+  String get profileCode;
+
+  /// No description provided for @profileJob.
+  ///
+  /// In en, this message translates to:
+  /// **'Job title'**
+  String get profileJob;
+
+  /// No description provided for @profileDepartment.
+  ///
+  /// In en, this message translates to:
+  /// **'Department'**
+  String get profileDepartment;
+
+  /// No description provided for @profileBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch'**
+  String get profileBranch;
+
+  /// No description provided for @profileManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Manager'**
+  String get profileManager;
+
+  /// No description provided for @profileCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'Company'**
+  String get profileCompany;
+
+  /// No description provided for @profileStartDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Start date'**
+  String get profileStartDate;
+
+  /// No description provided for @profilePhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get profilePhone;
+
+  /// No description provided for @profileEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get profileEmail;
+
+  /// No description provided for @profileWorkInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Work details'**
+  String get profileWorkInfo;
+
+  /// No description provided for @profileContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get profileContact;
+
+  /// No description provided for @profileSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get profileSettings;
+
+  /// No description provided for @profileDataHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To correct any of this, contact HR.'**
+  String get profileDataHint;
+
+  /// No description provided for @changePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get changePassword;
+
+  /// No description provided for @currentPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get currentPassword;
+
+  /// No description provided for @newPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get newPasswordLabel;
+
+  /// No description provided for @confirmNewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm new password'**
+  String get confirmNewPassword;
+
+  /// No description provided for @passwordsDoNotMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The two passwords do not match.'**
+  String get passwordsDoNotMatch;
+
+  /// No description provided for @passwordRuleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 6 characters with a letter and a number.'**
+  String get passwordRuleHint;
+
+  /// No description provided for @passwordChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed.'**
+  String get passwordChanged;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// No description provided for @errInvalidCurrentPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'The current password is wrong.'**
+  String get errInvalidCurrentPassword;
+
+  /// No description provided for @errAccountLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong attempts. Try again in 15 minutes.'**
+  String get errAccountLocked;
+
+  /// No description provided for @faceCheckRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Face check is required'**
+  String get faceCheckRequiredTitle;
+
+  /// No description provided for @faceCheckRequiredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your company asks for a face check when you clock in. This version of the app cannot do it yet, so clocking in may fail. Please contact HR.'**
+  String get faceCheckRequiredBody;
 }
 
 class _AppLocalizationsDelegate

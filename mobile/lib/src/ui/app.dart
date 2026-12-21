@@ -5,14 +5,14 @@ import '../api/battend_api.dart';
 import '../auth/auth_controller.dart';
 import '../clock/clock_service.dart';
 import '../locale_controller.dart';
-import 'advances_screen.dart';
 import 'app_scope.dart';
 import 'fx.dart';
-import 'history_screen.dart';
+import 'attendance_screen.dart';
 import 'home_screen.dart';
 import 'login_screen.dart';
-import 'missions_screen.dart';
-import 'requests_screen.dart';
+import 'profile_screen.dart';
+import 'requests_hub.dart';
+import 'schedule_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -88,7 +88,7 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _index = 0;
-  // Bumped when a tab is opened so History/Requests/Missions/Advances reload
+  // Bumped when a tab is opened so Attendance/Schedule/Requests/Account reload
   // fresh data.
   int _reloadKey = 0;
 
@@ -119,10 +119,10 @@ class _MainShellState extends State<MainShell> {
     final l = AppLocalizations.of(context);
     final titles = [
       l.navHome,
-      l.navHistory,
+      l.navAttendance,
+      l.navSchedule,
       l.navRequests,
-      l.navMissions,
-      l.navAdvances,
+      l.navProfile,
     ];
     return Scaffold(
       appBar: AppBar(
@@ -132,24 +132,19 @@ class _MainShellState extends State<MainShell> {
               : AppMotion.standard,
           child: Text(titles[_index], key: ValueKey(_index)),
         ),
-        actions: [
-          const LanguageButton(),
-          IconButton(
-            key: const Key('signOut'),
-            tooltip: l.signOut,
-            onPressed: _confirmSignOut,
-            icon: const Icon(Icons.logout),
-          ),
-        ],
+        actions: const [LanguageButton()],
       ),
       body: IndexedStack(
         index: _index,
         children: [
           const HomeScreen(),
-          HistoryScreen(key: ValueKey('history$_reloadKey')),
-          RequestsScreen(key: ValueKey('requests$_reloadKey')),
-          MissionsScreen(key: ValueKey('missions$_reloadKey')),
-          AdvancesScreen(key: ValueKey('advances$_reloadKey')),
+          AttendanceScreen(key: ValueKey('attendance$_reloadKey')),
+          ScheduleScreen(key: ValueKey('schedule$_reloadKey')),
+          RequestsHub(key: ValueKey('requests$_reloadKey')),
+          ProfileScreen(
+            key: ValueKey('profile$_reloadKey'),
+            onSignOut: _confirmSignOut,
+          ),
         ],
       ),
       bottomNavigationBar: _NavBarFrame(
@@ -164,29 +159,33 @@ class _MainShellState extends State<MainShell> {
           }),
           destinations: [
             NavigationDestination(
+              key: const Key('nav.home'),
               icon: const Icon(Icons.fingerprint),
               label: l.navHome,
             ),
             NavigationDestination(
-              icon: const Icon(Icons.history),
-              label: l.navHistory,
+              key: const Key('nav.attendance'),
+              icon: const Icon(Icons.insights_outlined),
+              selectedIcon: const Icon(Icons.insights),
+              label: l.navAttendance,
             ),
             NavigationDestination(
+              key: const Key('nav.schedule'),
+              icon: const Icon(Icons.calendar_month_outlined),
+              selectedIcon: const Icon(Icons.calendar_month),
+              label: l.navSchedule,
+            ),
+            NavigationDestination(
+              key: const Key('nav.requests'),
               icon: const Icon(Icons.event_note_outlined),
               selectedIcon: const Icon(Icons.event_note),
               label: l.navRequests,
             ),
             NavigationDestination(
-              key: const Key('nav.missions'),
-              icon: const Icon(Icons.business_center_outlined),
-              selectedIcon: const Icon(Icons.business_center),
-              label: l.navMissions,
-            ),
-            NavigationDestination(
-              key: const Key('nav.advances'),
-              icon: const Icon(Icons.payments_outlined),
-              selectedIcon: const Icon(Icons.payments),
-              label: l.navAdvances,
+              key: const Key('nav.profile'),
+              icon: const Icon(Icons.person_outline),
+              selectedIcon: const Icon(Icons.person),
+              label: l.navProfile,
             ),
           ],
         ),

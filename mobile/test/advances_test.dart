@@ -191,6 +191,8 @@ void main() {
         'GET /api/mobile/advances': (_) => json(advancesJson()),
       });
 
+      await tester.tap(find.byKey(const Key('nav.requests')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('nav.advances')));
       await tester.pumpAndSettle();
 
@@ -210,6 +212,8 @@ void main() {
             json(advancesJson(canRequest: false)),
       });
 
+      await tester.tap(find.byKey(const Key('nav.requests')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('nav.advances')));
       await tester.pumpAndSettle();
 
@@ -233,6 +237,8 @@ void main() {
         }, 201),
       });
 
+      await tester.tap(find.byKey(const Key('nav.requests')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('nav.advances')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('advances.new')));
@@ -274,6 +280,8 @@ void main() {
             json({'error': 'ADVANCE_ABOVE_LIMIT', 'maxAmount': 800}, 422),
       });
 
+      await tester.tap(find.byKey(const Key('nav.requests')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('nav.advances')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('advances.new')));

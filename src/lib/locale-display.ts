@@ -342,6 +342,9 @@ export function displayPunchType(type: string, locale?: string): string {
 
 /* ── Audit action labels ── */
 export const auditActionLabelsAr: Record<string, string> = {
+  EMPLOYEE_MOBILE_PASSWORD_RESET: "إعادة تعيين كلمة مرور تطبيق الموظف",
+  EMPLOYEE_TEMP_PASSWORD_CHANGED: "تغيير كلمة المرور المؤقتة من التطبيق",
+  EMPLOYEE_PASSWORD_CHANGED_IN_APP: "تغيير كلمة المرور من التطبيق",
   CREATE: "إنشاء",
   UPDATE: "تحديث",
   DELETE: "حذف",
@@ -509,6 +512,9 @@ export const auditActionLabelsAr: Record<string, string> = {
 };
 
 export const auditActionLabelsEn: Record<string, string> = {
+  EMPLOYEE_MOBILE_PASSWORD_RESET: "Staff app password reset",
+  EMPLOYEE_TEMP_PASSWORD_CHANGED: "Temporary password changed in app",
+  EMPLOYEE_PASSWORD_CHANGED_IN_APP: "Password changed in app",
   CREATE: "Create",
   UPDATE: "Update",
   DELETE: "Delete",

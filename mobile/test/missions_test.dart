@@ -127,6 +127,8 @@ Future<FakeServer> pumpSignedIn(
 }
 
 Future<void> openMissionsTab(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('nav.requests')));
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('nav.missions')));
   await tester.pumpAndSettle();
 }

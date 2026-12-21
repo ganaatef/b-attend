@@ -741,4 +741,218 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get loginPilotInvalidCredentials =>
       'رقم الموبايل أو كلمة المرور مش صحيحة.';
+
+  @override
+  String get navAttendance => 'حضوري';
+
+  @override
+  String get navSchedule => 'جدولي';
+
+  @override
+  String get navProfile => 'حسابي';
+
+  @override
+  String get requestsLeave => 'الإجازات';
+
+  @override
+  String get monthSummaryTitle => 'ملخص الشهر';
+
+  @override
+  String get prevMonth => 'الشهر اللي فات';
+
+  @override
+  String get nextMonth => 'الشهر اللي بعده';
+
+  @override
+  String get statDaysWorked => 'أيام الحضور';
+
+  @override
+  String get statLate => 'تأخير';
+
+  @override
+  String get statAbsent => 'غياب';
+
+  @override
+  String get statHours => 'ساعات الشغل';
+
+  @override
+  String get statOvertime => 'إضافي';
+
+  @override
+  String get statEarlyLeave => 'انصراف مبكر';
+
+  @override
+  String get statLeaveDays => 'أيام إجازة';
+
+  @override
+  String get statMissingOut => 'بدون انصراف';
+
+  @override
+  String lateTimes(int count, int minutes) {
+    return '$count مرة · $minutes دقيقة';
+  }
+
+  @override
+  String hoursValue(String hours) {
+    return '$hours س';
+  }
+
+  @override
+  String minutesValue(int minutes) {
+    return '$minutes د';
+  }
+
+  @override
+  String get daysTitle => 'يوم بيوم';
+
+  @override
+  String get noDaysThisMonth => 'لسه مفيش حضور متسجل في الشهر ده.';
+
+  @override
+  String get pendingReview => 'تحت المراجعة';
+
+  @override
+  String get recentPunchesButton => 'آخر البصمات';
+
+  @override
+  String get dayOn_ON_TIME => 'في الميعاد';
+
+  @override
+  String get dayOn_LATE => 'متأخر';
+
+  @override
+  String get dayOn_ABSENT => 'غياب';
+
+  @override
+  String get dayOn_EARLY_LEAVE => 'انصراف مبكر';
+
+  @override
+  String get dayOn_LATE_AND_EARLY_LEAVE => 'تأخير وانصراف مبكر';
+
+  @override
+  String get dayOn_OVERTIME => 'إضافي';
+
+  @override
+  String get dayOn_MISSING_CLOCK_OUT => 'بدون انصراف';
+
+  @override
+  String get dayOn_OUTSIDE_GEOFENCE => 'خارج النطاق';
+
+  @override
+  String get dayOn_NO_SCHEDULE => 'بدون وردية';
+
+  @override
+  String get dayOn_PENDING_APPROVAL => 'في انتظار الموافقة';
+
+  @override
+  String get dayOn_OFF => 'راحة';
+
+  @override
+  String get dayOn_LEAVE => 'إجازة';
+
+  @override
+  String get dayOn_REST_DAY_WORK => 'شغل يوم الراحة';
+
+  @override
+  String get dayOn_HOLIDAY => 'عطلة رسمية';
+
+  @override
+  String get dayOn_HOLIDAY_WORK => 'شغل يوم العطلة';
+
+  @override
+  String get scheduleTitle => 'جدول الورديات';
+
+  @override
+  String get noShiftsThisMonth => 'مفيش ورديات متسجلة في الشهر ده.';
+
+  @override
+  String get today => 'النهارده';
+
+  @override
+  String get shiftOff => 'راحة';
+
+  @override
+  String get shiftLeave => 'إجازة';
+
+  @override
+  String get profileTitle => 'حسابي';
+
+  @override
+  String get profileCode => 'كود الموظف';
+
+  @override
+  String get profileJob => 'الوظيفة';
+
+  @override
+  String get profileDepartment => 'القسم';
+
+  @override
+  String get profileBranch => 'الفرع';
+
+  @override
+  String get profileManager => 'المدير المباشر';
+
+  @override
+  String get profileCompany => 'الشركة';
+
+  @override
+  String get profileStartDate => 'تاريخ التعيين';
+
+  @override
+  String get profilePhone => 'الموبايل';
+
+  @override
+  String get profileEmail => 'البريد الإلكتروني';
+
+  @override
+  String get profileWorkInfo => 'بيانات الشغل';
+
+  @override
+  String get profileContact => 'بيانات التواصل';
+
+  @override
+  String get profileSettings => 'الإعدادات';
+
+  @override
+  String get profileDataHint => 'لو فيه بيان غلط كلّم الموارد البشرية.';
+
+  @override
+  String get changePassword => 'تغيير كلمة المرور';
+
+  @override
+  String get currentPassword => 'كلمة المرور الحالية';
+
+  @override
+  String get newPasswordLabel => 'كلمة المرور الجديدة';
+
+  @override
+  String get confirmNewPassword => 'تأكيد كلمة المرور الجديدة';
+
+  @override
+  String get passwordsDoNotMatch => 'كلمتين المرور مش متطابقين.';
+
+  @override
+  String get passwordRuleHint => '٦ حروف على الأقل وفيها حرف ورقم.';
+
+  @override
+  String get passwordChanged => 'تم تغيير كلمة المرور.';
+
+  @override
+  String get save => 'حفظ';
+
+  @override
+  String get language => 'اللغة';
+
+  @override
+  String get errInvalidCurrentPassword => 'كلمة المرور الحالية غلط.';
+
+  @override
+  String get errAccountLocked => 'محاولات غلط كتير. جرّب تاني بعد ربع ساعة.';
+
+  @override
+  String get faceCheckRequiredTitle => 'شركتك طالبة التحقق بالوجه';
+
+  @override
+  String get faceCheckRequiredBody =>
+      'شركتك مفعّلة التحقق بالوجه وقت البصمة، والنسخة دي من التطبيق لسه ما بتدعموش، فالبصمة ممكن تتقفل. كلّم الموارد البشرية.';
 }

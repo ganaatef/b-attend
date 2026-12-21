@@ -752,4 +752,220 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get loginPilotInvalidCredentials =>
       'The mobile number or password is incorrect.';
+
+  @override
+  String get navAttendance => 'Attendance';
+
+  @override
+  String get navSchedule => 'Schedule';
+
+  @override
+  String get navProfile => 'Account';
+
+  @override
+  String get requestsLeave => 'Leave';
+
+  @override
+  String get monthSummaryTitle => 'This month';
+
+  @override
+  String get prevMonth => 'Previous month';
+
+  @override
+  String get nextMonth => 'Next month';
+
+  @override
+  String get statDaysWorked => 'Days worked';
+
+  @override
+  String get statLate => 'Late';
+
+  @override
+  String get statAbsent => 'Absent';
+
+  @override
+  String get statHours => 'Hours worked';
+
+  @override
+  String get statOvertime => 'Overtime';
+
+  @override
+  String get statEarlyLeave => 'Left early';
+
+  @override
+  String get statLeaveDays => 'Leave days';
+
+  @override
+  String get statMissingOut => 'No clock-out';
+
+  @override
+  String lateTimes(int count, int minutes) {
+    return '$count times · $minutes min';
+  }
+
+  @override
+  String hoursValue(String hours) {
+    return '$hours h';
+  }
+
+  @override
+  String minutesValue(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get daysTitle => 'Day by day';
+
+  @override
+  String get noDaysThisMonth => 'No attendance recorded this month yet.';
+
+  @override
+  String get pendingReview => 'Pending review';
+
+  @override
+  String get recentPunchesButton => 'Latest punches';
+
+  @override
+  String get dayOn_ON_TIME => 'On time';
+
+  @override
+  String get dayOn_LATE => 'Late';
+
+  @override
+  String get dayOn_ABSENT => 'Absent';
+
+  @override
+  String get dayOn_EARLY_LEAVE => 'Left early';
+
+  @override
+  String get dayOn_LATE_AND_EARLY_LEAVE => 'Late & left early';
+
+  @override
+  String get dayOn_OVERTIME => 'Overtime';
+
+  @override
+  String get dayOn_MISSING_CLOCK_OUT => 'No clock-out';
+
+  @override
+  String get dayOn_OUTSIDE_GEOFENCE => 'Outside area';
+
+  @override
+  String get dayOn_NO_SCHEDULE => 'No shift';
+
+  @override
+  String get dayOn_PENDING_APPROVAL => 'Pending approval';
+
+  @override
+  String get dayOn_OFF => 'Day off';
+
+  @override
+  String get dayOn_LEAVE => 'Leave';
+
+  @override
+  String get dayOn_REST_DAY_WORK => 'Worked on day off';
+
+  @override
+  String get dayOn_HOLIDAY => 'Holiday';
+
+  @override
+  String get dayOn_HOLIDAY_WORK => 'Worked on holiday';
+
+  @override
+  String get scheduleTitle => 'My schedule';
+
+  @override
+  String get noShiftsThisMonth => 'No shifts scheduled this month.';
+
+  @override
+  String get today => 'Today';
+
+  @override
+  String get shiftOff => 'Day off';
+
+  @override
+  String get shiftLeave => 'Leave';
+
+  @override
+  String get profileTitle => 'My account';
+
+  @override
+  String get profileCode => 'Employee code';
+
+  @override
+  String get profileJob => 'Job title';
+
+  @override
+  String get profileDepartment => 'Department';
+
+  @override
+  String get profileBranch => 'Branch';
+
+  @override
+  String get profileManager => 'Manager';
+
+  @override
+  String get profileCompany => 'Company';
+
+  @override
+  String get profileStartDate => 'Start date';
+
+  @override
+  String get profilePhone => 'Phone';
+
+  @override
+  String get profileEmail => 'Email';
+
+  @override
+  String get profileWorkInfo => 'Work details';
+
+  @override
+  String get profileContact => 'Contact';
+
+  @override
+  String get profileSettings => 'Settings';
+
+  @override
+  String get profileDataHint => 'To correct any of this, contact HR.';
+
+  @override
+  String get changePassword => 'Change password';
+
+  @override
+  String get currentPassword => 'Current password';
+
+  @override
+  String get newPasswordLabel => 'New password';
+
+  @override
+  String get confirmNewPassword => 'Confirm new password';
+
+  @override
+  String get passwordsDoNotMatch => 'The two passwords do not match.';
+
+  @override
+  String get passwordRuleHint =>
+      'At least 6 characters with a letter and a number.';
+
+  @override
+  String get passwordChanged => 'Password changed.';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get errInvalidCurrentPassword => 'The current password is wrong.';
+
+  @override
+  String get errAccountLocked =>
+      'Too many wrong attempts. Try again in 15 minutes.';
+
+  @override
+  String get faceCheckRequiredTitle => 'Face check is required';
+
+  @override
+  String get faceCheckRequiredBody =>
+      'Your company asks for a face check when you clock in. This version of the app cannot do it yet, so clocking in may fail. Please contact HR.';
 }

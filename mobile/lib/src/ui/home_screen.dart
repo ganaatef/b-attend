@@ -259,6 +259,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return ListView(
       padding: pagePadding(context, top: Gap.s, bottom: Gap.xxl + Gap.s),
       children: [
+        const FaceCheckNotice(),
         FadeSlideIn(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -904,6 +905,77 @@ class _OutsideWorkAreaPrompt extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Warns the employee when their company requires a face check on clock-in,
+/// which this version of the app cannot perform yet. Hidden otherwise, and
+/// hidden when the server cannot say (no provider configured).
+class FaceCheckNotice extends StatefulWidget {
+  const FaceCheckNotice({super.key});
+
+  @override
+  State<FaceCheckNotice> createState() => _FaceCheckNoticeState();
+}
+
+class _FaceCheckNoticeState extends State<FaceCheckNotice> {
+  Future<BiometricStatus>? _future;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _future ??= AppScope.of(context).api.biometricStatus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return FutureBuilder<BiometricStatus>(
+      future: _future,
+      builder: (context, snapshot) {
+        if (!(snapshot.data?.required ?? false)) return const SizedBox.shrink();
+        final theme = Theme.of(context);
+        const amber = Color(0xFFB45309);
+        return Padding(
+          padding: const EdgeInsets.only(bottom: Gap.m),
+          child: Container(
+            key: const Key('home.faceCheckNotice'),
+            padding: const EdgeInsets.all(Gap.m + 2),
+            decoration: BoxDecoration(
+              color: amber.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(Radii.m),
+              border: Border.all(color: amber.withValues(alpha: 0.35)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.face_retouching_natural, color: amber),
+                const SizedBox(width: Gap.m),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l.faceCheckRequiredTitle,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: amber,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        l.faceCheckRequiredBody,
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -90,6 +90,21 @@ class AuthController extends ChangeNotifier {
     _set(AuthStatus.signedIn, session);
   }
 
+  /// Swaps in a fresh token (after a password change) and keeps the rest.
+  Future<void> replaceToken(String token, int expiresInSeconds) async {
+    final current = _session;
+    if (current == null) return;
+    final session = StoredSession(
+      token: token,
+      expiresAt: _now().add(Duration(seconds: expiresInSeconds - 60)),
+      workspace: current.workspace,
+      employeeName: current.employeeName,
+      employeeArabicName: current.employeeArabicName,
+    );
+    await _store.write(session);
+    _set(AuthStatus.signedIn, session);
+  }
+
   Future<void> signOut() async {
     await _store.clear();
     _signOutReason = null;

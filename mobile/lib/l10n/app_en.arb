@@ -396,5 +396,98 @@
   "loginPilotPasswordRequirements": "Choose at least 6 characters with a letter and a digit (0–9).",
   "loginPilotPasswordExpired": "The temporary password expired. Ask your company owner for a new one.",
   "loginPilotMobileSubtitle": "Enter the mobile number and password from your company.",
-  "loginPilotInvalidCredentials": "The mobile number or password is incorrect."
+  "loginPilotInvalidCredentials": "The mobile number or password is incorrect.",
+  "navAttendance": "Attendance",
+  "navSchedule": "Schedule",
+  "navProfile": "Account",
+  "requestsLeave": "Leave",
+  "monthSummaryTitle": "This month",
+  "prevMonth": "Previous month",
+  "nextMonth": "Next month",
+  "statDaysWorked": "Days worked",
+  "statLate": "Late",
+  "statAbsent": "Absent",
+  "statHours": "Hours worked",
+  "statOvertime": "Overtime",
+  "statEarlyLeave": "Left early",
+  "statLeaveDays": "Leave days",
+  "statMissingOut": "No clock-out",
+  "lateTimes": "{count} times · {minutes} min",
+  "@lateTimes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursValue": "{hours} h",
+  "@hoursValue": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "minutesValue": "{minutes} min",
+  "@minutesValue": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "daysTitle": "Day by day",
+  "noDaysThisMonth": "No attendance recorded this month yet.",
+  "pendingReview": "Pending review",
+  "recentPunchesButton": "Latest punches",
+  "dayOn_ON_TIME": "On time",
+  "dayOn_LATE": "Late",
+  "dayOn_ABSENT": "Absent",
+  "dayOn_EARLY_LEAVE": "Left early",
+  "dayOn_LATE_AND_EARLY_LEAVE": "Late & left early",
+  "dayOn_OVERTIME": "Overtime",
+  "dayOn_MISSING_CLOCK_OUT": "No clock-out",
+  "dayOn_OUTSIDE_GEOFENCE": "Outside area",
+  "dayOn_NO_SCHEDULE": "No shift",
+  "dayOn_PENDING_APPROVAL": "Pending approval",
+  "dayOn_OFF": "Day off",
+  "dayOn_LEAVE": "Leave",
+  "dayOn_REST_DAY_WORK": "Worked on day off",
+  "dayOn_HOLIDAY": "Holiday",
+  "dayOn_HOLIDAY_WORK": "Worked on holiday",
+  "scheduleTitle": "My schedule",
+  "noShiftsThisMonth": "No shifts scheduled this month.",
+  "today": "Today",
+  "shiftOff": "Day off",
+  "shiftLeave": "Leave",
+  "profileTitle": "My account",
+  "profileCode": "Employee code",
+  "profileJob": "Job title",
+  "profileDepartment": "Department",
+  "profileBranch": "Branch",
+  "profileManager": "Manager",
+  "profileCompany": "Company",
+  "profileStartDate": "Start date",
+  "profilePhone": "Phone",
+  "profileEmail": "Email",
+  "profileWorkInfo": "Work details",
+  "profileContact": "Contact",
+  "profileSettings": "Settings",
+  "profileDataHint": "To correct any of this, contact HR.",
+  "changePassword": "Change password",
+  "currentPassword": "Current password",
+  "newPasswordLabel": "New password",
+  "confirmNewPassword": "Confirm new password",
+  "passwordsDoNotMatch": "The two passwords do not match.",
+  "passwordRuleHint": "At least 6 characters with a letter and a number.",
+  "passwordChanged": "Password changed.",
+  "save": "Save",
+  "language": "Language",
+  "errInvalidCurrentPassword": "The current password is wrong.",
+  "errAccountLocked": "Too many wrong attempts. Try again in 15 minutes.",
+  "faceCheckRequiredTitle": "Face check is required",
+  "faceCheckRequiredBody": "Your company asks for a face check when you clock in. This version of the app cannot do it yet, so clocking in may fail. Please contact HR."
 }

@@ -276,3 +276,11 @@ String formatDateTime(String locale, DateTime? value) => value == null
 String formatDays(double value) => value == value.roundToDouble()
     ? value.toInt().toString()
     : value.toStringAsFixed(1);
+
+/// Short weekday name ("Mon", "الإثنين").
+String formatWeekday(String locale, DateTime value) =>
+    DateFormat.E(locale).format(value);
+
+/// "21 September 2026".
+String formatLongDate(String locale, DateTime value) =>
+    DateFormat.yMMMMd(locale).format(value);

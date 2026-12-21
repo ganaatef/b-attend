@@ -642,3 +642,194 @@ String? missionDateError({
   }
   return null;
 }
+
+/// `GET /api/mobile/profile`: the employee's own work profile.
+class EmployeeProfile {
+  const EmployeeProfile({
+    required this.name,
+    this.employeeCode,
+    this.arabicName,
+    this.jobTitle,
+    this.department,
+    this.branch,
+    this.managerName,
+    this.managerArabicName,
+    this.company,
+    this.companyArabic,
+    this.employmentType,
+    this.startDate,
+    this.phone,
+    this.email,
+    this.loginPhone,
+    this.lastPasswordChangeAt,
+  });
+
+  factory EmployeeProfile.fromJson(Map<String, dynamic> json) {
+    final profile = _map(json['profile']);
+    final manager = _map(profile['manager']);
+    return EmployeeProfile(
+      name: _string(profile['name']) ?? '',
+      employeeCode: _string(profile['employeeCode']),
+      arabicName: _string(profile['arabicName']),
+      jobTitle: _string(profile['jobTitle']),
+      department: _string(profile['department']),
+      branch: _string(profile['branch']),
+      managerName: _string(manager['name']),
+      managerArabicName: _string(manager['arabicName']),
+      company: _string(profile['company']),
+      companyArabic: _string(profile['companyArabic']),
+      employmentType: _string(profile['employmentType']),
+      startDate: _date(profile['startDate']),
+      phone: _string(profile['phone']),
+      email: _string(profile['email']),
+      loginPhone: _string(profile['loginPhone']),
+      lastPasswordChangeAt: _date(profile['lastPasswordChangeAt']),
+    );
+  }
+
+  final String name;
+  final String? employeeCode;
+  final String? arabicName;
+  final String? jobTitle;
+  final String? department;
+  final String? branch;
+  final String? managerName;
+  final String? managerArabicName;
+  final String? company;
+  final String? companyArabic;
+  final String? employmentType;
+  final DateTime? startDate;
+  final String? phone;
+  final String? email;
+  final String? loginPhone;
+  final DateTime? lastPasswordChangeAt;
+
+  String displayName({required bool arabic}) =>
+      arabic && (arabicName?.isNotEmpty ?? false) ? arabicName! : name;
+}
+
+/// Totals of `GET /api/mobile/attendance/summary`.
+class MonthTotals {
+  const MonthTotals({
+    this.daysWorked = 0,
+    this.lateDays = 0,
+    this.lateMinutes = 0,
+    this.earlyLeaveDays = 0,
+    this.earlyLeaveMinutes = 0,
+    this.absentDays = 0,
+    this.leaveDays = 0,
+    this.missingClockOut = 0,
+    this.workedMinutes = 0,
+    this.overtimeMinutes = 0,
+  });
+
+  factory MonthTotals.fromJson(Map<String, dynamic> json) => MonthTotals(
+    daysWorked: _int(json['daysWorked']) ?? 0,
+    lateDays: _int(json['lateDays']) ?? 0,
+    lateMinutes: _int(json['lateMinutes']) ?? 0,
+    earlyLeaveDays: _int(json['earlyLeaveDays']) ?? 0,
+    earlyLeaveMinutes: _int(json['earlyLeaveMinutes']) ?? 0,
+    absentDays: _int(json['absentDays']) ?? 0,
+    leaveDays: _int(json['leaveDays']) ?? 0,
+    missingClockOut: _int(json['missingClockOut']) ?? 0,
+    workedMinutes: _int(json['workedMinutes']) ?? 0,
+    overtimeMinutes: _int(json['overtimeMinutes']) ?? 0,
+  );
+
+  final int daysWorked;
+  final int lateDays;
+  final int lateMinutes;
+  final int earlyLeaveDays;
+  final int earlyLeaveMinutes;
+  final int absentDays;
+  final int leaveDays;
+  final int missingClockOut;
+  final int workedMinutes;
+  final int overtimeMinutes;
+}
+
+/// One recorded attendance day of the month summary.
+class AttendanceDayRecord {
+  const AttendanceDayRecord({
+    required this.date,
+    required this.status,
+    this.scheduledStart,
+    this.scheduledEnd,
+    this.clockIn,
+    this.clockOut,
+    this.lateMinutes = 0,
+    this.earlyLeaveMinutes = 0,
+    this.workedMinutes = 0,
+    this.overtimeMinutes = 0,
+    this.pendingReview = false,
+    this.branch,
+  });
+
+  factory AttendanceDayRecord.fromJson(Map<String, dynamic> json) {
+    final ymd = _string(json['date']) ?? '';
+    return AttendanceDayRecord(
+      date: DateTime.tryParse(ymd) ?? DateTime(1970),
+      status: _string(json['status']) ?? 'ON_TIME',
+      scheduledStart: _date(json['scheduledStart']),
+      scheduledEnd: _date(json['scheduledEnd']),
+      clockIn: _date(json['clockIn']),
+      clockOut: _date(json['clockOut']),
+      lateMinutes: _int(json['lateMinutes']) ?? 0,
+      earlyLeaveMinutes: _int(json['earlyLeaveMinutes']) ?? 0,
+      workedMinutes: _int(json['workedMinutes']) ?? 0,
+      overtimeMinutes: _int(json['overtimeMinutes']) ?? 0,
+      pendingReview: json['pendingReview'] == true,
+      branch: _string(json['branch']),
+    );
+  }
+
+  /// Calendar date (no time zone: the tenant's day).
+  final DateTime date;
+  final String status;
+  final DateTime? scheduledStart;
+  final DateTime? scheduledEnd;
+  final DateTime? clockIn;
+  final DateTime? clockOut;
+  final int lateMinutes;
+  final int earlyLeaveMinutes;
+  final int workedMinutes;
+  final int overtimeMinutes;
+  final bool pendingReview;
+  final String? branch;
+}
+
+class MonthSummary {
+  const MonthSummary({
+    required this.month,
+    required this.totals,
+    required this.days,
+  });
+
+  factory MonthSummary.fromJson(Map<String, dynamic> json) => MonthSummary(
+    month: _string(json['month']) ?? '',
+    totals: MonthTotals.fromJson(_map(json['totals'])),
+    days: _list(json['days']).map(AttendanceDayRecord.fromJson).toList(),
+  );
+
+  final String month;
+  final MonthTotals totals;
+  final List<AttendanceDayRecord> days;
+}
+
+/// `GET /api/mobile/biometrics/config`, only the parts the app shows.
+class BiometricStatus {
+  const BiometricStatus({required this.required, this.enrolled = false});
+
+  factory BiometricStatus.fromJson(Map<String, dynamic> json) {
+    final required = _map(json['required']);
+    final enrollment = _map(json['enrollment']);
+    return BiometricStatus(
+      required: required['biometrics'] == true,
+      enrolled: _string(enrollment['status']) == 'ACTIVE',
+    );
+  }
+
+  /// The company requires a face check on every punch.
+  final bool required;
+  final bool enrolled;
+}
