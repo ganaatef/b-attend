@@ -3352,6 +3352,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Document file'**
   String get docFileTitle;
+
+  /// No description provided for @paidByCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by the company (insurance/tax)'**
+  String get paidByCompany;
 }
 
 class _AppLocalizationsDelegate

@@ -26,6 +26,7 @@ import {
   type CompanyPayRules,
 } from "./work-pay-rules";
 import { claimAdvancesForPayrollRun } from "./salary-advances";
+import { anyStatutoryEnabled, computeCompanyStatutory, statutoryConfigFrom } from "./statutory-config";
 
 // ─────────────────────────────────────────────
 // Types
@@ -75,6 +76,8 @@ export interface PayrollCalcResult {
   insuranceEmployer: number;
   incomeTax: number;
   martyrsFund: number;
+  /** Employee-side insurance/tax the company paid instead of deducting it. */
+  statutoryCompanyPaid: number;
   needsAccountant: boolean;
   netAmount: number;
   notes: string;
@@ -411,6 +414,7 @@ export async function calculatePayrollLine(
       insuranceEmployer: 0,
       incomeTax: 0,
       martyrsFund: 0,
+      statutoryCompanyPaid: 0,
       needsAccountant: false,
       netAmount: 0,
       notes: notes.join("; "),
@@ -531,8 +535,31 @@ export async function calculatePayrollLine(
   let martyrsFund = 0;
   let needsAccountant = overtimeFlag;
   const grossEarnings = basePay + overtimePay + grossAdditions + ruleIncentives - absenceDeduction - lateDeduction - ruleDeductions;
-  const p = profile as typeof profile & { statutoryEnabled?: boolean; insuranceEnrolled?: boolean; insurableWage?: number | null };
-  if (p.statutoryEnabled) {
+  let statutoryCompanyPaid = 0;
+  const p = profile as typeof profile & { statutoryEnabled?: boolean; insuranceEnrolled?: boolean; insurableWage?: number | null; statutoryExempt?: boolean; statutoryBorneBy?: string | null };
+  const companyStatutory = companySettings?.statutoryConfig ? statutoryConfigFrom(companySettings.statutoryConfig) : null;
+  if (companyStatutory) {
+    // The company's own setup (set by its HR) replaces the per-profile opt-in.
+    if (!anyStatutoryEnabled(companyStatutory)) {
+      notes.push("NOTE: The company has insurance, tax and martyrs fund turned off.");
+    } else if (p.statutoryExempt) {
+      notes.push("NOTE: This employee is exempt from the company's insurance and tax setup.");
+    } else {
+      const st = computeCompanyStatutory({
+        config: companyStatutory,
+        grossEarnings,
+        insurableWage: p.insurableWage ?? profile.baseSalary,
+        insuranceEnrolled: !!p.insuranceEnrolled,
+        borneByOverride: p.statutoryBorneBy === "COMPANY" || p.statutoryBorneBy === "EMPLOYEE" ? p.statutoryBorneBy : null,
+      });
+      ({ insuranceEmployee, insuranceEmployer, incomeTax, martyrsFund } = st);
+      statutoryCompanyPaid = st.companyPaid;
+      needsAccountant = needsAccountant || st.needsReview;
+      notes.push(`Statutory: insurance ${insuranceEmployee} (employer ${insuranceEmployer}), tax ${incomeTax}, martyrs fund ${martyrsFund}`);
+      if (companyStatutory.insurance.enabled && !p.insuranceEnrolled) notes.push("Employee not enrolled in social insurance");
+      if (st.notes.length) notes.push(st.needsReview ? `NEEDS REVIEW: ${st.notes.join(", ")}` : st.notes.join(", "));
+    }
+  } else if (p.statutoryEnabled) {
     const [insR, taxR, mfR] = await Promise.all([
       loadRuleForMonth("social_insurance", year, month, client),
       loadRuleForMonth("income_tax", year, month, client),
@@ -556,7 +583,8 @@ export async function calculatePayrollLine(
     notes.push("NOTE: Statutory deductions (insurance, tax, martyrs fund) are not enabled for this profile.");
   }
 
-  let netAmount = grossEarnings - grossDeductions - insuranceEmployee - incomeTax - martyrsFund;
+  // Amounts the company pays on the employee's behalf are not deducted.
+  let netAmount = grossEarnings - grossDeductions - insuranceEmployee - incomeTax - martyrsFund + statutoryCompanyPaid;
   if (netAmount < 0) {
     notes.push(`WARNING: deductions exceed pay by ${-netAmount}; net amount clamped to 0 for accountant review.`);
     netAmount = 0;
@@ -577,6 +605,7 @@ export async function calculatePayrollLine(
     insuranceEmployer,
     incomeTax,
     martyrsFund,
+    statutoryCompanyPaid,
     needsAccountant,
     netAmount,
     notes: notes.join("; "),
@@ -684,6 +713,7 @@ async function generatePayrollRunInTransaction(
     insuranceEmployer: number;
     incomeTax: number;
     martyrsFund: number;
+    statutoryCompanyPaid: number;
     needsAccountant: boolean;
     grossAdditions: number;
     grossDeductions: number;
@@ -727,6 +757,7 @@ async function generatePayrollRunInTransaction(
       insuranceEmployer: calc.insuranceEmployer,
       incomeTax: calc.incomeTax,
       martyrsFund: calc.martyrsFund,
+      statutoryCompanyPaid: calc.statutoryCompanyPaid,
       needsAccountant: calc.needsAccountant,
       grossAdditions: calc.grossAdditions,
       grossDeductions: calc.grossDeductions,
@@ -786,6 +817,7 @@ export async function recalculateSingleLine(
       insuranceEmployer: calc.insuranceEmployer,
       incomeTax: calc.incomeTax,
       martyrsFund: calc.martyrsFund,
+      statutoryCompanyPaid: calc.statutoryCompanyPaid,
       needsAccountant: calc.needsAccountant,
       grossAdditions: calc.grossAdditions,
       grossDeductions: calc.grossDeductions,

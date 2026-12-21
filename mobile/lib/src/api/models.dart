@@ -1017,6 +1017,7 @@ class Payslip {
     this.insuranceEmployee = 0,
     this.incomeTax = 0,
     this.martyrsFund = 0,
+    this.statutoryCompanyPaid = 0,
     this.grossAdditions = 0,
     this.grossDeductions = 0,
     this.ruleDeductions = 0,
@@ -1041,6 +1042,7 @@ class Payslip {
     insuranceEmployee: _int(json['insuranceEmployee']) ?? 0,
     incomeTax: _int(json['incomeTax']) ?? 0,
     martyrsFund: _int(json['martyrsFund']) ?? 0,
+    statutoryCompanyPaid: _int(json['statutoryCompanyPaid']) ?? 0,
     grossAdditions: _int(json['grossAdditions']) ?? 0,
     grossDeductions: _int(json['grossDeductions']) ?? 0,
     ruleDeductions: _int(json['ruleDeductions']) ?? 0,
@@ -1064,6 +1066,9 @@ class Payslip {
   final int insuranceEmployee;
   final int incomeTax;
   final int martyrsFund;
+
+  /// Insurance/tax the company paid on the employee's behalf (not deducted).
+  final int statutoryCompanyPaid;
   final int grossAdditions;
   final int grossDeductions;
   final int ruleDeductions;

@@ -439,6 +439,8 @@ class _PayslipCard extends StatelessWidget {
         (l.insurance, slip.insuranceEmployee, true),
       if (slip.incomeTax > 0) (l.incomeTax, slip.incomeTax, true),
       if (slip.martyrsFund > 0) (l.martyrsFund, slip.martyrsFund, true),
+      if (slip.statutoryCompanyPaid > 0)
+        (l.paidByCompany, slip.statutoryCompanyPaid, false),
       if (slip.grossDeductions > 0)
         (l.totalDeductions, slip.grossDeductions, true),
     ];
@@ -535,7 +537,8 @@ class UpdatesScreen extends StatelessWidget {
         final rejected = item.status == 'REJECTED';
         final (title, icon, color) = switch (item.kind) {
           'ANNOUNCEMENT' => (
-            item.title ?? (l.localeName.startsWith('ar') ? 'إعلان' : 'Announcement'),
+            item.title ??
+                (l.localeName.startsWith('ar') ? 'إعلان' : 'Announcement'),
             Icons.campaign_outlined,
             _cyan,
           ),

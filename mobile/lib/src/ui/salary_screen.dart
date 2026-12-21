@@ -97,6 +97,7 @@ class _SalaryScreenState extends State<SalaryScreen> {
               _Line(l.salaryOvertime, p.overtimePay),
               _Line(l.salaryBonuses, p.grossAdditions),
               _Line(l.salaryIncentives, p.ruleIncentives),
+              _Line(l.paidByCompany, p.statutoryCompanyPaid),
             ],
             deductions: [
               _Line(l.salaryAbsence, p.absenceDeduction),

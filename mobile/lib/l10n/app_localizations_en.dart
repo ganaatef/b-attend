@@ -1825,4 +1825,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get docFileTitle => 'Document file';
+
+  @override
+  String get paidByCompany => 'Paid by the company (insurance/tax)';
 }

@@ -1751,6 +1751,16 @@ export async function updatePayrollProfileAction(profileId: string, data: Record
     if (data.overtimeRateMultiplier !== undefined) updateData.overtimeRateMultiplier = data.overtimeRateMultiplier;
     if (data.lateDeductionRule !== undefined) updateData.lateDeductionRule = data.lateDeductionRule;
     if (data.absenceDeductionRule !== undefined) updateData.absenceDeductionRule = data.absenceDeductionRule;
+    if (typeof data.insuranceEnrolled === "boolean") updateData.insuranceEnrolled = data.insuranceEnrolled;
+    if (typeof data.statutoryExempt === "boolean") updateData.statutoryExempt = data.statutoryExempt;
+    if (data.insurableWage !== undefined) {
+      if (data.insurableWage !== null && !(Number.isInteger(data.insurableWage) && data.insurableWage >= 0)) return { ok: false, error: "Invalid insurableWage" };
+      updateData.insurableWage = data.insurableWage;
+    }
+    if (data.statutoryBorneBy !== undefined) {
+      if (data.statutoryBorneBy !== null && data.statutoryBorneBy !== "EMPLOYEE" && data.statutoryBorneBy !== "COMPANY") return { ok: false, error: "Invalid statutoryBorneBy" };
+      updateData.statutoryBorneBy = data.statutoryBorneBy;
+    }
     if (data.active !== undefined) updateData.active = data.active;
 
     await db.payrollProfile.update({ where: { id: profileId }, data: updateData });

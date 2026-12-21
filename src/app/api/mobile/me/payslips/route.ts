@@ -44,6 +44,7 @@ export async function GET(request: NextRequest) {
       insuranceEmployee: true,
       incomeTax: true,
       martyrsFund: true,
+      statutoryCompanyPaid: true,
       grossAdditions: true,
       grossDeductions: true,
       netAmount: true,

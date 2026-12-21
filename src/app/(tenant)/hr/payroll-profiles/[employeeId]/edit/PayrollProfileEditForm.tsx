@@ -37,6 +37,10 @@ type Profile = {
   overtimeRateMultiplier: number;
   lateDeductionRule: string | null;
   absenceDeductionRule: string | null;
+  insuranceEnrolled: boolean;
+  insurableWage: number | null;
+  statutoryExempt: boolean;
+  statutoryBorneBy: string | null;
   active: boolean;
   employee: { id: string; fullName: string; employeeCode: string };
 };
@@ -46,6 +50,7 @@ type FormState = { ok: boolean; error?: string; id?: string };
 export function PayrollProfileEditForm({ profile }: { profile: Profile }) {
   const router = useRouter();
   const t = useTranslations("hrPayrollProfiles");
+  const ts = useTranslations("payrollStatutory");
   const [state, formAction] = useActionState<FormState, FormData>(async (prev, formData) => {
     const data: Record<string, any> = {
       baseSalary: Number(formData.get("baseSalary")),
@@ -60,6 +65,10 @@ export function PayrollProfileEditForm({ profile }: { profile: Profile }) {
       overtimeRateMultiplier: Number(formData.get("overtimeRateMultiplier")) || 1.5,
       lateDeductionRule: formData.get("lateDeductionRule") || null,
       absenceDeductionRule: formData.get("absenceDeductionRule") || null,
+      insuranceEnrolled: formData.get("insuranceEnrolled") === "on",
+      insurableWage: formData.get("insurableWage") ? Number(formData.get("insurableWage")) : null,
+      statutoryExempt: formData.get("statutoryExempt") === "on",
+      statutoryBorneBy: formData.get("statutoryBorneBy") || null,
     };
     const result = await updatePayrollProfileAction(profile.id, data);
     if (result?.ok) router.push(`/hr/payroll-profiles/${profile.employeeId}`);
@@ -145,6 +154,29 @@ export function PayrollProfileEditForm({ profile }: { profile: Profile }) {
             <Label htmlFor="absenceDeductionRule">{t("absenceDeductionRule")}</Label>
             <textarea id="absenceDeductionRule" name="absenceDeductionRule" rows={2} defaultValue={profile.absenceDeductionRule ?? ""} className="flex w-full rounded-lg border border-input bg-card px-3 py-2 text-sm" placeholder={t("absenceDeductionPlaceholder")} />
           </div>
+
+          <fieldset className="space-y-3 rounded-lg border border-border p-3">
+            <legend className="px-1 text-sm font-semibold text-foreground">{ts("employeeSection")}</legend>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="insuranceEnrolled" defaultChecked={profile.insuranceEnrolled} className="h-4 w-4" /> {ts("insuranceEnrolled")}
+            </label>
+            <div className="space-y-1.5">
+              <Label htmlFor="insurableWage">{ts("insurableWage")}</Label>
+              <Input id="insurableWage" name="insurableWage" type="number" min="0" defaultValue={profile.insurableWage ?? ""} placeholder={ts("insurableWageHint")} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="statutoryBorneBy">{ts("borneByEmployeeLabel")}</Label>
+              <select id="statutoryBorneBy" name="statutoryBorneBy" defaultValue={profile.statutoryBorneBy ?? ""} className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm">
+                <option value="">{ts("borneByCompanyDefault")}</option>
+                <option value="EMPLOYEE">{ts("borneByEmployee")}</option>
+                <option value="COMPANY">{ts("borneByCompany")}</option>
+              </select>
+            </div>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="statutoryExempt" defaultChecked={profile.statutoryExempt} className="h-4 w-4" /> {ts("exempt")}
+            </label>
+            <a href="/settings/payroll-statutory" className="text-xs text-primary hover:underline">{ts("companySettingsLink")}</a>
+          </fieldset>
 
           <div className="flex justify-end gap-2">
             <a href={`/hr/payroll-profiles/${profile.employeeId}`}><Button type="button" variant="outline" size="sm">{t("cancel")}</Button></a>

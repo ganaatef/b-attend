@@ -3,6 +3,7 @@
  */
 import {
   FolderOpen,
+  Landmark,
   LayoutDashboard,
   Megaphone,
   Building2,
@@ -131,6 +132,7 @@ export const tenantManagementNavKeys: NavItem[] = [
   { href: "/hr/advances", labelKey: "salaryAdvances", icon: HandCoins, permission: "payroll.view", group: "hr" },
   { href: "/hr/payroll-profiles", labelKey: "payrollProfiles", icon: Wallet, permission: "payroll.view", group: "payroll" },
   { href: "/hr/payroll-runs", labelKey: "payrollRuns", icon: CreditCard, permission: "payroll.view", group: "payroll" },
+  { href: "/settings/payroll-statutory", labelKey: "payrollStatutory", icon: Landmark, permission: "payroll.manage", group: "payroll", hiddenForRoles: ["EMPLOYEE", "BRANCH_MANAGER"] },
   { href: "/reports", labelKey: "reports", icon: FileBarChart, permission: "reports.view", group: "insights" },
   { href: "/hr/reports", labelKey: "hrReports", icon: FileBarChart, permission: "reports.view", group: "insights" },
   { href: "/daily-briefing", labelKey: "dailyBriefing", icon: Sunrise, permission: "reports.view", group: "insights" },

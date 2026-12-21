@@ -1804,4 +1804,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get docFileTitle => 'صورة المستند';
+
+  @override
+  String get paidByCompany => 'الشركة دفعتها عنك (تأمينات/ضرايب)';
 }

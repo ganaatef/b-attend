@@ -542,5 +542,6 @@
   "docPickExpiry": "اختار تاريخ الانتهاء",
   "docUploaded": "اترفع. هيتراجع من الموارد البشرية.",
   "docChooseFile": "اختار الملف الأول.",
-  "docFileTitle": "صورة المستند"
+  "docFileTitle": "صورة المستند",
+  "paidByCompany": "الشركة دفعتها عنك (تأمينات/ضرايب)"
 }

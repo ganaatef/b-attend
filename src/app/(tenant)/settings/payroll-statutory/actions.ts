@@ -1,0 +1,77 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { db } from "@/lib/db";
+import { requirePermission } from "@/lib/auth/authorization";
+import { logTenantEvent } from "@/lib/auth/audit";
+import { StatutoryConfigSchema, statutoryConfigFrom } from "@/lib/hr/statutory-config";
+
+export type StatutoryFormState = { ok: boolean; error?: string; enrolled?: number };
+
+const pct = (v: FormDataEntryValue | null) => {
+  const n = Number(String(v ?? "").replace(",", "."));
+  return Number.isFinite(n) ? n / 100 : NaN;
+};
+const int = (v: FormDataEntryValue | null) => {
+  const n = Number(String(v ?? "").replace(/[,\s]/g, ""));
+  return Number.isFinite(n) ? Math.round(n) : NaN;
+};
+const borne = (v: FormDataEntryValue | null) => (v === "COMPANY" ? "COMPANY" : "EMPLOYEE");
+
+/** Saves this company's insurance / tax / martyrs fund setup. */
+export async function saveStatutoryConfigAction(_prev: StatutoryFormState | null, formData: FormData): Promise<StatutoryFormState> {
+  try {
+    const { session: s } = await requirePermission("payroll.manage");
+    const settings = await db.companySettings.findUnique({ where: { companyId: s.tenantId! }, select: { statutoryConfig: true } });
+    const before = statutoryConfigFrom(settings?.statutoryConfig);
+    const confirm = formData.get("confirm") === "on";
+    const user = await db.user.findFirst({ where: { id: s.sub, companyId: s.tenantId! }, select: { name: true } });
+    const parsed = StatutoryConfigSchema.safeParse({
+      insurance: {
+        enabled: formData.get("insuranceEnabled") === "on",
+        employeeRate: pct(formData.get("insuranceEmployeeRate")),
+        employerRate: pct(formData.get("insuranceEmployerRate")),
+        minWage: int(formData.get("insuranceMinWage")),
+        maxWage: int(formData.get("insuranceMaxWage")),
+        borneBy: borne(formData.get("insuranceBorneBy")),
+      },
+      tax: {
+        enabled: formData.get("taxEnabled") === "on",
+        annualPersonalExemption: int(formData.get("taxExemption")),
+        borneBy: borne(formData.get("taxBorneBy")),
+      },
+      martyrs: {
+        enabled: formData.get("martyrsEnabled") === "on",
+        rate: pct(formData.get("martyrsRate")),
+        borneBy: borne(formData.get("martyrsBorneBy")),
+      },
+      confirmedAt: confirm ? new Date().toISOString() : null,
+      confirmedByName: confirm ? (user?.name ?? s.email) : null,
+    });
+    if (!parsed.success) return { ok: false, error: "INVALID" };
+
+    await db.companySettings.upsert({
+      where: { companyId: s.tenantId! },
+      create: { companyId: s.tenantId!, statutoryConfig: JSON.stringify(parsed.data) },
+      update: { statutoryConfig: JSON.stringify(parsed.data) },
+    });
+
+    // Optional: enrol every active employee in social insurance at once.
+    let enrolled: number | undefined;
+    if (formData.get("enrollAll") === "on") {
+      const res = await db.payrollProfile.updateMany({ where: { companyId: s.tenantId!, active: true, insuranceEnrolled: false }, data: { insuranceEnrolled: true } });
+      enrolled = res.count;
+    }
+
+    await logTenantEvent({
+      companyId: s.tenantId!, actorId: s.sub, actorEmail: s.email, action: "SETTINGS_UPDATED", entityType: "CompanySettings",
+      reason: "Payroll insurance and tax setup", beforeData: before, afterData: { ...parsed.data, enrolledAll: enrolled ?? 0 },
+    });
+    revalidatePath("/settings/payroll-statutory");
+    return { ok: true, enrolled };
+  } catch (e) {
+    if (e instanceof Error && e.message.startsWith("PERMISSION_DENIED")) return { ok: false, error: "FORBIDDEN" };
+    console.error("[settings] saveStatutoryConfigAction failed:", e);
+    return { ok: false, error: "FAILED" };
+  }
+}

@@ -956,5 +956,6 @@
   "docPickExpiry": "Choose expiry date",
   "docUploaded": "Uploaded. HR will review it.",
   "docChooseFile": "Choose the file first.",
-  "docFileTitle": "Document file"
+  "docFileTitle": "Document file",
+  "paidByCompany": "Paid by the company (insurance/tax)"
 }

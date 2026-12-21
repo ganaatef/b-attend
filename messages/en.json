@@ -211,7 +211,8 @@
     "attendanceRules": "Penalties & incentives",
     "missions": "Missions",
     "myMissions": "My missions",
-    "myDocuments": "My documents"
+    "myDocuments": "My documents",
+    "payrollStatutory": "Insurance and tax"
   },
   "navGroups": {
     "company": "Company",
@@ -3988,5 +3989,43 @@
     "error_NOT_FOUND": "Device not found.",
     "error_FAILED": "Something went wrong. Try again.",
     "manageDevices": "Manage attendance devices"
+  },
+  "payrollStatutory": {
+    "title": "Insurance and tax",
+    "description": "Each company sets its own: what is applied, at which rates, and who pays: the employee or the company.",
+    "notSetUp": "The company hasn't set up insurance and tax yet, so payroll runs without them. The figures below are starting values from the law as we know it: review them and save.",
+    "insuranceTitle": "Social insurance",
+    "insuranceHint": "Applied to each enrolled employee's insurable wage (from their payroll profile).",
+    "employeeRate": "Employee rate (%)",
+    "employerRate": "Company rate (%)",
+    "minWage": "Minimum insurable wage (EGP)",
+    "maxWage": "Maximum insurable wage (EGP)",
+    "enrollAll": "Enrol all employees in insurance ({enrolled} of {total} enrolled now)",
+    "taxTitle": "Income tax",
+    "taxHint": "Calculated with the law's brackets on pay after the employee's insurance.",
+    "taxExemption": "Annual personal exemption (EGP)",
+    "martyrsTitle": "Martyrs fund",
+    "martyrsHint": "A small share of gross pay.",
+    "martyrsRate": "Rate (%)",
+    "borneBy": "Who pays the employee's share",
+    "borneByEmployee": "Deducted from the employee",
+    "borneByCompany": "The company pays it",
+    "borneByCompanyDefault": "Company setting",
+    "borneByEmployeeLabel": "Who pays insurance and tax for this employee",
+    "confirm": "I reviewed these rates and confirm they are what our company applies.",
+    "confirmedBy": "Confirmed by {name} on {date}",
+    "notConfirmedNote": "Until the rates are confirmed, every payroll line is marked as needing review.",
+    "save": "Save",
+    "saved": "Saved.",
+    "enrolledNow": "{count} employees enrolled in insurance.",
+    "error_INVALID": "A value is not valid. Rates are 0–100, amounts are whole numbers, and the maximum wage is above the minimum.",
+    "error_FORBIDDEN": "You can't change payroll settings.",
+    "error_FAILED": "Something went wrong. Try again.",
+    "employeeSection": "Insurance and tax",
+    "insuranceEnrolled": "Enrolled in social insurance",
+    "insurableWage": "Insurable wage (EGP)",
+    "insurableWageHint": "Empty means the base salary",
+    "exempt": "Exempt from insurance and tax",
+    "companySettingsLink": "Company insurance and tax settings"
   }
 }
