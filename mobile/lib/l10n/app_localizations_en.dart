@@ -1828,4 +1828,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paidByCompany => 'Paid by the company (insurance/tax)';
+
+  @override
+  String get forgotOutTitle => 'Forgot to clock out?';
+
+  @override
+  String forgotOutBody(Object date, Object time) {
+    return 'You clocked in on $date at $time with no clock-out. Pick when you actually left; your manager will review it.';
+  }
+
+  @override
+  String get forgotOutTimeLabel => 'Time you left';
+
+  @override
+  String get forgotOutReasonLabel => 'Note (optional)';
+
+  @override
+  String get forgotOutDefaultReason => 'Forgot to clock out in the app';
+
+  @override
+  String get forgotOutSend => 'Send to manager';
+
+  @override
+  String get forgotOutNote => 'Hours count only after your manager approves.';
+
+  @override
+  String get forgotOutPickTime => 'Pick the time first.';
+
+  @override
+  String forgotOutBanner(Object date) {
+    return '$date: clocked in, no clock-out.';
+  }
+
+  @override
+  String forgotOutPending(Object date) {
+    return 'Clock-out request for $date is waiting for your manager.';
+  }
+
+  @override
+  String get forgotOutButton => 'Enter clock-out time';
+
+  @override
+  String get forgotOutSent => 'Sent to your manager.';
+
+  @override
+  String get forgotOutFromGate => 'Forgot to clock out before leaving?';
+
+  @override
+  String get errNoOpenClockIn => 'No open clock-in on that day.';
+
+  @override
+  String get errTimeBeforeClockIn => 'That time is before your clock-in.';
+
+  @override
+  String get errTimeInFuture => 'That time hasn\'t come yet.';
+
+  @override
+  String get errTooLong =>
+      'That makes the shift longer than 16 hours. Check the time or talk to your manager.';
+
+  @override
+  String get errAlreadyRequested =>
+      'A request for that day is already waiting.';
 }

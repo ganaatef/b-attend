@@ -70,8 +70,16 @@ describe("clock rules", () => {
   it("keeps the employee on the clock through the shift window, then frees the next clock-in", () => {
     expect(hasCurrentOpenClockIn({ lastPunch: clockIn, lastPunchSchedule: night, now: zonedDateTime(next, "11:59", CAIRO) })).toBe(true);
     expect(hasCurrentOpenClockIn({ lastPunch: clockIn, lastPunchSchedule: night, now: zonedDateTime(next, "12:01", CAIRO) })).toBe(false);
-    expect(hasCurrentOpenClockIn({ lastPunch: clockIn, lastPunchSchedule: null, now: zonedDateTime(next, "21:00", CAIRO) })).toBe(true);
-    expect(hasCurrentOpenClockIn({ lastPunch: clockIn, lastPunchSchedule: null, now: zonedDateTime(next, "22:00", CAIRO) })).toBe(false);
+    // Without a timed shift a clock-in (21:58) stays open 16 hours at most.
+    expect(hasCurrentOpenClockIn({ lastPunch: clockIn, lastPunchSchedule: null, now: zonedDateTime(next, "13:57", CAIRO) })).toBe(true);
+    expect(hasCurrentOpenClockIn({ lastPunch: clockIn, lastPunchSchedule: null, now: zonedDateTime(next, "13:59", CAIRO) })).toBe(false);
+  });
+
+  it("a clock-out the next day can't pair with a forgotten unscheduled clock-in", () => {
+    expect(canPairClockOut(clockIn, zonedDateTime(next, "13:57", CAIRO), null)).toBe(true);
+    expect(canPairClockOut(clockIn, zonedDateTime(next, "19:00", CAIRO), null)).toBe(false);
+    // With a timed shift the shift window still decides.
+    expect(canPairClockOut(clockIn, zonedDateTime(next, "19:00", CAIRO), night)).toBe(true);
   });
 });
 

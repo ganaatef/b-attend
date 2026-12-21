@@ -409,6 +409,7 @@ export const auditActionLabelsAr: Record<string, string> = {
   JOB_TITLE_UPDATED: "تعديل مسمى وظيفي",
   KIOSK_DEVICE_REJECTED: "رفض جهاز حضور",
   KIOSK_DEVICE_REGISTERED: "تسجيل جهاز حضور",
+  PAYROLL_EXPORTED: "تصدير ملف صرف المرتبات",
   KIOSK_DEVICE_ENABLED: "تشغيل جهاز حضور",
   KIOSK_DEVICE_DISABLED: "إيقاف جهاز حضور",
   KIOSK_DEVICE_ROTATED: "رابط تجهيز جديد لجهاز حضور",

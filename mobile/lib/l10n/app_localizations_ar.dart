@@ -1807,4 +1807,65 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get paidByCompany => 'الشركة دفعتها عنك (تأمينات/ضرايب)';
+
+  @override
+  String get forgotOutTitle => 'نسيت تسجّل انصراف؟';
+
+  @override
+  String forgotOutBody(Object date, Object time) {
+    return 'سجّلت حضور يوم $date الساعة $time ومفيش انصراف. اختار الساعة اللي مشيت فيها فعلاً، والمدير هيراجعها.';
+  }
+
+  @override
+  String get forgotOutTimeLabel => 'الساعة اللي مشيت فيها';
+
+  @override
+  String get forgotOutReasonLabel => 'ملاحظة (اختياري)';
+
+  @override
+  String get forgotOutDefaultReason => 'نسيت أسجّل انصراف من التطبيق';
+
+  @override
+  String get forgotOutSend => 'ابعت للمدير';
+
+  @override
+  String get forgotOutNote => 'الساعات بتتحسب بعد موافقة المدير بس.';
+
+  @override
+  String get forgotOutPickTime => 'اختار الساعة الأول.';
+
+  @override
+  String forgotOutBanner(Object date) {
+    return 'يوم $date: سجّلت حضور ومفيش انصراف.';
+  }
+
+  @override
+  String forgotOutPending(Object date) {
+    return 'طلب تسجيل انصراف يوم $date مستني موافقة المدير.';
+  }
+
+  @override
+  String get forgotOutButton => 'اكتب ساعة الانصراف';
+
+  @override
+  String get forgotOutSent => 'اتبعت للمدير.';
+
+  @override
+  String get forgotOutFromGate => 'نسيت تسجّل انصراف قبل ما تمشي؟';
+
+  @override
+  String get errNoOpenClockIn => 'مفيش حضور مفتوح في اليوم ده.';
+
+  @override
+  String get errTimeBeforeClockIn => 'الساعة دي قبل ما تسجّل حضور.';
+
+  @override
+  String get errTimeInFuture => 'الساعة دي لسه ماجتش.';
+
+  @override
+  String get errTooLong =>
+      'الوردية كده أطول من ١٦ ساعة. راجع الساعة أو كلّم مديرك.';
+
+  @override
+  String get errAlreadyRequested => 'فيه طلب لليوم ده مستني المدير.';
 }

@@ -89,7 +89,8 @@ async function loadDayPunches(params: {
         scheduleId: schedule ? schedule.id : null,
         timestamp: {
           gte: bounds.end,
-          lte: new Date(lastActive.timestamp.getTime() + SHIFT_WINDOW.OPEN_CLOCK_IN_LOOKBACK_MINUTES * 60_000),
+          // Without a timed shift a clock-in stays open UNSCHEDULED_MAX_SHIFT_MINUTES at most.
+          lte: new Date(lastActive.timestamp.getTime() + (schedule?.expectedEnd ? SHIFT_WINDOW.OPEN_CLOCK_IN_LOOKBACK_MINUTES : SHIFT_WINDOW.UNSCHEDULED_MAX_SHIFT_MINUTES) * 60_000),
         },
       },
       select,

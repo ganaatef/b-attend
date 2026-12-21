@@ -27,6 +27,12 @@ export const SHIFT_WINDOW = {
   LATE_CLOCK_OUT_MINUTES: 6 * 60,
   /** A clock-out pairs with the employee's last open clock-in within this window. */
   OPEN_CLOCK_IN_LOOKBACK_MINUTES: 24 * 60,
+  /**
+   * A clock-in with no timed shift stays open this long at most. After that
+   * the clock-out was forgotten: the day shows "missing clock-out" for the
+   * manager, and a late clock-out can't turn it into a 24-hour shift.
+   */
+  UNSCHEDULED_MAX_SHIFT_MINUTES: 16 * 60,
 } as const;
 
 const YMD_RE = /^(\d{4})-(\d{2})-(\d{2})$/;

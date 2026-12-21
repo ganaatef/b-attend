@@ -3358,6 +3358,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Paid by the company (insurance/tax)'**
   String get paidByCompany;
+
+  /// No description provided for @forgotOutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot to clock out?'**
+  String get forgotOutTitle;
+
+  /// No description provided for @forgotOutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You clocked in on {date} at {time} with no clock-out. Pick when you actually left; your manager will review it.'**
+  String forgotOutBody(Object date, Object time);
+
+  /// No description provided for @forgotOutTimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Time you left'**
+  String get forgotOutTimeLabel;
+
+  /// No description provided for @forgotOutReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get forgotOutReasonLabel;
+
+  /// No description provided for @forgotOutDefaultReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot to clock out in the app'**
+  String get forgotOutDefaultReason;
+
+  /// No description provided for @forgotOutSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to manager'**
+  String get forgotOutSend;
+
+  /// No description provided for @forgotOutNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours count only after your manager approves.'**
+  String get forgotOutNote;
+
+  /// No description provided for @forgotOutPickTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the time first.'**
+  String get forgotOutPickTime;
+
+  /// No description provided for @forgotOutBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}: clocked in, no clock-out.'**
+  String forgotOutBanner(Object date);
+
+  /// No description provided for @forgotOutPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock-out request for {date} is waiting for your manager.'**
+  String forgotOutPending(Object date);
+
+  /// No description provided for @forgotOutButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter clock-out time'**
+  String get forgotOutButton;
+
+  /// No description provided for @forgotOutSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to your manager.'**
+  String get forgotOutSent;
+
+  /// No description provided for @forgotOutFromGate.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot to clock out before leaving?'**
+  String get forgotOutFromGate;
+
+  /// No description provided for @errNoOpenClockIn.
+  ///
+  /// In en, this message translates to:
+  /// **'No open clock-in on that day.'**
+  String get errNoOpenClockIn;
+
+  /// No description provided for @errTimeBeforeClockIn.
+  ///
+  /// In en, this message translates to:
+  /// **'That time is before your clock-in.'**
+  String get errTimeBeforeClockIn;
+
+  /// No description provided for @errTimeInFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'That time hasn\'t come yet.'**
+  String get errTimeInFuture;
+
+  /// No description provided for @errTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'That makes the shift longer than 16 hours. Check the time or talk to your manager.'**
+  String get errTooLong;
+
+  /// No description provided for @errAlreadyRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'A request for that day is already waiting.'**
+  String get errAlreadyRequested;
 }
 
 class _AppLocalizationsDelegate

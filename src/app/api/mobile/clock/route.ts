@@ -150,7 +150,7 @@ export async function POST(request: NextRequest) {
   if (input.type === "CLOCK_IN" && clock.onTheClock) {
     return NextResponse.json({ error: "ALREADY_CLOCKED_IN" }, { status: 409 });
   }
-  if (input.type === "CLOCK_OUT" && !canPairClockOut(clock.lastPunch, now)) {
+  if (input.type === "CLOCK_OUT" && !canPairClockOut(clock.lastPunch, now, clock.lastPunchSchedule)) {
     return NextResponse.json({ error: "CLOCK_IN_REQUIRED" }, { status: 409 });
   }
 

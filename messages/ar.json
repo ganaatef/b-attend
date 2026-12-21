@@ -3756,7 +3756,8 @@
     "SHIFT_SWAP_TO_APPROVE": "تبديل وردية مستني موافقتك",
     "SHIFT_SWAP_APPROVED": "اتوافق على تبديل الوردية، وجدولك اتغيّر",
     "SHIFT_SWAP_REJECTED": "اترفض تبديل الوردية",
-    "GENERIC": "إشعار"
+    "GENERIC": "إشعار",
+    "CLOCK_OUT_REQUESTED": "طلب تسجيل انصراف محتاج قرارك"
   },
   "attendanceRules": {
     "title": "الجزاءات والحوافز",

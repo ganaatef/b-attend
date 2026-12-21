@@ -9,6 +9,7 @@ import '../api/models.dart';
 import '../clock/clock_service.dart';
 import '../clock/location_service.dart';
 import 'app_scope.dart';
+import 'forgot_clock_out.dart';
 import 'clock_widgets.dart';
 import 'fx.dart';
 import 'messages.dart';
@@ -107,6 +108,27 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Bumped on every reload so "follow your month" refetches too.
   int _loads = 0;
 
+  /// A recent day with a clock-in and no clock-out (null when none).
+  MissingClockOut? _missingOut;
+
+  Future<void> _checkMissingOut() async {
+    try {
+      final day = await loadMissingClockOut(context);
+      if (mounted) setState(() => _missingOut = day);
+    } on Object {
+      // Optional hint; the home screen works without it.
+    }
+  }
+
+  Future<void> _askForgotOut(MissingClockOut day) async {
+    final sent = await showForgotClockOutSheet(context, day);
+    if (!sent || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).forgotOutSent)),
+    );
+    await _checkMissingOut();
+  }
+
   Future<HomeData> _load() async {
     _loads++;
     final api = AppScope.of(context).api;
@@ -128,6 +150,7 @@ class _HomeScreenState extends State<HomeScreen> {
         .toList();
     _missionsToday = missions?.today;
     unawaited(_checkZone(dashboard.clockZones));
+    unawaited(_checkMissingOut());
     return HomeData(dashboard, upcoming, missions);
   }
 
@@ -389,6 +412,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: Gap.m),
                 GeofencePill(status: geofence, label: geofenceText),
                 const SizedBox(height: Gap.m),
+                if (_missingOut != null &&
+                    (!nextIsClockOut || _missingOut!.pending)) ...[
+                  MissingClockOutBanner(
+                    day: _missingOut!,
+                    onRequest: () => _askForgotOut(_missingOut!),
+                  ),
+                  const SizedBox(height: Gap.m),
+                ],
                 if (!canClock)
                   ErrorBanner(message: l.mobileClockDisabledBanner)
                 else if (dashboard.clockZones.isNotEmpty &&
@@ -399,6 +430,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     nearest: _nearest,
                     error: _zoneError,
                     onRecheck: () => _checkZone(dashboard.clockZones),
+                    // On the clock but away from the branch: they may have
+                    // left without clocking out.
+                    onForgotOut:
+                        nextIsClockOut &&
+                            _missingOut != null &&
+                            !_missingOut!.pending
+                        ? () => _askForgotOut(_missingOut!)
+                        : null,
                   )
                 else
                   ClockActionButton(
@@ -1064,8 +1103,10 @@ class _ZoneGate extends StatelessWidget {
     required this.nearest,
     required this.error,
     required this.onRecheck,
+    this.onForgotOut,
   });
 
+  final VoidCallback? onForgotOut;
   final _ZoneState state;
   final ({String name, int meters, int radius})? nearest;
   final Object? error;
@@ -1146,6 +1187,15 @@ class _ZoneGate extends StatelessWidget {
             icon: const Icon(Icons.my_location),
             label: Text(l.zoneRecheck),
           ),
+          if (onForgotOut != null) ...[
+            const SizedBox(height: Gap.s),
+            TextButton.icon(
+              key: const Key('home.forgotOutFromGate'),
+              onPressed: onForgotOut,
+              icon: const Icon(Icons.edit_calendar_outlined),
+              label: Text(l.forgotOutFromGate),
+            ),
+          ],
         ],
       ),
     );

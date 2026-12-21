@@ -86,6 +86,16 @@ String apiErrorMessage(AppLocalizations l, ApiException error) {
       return l.errInvalidRequest;
     case 'INSUFFICIENT_LEAVE_BALANCE':
       return l.errInsufficientBalance;
+    case 'NO_OPEN_CLOCK_IN':
+      return l.errNoOpenClockIn;
+    case 'TIME_BEFORE_CLOCK_IN':
+      return l.errTimeBeforeClockIn;
+    case 'TIME_IN_FUTURE':
+      return l.errTimeInFuture;
+    case 'TOO_LONG':
+      return l.errTooLong;
+    case 'ALREADY_REQUESTED':
+      return l.errAlreadyRequested;
     case 'DOCUMENT_REQUIRED':
       return l.errDocumentRequired;
     case 'FILE_TOO_LARGE':

@@ -68,7 +68,7 @@ export async function recordEmployeePunchAction(_prev: ManagerPunchState, formDa
     // The employee's clock sequence as it stood at that time.
     const clock = await resolveClockContext({ companyId: tid, employeeId: employee.id, now: at, timeZone });
     if (d.type === "CLOCK_IN" && clock.onTheClock) return { ok: false, errorCode: "ALREADY_CLOCKED_IN", error: "Already clocked in. Clock out first." };
-    if (d.type === "CLOCK_OUT" && !canPairClockOut(clock.lastPunch, at)) return { ok: false, errorCode: "CLOCK_IN_REQUIRED", error: "Cannot clock out without clocking in first." };
+    if (d.type === "CLOCK_OUT" && !canPairClockOut(clock.lastPunch, at, clock.lastPunchSchedule)) return { ok: false, errorCode: "CLOCK_IN_REQUIRED", error: "Cannot clock out without clocking in first." };
     if (at.getTime() < realNow.getTime()) {
       const later = await db.punch.findFirst({
         where: { companyId: tid, employeeId: employee.id, status: { not: "REJECTED" }, timestamp: { gt: at, lte: realNow } },
