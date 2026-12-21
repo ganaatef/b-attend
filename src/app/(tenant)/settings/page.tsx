@@ -10,12 +10,13 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Settings as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
   const session = await getSession();
-  if (!session?.tenantId) return null;
+  if (!session?.tenantId) return <NoAccess />;
   const t = await getTranslations("settings");
   const tRules = await getTranslations("attendanceRules");
   if (session.role !== "COMPANY_OWNER" && session.role !== "HR_ADMIN") {

@@ -16,6 +16,7 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { Wallet as PageIcon } from "lucide-react";
 import { StatCard, StatGrid } from "@/components/app/StatCard";
 import { Activity as ActivityIcon, CalendarDays as CalendarDaysIcon, CalendarRange as CalendarRangeIcon, Clock as ClockIcon, Layers as LayersIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -29,8 +30,8 @@ export default async function PayrollProfilesListPage({
   searchParams: Promise<{ branch?: string; department?: string; salaryType?: string }>;
 }) {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "BRANCH_MANAGER" || session.role === "EMPLOYEE") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "BRANCH_MANAGER" || session.role === "EMPLOYEE") return <NoAccess />;
   const tid = session.tenantId;
   const sp = await searchParams;
 
@@ -41,7 +42,7 @@ export default async function PayrollProfilesListPage({
 
   const canView = hasPerm(session.role, "VIEW_PAYROLL");
   const canManage = hasPerm(session.role, "MANAGE_PAYROLL");
-  if (!canView && !canManage) return null;
+  if (!canView && !canManage) return <NoAccess />;
 
   const featureCheck = await canUseHrFeature(tid, "hr_payroll");
   if (!featureCheck.allowed) {

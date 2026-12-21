@@ -9,12 +9,13 @@ import { getSession } from "@/lib/auth/session";
 import { evaluatePermission } from "@/lib/auth/authorization";
 import { configuredBiometricProviderKey } from "@/lib/attendance/biometric-identity";
 import { BiometricEnrollmentControls } from "./BiometricEnrollmentControls";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
 export default async function EmployeeBiometricsPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
-  if (!session || session.kind !== "tenant" || !session.tenantId) return null;
+  if (!session || session.kind !== "tenant" || !session.tenantId) return <NoAccess />;
   const { id } = await params;
 
   const employee = await db.employee.findFirst({

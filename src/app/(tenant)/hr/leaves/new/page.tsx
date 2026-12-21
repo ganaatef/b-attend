@@ -10,6 +10,7 @@ import { db } from "@/lib/db";
 import { getManagedBranchIds } from "@/lib/hr/permissions";
 import { ensureDefaultLeaveTypes } from "@/lib/hr/leave-balances";
 import { leaveTypeDisplayName } from "@/lib/hr/leave-rules";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -20,8 +21,8 @@ function hasPerm(role: string, perm: HrPermission): boolean {
 export default async function NewLeaveRequestPage() {
   const t = await getTranslations("hrLeaves");
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "EMPLOYEE") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "EMPLOYEE") return <NoAccess />;
 
   const tid = session.tenantId;
 

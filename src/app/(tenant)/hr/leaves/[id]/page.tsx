@@ -15,6 +15,7 @@ import { leaveTypeDisplayName } from "@/lib/hr/leave-rules";
 import { formatDayKey } from "@/lib/time/tenant-time";
 import { PageHeader } from "@/components/app/PageHeader";
 import { CalendarDays as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -26,8 +27,8 @@ export default async function LeaveRequestDetailPage({ params }: { params: Promi
   const statusLocale = await getLocale();
   const t = await getTranslations("hrLeaves");
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "EMPLOYEE") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "EMPLOYEE") return <NoAccess />;
   const { id } = await params;
   const tid = session.tenantId;
 

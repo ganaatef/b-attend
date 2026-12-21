@@ -33,6 +33,7 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { displayCoachTheme, displayScoreLevel } from "@/lib/locale-display";
 import { getProviderDisplayName } from "@/lib/ai/provider";
 import { defaultCoachTips } from "@/lib/coach/default-tips";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +52,7 @@ export default async function CoachPage() {
   const t = await getTranslations("coach");
   const locale = await getLocale();
   const session = await getSession();
-  if (!session?.tenantId) return null;
+  if (!session?.tenantId) return <NoAccess />;
 
   // Find employee for this user
   const user = await db.user.findUnique({

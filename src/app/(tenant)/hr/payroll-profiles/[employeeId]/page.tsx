@@ -15,6 +15,7 @@ import { displayPaymentMethod, dateLocale } from "@/lib/locale-display";
 import { getLocaleCode } from "@/lib/locale";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Wallet as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -29,10 +30,10 @@ export default async function PayrollProfileDetailPage({
 }) {
   const t = await getTranslations("hrPayrollProfiles");
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const locale = await getLocaleCode();
-  if (session.role === "BRANCH_MANAGER" || session.role === "EMPLOYEE") return null;
-  if (!hasPerm(session.role, "VIEW_PAYROLL")) return null;
+  if (session.role === "BRANCH_MANAGER" || session.role === "EMPLOYEE") return <NoAccess />;
+  if (!hasPerm(session.role, "VIEW_PAYROLL")) return <NoAccess />;
   const tid = session.tenantId;
 
   const featureCheck = await canUseHrFeature(tid, "hr_payroll");

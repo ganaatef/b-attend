@@ -14,12 +14,13 @@ import { getStatusLabel } from "@/lib/status-labels";
 import { TimeRange, Duration } from "@/components/LtrValue";
 import { PageHeader } from "@/components/app/PageHeader";
 import { CalendarDays as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
 export default async function MySchedulePage() {
   const session = await getSession();
-  if (!session?.tenantId) return null;
+  if (!session?.tenantId) return <NoAccess />;
   const t = await getTranslations("mySchedule");
   const tSchedules = await getTranslations("schedules");
   const locale = await getLocale();

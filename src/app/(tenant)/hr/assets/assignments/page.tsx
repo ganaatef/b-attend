@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { Package as PageIcon } from "lucide-react";
 import { StatCard, StatGrid } from "@/components/app/StatCard";
 import { Activity as ActivityIcon, AlertOctagon as AlertOctagonIcon, Layers as LayersIcon, SearchX as SearchXIcon, Undo2 as Undo2Icon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -20,8 +21,8 @@ export default async function AssetAssignmentsPage({ searchParams }: { searchPar
   const locale = await getLocale();
   const statusLocale = await getLocale();
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "EMPLOYEE") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "EMPLOYEE") return <NoAccess />;
   const tid = session.tenantId;
   const { status } = await searchParams;
   const t = await getTranslations("hrAssets");

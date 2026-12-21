@@ -16,12 +16,13 @@ import { PayRulesForm } from "./PayRulesForm";
 import { companyPayRulesFrom } from "@/lib/hr/work-pay-rules";
 import { PageHeader } from "@/components/app/PageHeader";
 import { CalendarHeart as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
 export default async function WorkRulesPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const t = await getTranslations("workRules");
   const locale = await getLocale();
   const access = await evaluatePermission({

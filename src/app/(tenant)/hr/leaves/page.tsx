@@ -23,14 +23,15 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { CalendarDays as PageIcon } from "lucide-react";
 import { StatCard, StatGrid } from "@/components/app/StatCard";
 import { CheckCircle2 as CheckCircle2Icon, Hourglass as HourglassIcon, Plane as PlaneIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
 export default async function HrLeavesPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const statusLocale = await getLocale();
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "EMPLOYEE") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "EMPLOYEE") return <NoAccess />;
   const tid = session.tenantId;
   const { tab } = await searchParams;
   const t = await getTranslations("hrLeaves");

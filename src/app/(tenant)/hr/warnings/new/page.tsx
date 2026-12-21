@@ -5,6 +5,7 @@ import { getRolePermissions, type HrPermission } from "@/lib/hr/permissions";
 import { WarningForm } from "./WarningForm";
 import { PageHeader } from "@/components/app/PageHeader";
 import { AlertTriangle as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -14,8 +15,8 @@ function hasPerm(role: string, perm: HrPermission): boolean {
 
 export default async function NewWarningPage() {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (!hasPerm(session.role, "MANAGE_WARNINGS")) return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (!hasPerm(session.role, "MANAGE_WARNINGS")) return <NoAccess />;
   const tid = session.tenantId;
 
   const employees = await db.employee.findMany({

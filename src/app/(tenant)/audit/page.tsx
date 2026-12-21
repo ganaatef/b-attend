@@ -12,13 +12,14 @@ import { getLocaleCode } from "@/lib/locale";
 import { getTenantTimeZone } from "@/lib/auth/tenant";
 import { PageHeader } from "@/components/app/PageHeader";
 import { ScrollText as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<{ action?: string }> }) {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role !== "COMPANY_OWNER" && session.role !== "HR_ADMIN") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role !== "COMPANY_OWNER" && session.role !== "HR_ADMIN") return <NoAccess />;
   const t = await getTranslations("audit");
   const locale = await getLocaleCode();
   const params = await searchParams;

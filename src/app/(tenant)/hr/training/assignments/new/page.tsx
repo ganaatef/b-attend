@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { getRolePermissions, getManagedBranchIds, type HrPermission } from "@/lib/hr/permissions";
 import { NewAssignmentForm } from "./NewAssignmentForm";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -11,9 +12,9 @@ function hasPerm(role: string, perm: HrPermission): boolean {
 
 export default async function NewAssignmentPage() {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "EMPLOYEE") return null;
-  if (!hasPerm(session.role, "MANAGE_TRAINING")) return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "EMPLOYEE") return <NoAccess />;
+  if (!hasPerm(session.role, "MANAGE_TRAINING")) return <NoAccess />;
 
   const tid = session.tenantId;
   const isBranchManager = session.role === "BRANCH_MANAGER";

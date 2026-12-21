@@ -17,12 +17,13 @@ import { TimeRange, Duration } from "@/components/LtrValue";
 import { resolveClockContext } from "@/lib/attendance/clock-context";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { addDaysYmd, dayKeyFromYmd, formatDayKey, formatTenantDate, formatTenantTime, monthRangeYmd, tenantYmd } from "@/lib/time/tenant-time";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
 export default async function TodayPage() {
   const session = await getSession();
-  if (!session?.tenantId) return null;
+  if (!session?.tenantId) return <NoAccess />;
   const t = await getTranslations("today");
   const locale = await getLocale();
   const dateLocale = locale === "ar" ? "ar-EG" : "en-US";

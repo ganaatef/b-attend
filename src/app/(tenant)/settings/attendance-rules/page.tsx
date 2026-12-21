@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/app/PageHeader";
 import { formatDayKey } from "@/lib/time/tenant-time";
 import { AddRuleForm, RuleRowActions, TemplateButton } from "./RuleForms";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ const TRIGGERS = ["LATE", "EARLY_LEAVE", "ABSENT", "MISSING_CLOCK_OUT", "PERFECT
 
 export default async function AttendanceRulesPage() {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const t = await getTranslations("attendanceRules");
   const locale = await getLocale();
   const access = await evaluatePermission({ companyId: session.tenantId, userId: session.sub, legacyRole: session.role, permission: "company.settings.manage" });

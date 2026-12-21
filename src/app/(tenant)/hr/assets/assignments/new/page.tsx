@@ -7,6 +7,7 @@ import { NewAssignmentForm } from "./NewAssignmentForm";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Package as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -17,9 +18,9 @@ function hasPerm(role: string, perm: HrPermission): boolean {
 export default async function NewAssignmentPage() {
   const t = await getTranslations("hrAssets");
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "EMPLOYEE") return null;
-  if (!hasPerm(session.role, "MANAGE_ASSETS")) return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "EMPLOYEE") return <NoAccess />;
+  if (!hasPerm(session.role, "MANAGE_ASSETS")) return <NoAccess />;
 
   const tid = session.tenantId;
   const isBranchManager = session.role === "BRANCH_MANAGER";

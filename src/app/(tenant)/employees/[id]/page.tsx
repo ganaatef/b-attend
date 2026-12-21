@@ -31,6 +31,7 @@ import { weekdayLabelsAr, weekdayLabelsEn, dateLocale } from "@/lib/locale-displ
 import { displayEmploymentType, displayPunchType, displayDocumentType, displayContractType, displayWarningType, displayPaymentMethod, displayAuditAction } from "@/lib/locale-display";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Users as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +45,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
   const tA = await getTranslations("approvals");
   const locale = await getLocale();
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const { id } = await params;
   const tid = session.tenantId;
   const role = session.role;

@@ -6,6 +6,7 @@ import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { PayrollProfileEditForm } from "./PayrollProfileEditForm";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Wallet } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -19,9 +20,9 @@ export default async function EditPayrollProfilePage({
   params: Promise<{ employeeId: string }>;
 }) {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "BRANCH_MANAGER" || session.role === "EMPLOYEE") return null;
-  if (!hasPerm(session.role, "MANAGE_PAYROLL")) return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "BRANCH_MANAGER" || session.role === "EMPLOYEE") return <NoAccess />;
+  if (!hasPerm(session.role, "MANAGE_PAYROLL")) return <NoAccess />;
   const tid = session.tenantId;
   const { employeeId } = await params;
 

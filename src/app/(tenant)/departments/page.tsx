@@ -12,13 +12,14 @@ import { deleteDepartmentAction, createDepartmentAction, updateDepartmentCodesAc
 import { Trash2, Layers } from "lucide-react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { FolderTree as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
 export default async function DepartmentsPage() {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "EMPLOYEE") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "EMPLOYEE") return <NoAccess />;
   const t = await getTranslations("departments");
   const [departments, nextCodes] = await Promise.all([
     db.department.findMany({

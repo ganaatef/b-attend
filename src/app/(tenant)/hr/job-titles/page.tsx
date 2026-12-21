@@ -14,13 +14,14 @@ import { createJobTitleAction, deleteJobTitleAction } from "../actions";
 import { Trash2, Award, Lock } from "lucide-react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Award as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
 export default async function HrJobTitlesPage() {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "EMPLOYEE") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "EMPLOYEE") return <NoAccess />;
   const tid = session.tenantId;
   const t = await getTranslations("hrJobTitles");
   const th = await getTranslations("hrDashboard");

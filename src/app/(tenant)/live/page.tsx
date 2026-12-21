@@ -17,6 +17,7 @@ import { employeeDisplayName } from "@/lib/employee-display";
 import { displayPunchType } from "@/lib/locale-display";
 import { Plane } from "lucide-react";
 import { RecordPunchForm } from "./RecordPunchForm";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -63,7 +64,7 @@ export default async function LivePage() {
   const locale = await getLocale();
   const isArabic = locale === "ar";
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const timeZone = await getTenantTimeZone(session.tenantId);
 
   // Resolve the exact dataset scopes for this permission. This supports custom
@@ -80,7 +81,7 @@ export default async function LivePage() {
   if (scopes.branchIds.length > 0) scopedOr.push({ branchId: { in: scopes.branchIds } });
   if (scopes.departmentIds.length > 0) scopedOr.push({ employee: { departmentId: { in: scopes.departmentIds } } });
   if (scopes.self) scopedOr.push({ employee: { userId: session.sub } });
-  if (!scopes.tenant && scopedOr.length === 0) return null;
+  if (!scopes.tenant && scopedOr.length === 0) return <NoAccess />;
   const accessFilter: any = scopes.tenant ? {} : { OR: scopedOr };
 
   // Today is the tenant's calendar date; punches are instants in its local day.

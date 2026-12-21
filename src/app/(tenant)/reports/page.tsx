@@ -13,6 +13,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app/PageHeader";
 import { FileBarChart as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -27,9 +28,9 @@ const reportTypes = [
 
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; branchId?: string }> }) {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const t = await getTranslations("reports");
-  if (session.role === "EMPLOYEE") return null;
+  if (session.role === "EMPLOYEE") return <NoAccess />;
 
   const params = await searchParams;
   // Defaults: the 1st of the tenant's current month through the tenant's today.

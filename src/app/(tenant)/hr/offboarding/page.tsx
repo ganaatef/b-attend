@@ -16,14 +16,15 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { UserMinus as PageIcon } from "lucide-react";
 import { StatCard, StatGrid } from "@/components/app/StatCard";
 import { CheckCircle2 as CheckCircle2Icon, Hourglass as HourglassIcon, Users as UsersIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
 export default async function OffboardingPage() {
   const statusLocale = await getLocale();
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "EMPLOYEE" || session.role === "BRANCH_MANAGER") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "EMPLOYEE" || session.role === "BRANCH_MANAGER") return <NoAccess />;
   const tid = session.tenantId;
   const t = await getTranslations("hrOffboarding");
 

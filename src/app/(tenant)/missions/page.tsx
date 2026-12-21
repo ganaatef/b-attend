@@ -16,6 +16,7 @@ import { canCancelMission } from "@/lib/attendance/mission-rules";
 import { CancelMissionButton, DecideMissionForm, MissionRequestForm } from "./MissionForms";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Plane as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,7 @@ function statusClass(status: string) {
 
 export default async function MissionsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const tid = session.tenantId;
   const t = await getTranslations("missions");
   const locale = await getLocale();

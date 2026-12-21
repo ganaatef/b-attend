@@ -20,6 +20,7 @@ import { canUseAiFeature } from "@/lib/ai/feature-gates";
 import { getProviderDisplayName } from "@/lib/ai/provider";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Brain as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +29,7 @@ function startOfMonth(d: Date): Date { return new Date(d.getFullYear(), d.getMon
 export default async function TeamCoachPage() {
   const t = await getTranslations("teamCoach");
   const session = await getSession();
-  if (!session?.tenantId) return null;
+  if (!session?.tenantId) return <NoAccess />;
   if (session.role === "EMPLOYEE") {
     return <div className="p-4 text-sm text-muted-foreground">{t("accessDenied")}</div>;
   }

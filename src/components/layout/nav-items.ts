@@ -50,6 +50,8 @@ export interface NavItem {
   permission?: string;
   /** Platform items: roles that see the item (all platform roles when omitted). */
   roles?: readonly string[];
+  /** Tenant items: legacy roles the page itself still refuses, so the link stays hidden for them. */
+  hiddenForRoles?: readonly string[];
   badge?: string;
   /** Collapsible section the item sits in; ungrouped items stay at the top. */
   group?: NavGroupKey;
@@ -104,21 +106,21 @@ export const tenantManagementNavKeys: NavItem[] = [
   { href: "/clock", labelKey: "clockInOut", icon: Clock, permission: "attendance.self.clock", group: "attendance" },
   { href: "/branches", labelKey: "branches", icon: Building2, permission: "branches.view", group: "company" },
   { href: "/employees", labelKey: "employees", icon: Users, permission: "employees.view", group: "company" },
-  { href: "/hr/departments", labelKey: "departments", icon: FolderTree, permission: "employees.view", group: "company" },
-  { href: "/hr/job-titles", labelKey: "jobTitles", icon: Award, permission: "employees.view", group: "company" },
+  { href: "/hr/departments", hiddenForRoles: ["EMPLOYEE"], labelKey: "departments", icon: FolderTree, permission: "employees.view", group: "company" },
+  { href: "/hr/job-titles", hiddenForRoles: ["EMPLOYEE"], labelKey: "jobTitles", icon: Award, permission: "employees.view", group: "company" },
   { href: "/access", labelKey: "users", icon: ShieldCheck, permission: "users.view", group: "company" },
-  { href: "/policies", labelKey: "shiftPolicies", icon: Clock, permission: "schedules.manage", group: "attendance" },
+  { href: "/policies", hiddenForRoles: ["EMPLOYEE"], labelKey: "shiftPolicies", icon: Clock, permission: "schedules.manage", group: "attendance" },
   { href: "/schedules", labelKey: "schedules", icon: CalendarDays, permission: "schedules.team.view", group: "attendance" },
   { href: "/approvals", labelKey: "approvals", icon: CheckSquare, permission: "attendance.approve", group: "attendance" },
   { href: "/missions", labelKey: "missions", icon: Plane, permission: "attendance.approve", group: "attendance" },
   { href: "/settings/work-rules", labelKey: "workRules", icon: CalendarHeart, permission: "company.settings.manage", group: "attendance" },
   { href: "/settings/attendance-rules", labelKey: "attendanceRules", icon: Scale, permission: "company.settings.manage", group: "attendance" },
   { href: "/kiosk", labelKey: "kiosk", icon: TabletSmartphone, permission: "kiosk.manage", group: "attendance" },
-  { href: "/hr", labelKey: "hrDashboard", icon: Briefcase, permission: "employees.view", group: "hr" },
+  { href: "/hr", hiddenForRoles: ["EMPLOYEE"], labelKey: "hrDashboard", icon: Briefcase, permission: "employees.view", group: "hr" },
   { href: "/hr/leaves", labelKey: "leaveManagement", icon: CalendarDays, permission: "leave.team.view", group: "hr" },
   { href: "/hr/contracts", labelKey: "contracts", icon: FileText, permission: "documents.manage", group: "hr" },
   { href: "/hr/documents", labelKey: "documents", icon: ClipboardList, permission: "documents.manage", group: "hr" },
-  { href: "/hr/warnings", labelKey: "warnings", icon: AlertTriangle, permission: "employees.edit", group: "hr" },
+  { href: "/hr/warnings", hiddenForRoles: ["EMPLOYEE", "BRANCH_MANAGER"], labelKey: "warnings", icon: AlertTriangle, permission: "employees.edit", group: "hr" },
   { href: "/hr/training", labelKey: "training", icon: GraduationCap, permission: "training.manage", group: "hr" },
   { href: "/hr/assets", labelKey: "assets", icon: Package, permission: "assets.manage", group: "hr" },
   { href: "/hr/onboarding", labelKey: "onboarding", icon: UserPlus, permission: "employees.create", group: "hr" },
@@ -131,7 +133,7 @@ export const tenantManagementNavKeys: NavItem[] = [
   { href: "/daily-briefing", labelKey: "dailyBriefing", icon: Sunrise, permission: "reports.view", group: "insights" },
   { href: "/team-coach", labelKey: "teamCoachAI", icon: Brain, permission: "ai.use", group: "insights" },
   { href: "/coach-library", labelKey: "coachLibrary", icon: BookOpen, permission: "ai.use", group: "insights" },
-  { href: "/billing", labelKey: "billing", icon: CreditCard, permission: "billing.view", group: "account" },
+  { href: "/billing", hiddenForRoles: ["HR_ADMIN", "BRANCH_MANAGER", "EMPLOYEE"], labelKey: "billing", icon: CreditCard, permission: "billing.view", group: "account" },
   { href: "/settings", labelKey: "settings", icon: Settings, permission: "company.settings.manage", group: "account" },
   { href: "/audit", labelKey: "auditLog", icon: ScrollText, permission: "audit.view", group: "account" },
   { href: "/support", labelKey: "support", icon: LifeBuoy, permission: "support.use", group: "account" },
@@ -188,9 +190,18 @@ export function navItemsFor(user: NavUser): NavItem[] {
   if (user.kind === "platform") {
     return platformNavKeys.filter((item) => !item.roles || item.roles.includes(user.role));
   }
-  return isManagementUser(user)
+  const items = isManagementUser(user)
     ? filterByPermission(tenantManagementNavKeys, user.permissions)
     : filterByPermission(tenantEmployeeNavKeys, user.permissions);
+  // An employee given a management role (a shift lead, say) still clocks in,
+  // requests leave and sees their own schedule, so keep those links too.
+  if (user.role === "EMPLOYEE" && isManagementUser(user)) {
+    const have = new Set(items.map((item) => item.href));
+    for (const item of tenantEmployeeNavKeys) {
+      if (!have.has(item.href)) items.push({ ...item, group: "account" });
+    }
+  }
+  return items.filter((item) => !item.hiddenForRoles?.includes(user.role));
 }
 
 const ROLE_LABELS: Record<string, { ar: string; en: string }> = {

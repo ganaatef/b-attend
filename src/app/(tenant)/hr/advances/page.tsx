@@ -19,6 +19,7 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { HandCoins as PageIcon } from "lucide-react";
 import { StatCard, StatGrid } from "@/components/app/StatCard";
 import { CheckCircle2 as CheckCircle2Icon, Hourglass as HourglassIcon, MinusCircle as MinusCircleIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -46,8 +47,8 @@ function LockedCard({ title, message }: { title: string; message: string }) {
 
 export default async function SalaryAdvancesPage() {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "EMPLOYEE") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "EMPLOYEE") return <NoAccess />;
   const tid = session.tenantId;
   const t = await getTranslations("hrAdvances");
   const locale = await getLocale();

@@ -12,12 +12,13 @@ import { displayTicketStatus, dateLocale } from "@/lib/locale-display";
 import { getLocaleCode } from "@/lib/locale";
 import { PageHeader } from "@/components/app/PageHeader";
 import { LifeBuoy as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
 export default async function SupportPage() {
   const session = await getSessionAllowInactive();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const t = await getTranslations("support");
   const locale = await getLocaleCode();
   const tickets = await db.supportTicket.findMany({

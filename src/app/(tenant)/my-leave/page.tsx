@@ -14,6 +14,7 @@ import { formatDayKey, tenantToday } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { PageHeader } from "@/components/app/PageHeader";
 import { CalendarDays as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ export default async function MyLeavePage() {
   const t = await getTranslations("myLeave");
   const locale = await getLocale();
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
 
   const tid = session.tenantId;
 

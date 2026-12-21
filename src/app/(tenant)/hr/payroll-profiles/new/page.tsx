@@ -7,6 +7,7 @@ import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { PayrollProfileForm } from "./PayrollProfileForm";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Wallet } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -16,9 +17,9 @@ function hasPerm(role: string, perm: HrPermission): boolean {
 
 export default async function NewPayrollProfilePage() {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "BRANCH_MANAGER" || session.role === "EMPLOYEE") return null;
-  if (!hasPerm(session.role, "MANAGE_PAYROLL")) return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "BRANCH_MANAGER" || session.role === "EMPLOYEE") return <NoAccess />;
+  if (!hasPerm(session.role, "MANAGE_PAYROLL")) return <NoAccess />;
   const t = await getTranslations("hrPayrollRuns");
   const tNav = await getTranslations("nav");
   const tid = session.tenantId;

@@ -5,12 +5,13 @@ import { ClockPage } from "./ClockPage";
 import { resolveClockContext } from "@/lib/attendance/clock-context";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { getTranslations } from "next-intl/server";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
 export default async function ClockRoute() {
   const session = await getSession();
-  if (!session?.tenantId) return null;
+  if (!session?.tenantId) return <NoAccess />;
   const t = await getTranslations("clock");
   // For employee self-service, link to user's employee record
   const user = await db.user.findUnique({

@@ -8,13 +8,14 @@ import { getTranslations } from "next-intl/server";
 import { getManagedBranchIds } from "@/lib/hr/permissions";
 import { PageHeader } from "@/components/app/PageHeader";
 import { CalendarClock as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
 export default async function BulkSchedulePage() {
   const t = await getTranslations("schedules");
   const session = await getSession();
-  if (!session?.tenantId) return null;
+  if (!session?.tenantId) return <NoAccess />;
   const isBranchManager = session.role === "BRANCH_MANAGER";
   const managedBranchIds = isBranchManager ? await getManagedBranchIds(session.sub, session.tenantId) : [];
 

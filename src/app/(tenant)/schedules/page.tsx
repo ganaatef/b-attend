@@ -17,6 +17,7 @@ import { addDaysYmd, dayKeyFromYmd, formatDayKey, formatTenantTime, isYmd, tenan
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { PageHeader } from "@/components/app/PageHeader";
 import { CalendarClock as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -25,8 +26,8 @@ export default async function SchedulesPage({ searchParams }: { searchParams: Pr
   const t = await getTranslations("schedules");
   const tSwaps = await getTranslations("shiftSwaps");
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "EMPLOYEE") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "EMPLOYEE") return <NoAccess />;
   const params = await searchParams;
   const timeZone = await getCompanyTimeZone(session.tenantId);
   const dayStr = params.date && isYmd(params.date) ? params.date : tenantYmd(new Date(), timeZone);

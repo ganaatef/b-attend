@@ -8,13 +8,14 @@ import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Rocket as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
 export default async function OnboardingPage() {
   const session = await getSession();
   if (!session || session.kind !== "tenant" || !session.tenantId) redirect("/login?next=/onboarding");
-  if (session.role === "EMPLOYEE") return null;
+  if (session.role === "EMPLOYEE") return <NoAccess />;
 
   const locale = await getLocale();
   const t = await getTranslations("onboarding");

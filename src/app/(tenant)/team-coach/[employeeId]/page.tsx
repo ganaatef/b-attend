@@ -20,6 +20,7 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { displayScoreLevel } from "@/lib/locale-display";
 import { getProviderDisplayName } from "@/lib/ai/provider";
 import { PageHeader } from "@/components/app/PageHeader";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,7 @@ export default async function EmployeeCoachDetailPage({ params }: { params: Prom
   const t = await getTranslations("teamCoach");
   const locale = await getLocale();
   const session = await getSession();
-  if (!session?.tenantId) return null;
+  if (!session?.tenantId) return <NoAccess />;
   if (session.role === "EMPLOYEE") {
     return <div className="p-4 text-sm text-muted-foreground">{t("employeesCannotAccess")}</div>;
   }

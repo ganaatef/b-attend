@@ -11,6 +11,7 @@ import { BranchForm } from "./BranchForm";
 import { getTranslations, getLocale } from "next-intl/server";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Building2 as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -18,8 +19,8 @@ export default async function BranchesPage() {
   const statusLocale = await getLocale();
   const t = await getTranslations("branches");
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "EMPLOYEE") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "EMPLOYEE") return <NoAccess />;
   const branches = await db.branch.findMany({
     where: { companyId: session.tenantId, deletedAt: null },
     include: { _count: { select: { employees: true, schedules: true } } },

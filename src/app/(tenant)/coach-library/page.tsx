@@ -16,6 +16,7 @@ import { canUseAiFeature } from "@/lib/ai/feature-gates";
 import { defaultCoachTips } from "@/lib/coach/default-tips";
 import { PageHeader } from "@/components/app/PageHeader";
 import { BookOpen as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export default async function CoachLibraryPage() {
   const t = await getTranslations("coach");
   const locale = await getLocale();
   const session = await getSession();
-  if (!session?.tenantId) return null;
+  if (!session?.tenantId) return <NoAccess />;
   if (session.role !== "COMPANY_OWNER" && session.role !== "HR_ADMIN") {
     return <div className="p-4 text-sm text-muted-foreground">{t("libraryAccessDenied")}</div>;
   }

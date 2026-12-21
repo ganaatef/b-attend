@@ -15,6 +15,7 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { Package as PageIcon } from "lucide-react";
 import { StatCard, StatGrid } from "@/components/app/StatCard";
 import { AlertOctagon as AlertOctagonIcon, Archive as ArchiveIcon, Layers as LayersIcon, PackageCheck as PackageCheckIcon, SearchX as SearchXIcon, UserCheck as UserCheckIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -22,8 +23,8 @@ export default async function HrAssetsPage({ searchParams }: { searchParams: Pro
   const locale = await getLocale();
   const statusLocale = await getLocale();
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "EMPLOYEE") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "EMPLOYEE") return <NoAccess />;
   const tid = session.tenantId;
   const { tab, status } = await searchParams;
   const t = await getTranslations("hrAssets");

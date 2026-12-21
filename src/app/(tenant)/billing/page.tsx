@@ -17,13 +17,14 @@ import { findOpenSeatInvoice } from "@/lib/billing/seat-subscription";
 import { SeatPanel } from "./SeatPanel";
 import { PageHeader } from "@/components/app/PageHeader";
 import { CreditCard as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
 export default async function BillingPage() {
   const session = await getSessionAllowInactive();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role !== "COMPANY_OWNER") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role !== "COMPANY_OWNER") return <NoAccess />;
   const t = await getTranslations("billing");
   const locale = await getLocale();
   const money = (amount: number, currency?: string) => formatMoney(amount, currency, locale);

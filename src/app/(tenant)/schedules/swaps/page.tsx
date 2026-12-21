@@ -11,12 +11,13 @@ import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { formatDayKey, formatTenantTime } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { SwapDecision } from "./SwapDecision";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
 export default async function ShiftSwapsPage() {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const t = await getTranslations("shiftSwaps");
   const locale = await getLocale();
   const companyId = session.tenantId;

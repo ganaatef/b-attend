@@ -16,6 +16,7 @@ import { employeeDisplayName } from "@/lib/employee-display";
 import { cn } from "@/lib/utils";
 import { Aurora } from "@/components/marketing/Aurora";
 import { CountUp } from "@/components/motion/CountUp";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +44,7 @@ function employeeRelationScopeFilter(scopes: PermissionAccessScopes, userId: str
 
 export default async function DashboardPage() {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const tid = session.tenantId;
 
   const t = await getTranslations("dashboard");
@@ -58,7 +59,7 @@ export default async function DashboardPage() {
   ]);
 
   // Employee self-service identities do not receive this managerial dashboard.
-  if (![employeeScopes, scheduleScopes, attendanceScopes, approvalScopes].some(hasAnyScope)) return null;
+  if (![employeeScopes, scheduleScopes, attendanceScopes, approvalScopes].some(hasAnyScope)) return <NoAccess />;
 
   const employeeFilter = employeeScopeFilter(employeeScopes, session.sub);
   const scheduleFilter = employeeRelationScopeFilter(scheduleScopes, session.sub);

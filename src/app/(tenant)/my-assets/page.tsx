@@ -9,6 +9,7 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Package as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export default async function MyAssetsPage() {
   const t = await getTranslations("myAssets");
   const locale = await getLocale();
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
 
   const user = await db.user.findUnique({ where: { id: session.sub }, include: { employee: true } });
   const employee = user?.employee;

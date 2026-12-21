@@ -13,13 +13,14 @@ import { displayTicketStatus, displayAuthorRole } from "@/lib/locale-display";
 import { getLocaleCode } from "@/lib/locale";
 import { PageHeader } from "@/components/app/PageHeader";
 import { LifeBuoy as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
 export default async function TicketDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const t = await getTranslations("support");
   const session = await getSessionAllowInactive();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const timeZone = await getTenantTimeZone(session.tenantId);
   const locale = await getLocaleCode();
   const { id } = await params;

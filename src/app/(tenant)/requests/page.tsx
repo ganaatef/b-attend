@@ -13,6 +13,7 @@ import { formatDayKey, tenantYmd } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Inbox as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export default async function RequestsPage() {
   const t = await getTranslations("requests");
   const locale = await getLocale();
   const session = await getSession();
-  if (!session?.tenantId) return null;
+  if (!session?.tenantId) return <NoAccess />;
 
   // Find employee for this user
   const user = await db.user.findUnique({ where: { id: session.sub }, include: { employee: true } });

@@ -16,13 +16,14 @@ import {
 import { PageHeader } from "@/components/app/PageHeader";
 import { Briefcase as PageIcon } from "lucide-react";
 import { StatCard, StatGrid } from "@/components/app/StatCard";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
 export default async function HrDashboardPage() {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "EMPLOYEE") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "EMPLOYEE") return <NoAccess />;
   const tid = session.tenantId;
   const t = await getTranslations("hrDashboard");
   const tc = await getTranslations("common");

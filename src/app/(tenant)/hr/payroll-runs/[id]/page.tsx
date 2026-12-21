@@ -31,6 +31,7 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { Banknote } from "lucide-react";
 import { StatCard, StatGrid } from "@/components/app/StatCard";
 import { Banknote as BanknoteIcon, MinusCircle as MinusCircleIcon, PlusCircle as PlusCircleIcon, TimerReset as TimerResetIcon, Users as UsersIcon, Wallet as WalletIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -67,8 +68,8 @@ function hasPerm(role: string, perm: HrPermission): boolean {
 
 export default async function PayrollRunDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "BRANCH_MANAGER" || session.role === "EMPLOYEE") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "BRANCH_MANAGER" || session.role === "EMPLOYEE") return <NoAccess />;
   const { id } = await params;
   const tid = session.tenantId;
 
@@ -78,7 +79,7 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
   const formatCurrency = (n: number) => formatMoney(n, "EGP", locale);
 
   const canView = hasPerm(session.role, "VIEW_PAYROLL");
-  if (!canView) return null;
+  if (!canView) return <NoAccess />;
 
   const featureCheck = await canUseHrFeature(tid, "hr_payroll");
   if (!featureCheck.allowed) notFound();

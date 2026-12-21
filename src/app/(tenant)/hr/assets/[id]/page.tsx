@@ -13,6 +13,7 @@ import { AssignAssetForm } from "./AssignAssetForm";
 import { getTranslations, getLocale } from "next-intl/server";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Package as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -25,8 +26,8 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
   const statusLocale = await getLocale();
   const t = await getTranslations("hrAssets");
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "EMPLOYEE") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "EMPLOYEE") return <NoAccess />;
   const { id } = await params;
   const tid = session.tenantId;
 

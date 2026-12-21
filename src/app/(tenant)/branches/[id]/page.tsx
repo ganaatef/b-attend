@@ -14,13 +14,14 @@ import { BranchLocationForm } from "./BranchLocationForm";
 import { BranchDetailsForm } from "./BranchDetailsForm";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Building2 as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
 export default async function BranchDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const t = await getTranslations("branches");
   const session = await getSession();
-  if (!session?.tenantId) return null;
+  if (!session?.tenantId) return <NoAccess />;
   const { id } = await params;
   const branch = await db.branch.findFirst({ where: { id, companyId: session.tenantId, deletedAt: null } });
   if (!branch) notFound();

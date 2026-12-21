@@ -10,13 +10,14 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Users as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
 export default async function NewEmployeePage() {
   const t = await getTranslations("employees");
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const scopes = await getPermissionAccessScopes({
     companyId: session.tenantId, userId: session.sub, legacyRole: session.role, permission: "employees.create",
   });

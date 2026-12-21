@@ -15,12 +15,13 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { ClipboardList as PageIcon } from "lucide-react";
 import { StatCard, StatGrid } from "@/components/app/StatCard";
 import { Timer as TimerIcon, TimerReset as TimerResetIcon, UserCheck as UserCheckIcon, UserX as UserXIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
 export default async function AttendancePage() {
   const session = await getSession();
-  if (!session?.tenantId) return null;
+  if (!session?.tenantId) return <NoAccess />;
   const t = await getTranslations("attendance");
   const locale = await getLocaleCode();
   const user = await db.user.findUnique({ where: { id: session.sub }, include: { employee: true } });

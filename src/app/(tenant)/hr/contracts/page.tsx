@@ -17,13 +17,14 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { FileText as PageIcon } from "lucide-react";
 import { StatCard, StatGrid } from "@/components/app/StatCard";
 import { Activity as ActivityIcon, CalendarX as CalendarXIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
 export default async function HrContractsPage() {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "EMPLOYEE" || session.role === "BRANCH_MANAGER") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "EMPLOYEE" || session.role === "BRANCH_MANAGER") return <NoAccess />;
   const tid = session.tenantId;
   const t = await getTranslations("hrContracts");
   const locale = await getLocaleCode();

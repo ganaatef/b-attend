@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { Banknote as PageIcon } from "lucide-react";
 import { StatCard, StatGrid } from "@/components/app/StatCard";
 import { CheckCircle2 as CheckCircle2Icon, Eye as EyeIcon, FilePen as FilePenIcon, Layers as LayersIcon, Lock as LockIcon, XCircle as XCircleIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -29,14 +30,14 @@ export default async function PayrollRunsPage({
 }) {
   const locale = await getLocale();
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "BRANCH_MANAGER" || session.role === "EMPLOYEE") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "BRANCH_MANAGER" || session.role === "EMPLOYEE") return <NoAccess />;
   const tid = session.tenantId;
   const t = await getTranslations("hrPayrollRuns");
   const { status: statusFilter, year: yearFilter } = await searchParams;
 
   const canView = hasPerm(session.role, "VIEW_PAYROLL");
-  if (!canView) return null;
+  if (!canView) return <NoAccess />;
 
   const featureCheck = await canUseHrFeature(tid, "hr_payroll");
   if (!featureCheck.allowed) {

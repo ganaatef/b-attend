@@ -14,6 +14,7 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { AlertTriangle as PageIcon } from "lucide-react";
 import { StatCard, StatGrid } from "@/components/app/StatCard";
 import { AlertTriangle as AlertTriangleIcon, CheckCheck as CheckCheckIcon, CheckCircle2 as CheckCircle2Icon, CircleDot as CircleDotIcon, Layers as LayersIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -23,8 +24,8 @@ function hasPerm(role: string, perm: HrPermission): boolean {
 
 export default async function WarningsListPage({ searchParams }: { searchParams: Promise<{ branch?: string; severity?: string; status?: string }> }) {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "EMPLOYEE" || session.role === "BRANCH_MANAGER") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "EMPLOYEE" || session.role === "BRANCH_MANAGER") return <NoAccess />;
   const tid = session.tenantId;
   const t = await getTranslations("hrWarnings");
   const locale = await getLocale();

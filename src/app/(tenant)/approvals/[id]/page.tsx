@@ -16,6 +16,7 @@ import { displayApprovalType, displayPunchType } from "@/lib/locale-display";
 import { PageHeader } from "@/components/app/PageHeader";
 import { overtimeDeciderRole, overtimeRequestPolicy } from "@/lib/attendance/overtime-requests";
 import { CheckSquare as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
   const t = await getTranslations("approvals");
   const locale = await getLocale();
   const session = await getSession();
-  if (!session?.tenantId) return null;
+  if (!session?.tenantId) return <NoAccess />;
   const timeZone = await getTenantTimeZone(session.tenantId);
   const { id } = await params;
   const req = await db.approvalRequest.findFirst({

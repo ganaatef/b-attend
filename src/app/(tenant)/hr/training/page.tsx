@@ -15,6 +15,7 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { GraduationCap as PageIcon } from "lucide-react";
 import { StatCard, StatGrid } from "@/components/app/StatCard";
 import { Activity as ActivityIcon, AlarmClock as AlarmClockIcon, BookOpen as BookOpenIcon, CheckCircle2 as CheckCircle2Icon, Layers as LayersIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -24,8 +25,8 @@ function hasPerm(role: string, perm: HrPermission): boolean {
 
 export default async function TrainingPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "EMPLOYEE") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "EMPLOYEE") return <NoAccess />;
   const tid = session.tenantId;
   const t = await getTranslations("hrTraining");
   const locale = await getLocale();

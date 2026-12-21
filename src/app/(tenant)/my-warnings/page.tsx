@@ -9,6 +9,7 @@ import { getStatusLabel } from "@/lib/status-labels";
 import { displayWarningType } from "@/lib/locale-display";
 import { PageHeader } from "@/components/app/PageHeader";
 import { AlertTriangle as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export default async function MyWarningsPage() {
   const t = await getTranslations("myWarnings");
   const locale = await getLocale();
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
 
   const user = await db.user.findUnique({ where: { id: session.sub }, include: { employee: true } });
   const employee = user?.employee;

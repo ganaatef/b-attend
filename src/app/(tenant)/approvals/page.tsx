@@ -15,6 +15,7 @@ import { formatDayKey, formatTenantDate } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { PageHeader } from "@/components/app/PageHeader";
 import { CheckSquare as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ const statusBadge = (s: string, locale: string) => {
 
 export default async function ApprovalsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   // Approvers see the requests inside their attendance.approve scope: the
   // whole company, their branches, or their departments.
   const scopes = await getPermissionAccessScopes({
@@ -36,7 +37,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
     legacyRole: session.role,
     permission: "attendance.approve",
   });
-  if (!scopes.tenant && scopes.branchIds.length === 0 && scopes.departmentIds.length === 0) return null;
+  if (!scopes.tenant && scopes.branchIds.length === 0 && scopes.departmentIds.length === 0) return <NoAccess />;
   const t = await getTranslations("approvals");
   const locale = await getLocaleCode();
   const params = await searchParams;

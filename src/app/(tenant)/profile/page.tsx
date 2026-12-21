@@ -11,6 +11,7 @@ import { getStatusLabel } from "@/lib/status-labels";
 import { displayEmploymentType } from "@/lib/locale-display";
 import { PageHeader } from "@/components/app/PageHeader";
 import { UserRound as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -18,10 +19,10 @@ export default async function ProfilePage() {
   const t = await getTranslations("profile");
   const locale = await getLocale();
   const session = await getSession();
-  if (!session?.tenantId) return null;
+  if (!session?.tenantId) return <NoAccess />;
   const timeZone = await getTenantTimeZone(session.tenantId);
   const user = await db.user.findUnique({ where: { id: session.sub }, include: { employee: { include: { branch: true, department: true } } } });
-  if (!user) return null;
+  if (!user) return <NoAccess />;
   const tenant = await db.tenant.findUnique({ where: { id: session.tenantId } });
 
   return (

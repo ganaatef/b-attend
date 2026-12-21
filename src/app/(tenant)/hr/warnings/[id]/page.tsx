@@ -13,6 +13,7 @@ import { resolveWarningAction, cancelWarningAction } from "../../actions";
 import { AlertTriangle, Lock } from "lucide-react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { AlertTriangle as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -22,10 +23,10 @@ function hasPerm(role: string, perm: HrPermission): boolean {
 
 export default async function WarningDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const { id } = await params;
   const tid = session.tenantId;
-  if (session.role === "EMPLOYEE") return null;
+  if (session.role === "EMPLOYEE") return <NoAccess />;
 
   const t = await getTranslations("hrWarnings");
   const locale = await getLocale();

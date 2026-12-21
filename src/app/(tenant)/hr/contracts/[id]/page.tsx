@@ -14,6 +14,7 @@ import { displayContractType, dateLocale } from "@/lib/locale-display";
 import { getLocaleCode } from "@/lib/locale";
 import { PageHeader } from "@/components/app/PageHeader";
 import { FileText as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -24,8 +25,8 @@ function hasPerm(role: string, perm: HrPermission): boolean {
 export default async function ContractDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const t = await getTranslations("hrContracts");
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "EMPLOYEE" || session.role === "BRANCH_MANAGER") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "EMPLOYEE" || session.role === "BRANCH_MANAGER") return <NoAccess />;
   const { id } = await params;
   const tid = session.tenantId;
   const locale = await getLocaleCode();

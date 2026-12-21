@@ -12,6 +12,7 @@ import { getStatusLabel } from "@/lib/status-labels";
 import { displayTrainingCategory, dateLocale } from "@/lib/locale-display";
 import { PageHeader } from "@/components/app/PageHeader";
 import { GraduationCap as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -21,8 +22,8 @@ function hasPerm(role: string, perm: HrPermission): boolean {
 
 export default async function AssignmentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "EMPLOYEE") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
+  if (session.role === "EMPLOYEE") return <NoAccess />;
   const { id } = await params;
   const tid = session.tenantId;
   const t = await getTranslations("hrTraining");

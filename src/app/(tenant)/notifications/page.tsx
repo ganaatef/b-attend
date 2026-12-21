@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { markAllNotificationsReadAction, openNotificationAction } from "./actions";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,7 @@ function parseBody(body: string): { minutes?: number; notes?: string | null } {
 
 export default async function NotificationsPage() {
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const t = await getTranslations("notifications");
   const locale = await getLocale();
   const timeZone = await getCompanyTimeZone(session.tenantId);

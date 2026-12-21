@@ -1,7 +1,6 @@
 /** /employees */
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { notFound } from "next/navigation";
 import { getPermissionAccessScopes } from "@/lib/auth/authorization";
 import { employeeDirectoryWhere, hasEmployeeCreationScope } from "@/lib/auth/employee-directory-scope";
 import { loadEmployeeFormData } from "./form-data";
@@ -16,6 +15,7 @@ import { employeeDisplayName } from "@/lib/employee-display";
 import { getStatusLabel } from "@/lib/status-labels";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Users as PageIcon } from "lucide-react";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
@@ -23,14 +23,14 @@ export default async function EmployeesPage() {
   const t = await getTranslations("employees");
   const locale = await getLocale();
   const session = await getSession();
-  if (!session?.tenantId || session.kind !== "tenant") return null;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const identity = { companyId: session.tenantId, userId: session.sub, legacyRole: session.role };
   const [viewScopes, createScopes] = await Promise.all([
     getPermissionAccessScopes({ ...identity, permission: "employees.view" }),
     getPermissionAccessScopes({ ...identity, permission: "employees.create" }),
   ]);
   const where = employeeDirectoryWhere(identity.companyId, identity.userId, viewScopes);
-  if (!where) notFound();
+  if (!where) return <NoAccess />;
   const [employees, formData] = await Promise.all([
     db.employee.findMany({ where, include: { branch: true, department: true }, orderBy: { employeeCode: "asc" } }),
     hasEmployeeCreationScope(createScopes) ? loadEmployeeFormData(identity.companyId, createScopes) : null,
