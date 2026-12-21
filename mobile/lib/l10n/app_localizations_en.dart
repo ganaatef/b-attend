@@ -1177,4 +1177,286 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get update_OVERTIME_REJECTED => 'Overtime rejected';
+
+  @override
+  String get navMyRequests => 'My requests';
+
+  @override
+  String get navMore => 'More';
+
+  @override
+  String get monthTitle => 'Follow your month';
+
+  @override
+  String get monthAttendance => 'Attendance';
+
+  @override
+  String get monthAbsence => 'Absence';
+
+  @override
+  String get monthPenalties => 'Penalties';
+
+  @override
+  String get monthDeductions => 'Deductions';
+
+  @override
+  String get monthOvertime => 'Overtime';
+
+  @override
+  String get monthRestDays => 'Rest days';
+
+  @override
+  String get monthExtraDays => 'Extra days';
+
+  @override
+  String get monthPermissions => 'Permissions';
+
+  @override
+  String monthDays(int count) {
+    return '$count days';
+  }
+
+  @override
+  String monthTimes(int count) {
+    return '$count times';
+  }
+
+  @override
+  String monthHours(String hours) {
+    return '$hours h';
+  }
+
+  @override
+  String monthExpectedPay(String amount) {
+    return 'Expected pay so far: $amount';
+  }
+
+  @override
+  String monthIncentives(String amount) {
+    return 'Incentives: $amount';
+  }
+
+  @override
+  String monthPendingOvertime(int minutes) {
+    return '$minutes min waiting for approval';
+  }
+
+  @override
+  String monthApprovedOvertime(int minutes) {
+    return '$minutes min approved';
+  }
+
+  @override
+  String monthLateDays(int count) {
+    return 'Late on $count days';
+  }
+
+  @override
+  String get monthNothing => 'Nothing recorded this month.';
+
+  @override
+  String get monthMoneyHidden =>
+      'Your company shows amounts on the payslip only.';
+
+  @override
+  String get penaltyWarning => 'Warning (no deduction)';
+
+  @override
+  String penaltyTime(int n) {
+    return 'Time $n this month';
+  }
+
+  @override
+  String penaltyLateMinutes(int minutes) {
+    return 'Late $minutes min';
+  }
+
+  @override
+  String get trigger_LATE => 'Late arrival';
+
+  @override
+  String get trigger_EARLY_LEAVE => 'Early leave';
+
+  @override
+  String get trigger_ABSENT => 'Absence';
+
+  @override
+  String get trigger_MISSING_CLOCK_OUT => 'No clock-out';
+
+  @override
+  String get trigger_WARNING => 'Warning from HR';
+
+  @override
+  String get overtimeTab => 'Overtime';
+
+  @override
+  String get overtimeOff => 'Your company does not use overtime requests.';
+
+  @override
+  String get overtimeAuto =>
+      'Overtime requests open by themselves after your clock-out. You can follow them here.';
+
+  @override
+  String get overtimeCanAsk => 'Days you can ask for';
+
+  @override
+  String get overtimeNoDays => 'No overtime to ask for in the last 14 days.';
+
+  @override
+  String get overtimeAsk => 'Ask';
+
+  @override
+  String get overtimeReason => 'What was the extra work?';
+
+  @override
+  String get overtimeSent => 'Request sent to your manager.';
+
+  @override
+  String overtimeMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get overtimeMyRequests => 'My overtime requests';
+
+  @override
+  String get overtimeWaitingManager => 'Waiting for your manager';
+
+  @override
+  String get overtimeWaitingHr => 'Manager approved, waiting for HR';
+
+  @override
+  String overtimeApprovedMinutes(int minutes) {
+    return 'Approved: $minutes min';
+  }
+
+  @override
+  String get overtimeRejected => 'Rejected';
+
+  @override
+  String get swapsTab => 'Swaps';
+
+  @override
+  String get swapsIncoming => 'Asked of you';
+
+  @override
+  String get swapsOutgoing => 'You asked';
+
+  @override
+  String get swapsNone =>
+      'No shift swaps. Open a future shift in Schedule to ask a colleague.';
+
+  @override
+  String swapCover(String name) {
+    return '$name takes your shift';
+  }
+
+  @override
+  String swapCoverIncoming(String name) {
+    return '$name asks you to take their shift';
+  }
+
+  @override
+  String swapExchange(String name) {
+    return 'Exchange with $name';
+  }
+
+  @override
+  String get swapAccept => 'Accept';
+
+  @override
+  String get swapDecline => 'Decline';
+
+  @override
+  String get swapCancel => 'Cancel request';
+
+  @override
+  String get swapStatus_PENDING_PEER => 'Waiting for colleague';
+
+  @override
+  String get swapStatus_PENDING_MANAGER => 'Waiting for manager';
+
+  @override
+  String get swapStatus_APPROVED => 'Approved';
+
+  @override
+  String get swapStatus_REJECTED => 'Rejected by manager';
+
+  @override
+  String get swapStatus_DECLINED => 'Colleague declined';
+
+  @override
+  String get swapStatus_CANCELLED => 'Cancelled';
+
+  @override
+  String get swapStatus_EXPIRED => 'Expired';
+
+  @override
+  String get swapAskTitle => 'Swap this shift';
+
+  @override
+  String get swapAskButton => 'Swap with a colleague';
+
+  @override
+  String get swapFree => 'Free that day: can take your shift';
+
+  @override
+  String get swapBusy => 'Has a shift: pick one to exchange';
+
+  @override
+  String get swapNoColleagues => 'No colleagues in your branch.';
+
+  @override
+  String get swapReason => 'Reason (optional)';
+
+  @override
+  String get swapSent => 'Sent. Your colleague will answer in the app.';
+
+  @override
+  String get moreAttendance => 'My attendance';
+
+  @override
+  String get moreAccount => 'My account';
+
+  @override
+  String get moreUpdates => 'Updates';
+
+  @override
+  String get send => 'Send';
+
+  @override
+  String get errOvertimeNoDay => 'No recorded overtime on that day.';
+
+  @override
+  String get errOvertimeBelowMinimum =>
+      'Overtime is below the company minimum.';
+
+  @override
+  String get errOvertimeDuplicate => 'You already asked for that day.';
+
+  @override
+  String get errOvertimeReview =>
+      'A punch of that shift is still under review.';
+
+  @override
+  String get errOvertimeOff => 'Overtime requests are off.';
+
+  @override
+  String get errSwapStarted => 'This shift has already started.';
+
+  @override
+  String get errSwapBusy => 'This colleague already works that day.';
+
+  @override
+  String get errSwapYouBusy => 'You already work on that day.';
+
+  @override
+  String get errSwapAlreadyAsked =>
+      'This shift already has an open swap request.';
+
+  @override
+  String get errSwapOtherBranch => 'The colleague must be in the same branch.';
+
+  @override
+  String get errSwapNotPending => 'This swap was already answered.';
 }

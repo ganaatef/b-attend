@@ -1,0 +1,359 @@
+// Month tracker, overtime requests, shift swaps and push registration.
+
+import 'battend_api.dart';
+
+int _int(Object? v) => v is num ? v.round() : 0;
+int? _intOrNull(Object? v) => v is num ? v.round() : null;
+String? _str(Object? v) => v is String ? v : null;
+Map<String, dynamic> _map(Object? v) =>
+    v is Map<String, dynamic> ? v : const <String, dynamic>{};
+List<Map<String, dynamic>> _list(Object? v) => v is List
+    ? v.whereType<Map<String, dynamic>>().toList()
+    : const <Map<String, dynamic>>[];
+DateTime? _day(Object? v) {
+  if (v is! String || v.length < 10) return null;
+  final parts = v.substring(0, 10).split('-').map(int.tryParse).toList();
+  if (parts.length != 3 || parts.any((p) => p == null)) return null;
+  return DateTime(parts[0]!, parts[1]!, parts[2]!);
+}
+
+DateTime? _instant(Object? v) =>
+    v is String ? DateTime.tryParse(v)?.toLocal() : null;
+
+class PenaltyItem {
+  const PenaltyItem({
+    required this.source,
+    this.date,
+    this.trigger,
+    this.occurrence,
+    this.minutes = 0,
+    this.warningOnly = false,
+    this.amount,
+    this.reason,
+  });
+
+  factory PenaltyItem.fromJson(Map<String, dynamic> j) => PenaltyItem(
+    source: _str(j['source']) ?? 'RULE',
+    date: _day(j['date']),
+    trigger: _str(j['trigger']) ?? _str(j['type']),
+    occurrence: _intOrNull(j['occurrence']),
+    minutes: _int(j['minutes']),
+    warningOnly: j['warningOnly'] == true,
+    amount: _intOrNull(j['amount']),
+    reason: _str(j['reason']),
+  );
+
+  final String source;
+  final DateTime? date;
+  final String? trigger;
+  final int? occurrence;
+  final int minutes;
+  final bool warningOnly;
+  final int? amount;
+  final String? reason;
+}
+
+class MonthTracker {
+  const MonthTracker({
+    required this.month,
+    required this.running,
+    required this.currency,
+    required this.showMoney,
+    required this.attendanceDays,
+    required this.lateDays,
+    required this.absenceDays,
+    required this.absenceDates,
+    required this.penalties,
+    required this.deductionCount,
+    this.deductionAmount,
+    required this.overtimeApproved,
+    required this.overtimePending,
+    required this.restDays,
+    required this.extraDays,
+    required this.permissions,
+    required this.permissionsPending,
+    this.incentives,
+    this.expectedNet,
+  });
+
+  factory MonthTracker.fromJson(Map<String, dynamic> j) {
+    final t = _map(j['tiles']);
+    final expected = j['expectedPay'];
+    return MonthTracker(
+      month: _str(j['month']) ?? '',
+      running: j['running'] == true,
+      currency: _str(j['currency']) ?? 'EGP',
+      showMoney: j['showMoney'] == true,
+      attendanceDays: _int(_map(t['attendance'])['days']),
+      lateDays: _int(_map(t['attendance'])['lateDays']),
+      absenceDays: _int(_map(t['absence'])['days']),
+      absenceDates: (_map(t['absence'])['dates'] as List? ?? const [])
+          .map(_day)
+          .whereType<DateTime>()
+          .toList(),
+      penalties: _list(
+        _map(t['penalties'])['items'],
+      ).map(PenaltyItem.fromJson).toList(),
+      deductionCount: _int(_map(t['deductions'])['count']),
+      deductionAmount: _intOrNull(_map(t['deductions'])['amount']),
+      overtimeApproved: _int(_map(t['overtime'])['approvedMinutes']),
+      overtimePending: _int(_map(t['overtime'])['pendingMinutes']),
+      restDays: _int(_map(t['restDays'])['days']),
+      extraDays: _int(_map(t['extraDays'])['days']),
+      permissions: _int(_map(t['permissions'])['count']),
+      permissionsPending: _int(_map(t['permissions'])['pending']),
+      incentives: _intOrNull(j['incentives']),
+      expectedNet: expected is Map<String, dynamic>
+          ? _intOrNull(expected['net'])
+          : null,
+    );
+  }
+
+  final String month;
+  final bool running;
+  final String currency;
+  final bool showMoney;
+  final int attendanceDays;
+  final int lateDays;
+  final int absenceDays;
+  final List<DateTime> absenceDates;
+  final List<PenaltyItem> penalties;
+  final int deductionCount;
+  final int? deductionAmount;
+  final int overtimeApproved;
+  final int overtimePending;
+  final int restDays;
+  final int extraDays;
+  final int permissions;
+  final int permissionsPending;
+  final int? incentives;
+  final int? expectedNet;
+}
+
+class OvertimeRequestItem {
+  const OvertimeRequestItem({
+    required this.id,
+    this.date,
+    required this.status,
+    this.waitingFor,
+    this.proposedMinutes,
+    this.approvedMinutes,
+    this.managerNotes,
+  });
+
+  factory OvertimeRequestItem.fromJson(Map<String, dynamic> j) =>
+      OvertimeRequestItem(
+        id: _str(j['id']) ?? '',
+        date: _day(j['date']),
+        status: _str(j['status']) ?? 'PENDING',
+        waitingFor: _str(j['waitingFor']),
+        proposedMinutes: _intOrNull(j['proposedMinutes']),
+        approvedMinutes: _intOrNull(j['approvedMinutes']),
+        managerNotes: _str(j['managerNotes']),
+      );
+
+  final String id;
+  final DateTime? date;
+  final String status;
+  final String? waitingFor;
+  final int? proposedMinutes;
+  final int? approvedMinutes;
+  final String? managerNotes;
+}
+
+class OvertimeOverview {
+  const OvertimeOverview({
+    required this.active,
+    required this.mode,
+    required this.minMinutes,
+    required this.steps,
+    required this.eligibleDays,
+    required this.requests,
+  });
+
+  factory OvertimeOverview.fromJson(Map<String, dynamic> j) {
+    final p = _map(j['policy']);
+    return OvertimeOverview(
+      active: p['active'] == true,
+      mode: _str(p['mode']) ?? 'OFF',
+      minMinutes: _int(p['minMinutes']),
+      steps: _int(p['steps']) == 2 ? 2 : 1,
+      eligibleDays: _list(j['eligibleDays'])
+          .map((d) => (date: _day(d['date']), minutes: _int(d['minutes'])))
+          .where((d) => d.date != null)
+          .map((d) => (date: d.date!, minutes: d.minutes))
+          .toList(),
+      requests: _list(j['requests']).map(OvertimeRequestItem.fromJson).toList(),
+    );
+  }
+
+  final bool active;
+  final String mode;
+  final int minMinutes;
+  final int steps;
+  final List<({DateTime date, int minutes})> eligibleDays;
+  final List<OvertimeRequestItem> requests;
+}
+
+class SwapShift {
+  const SwapShift({required this.id, this.date, this.start, this.end});
+
+  factory SwapShift.fromJson(Map<String, dynamic> j) => SwapShift(
+    id: _str(j['id']) ?? '',
+    date: _day(j['date']),
+    start: _instant(j['start']),
+    end: _instant(j['end']),
+  );
+
+  final String id;
+  final DateTime? date;
+  final DateTime? start;
+  final DateTime? end;
+}
+
+class SwapPerson {
+  const SwapPerson({required this.id, required this.name, this.arabicName});
+
+  factory SwapPerson.fromJson(Map<String, dynamic> j) => SwapPerson(
+    id: _str(j['id']) ?? '',
+    name: _str(j['name']) ?? '',
+    arabicName: _str(j['arabicName']),
+  );
+
+  final String id;
+  final String name;
+  final String? arabicName;
+  String display(bool arabic) =>
+      arabic && (arabicName?.isNotEmpty ?? false) ? arabicName! : name;
+}
+
+class ShiftSwap {
+  const ShiftSwap({
+    required this.id,
+    required this.status,
+    this.reason,
+    this.managerNotes,
+    this.requester,
+    this.colleague,
+    this.myShift,
+    this.theirShift,
+  });
+
+  factory ShiftSwap.fromJson(Map<String, dynamic> j) => ShiftSwap(
+    id: _str(j['id']) ?? '',
+    status: _str(j['status']) ?? '',
+    reason: _str(j['reason']),
+    managerNotes: _str(j['managerNotes']),
+    requester: j['requester'] is Map<String, dynamic>
+        ? SwapPerson.fromJson(j['requester'])
+        : null,
+    colleague: j['colleague'] is Map<String, dynamic>
+        ? SwapPerson.fromJson(j['colleague'])
+        : null,
+    myShift: j['myShift'] is Map<String, dynamic>
+        ? SwapShift.fromJson(j['myShift'])
+        : null,
+    theirShift: j['theirShift'] is Map<String, dynamic>
+        ? SwapShift.fromJson(j['theirShift'])
+        : null,
+  );
+
+  final String id;
+  final String status;
+  final String? reason;
+  final String? managerNotes;
+  final SwapPerson? requester;
+  final SwapPerson? colleague;
+  final SwapShift? myShift;
+  final SwapShift? theirShift;
+  bool get open => status == 'PENDING_PEER' || status == 'PENDING_MANAGER';
+}
+
+class SwapColleague {
+  const SwapColleague({
+    required this.person,
+    this.jobTitle,
+    required this.freeThatDay,
+    required this.shifts,
+  });
+
+  factory SwapColleague.fromJson(Map<String, dynamic> j) => SwapColleague(
+    person: SwapPerson.fromJson(j),
+    jobTitle: _str(j['jobTitle']),
+    freeThatDay: j['freeThatDay'] == true,
+    shifts: _list(j['shifts']).map(SwapShift.fromJson).toList(),
+  );
+
+  final SwapPerson person;
+  final String? jobTitle;
+  final bool freeThatDay;
+  final List<SwapShift> shifts;
+}
+
+String _ymd(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+extension StaffExtras on BAttendApi {
+  Future<MonthTracker> monthTracker(DateTime month) async {
+    final key =
+        '${month.year.toString().padLeft(4, '0')}-${month.month.toString().padLeft(2, '0')}';
+    return MonthTracker.fromJson(
+      await client.get('/api/mobile/month', query: {'month': key}),
+    );
+  }
+
+  Future<OvertimeOverview> overtime() async =>
+      OvertimeOverview.fromJson(await client.get('/api/mobile/overtime'));
+
+  Future<void> requestOvertime(DateTime date, String reason) async {
+    await client.post('/api/mobile/overtime', {
+      'date': _ymd(date),
+      'reason': reason.trim(),
+    });
+  }
+
+  Future<({List<ShiftSwap> outgoing, List<ShiftSwap> incoming})>
+  shiftSwaps() async {
+    final json = await client.get('/api/mobile/shift-swaps');
+    return (
+      outgoing: _list(json['outgoing']).map(ShiftSwap.fromJson).toList(),
+      incoming: _list(json['incoming']).map(ShiftSwap.fromJson).toList(),
+    );
+  }
+
+  Future<List<SwapColleague>> swapColleagues(String scheduleId) async {
+    final json = await client.get(
+      '/api/mobile/shift-swaps/colleagues',
+      query: {'scheduleId': scheduleId},
+    );
+    return _list(json['colleagues']).map(SwapColleague.fromJson).toList();
+  }
+
+  Future<void> requestShiftSwap({
+    required String scheduleId,
+    required String colleagueId,
+    String? theirScheduleId,
+    String? reason,
+  }) async {
+    await client.post('/api/mobile/shift-swaps', {
+      'scheduleId': scheduleId,
+      'targetEmployeeId': colleagueId,
+      'targetScheduleId': ?theirScheduleId,
+      if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+    });
+  }
+
+  Future<void> answerShiftSwap(String id, String action) async {
+    await client.post('/api/mobile/shift-swaps/${Uri.encodeComponent(id)}', {
+      'action': action,
+    });
+  }
+
+  Future<void> registerPushToken(String token, String locale) async {
+    await client.post('/api/mobile/push', {
+      'token': token,
+      'platform': 'android',
+      'locale': locale,
+    });
+  }
+}

@@ -1162,4 +1162,283 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get update_OVERTIME_REJECTED => 'الإضافي اترفض';
+
+  @override
+  String get navMyRequests => 'طلباتي';
+
+  @override
+  String get navMore => 'المزيد';
+
+  @override
+  String get monthTitle => 'تابع شهرك';
+
+  @override
+  String get monthAttendance => 'حضور';
+
+  @override
+  String get monthAbsence => 'غياب';
+
+  @override
+  String get monthPenalties => 'جزاءات';
+
+  @override
+  String get monthDeductions => 'خصومات';
+
+  @override
+  String get monthOvertime => 'وقت إضافي';
+
+  @override
+  String get monthRestDays => 'يوم راحة';
+
+  @override
+  String get monthExtraDays => 'يوم إضافي';
+
+  @override
+  String get monthPermissions => 'أذونات';
+
+  @override
+  String monthDays(int count) {
+    return '$count يوم';
+  }
+
+  @override
+  String monthTimes(int count) {
+    return '$count مرة';
+  }
+
+  @override
+  String monthHours(String hours) {
+    return '$hours ساعة';
+  }
+
+  @override
+  String monthExpectedPay(String amount) {
+    return 'المرتب المتوقع لحد النهارده: $amount';
+  }
+
+  @override
+  String monthIncentives(String amount) {
+    return 'حوافز: $amount';
+  }
+
+  @override
+  String monthPendingOvertime(int minutes) {
+    return '$minutes دقيقة مستنية موافقة';
+  }
+
+  @override
+  String monthApprovedOvertime(int minutes) {
+    return '$minutes دقيقة اتعتمدت';
+  }
+
+  @override
+  String monthLateDays(int count) {
+    return 'متأخر $count يوم';
+  }
+
+  @override
+  String get monthNothing => 'مفيش حاجة متسجّلة الشهر ده.';
+
+  @override
+  String get monthMoneyHidden => 'شركتك بتظهر المبالغ في قسيمة المرتب بس.';
+
+  @override
+  String get penaltyWarning => 'إنذار (من غير خصم)';
+
+  @override
+  String penaltyTime(int n) {
+    return 'المرة رقم $n الشهر ده';
+  }
+
+  @override
+  String penaltyLateMinutes(int minutes) {
+    return 'تأخير $minutes دقيقة';
+  }
+
+  @override
+  String get trigger_LATE => 'تأخير';
+
+  @override
+  String get trigger_EARLY_LEAVE => 'انصراف مبكر';
+
+  @override
+  String get trigger_ABSENT => 'غياب';
+
+  @override
+  String get trigger_MISSING_CLOCK_OUT => 'نسيان بصمة الانصراف';
+
+  @override
+  String get trigger_WARNING => 'إنذار من الموارد البشرية';
+
+  @override
+  String get overtimeTab => 'إضافي';
+
+  @override
+  String get overtimeOff => 'شركتك مش شغّالة بطلبات الإضافي.';
+
+  @override
+  String get overtimeAuto =>
+      'طلبات الإضافي بتتفتح لوحدها بعد بصمة الانصراف. تقدر تتابعها هنا.';
+
+  @override
+  String get overtimeCanAsk => 'أيام تقدر تطلب عليها';
+
+  @override
+  String get overtimeNoDays => 'مفيش إضافي تطلبه في آخر 14 يوم.';
+
+  @override
+  String get overtimeAsk => 'اطلب';
+
+  @override
+  String get overtimeReason => 'كنت بتعمل إيه في الوقت الإضافي؟';
+
+  @override
+  String get overtimeSent => 'الطلب اتبعت لمديرك.';
+
+  @override
+  String overtimeMinutes(int minutes) {
+    return '$minutes دقيقة';
+  }
+
+  @override
+  String get overtimeMyRequests => 'طلبات الإضافي بتاعتي';
+
+  @override
+  String get overtimeWaitingManager => 'مستني مديرك';
+
+  @override
+  String get overtimeWaitingHr => 'المدير وافق، ومستني HR';
+
+  @override
+  String overtimeApprovedMinutes(int minutes) {
+    return 'اتعتمد: $minutes دقيقة';
+  }
+
+  @override
+  String get overtimeRejected => 'اترفض';
+
+  @override
+  String get swapsTab => 'تبديل';
+
+  @override
+  String get swapsIncoming => 'مطلوبة منك';
+
+  @override
+  String get swapsOutgoing => 'إنت طلبتها';
+
+  @override
+  String get swapsNone =>
+      'مفيش تبديلات. افتح وردية جاية من الجدول واطلب من زميل.';
+
+  @override
+  String swapCover(String name) {
+    return '$name هياخد ورديتك';
+  }
+
+  @override
+  String swapCoverIncoming(String name) {
+    return '$name طالب منك تاخد ورديته';
+  }
+
+  @override
+  String swapExchange(String name) {
+    return 'تبديل مع $name';
+  }
+
+  @override
+  String get swapAccept => 'موافق';
+
+  @override
+  String get swapDecline => 'مش موافق';
+
+  @override
+  String get swapCancel => 'إلغاء الطلب';
+
+  @override
+  String get swapStatus_PENDING_PEER => 'مستني الزميل';
+
+  @override
+  String get swapStatus_PENDING_MANAGER => 'مستني المدير';
+
+  @override
+  String get swapStatus_APPROVED => 'اتوافق عليه';
+
+  @override
+  String get swapStatus_REJECTED => 'المدير رفض';
+
+  @override
+  String get swapStatus_DECLINED => 'الزميل رفض';
+
+  @override
+  String get swapStatus_CANCELLED => 'اتلغى';
+
+  @override
+  String get swapStatus_EXPIRED => 'انتهى';
+
+  @override
+  String get swapAskTitle => 'تبديل الوردية دي';
+
+  @override
+  String get swapAskButton => 'بدّل مع زميل';
+
+  @override
+  String get swapFree => 'فاضي اليوم ده: ممكن ياخد ورديتك';
+
+  @override
+  String get swapBusy => 'عنده ورديات: اختار واحدة للتبديل';
+
+  @override
+  String get swapNoColleagues => 'مفيش زملاء في فرعك.';
+
+  @override
+  String get swapReason => 'السبب (اختياري)';
+
+  @override
+  String get swapSent => 'اتبعت. زميلك هيرد من التطبيق.';
+
+  @override
+  String get moreAttendance => 'حضوري';
+
+  @override
+  String get moreAccount => 'حسابي';
+
+  @override
+  String get moreUpdates => 'التحديثات';
+
+  @override
+  String get send => 'إرسال';
+
+  @override
+  String get errOvertimeNoDay => 'مفيش إضافي متسجّل في اليوم ده.';
+
+  @override
+  String get errOvertimeBelowMinimum =>
+      'الإضافي أقل من الحد الأدنى بتاع الشركة.';
+
+  @override
+  String get errOvertimeDuplicate => 'إنت طلبت اليوم ده قبل كده.';
+
+  @override
+  String get errOvertimeReview => 'فيه بصمة في الوردية دي لسه بتتراجع.';
+
+  @override
+  String get errOvertimeOff => 'طلبات الإضافي مقفولة.';
+
+  @override
+  String get errSwapStarted => 'الوردية دي بدأت بالفعل.';
+
+  @override
+  String get errSwapBusy => 'الزميل ده شغّال اليوم ده بالفعل.';
+
+  @override
+  String get errSwapYouBusy => 'إنت شغّال في اليوم ده بالفعل.';
+
+  @override
+  String get errSwapAlreadyAsked => 'الوردية دي عليها طلب تبديل مفتوح.';
+
+  @override
+  String get errSwapOtherBranch => 'لازم الزميل يكون في نفس الفرع.';
+
+  @override
+  String get errSwapNotPending => 'التبديل ده اتردّ عليه قبل كده.';
 }

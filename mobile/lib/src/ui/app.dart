@@ -112,19 +112,16 @@ class _MainShellState extends State<MainShell> {
         ],
       ),
     );
-    if (confirmed == true) await auth.signOut();
+    if (confirmed != true || !mounted) return;
+    // Close pages opened from More (e.g. Account) before leaving.
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    await auth.signOut();
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final titles = [
-      l.navHome,
-      l.navAttendance,
-      l.navSchedule,
-      l.navRequests,
-      l.navProfile,
-    ];
+    final titles = [l.navHome, l.navMyRequests, l.navSchedule, l.navMore];
     return Scaffold(
       appBar: AppBar(
         title: AnimatedSwitcher(
@@ -149,13 +146,9 @@ class _MainShellState extends State<MainShell> {
         index: _index,
         children: [
           const HomeScreen(),
-          AttendanceScreen(key: ValueKey('attendance$_reloadKey')),
-          ScheduleScreen(key: ValueKey('schedule$_reloadKey')),
           RequestsHub(key: ValueKey('requests$_reloadKey')),
-          ProfileScreen(
-            key: ValueKey('profile$_reloadKey'),
-            onSignOut: _confirmSignOut,
-          ),
+          ScheduleScreen(key: ValueKey('schedule$_reloadKey')),
+          MoreScreen(onSignOut: _confirmSignOut),
         ],
       ),
       bottomNavigationBar: _NavBarFrame(
@@ -171,14 +164,15 @@ class _MainShellState extends State<MainShell> {
           destinations: [
             NavigationDestination(
               key: const Key('nav.home'),
-              icon: const Icon(Icons.fingerprint),
+              icon: const Icon(Icons.home_outlined),
+              selectedIcon: const Icon(Icons.home),
               label: l.navHome,
             ),
             NavigationDestination(
-              key: const Key('nav.attendance'),
-              icon: const Icon(Icons.insights_outlined),
-              selectedIcon: const Icon(Icons.insights),
-              label: l.navAttendance,
+              key: const Key('nav.requests'),
+              icon: const Icon(Icons.event_note_outlined),
+              selectedIcon: const Icon(Icons.event_note),
+              label: l.navMyRequests,
             ),
             NavigationDestination(
               key: const Key('nav.schedule'),
@@ -187,20 +181,87 @@ class _MainShellState extends State<MainShell> {
               label: l.navSchedule,
             ),
             NavigationDestination(
-              key: const Key('nav.requests'),
-              icon: const Icon(Icons.event_note_outlined),
-              selectedIcon: const Icon(Icons.event_note),
-              label: l.navRequests,
-            ),
-            NavigationDestination(
-              key: const Key('nav.profile'),
-              icon: const Icon(Icons.person_outline),
-              selectedIcon: const Icon(Icons.person),
-              label: l.navProfile,
+              key: const Key('nav.more'),
+              icon: const Icon(Icons.menu),
+              label: l.navMore,
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Attendance, account, updates and language behind one tab.
+class MoreScreen extends StatelessWidget {
+  const MoreScreen({super.key, required this.onSignOut});
+
+  final Future<void> Function() onSignOut;
+
+  void _open(BuildContext context, String title, Widget child) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text(title)),
+          body: child,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    Widget item(Key key, IconData icon, String label, VoidCallback onTap) =>
+        SurfaceCard(
+          key: key,
+          margin: const EdgeInsets.only(bottom: Gap.s),
+          padding: EdgeInsets.zero,
+          onTap: onTap,
+          child: ListTile(
+            leading: Icon(icon),
+            title: Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            trailing: const Icon(Icons.chevron_right),
+          ),
+        );
+    return ListView(
+      padding: pagePadding(context),
+      children: [
+        item(
+          const Key('more.attendance'),
+          Icons.insights_outlined,
+          l.moreAttendance,
+          () => _open(context, l.moreAttendance, const AttendanceScreen()),
+        ),
+        item(
+          const Key('more.account'),
+          Icons.person_outline,
+          l.moreAccount,
+          () => _open(
+            context,
+            l.moreAccount,
+            ProfileScreen(onSignOut: onSignOut),
+          ),
+        ),
+        item(
+          const Key('more.updates'),
+          Icons.notifications_none,
+          l.moreUpdates,
+          () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const UpdatesScreen()),
+          ),
+        ),
+        item(
+          const Key('more.language'),
+          Icons.translate,
+          l.switchLanguage,
+          () => AppScope.of(context).locale.toggle(),
+        ),
+        item(const Key('more.signOut'), Icons.logout, l.signOut, onSignOut),
+      ],
     );
   }
 }

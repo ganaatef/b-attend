@@ -12,6 +12,8 @@ import 'src/clock/integrity_service.dart';
 import 'src/clock/location_service.dart';
 import 'src/config.dart';
 import 'src/locale_controller.dart';
+import 'src/api/staff_extras.dart';
+import 'src/push/push_service.dart';
 import 'src/ui/app.dart';
 
 Future<void> main() async {
@@ -39,6 +41,18 @@ Future<void> main() async {
   final locale = await LocaleController.load();
 
   await auth.restore();
+
+  // Push notifications: only in builds that carry Firebase options.
+  final push = PushService(
+    register: (token) =>
+        api.registerPushToken(token, locale.locale.languageCode),
+  );
+  void startPushWhenSignedIn() {
+    if (auth.status == AuthStatus.signedIn) unawaited(push.start());
+  }
+
+  auth.addListener(startPushWhenSignedIn);
+  startPushWhenSignedIn();
   unawaited(integrity.warmUp());
 
   runApp(BAttendApp(api: api, auth: auth, clock: clock, locale: locale));

@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
+import 'month_tracker.dart';
 import '../api/models.dart';
 import '../clock/clock_service.dart';
 import '../clock/location_service.dart';
@@ -368,6 +369,8 @@ class _HomeScreenState extends State<HomeScreen> {
           attempt: attempt,
           locale: locale,
         ),
+        const SizedBox(height: Gap.xl),
+        const MonthTrackerCard(key: Key('home.month')),
         const SizedBox(height: Gap.xl),
         SectionHeader(l.upcomingShifts, icon: Icons.event_available_outlined),
         if (data.upcoming.isEmpty)

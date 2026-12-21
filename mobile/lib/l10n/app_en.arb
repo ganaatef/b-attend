@@ -602,5 +602,192 @@
   "update_ASSET": "Item handed to you",
   "update_OTHER": "Request updated",
   "update_OVERTIME_APPROVED": "Overtime approved",
-  "update_OVERTIME_REJECTED": "Overtime rejected"
+  "update_OVERTIME_REJECTED": "Overtime rejected",
+  "navMyRequests": "My requests",
+  "navMore": "More",
+  "monthTitle": "Follow your month",
+  "monthAttendance": "Attendance",
+  "monthAbsence": "Absence",
+  "monthPenalties": "Penalties",
+  "monthDeductions": "Deductions",
+  "monthOvertime": "Overtime",
+  "monthRestDays": "Rest days",
+  "monthExtraDays": "Extra days",
+  "monthPermissions": "Permissions",
+  "monthDays": "{count} days",
+  "@monthDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "monthTimes": "{count} times",
+  "@monthTimes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "monthHours": "{hours} h",
+  "@monthHours": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "monthExpectedPay": "Expected pay so far: {amount}",
+  "@monthExpectedPay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "monthIncentives": "Incentives: {amount}",
+  "@monthIncentives": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "monthPendingOvertime": "{minutes} min waiting for approval",
+  "@monthPendingOvertime": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "monthApprovedOvertime": "{minutes} min approved",
+  "@monthApprovedOvertime": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "monthLateDays": "Late on {count} days",
+  "@monthLateDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "monthNothing": "Nothing recorded this month.",
+  "monthMoneyHidden": "Your company shows amounts on the payslip only.",
+  "penaltyWarning": "Warning (no deduction)",
+  "penaltyTime": "Time {n} this month",
+  "@penaltyTime": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "penaltyLateMinutes": "Late {minutes} min",
+  "@penaltyLateMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "trigger_LATE": "Late arrival",
+  "trigger_EARLY_LEAVE": "Early leave",
+  "trigger_ABSENT": "Absence",
+  "trigger_MISSING_CLOCK_OUT": "No clock-out",
+  "trigger_WARNING": "Warning from HR",
+  "overtimeTab": "Overtime",
+  "overtimeOff": "Your company does not use overtime requests.",
+  "overtimeAuto": "Overtime requests open by themselves after your clock-out. You can follow them here.",
+  "overtimeCanAsk": "Days you can ask for",
+  "overtimeNoDays": "No overtime to ask for in the last 14 days.",
+  "overtimeAsk": "Ask",
+  "overtimeReason": "What was the extra work?",
+  "overtimeSent": "Request sent to your manager.",
+  "overtimeMinutes": "{minutes} min",
+  "@overtimeMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "overtimeMyRequests": "My overtime requests",
+  "overtimeWaitingManager": "Waiting for your manager",
+  "overtimeWaitingHr": "Manager approved, waiting for HR",
+  "overtimeApprovedMinutes": "Approved: {minutes} min",
+  "@overtimeApprovedMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "overtimeRejected": "Rejected",
+  "swapsTab": "Swaps",
+  "swapsIncoming": "Asked of you",
+  "swapsOutgoing": "You asked",
+  "swapsNone": "No shift swaps. Open a future shift in Schedule to ask a colleague.",
+  "swapCover": "{name} takes your shift",
+  "@swapCover": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "swapCoverIncoming": "{name} asks you to take their shift",
+  "@swapCoverIncoming": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "swapExchange": "Exchange with {name}",
+  "@swapExchange": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "swapAccept": "Accept",
+  "swapDecline": "Decline",
+  "swapCancel": "Cancel request",
+  "swapStatus_PENDING_PEER": "Waiting for colleague",
+  "swapStatus_PENDING_MANAGER": "Waiting for manager",
+  "swapStatus_APPROVED": "Approved",
+  "swapStatus_REJECTED": "Rejected by manager",
+  "swapStatus_DECLINED": "Colleague declined",
+  "swapStatus_CANCELLED": "Cancelled",
+  "swapStatus_EXPIRED": "Expired",
+  "swapAskTitle": "Swap this shift",
+  "swapAskButton": "Swap with a colleague",
+  "swapFree": "Free that day: can take your shift",
+  "swapBusy": "Has a shift: pick one to exchange",
+  "swapNoColleagues": "No colleagues in your branch.",
+  "swapReason": "Reason (optional)",
+  "swapSent": "Sent. Your colleague will answer in the app.",
+  "moreAttendance": "My attendance",
+  "moreAccount": "My account",
+  "moreUpdates": "Updates",
+  "send": "Send",
+  "errOvertimeNoDay": "No recorded overtime on that day.",
+  "errOvertimeBelowMinimum": "Overtime is below the company minimum.",
+  "errOvertimeDuplicate": "You already asked for that day.",
+  "errOvertimeReview": "A punch of that shift is still under review.",
+  "errOvertimeOff": "Overtime requests are off.",
+  "errSwapStarted": "This shift has already started.",
+  "errSwapBusy": "This colleague already works that day.",
+  "errSwapYouBusy": "You already work on that day.",
+  "errSwapAlreadyAsked": "This shift already has an open swap request.",
+  "errSwapOtherBranch": "The colleague must be in the same branch.",
+  "errSwapNotPending": "This swap was already answered."
 }

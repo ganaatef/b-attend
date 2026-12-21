@@ -2170,6 +2170,498 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Overtime rejected'**
   String get update_OVERTIME_REJECTED;
+
+  /// No description provided for @navMyRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'My requests'**
+  String get navMyRequests;
+
+  /// No description provided for @navMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get navMore;
+
+  /// No description provided for @monthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow your month'**
+  String get monthTitle;
+
+  /// No description provided for @monthAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get monthAttendance;
+
+  /// No description provided for @monthAbsence.
+  ///
+  /// In en, this message translates to:
+  /// **'Absence'**
+  String get monthAbsence;
+
+  /// No description provided for @monthPenalties.
+  ///
+  /// In en, this message translates to:
+  /// **'Penalties'**
+  String get monthPenalties;
+
+  /// No description provided for @monthDeductions.
+  ///
+  /// In en, this message translates to:
+  /// **'Deductions'**
+  String get monthDeductions;
+
+  /// No description provided for @monthOvertime.
+  ///
+  /// In en, this message translates to:
+  /// **'Overtime'**
+  String get monthOvertime;
+
+  /// No description provided for @monthRestDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Rest days'**
+  String get monthRestDays;
+
+  /// No description provided for @monthExtraDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra days'**
+  String get monthExtraDays;
+
+  /// No description provided for @monthPermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get monthPermissions;
+
+  /// No description provided for @monthDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days'**
+  String monthDays(int count);
+
+  /// No description provided for @monthTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} times'**
+  String monthTimes(int count);
+
+  /// No description provided for @monthHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String monthHours(String hours);
+
+  /// No description provided for @monthExpectedPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected pay so far: {amount}'**
+  String monthExpectedPay(String amount);
+
+  /// No description provided for @monthIncentives.
+  ///
+  /// In en, this message translates to:
+  /// **'Incentives: {amount}'**
+  String monthIncentives(String amount);
+
+  /// No description provided for @monthPendingOvertime.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min waiting for approval'**
+  String monthPendingOvertime(int minutes);
+
+  /// No description provided for @monthApprovedOvertime.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min approved'**
+  String monthApprovedOvertime(int minutes);
+
+  /// No description provided for @monthLateDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Late on {count} days'**
+  String monthLateDays(int count);
+
+  /// No description provided for @monthNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing recorded this month.'**
+  String get monthNothing;
+
+  /// No description provided for @monthMoneyHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Your company shows amounts on the payslip only.'**
+  String get monthMoneyHidden;
+
+  /// No description provided for @penaltyWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning (no deduction)'**
+  String get penaltyWarning;
+
+  /// No description provided for @penaltyTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time {n} this month'**
+  String penaltyTime(int n);
+
+  /// No description provided for @penaltyLateMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Late {minutes} min'**
+  String penaltyLateMinutes(int minutes);
+
+  /// No description provided for @trigger_LATE.
+  ///
+  /// In en, this message translates to:
+  /// **'Late arrival'**
+  String get trigger_LATE;
+
+  /// No description provided for @trigger_EARLY_LEAVE.
+  ///
+  /// In en, this message translates to:
+  /// **'Early leave'**
+  String get trigger_EARLY_LEAVE;
+
+  /// No description provided for @trigger_ABSENT.
+  ///
+  /// In en, this message translates to:
+  /// **'Absence'**
+  String get trigger_ABSENT;
+
+  /// No description provided for @trigger_MISSING_CLOCK_OUT.
+  ///
+  /// In en, this message translates to:
+  /// **'No clock-out'**
+  String get trigger_MISSING_CLOCK_OUT;
+
+  /// No description provided for @trigger_WARNING.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning from HR'**
+  String get trigger_WARNING;
+
+  /// No description provided for @overtimeTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Overtime'**
+  String get overtimeTab;
+
+  /// No description provided for @overtimeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Your company does not use overtime requests.'**
+  String get overtimeOff;
+
+  /// No description provided for @overtimeAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Overtime requests open by themselves after your clock-out. You can follow them here.'**
+  String get overtimeAuto;
+
+  /// No description provided for @overtimeCanAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Days you can ask for'**
+  String get overtimeCanAsk;
+
+  /// No description provided for @overtimeNoDays.
+  ///
+  /// In en, this message translates to:
+  /// **'No overtime to ask for in the last 14 days.'**
+  String get overtimeNoDays;
+
+  /// No description provided for @overtimeAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get overtimeAsk;
+
+  /// No description provided for @overtimeReason.
+  ///
+  /// In en, this message translates to:
+  /// **'What was the extra work?'**
+  String get overtimeReason;
+
+  /// No description provided for @overtimeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent to your manager.'**
+  String get overtimeSent;
+
+  /// No description provided for @overtimeMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String overtimeMinutes(int minutes);
+
+  /// No description provided for @overtimeMyRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'My overtime requests'**
+  String get overtimeMyRequests;
+
+  /// No description provided for @overtimeWaitingManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your manager'**
+  String get overtimeWaitingManager;
+
+  /// No description provided for @overtimeWaitingHr.
+  ///
+  /// In en, this message translates to:
+  /// **'Manager approved, waiting for HR'**
+  String get overtimeWaitingHr;
+
+  /// No description provided for @overtimeApprovedMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved: {minutes} min'**
+  String overtimeApprovedMinutes(int minutes);
+
+  /// No description provided for @overtimeRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get overtimeRejected;
+
+  /// No description provided for @swapsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Swaps'**
+  String get swapsTab;
+
+  /// No description provided for @swapsIncoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked of you'**
+  String get swapsIncoming;
+
+  /// No description provided for @swapsOutgoing.
+  ///
+  /// In en, this message translates to:
+  /// **'You asked'**
+  String get swapsOutgoing;
+
+  /// No description provided for @swapsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No shift swaps. Open a future shift in Schedule to ask a colleague.'**
+  String get swapsNone;
+
+  /// No description provided for @swapCover.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} takes your shift'**
+  String swapCover(String name);
+
+  /// No description provided for @swapCoverIncoming.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} asks you to take their shift'**
+  String swapCoverIncoming(String name);
+
+  /// No description provided for @swapExchange.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange with {name}'**
+  String swapExchange(String name);
+
+  /// No description provided for @swapAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get swapAccept;
+
+  /// No description provided for @swapDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get swapDecline;
+
+  /// No description provided for @swapCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel request'**
+  String get swapCancel;
+
+  /// No description provided for @swapStatus_PENDING_PEER.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for colleague'**
+  String get swapStatus_PENDING_PEER;
+
+  /// No description provided for @swapStatus_PENDING_MANAGER.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for manager'**
+  String get swapStatus_PENDING_MANAGER;
+
+  /// No description provided for @swapStatus_APPROVED.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get swapStatus_APPROVED;
+
+  /// No description provided for @swapStatus_REJECTED.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected by manager'**
+  String get swapStatus_REJECTED;
+
+  /// No description provided for @swapStatus_DECLINED.
+  ///
+  /// In en, this message translates to:
+  /// **'Colleague declined'**
+  String get swapStatus_DECLINED;
+
+  /// No description provided for @swapStatus_CANCELLED.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get swapStatus_CANCELLED;
+
+  /// No description provided for @swapStatus_EXPIRED.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get swapStatus_EXPIRED;
+
+  /// No description provided for @swapAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap this shift'**
+  String get swapAskTitle;
+
+  /// No description provided for @swapAskButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap with a colleague'**
+  String get swapAskButton;
+
+  /// No description provided for @swapFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free that day: can take your shift'**
+  String get swapFree;
+
+  /// No description provided for @swapBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Has a shift: pick one to exchange'**
+  String get swapBusy;
+
+  /// No description provided for @swapNoColleagues.
+  ///
+  /// In en, this message translates to:
+  /// **'No colleagues in your branch.'**
+  String get swapNoColleagues;
+
+  /// No description provided for @swapReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (optional)'**
+  String get swapReason;
+
+  /// No description provided for @swapSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent. Your colleague will answer in the app.'**
+  String get swapSent;
+
+  /// No description provided for @moreAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'My attendance'**
+  String get moreAttendance;
+
+  /// No description provided for @moreAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'My account'**
+  String get moreAccount;
+
+  /// No description provided for @moreUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates'**
+  String get moreUpdates;
+
+  /// No description provided for @send.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get send;
+
+  /// No description provided for @errOvertimeNoDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No recorded overtime on that day.'**
+  String get errOvertimeNoDay;
+
+  /// No description provided for @errOvertimeBelowMinimum.
+  ///
+  /// In en, this message translates to:
+  /// **'Overtime is below the company minimum.'**
+  String get errOvertimeBelowMinimum;
+
+  /// No description provided for @errOvertimeDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'You already asked for that day.'**
+  String get errOvertimeDuplicate;
+
+  /// No description provided for @errOvertimeReview.
+  ///
+  /// In en, this message translates to:
+  /// **'A punch of that shift is still under review.'**
+  String get errOvertimeReview;
+
+  /// No description provided for @errOvertimeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Overtime requests are off.'**
+  String get errOvertimeOff;
+
+  /// No description provided for @errSwapStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'This shift has already started.'**
+  String get errSwapStarted;
+
+  /// No description provided for @errSwapBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'This colleague already works that day.'**
+  String get errSwapBusy;
+
+  /// No description provided for @errSwapYouBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'You already work on that day.'**
+  String get errSwapYouBusy;
+
+  /// No description provided for @errSwapAlreadyAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'This shift already has an open swap request.'**
+  String get errSwapAlreadyAsked;
+
+  /// No description provided for @errSwapOtherBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'The colleague must be in the same branch.'**
+  String get errSwapOtherBranch;
+
+  /// No description provided for @errSwapNotPending.
+  ///
+  /// In en, this message translates to:
+  /// **'This swap was already answered.'**
+  String get errSwapNotPending;
 }
 
 class _AppLocalizationsDelegate

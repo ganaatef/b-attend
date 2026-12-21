@@ -114,6 +114,29 @@ String apiErrorMessage(AppLocalizations l, ApiException error) {
       if (max is! num) return l.errAdvanceAboveSalary;
       if (max <= 0) return l.advancesNoneAvailable;
       return l.errAdvanceAboveLimit(formatMoney(l, max.round()));
+    case 'OVERTIME_NO_DAY':
+      return l.errOvertimeNoDay;
+    case 'OVERTIME_BELOW_MINIMUM':
+      return l.errOvertimeBelowMinimum;
+    case 'OVERTIME_DUPLICATE':
+      return l.errOvertimeDuplicate;
+    case 'OVERTIME_PUNCH_UNDER_REVIEW':
+      return l.errOvertimeReview;
+    case 'OVERTIME_OFF':
+      return l.errOvertimeOff;
+    case 'SHIFT_STARTED':
+    case 'SHIFT_HAS_PUNCHES':
+      return l.errSwapStarted;
+    case 'COLLEAGUE_BUSY':
+      return l.errSwapBusy;
+    case 'YOU_ARE_BUSY':
+      return l.errSwapYouBusy;
+    case 'ALREADY_ASKED':
+      return l.errSwapAlreadyAsked;
+    case 'OTHER_BRANCH':
+      return l.errSwapOtherBranch;
+    case 'NOT_PENDING':
+      return l.errSwapNotPending;
     default:
       return l.errUnknown(error.code);
   }

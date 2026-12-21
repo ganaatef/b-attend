@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
+import 'overtime_swaps.dart';
 import '../api/models.dart';
 import 'app_scope.dart';
 import 'attendance_screen.dart' show MonthPager;
@@ -199,6 +200,16 @@ class _ShiftCard extends StatelessWidget {
               ],
             ),
           ),
+          if (!off &&
+              !leave &&
+              day.id != null &&
+              (day.expectedStart?.isAfter(DateTime.now()) ?? false))
+            IconButton(
+              key: Key('schedule.swap.${day.id}'),
+              tooltip: l.swapAskButton,
+              icon: const Icon(Icons.swap_horiz),
+              onPressed: () => startShiftSwap(context, day),
+            ),
         ],
       ),
     );
