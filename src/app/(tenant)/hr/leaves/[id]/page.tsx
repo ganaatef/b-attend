@@ -11,6 +11,7 @@ import { getRolePermissions, type HrPermission } from "@/lib/hr/permissions";
 import { approveLeaveRequestAction, rejectLeaveRequestAction, cancelLeaveRequestAction } from "../../actions";
 import { CalendarDays, Lock } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
+import { DocumentLink } from "@/components/forms/DocumentLink";
 import { leaveTypeDisplayName } from "@/lib/hr/leave-rules";
 import { formatDayKey } from "@/lib/time/tenant-time";
 import { PageHeader } from "@/components/app/PageHeader";
@@ -26,6 +27,7 @@ function hasPerm(role: string, perm: HrPermission): boolean {
 export default async function LeaveRequestDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const statusLocale = await getLocale();
   const t = await getTranslations("hrLeaves");
+  const td = await getTranslations("documents");
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   if (session.role === "EMPLOYEE") return <NoAccess />;
@@ -114,6 +116,15 @@ export default async function LeaveRequestDetailPage({ params }: { params: Promi
           <CardContent><p className="text-sm text-muted-foreground whitespace-pre-wrap">{lr.reason}</p></CardContent>
         </Card>
       )}
+
+      <Card className="border-border p-4">
+        <p className="text-xs text-muted-foreground">{td("view")}</p>
+        {lr.attachmentId ? (
+          <div className="mt-1"><DocumentLink id={lr.attachmentId} label={td("attached")} /></div>
+        ) : (
+          <p className={`mt-1 text-sm ${lr.leaveType.requiresDocument ? "font-medium text-amber-700" : "text-muted-foreground"}`}>{td("missing")}</p>
+        )}
+      </Card>
 
       {lr.managerNotes && (
         <Card className="border-border">

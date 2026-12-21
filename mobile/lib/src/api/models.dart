@@ -368,6 +368,7 @@ class LeaveType {
     required this.name,
     this.code,
     this.nameAr,
+    this.requiresDocument = false,
   });
 
   factory LeaveType.fromJson(Map<String, dynamic> json) => LeaveType(
@@ -375,11 +376,15 @@ class LeaveType {
     name: _string(json['name']) ?? '',
     code: _string(json['code']),
     nameAr: _string(json['nameAr']),
+    requiresDocument: json['requiresDocument'] == true,
   );
 
   final String id;
   final String name;
   final String? code;
+
+  /// The employee must attach a document (sick leave: medical certificate).
+  final bool requiresDocument;
 
   /// Arabic name of a built-in leave type; null for names HR typed.
   final String? nameAr;
@@ -422,9 +427,11 @@ class LeaveRequest {
     this.endDate,
     this.reason,
     this.createdAt,
+    this.hasDocument = false,
   });
 
   factory LeaveRequest.fromJson(Map<String, dynamic> json) => LeaveRequest(
+    hasDocument: json['hasDocument'] == true,
     id: json['id'] as String,
     leaveType: LeaveType.fromJson(_map(json['leaveType'])),
     status: _string(json['status']) ?? 'PENDING',
@@ -443,6 +450,7 @@ class LeaveRequest {
   final DateTime? endDate;
   final String? reason;
   final DateTime? createdAt;
+  final bool hasDocument;
 }
 
 class RequestsOverview {

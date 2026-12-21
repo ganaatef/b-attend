@@ -22,6 +22,7 @@ import { HR_PERMISSION_IAM_MAP, getManagedBranchIds, type HrPermission } from "@
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { applyLeaveBalanceChange, checkLeaveBalance, ensureLeaveBalances } from "@/lib/hr/leave-balances";
 import { leaveDayKeys, leaveYear } from "@/lib/hr/leave-rules";
+import { isUploadedFile, prepareUpload, UPLOAD_ERROR_MESSAGES } from "@/lib/files/attachments";
 import { createLeaveRequest, LEAVE_REQUEST_ERROR_MESSAGES } from "@/lib/hr/leave-requests";
 import { releaseAdvancesFromPayrollRun } from "@/lib/hr/salary-advances";
 import { approveLeaveRequest, rejectLeaveRequest } from "@/lib/hr/leave-decisions";
@@ -542,7 +543,8 @@ const LeaveTypeSchema = z.object({
   paid: z.coerce.boolean().default(true),
   requiresApproval: z.coerce.boolean().default(true),
   annualAllowanceDays: z.coerce.number().int().min(0).default(0),
-  carryForwardAllowed: z.coerce.boolean().default(false),
+  carryForwardAllowed: z.boolean().default(false),
+  requiresDocument: z.boolean().default(false),
 });
 
 export async function createLeaveTypeAction(prev: any, formData: FormData) {
@@ -552,10 +554,12 @@ export async function createLeaveTypeAction(prev: any, formData: FormData) {
     const parsed = LeaveTypeSchema.safeParse({
       name: formData.get("name"),
       code: formData.get("code"),
-      paid: formData.get("paid") ?? true,
-      requiresApproval: formData.get("requiresApproval") ?? true,
+      // Unticked checkboxes are absent from the form, so read them as booleans.
+      paid: formData.get("paid") === "on",
+      requiresApproval: formData.get("requiresApproval") === "on",
       annualAllowanceDays: formData.get("annualAllowanceDays") ?? 0,
-      carryForwardAllowed: formData.get("carryForwardAllowed") ?? false,
+      carryForwardAllowed: formData.get("carryForwardAllowed") === "on",
+      requiresDocument: formData.get("requiresDocument") === "on",
     });
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message };
 
@@ -586,6 +590,7 @@ export async function updateLeaveTypeAction(leaveTypeId: string, data: Record<st
     if (data.requiresApproval !== undefined) updateData.requiresApproval = data.requiresApproval;
     if (data.annualAllowanceDays !== undefined) updateData.annualAllowanceDays = data.annualAllowanceDays;
     if (data.carryForwardAllowed !== undefined) updateData.carryForwardAllowed = data.carryForwardAllowed;
+    if (typeof data.requiresDocument === "boolean") updateData.requiresDocument = data.requiresDocument;
     if (data.active !== undefined) updateData.active = data.active;
     await db.leaveType.update({ where: { id: leaveTypeId }, data: updateData });
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "LEAVE_TYPE_UPDATED", entityType: "LeaveType", entityId: leaveTypeId });
@@ -634,6 +639,14 @@ const LeaveRequestSchema = z.object({
   reason: z.string().optional(),
 });
 
+
+/** Reads an optional supporting document from a form; null when none was sent. */
+async function documentFromForm(formData: FormData) {
+  const file = formData.get("document");
+  if (!isUploadedFile(file) || file.size === 0) return { ok: true as const, file: null };
+  return prepareUpload(file);
+}
+
 export async function createLeaveRequestAction(prev: any, formData: FormData) {
   try {
     const s = await requireHrSession();
@@ -653,6 +666,8 @@ export async function createLeaveRequestAction(prev: any, formData: FormData) {
     const canManageBalance = await hasPermission(s, "MANAGE_LEAVE_BALANCES", targetScope);
     if (!canApprove && !canManageBalance) return { ok: false, error: "Permission denied" };
 
+    const document = await documentFromForm(formData);
+    if (!document.ok) return { ok: false, error: UPLOAD_ERROR_MESSAGES[document.code] };
     const result = await createLeaveRequest({
       companyId: s.tenantId,
       employeeId: emp.id,
@@ -661,6 +676,9 @@ export async function createLeaveRequestAction(prev: any, formData: FormData) {
       endYmd: parsed.data.endDate,
       reason: parsed.data.reason,
       requestedById: s.userId,
+      document: document.file,
+      // HR may record it now and hold the paper copy.
+      allowMissingDocument: true,
     });
     if (!result.ok) return { ok: false, error: LEAVE_REQUEST_ERROR_MESSAGES[result.code] };
     const lr = result.request;
@@ -780,6 +798,8 @@ export async function createEmployeeLeaveRequestAction(prev: LeaveFormState, for
 
     if (!leaveTypeId || !startDate || !endDate) return { ok: false, error: "All fields are required", id: "" };
 
+    const document = await documentFromForm(formData);
+    if (!document.ok) return { ok: false, error: UPLOAD_ERROR_MESSAGES[document.code], id: "" };
     const result = await createLeaveRequest({
       companyId: s.tenantId,
       employeeId,
@@ -788,6 +808,7 @@ export async function createEmployeeLeaveRequestAction(prev: LeaveFormState, for
       endYmd: endDate,
       reason,
       requestedById: s.sub,
+      document: document.file,
     });
     if (!result.ok) return { ok: false, error: LEAVE_REQUEST_ERROR_MESSAGES[result.code], id: "" };
     const lr = result.request;

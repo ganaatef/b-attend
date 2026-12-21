@@ -6,6 +6,7 @@ import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { ensureDefaultLeaveTypes, ensureLeaveBalances } from "@/lib/hr/leave-balances";
 import { leaveTypeArabicName } from "@/lib/hr/leave-rules";
 import { createLeaveRequest } from "@/lib/hr/leave-requests";
+import { isUploadedFile, prepareUpload } from "@/lib/files/attachments";
 import { tenantToday } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 
@@ -45,13 +46,13 @@ export async function GET(request: NextRequest) {
     }),
     db.leaveType.findMany({
       where: { companyId: context.employee.companyId, active: true },
-      select: { id: true, name: true, code: true },
+      select: { id: true, name: true, code: true, requiresDocument: true },
       orderBy: { name: "asc" },
     }),
   ]);
 
   return NextResponse.json({
-    leaveTypes: leaveTypes.map(withArabicName),
+    leaveTypes: leaveTypes.map(({ requiresDocument, ...type }) => ({ ...withArabicName(type), requiresDocument })),
     balances: balances.map((balance) => ({
       id: balance.id,
       leaveType: withArabicName(balance.leaveType),
@@ -69,6 +70,7 @@ export async function GET(request: NextRequest) {
       daysCount: leave.daysCount,
       status: leave.status,
       reason: leave.reason,
+      hasDocument: leave.attachmentId !== null,
       createdAt: leave.createdAt,
     })),
   });
@@ -81,8 +83,31 @@ export async function POST(request: NextRequest) {
   const feature = await canUseHrFeature(context.employee.companyId, "hr_leave");
   if (!feature.allowed) return NextResponse.json({ error: "LEAVE_FEATURE_UNAVAILABLE" }, { status: 403 });
 
-  const parsed = CreateLeaveRequestSchema.safeParse(await request.json().catch(() => null));
+  // JSON, or multipart/form-data when a document (photo or PDF) comes along.
+  let body: unknown = null;
+  let documentFile: unknown = null;
+  if ((request.headers.get("content-type") ?? "").includes("multipart/form-data")) {
+    const form = await request.formData().catch(() => null);
+    if (form) {
+      body = {
+        leaveTypeId: form.get("leaveTypeId"),
+        startDate: form.get("startDate"),
+        endDate: form.get("endDate"),
+        reason: form.get("reason") || undefined,
+      };
+      documentFile = form.get("document");
+    }
+  } else {
+    body = await request.json().catch(() => null);
+  }
+  const parsed = CreateLeaveRequestSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "INVALID_LEAVE_REQUEST" }, { status: 400 });
+  let document: import("@/lib/files/attachments").PreparedFile | null = null;
+  if (isUploadedFile(documentFile) && documentFile.size > 0) {
+    const prepared = await prepareUpload(documentFile);
+    if (!prepared.ok) return NextResponse.json({ error: prepared.code }, { status: prepared.code === "FILE_TOO_LARGE" ? 413 : 415 });
+    document = prepared.file;
+  }
   const result = await createLeaveRequest({
     companyId: context.employee.companyId,
     employeeId: context.employee.id,
@@ -91,12 +116,13 @@ export async function POST(request: NextRequest) {
     endYmd: parsed.data.endDate,
     reason: parsed.data.reason,
     requestedById: context.user.id,
+    document,
   });
   if (!result.ok) {
     const status = result.code === "INVALID_DATE_RANGE" ? 400
       : result.code === "LEAVE_TYPE_NOT_FOUND" ? 404
       : result.code === "OVERLAPPING_LEAVE_REQUEST" ? 409
-      : 422;
+      : 422; // includes DOCUMENT_REQUIRED
     return NextResponse.json({ error: result.code }, { status });
   }
   const leaveRequest = result.request;
@@ -120,6 +146,7 @@ export async function POST(request: NextRequest) {
     daysCount: leaveRequest.daysCount,
     status: leaveRequest.status,
     reason: leaveRequest.reason,
+    hasDocument: leaveRequest.attachmentId !== null,
     createdAt: leaveRequest.createdAt,
   }, { status: 201 });
 }

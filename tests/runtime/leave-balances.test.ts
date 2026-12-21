@@ -221,7 +221,13 @@ describe("annual leave from the mobile app, approved on the web", () => {
 
   it("sick leave has no fixed cap and no balance row", async () => {
     const sick = await db.leaveType.findUniqueOrThrow({ where: { companyId_code: { companyId: tenantId, code: "SICK" } } });
-    const response = await postMobileRequest(mobileRequest("POST", { leaveTypeId: sick.id, startDate: `${NEXT_YEAR}-09-01`, endDate: `${NEXT_YEAR}-09-30` }));
+    // Sick leave needs the medical certificate (here a minimal PDF).
+    const form = new FormData();
+    form.set("leaveTypeId", sick.id);
+    form.set("startDate", `${NEXT_YEAR}-09-01`);
+    form.set("endDate", `${NEXT_YEAR}-09-30`);
+    form.set("document", new File([new TextEncoder().encode("%PDF-1.4\n%%EOF\n")], "certificate.pdf", { type: "application/pdf" }));
+    const response = await postMobileRequest(new NextRequest("http://localhost/api/mobile/requests", { method: "POST", headers: { authorization: `Bearer ${mobileToken}` }, body: form }));
     expect(response.status).toBe(201);
     expect((await response.json()).status).toBe("PENDING");
     expect(await db.leaveBalance.count({ where: { companyId: tenantId, leaveTypeId: sick.id } })).toBe(0);

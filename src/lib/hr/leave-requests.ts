@@ -10,6 +10,7 @@ import { dayKeyFromYmd, isYmd } from "@/lib/time/tenant-time";
 import { applyLeaveBalanceChange, checkLeaveBalance, ensureDefaultLeaveTypes } from "./leave-balances";
 import { leaveDaysCount, leaveYear } from "./leave-rules";
 import { countNonHolidayDays, loadHolidayYmds } from "@/lib/attendance/holidays";
+import { ATTACHMENT_PURPOSE, type PreparedFile } from "@/lib/files/attachments";
 
 /** Longest single leave request, in days. */
 export const MAX_LEAVE_REQUEST_DAYS = 366;
@@ -23,6 +24,13 @@ export interface CreateLeaveRequestInput {
   endYmd: string;
   reason?: string | null;
   requestedById: string | null;
+  /** Supporting document, already checked by prepareUpload. */
+  document?: PreparedFile | null;
+  /**
+   * HR recording leave for someone may skip a required document (they hold
+   * the paper copy). Employee self-service never sets this.
+   */
+  allowMissingDocument?: boolean;
 }
 
 export type CreateLeaveRequestError =
@@ -30,7 +38,8 @@ export type CreateLeaveRequestError =
   | "LEAVE_TYPE_NOT_FOUND"
   | "OVERLAPPING_LEAVE_REQUEST"
   | "INSUFFICIENT_LEAVE_BALANCE"
-  | "ONLY_PUBLIC_HOLIDAYS";
+  | "ONLY_PUBLIC_HOLIDAYS"
+  | "DOCUMENT_REQUIRED";
 
 export async function createLeaveRequest(input: CreateLeaveRequestInput) {
   if (!isYmd(input.startYmd) || !isYmd(input.endYmd)) return { ok: false as const, code: "INVALID_DATE_RANGE" as CreateLeaveRequestError };
@@ -48,6 +57,9 @@ export async function createLeaveRequest(input: CreateLeaveRequestInput) {
     where: { id: input.leaveTypeId, companyId: input.companyId, active: true },
   });
   if (!leaveType) return { ok: false as const, code: "LEAVE_TYPE_NOT_FOUND" as CreateLeaveRequestError };
+  if (leaveType.requiresDocument && !input.document && !input.allowMissingDocument) {
+    return { ok: false as const, code: "DOCUMENT_REQUIRED" as CreateLeaveRequestError };
+  }
 
   const overlap = await db.leaveRequest.findFirst({
     where: {
@@ -67,6 +79,21 @@ export async function createLeaveRequest(input: CreateLeaveRequestInput) {
   if (!fits.ok) return { ok: false as const, code: "INSUFFICIENT_LEAVE_BALANCE" as CreateLeaveRequestError, available: fits.available };
 
   const request = await db.$transaction(async (tx) => {
+    const attachment = input.document
+      ? await tx.fileAttachment.create({
+          data: {
+            companyId: input.companyId,
+            employeeId: input.employeeId,
+            uploadedById: input.requestedById,
+            purpose: ATTACHMENT_PURPOSE.LEAVE_EVIDENCE,
+            fileName: input.document.fileName,
+            mimeType: input.document.mimeType,
+            sizeBytes: input.document.sizeBytes,
+            data: input.document.data,
+          },
+          select: { id: true },
+        })
+      : null;
     const created = await tx.leaveRequest.create({
       data: {
         companyId: input.companyId,
@@ -78,6 +105,7 @@ export async function createLeaveRequest(input: CreateLeaveRequestInput) {
         reason: input.reason?.trim() || null,
         status: leaveType.requiresApproval ? "PENDING" : "APPROVED",
         requestedById: input.requestedById,
+        attachmentId: attachment?.id ?? null,
         ...(leaveType.requiresApproval ? {} : { approvedById: input.requestedById, approvedAt: new Date() }),
       },
       include: { leaveType: { select: { id: true, name: true, code: true } } },
@@ -96,4 +124,5 @@ export const LEAVE_REQUEST_ERROR_MESSAGES: Record<CreateLeaveRequestError, strin
   OVERLAPPING_LEAVE_REQUEST: "This leave overlaps another pending or approved leave",
   INSUFFICIENT_LEAVE_BALANCE: "Not enough leave balance",
   ONLY_PUBLIC_HOLIDAYS: "Every day of this leave is a public holiday",
+  DOCUMENT_REQUIRED: "This leave type needs a supporting document (for sick leave, the medical certificate)",
 };

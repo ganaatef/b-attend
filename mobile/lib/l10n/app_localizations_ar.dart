@@ -1679,4 +1679,50 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get zoneUnknown => 'ما قدرناش نحدد موقعك، فزرار تسجيل الحضور مش ظاهر.';
+
+  @override
+  String get docRequiredTitle => 'الشهادة المرضية (مطلوبة)';
+
+  @override
+  String get docOptionalTitle => 'مستند (اختياري)';
+
+  @override
+  String get docRequiredHint => 'صوّر الشهادة صورة واضحة، أو ارفع ملف PDF.';
+
+  @override
+  String get docTakePhoto => 'صوّر';
+
+  @override
+  String get docFromGallery => 'من الصور';
+
+  @override
+  String get docPdf => 'ملف PDF';
+
+  @override
+  String get docRemove => 'شيل';
+
+  @override
+  String get docAttached => 'مرفق مستند';
+
+  @override
+  String get docView => 'عرض المستند';
+
+  @override
+  String get docMissing => 'بدون مستند';
+
+  @override
+  String get docMustAttach => 'لازم ترفع المستند قبل الإرسال.';
+
+  @override
+  String get docTooLarge => 'الملف أكبر من ٤ ميجا.';
+
+  @override
+  String get errDocumentRequired =>
+      'نوع الإجازة ده محتاج مستند. ارفع الشهادة المرضية.';
+
+  @override
+  String get errFileType => 'مقبول صور أو ملف PDF بس.';
+
+  @override
+  String get docPdfOpenOnWeb => 'ده ملف PDF، افتحه من الموقع.';
 }

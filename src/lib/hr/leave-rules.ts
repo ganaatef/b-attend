@@ -22,6 +22,8 @@ export interface DefaultLeaveType {
   requiresApproval: boolean;
   annualAllowanceDays: number;
   carryForwardAllowed: boolean;
+  /** Employees must attach a document (sick leave: a medical certificate). */
+  requiresDocument?: boolean;
 }
 
 /**
@@ -33,7 +35,7 @@ export const DEFAULT_LEAVE_TYPES: readonly DefaultLeaveType[] = [
   { code: "ANNUAL", name: "Annual Leave", paid: true, requiresApproval: true, annualAllowanceDays: 21, carryForwardAllowed: false },
   { code: "CASUAL", name: "Casual Leave", paid: true, requiresApproval: true, annualAllowanceDays: 6, carryForwardAllowed: false },
   // Allowance 0: no fixed yearly cap; each request is approved on its merits.
-  { code: "SICK", name: "Sick Leave", paid: true, requiresApproval: true, annualAllowanceDays: 0, carryForwardAllowed: false },
+  { code: "SICK", name: "Sick Leave", paid: true, requiresApproval: true, annualAllowanceDays: 0, carryForwardAllowed: false, requiresDocument: true },
   { code: "UNPAID", name: "Unpaid Leave", paid: false, requiresApproval: true, annualAllowanceDays: 0, carryForwardAllowed: false },
 ];
 

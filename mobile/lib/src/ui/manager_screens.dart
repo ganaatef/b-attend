@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/staff_extras.dart';
 import 'app_scope.dart';
+import 'document_picker.dart';
 import 'fx.dart';
 import 'messages.dart';
 import 'theme.dart';
@@ -121,6 +122,20 @@ class _TeamInboxScreenState extends State<TeamInboxScreen> {
                               ).colorScheme.onSurfaceVariant,
                             ),
                           ),
+                        if (item.kind == 'LEAVE' && item.documentId != null)
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TextButton.icon(
+                              key: Key('team.doc.${item.id}'),
+                              onPressed: () => showDocument(
+                                context,
+                                item.documentId!,
+                                item.documentMime ?? '',
+                              ),
+                              icon: const Icon(Icons.attach_file),
+                              label: Text(l.docView),
+                            ),
+                          ),
                         const SizedBox(height: Gap.s),
                         Row(
                           children: [
@@ -165,7 +180,10 @@ class _TeamInboxScreenState extends State<TeamInboxScreen> {
     'OVERTIME' =>
       '${formatDate(locale, item.date)} · ${l.overtimeMinutes(item.minutes ?? 0)}',
     'LEAVE' => [
-      item.leaveType,
+      (Localizations.localeOf(context).languageCode == 'ar'
+              ? item.leaveTypeAr
+              : null) ??
+          item.leaveType,
       formatDate(locale, item.date),
       if (item.endDate != null && item.endDate != item.date)
         formatDate(locale, item.endDate),

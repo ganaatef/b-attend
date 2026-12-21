@@ -5,3 +5,6 @@
 -keep class com.baseflow.geolocator.** { *; }
 -keep class io.flutter.plugins.sharedpreferences.** { *; }
 -keep class io.flutter.plugins.firebase.** { *; }
+# Medical-certificate upload: camera/gallery and PDF pickers.
+-keep class io.flutter.plugins.imagepicker.** { *; }
+-keep class com.mr.flutter.plugin.filepicker.** { *; }

@@ -1699,4 +1699,51 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get zoneUnknown =>
       'We could not get your location, so the clock-in button is hidden.';
+
+  @override
+  String get docRequiredTitle => 'Medical certificate (required)';
+
+  @override
+  String get docOptionalTitle => 'Document (optional)';
+
+  @override
+  String get docRequiredHint =>
+      'Take a clear photo of the certificate, or upload a PDF.';
+
+  @override
+  String get docTakePhoto => 'Take photo';
+
+  @override
+  String get docFromGallery => 'From photos';
+
+  @override
+  String get docPdf => 'PDF file';
+
+  @override
+  String get docRemove => 'Remove';
+
+  @override
+  String get docAttached => 'Document attached';
+
+  @override
+  String get docView => 'View document';
+
+  @override
+  String get docMissing => 'No document';
+
+  @override
+  String get docMustAttach => 'Attach the document before sending.';
+
+  @override
+  String get docTooLarge => 'The file is larger than 4 MB.';
+
+  @override
+  String get errDocumentRequired =>
+      'This leave type needs a document. Attach the medical certificate.';
+
+  @override
+  String get errFileType => 'Only photos or PDF files are accepted.';
+
+  @override
+  String get docPdfOpenOnWeb => 'This is a PDF; open it on the website.';
 }

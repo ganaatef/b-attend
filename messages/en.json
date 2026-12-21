@@ -3857,5 +3857,20 @@
     "error_UNAUTHENTICATED": "Sign in again.",
     "error_UNEXPECTED": "Something went wrong. Try again.",
     "linkLabel": "Shift swaps"
+  },
+  "documents": {
+    "requiredLabel": "Document (required)",
+    "optionalLabel": "Document (optional)",
+    "choose": "Choose a photo or PDF (max 4 MB)",
+    "tooLarge": "The file is larger than 4 MB.",
+    "sickHint": "A clear photo of the medical certificate, or a PDF.",
+    "view": "View document",
+    "attached": "Document attached",
+    "missing": "No document",
+    "hrOptionalHint": "If you hold the paper copy, you can record the leave without it.",
+    "requiresDocument": "Needs document",
+    "requiresDocumentHint": "Employees must upload a document (e.g. a medical certificate)",
+    "turnOn": "Require document",
+    "turnOff": "Don't require document"
   }
 }

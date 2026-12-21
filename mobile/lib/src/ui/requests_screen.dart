@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/models.dart';
 import 'app_scope.dart';
+import 'document_picker.dart';
 import 'fx.dart';
 import 'messages.dart';
 import 'theme.dart';
@@ -130,6 +131,13 @@ class _RequestsScreenState extends State<RequestsScreen> {
                               icon: Icons.timelapse_outlined,
                               text: l.daysCount(request.daysCount),
                             ),
+                            if (request.hasDocument) ...[
+                              const SizedBox(height: Gap.xs),
+                              _IconLine(
+                                icon: Icons.attach_file,
+                                text: l.docAttached,
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -282,8 +290,16 @@ class _NewLeaveRequestScreenState extends State<NewLeaveRequestScreen> {
   final _reason = TextEditingController();
   String? _leaveTypeId;
   DateTimeRange? _dates;
+  PickedDocument? _document;
   bool _busy = false;
   String? _error;
+
+  bool get _needsDocument =>
+      widget.leaveTypes
+          .where((type) => type.id == _leaveTypeId)
+          .firstOrNull
+          ?.requiresDocument ??
+      false;
 
   @override
   void dispose() {
@@ -309,6 +325,10 @@ class _NewLeaveRequestScreenState extends State<NewLeaveRequestScreen> {
       setState(() => _error = l.pickDates);
       return;
     }
+    if (_needsDocument && _document == null) {
+      setState(() => _error = l.docMustAttach);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -319,6 +339,7 @@ class _NewLeaveRequestScreenState extends State<NewLeaveRequestScreen> {
         startDate: _dates!.start,
         endDate: _dates!.end,
         reason: _reason.text,
+        document: _document,
       );
       if (mounted) Navigator.of(context).pop(true);
     } on Object catch (error) {
@@ -388,6 +409,19 @@ class _NewLeaveRequestScreenState extends State<NewLeaveRequestScreen> {
                       maxLines: 3,
                       decoration: InputDecoration(labelText: l.leaveReason),
                     ),
+                    if (_leaveTypeId != null) ...[
+                      const SizedBox(height: 8),
+                      DocumentPickerCard(
+                        key: const Key('leave.document'),
+                        required: _needsDocument,
+                        value: _document,
+                        onChanged: (doc) => setState(() {
+                          _document = doc;
+                          _error = null;
+                        }),
+                        onError: (message) => setState(() => _error = message),
+                      ),
+                    ],
                     if (_error != null) ...[
                       const SizedBox(height: 8),
                       ErrorBanner(message: _error!),

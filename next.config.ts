@@ -39,6 +39,8 @@ const nextConfig: NextConfig = {
   // optional import; the app only writes workbooks and never uses the S3 reader.
   serverExternalPackages: ["exceljs"],
   reactStrictMode: true,
+  // Leave forms carry a photo or PDF of a certificate (checked to <= 4 MB).
+  experimental: { serverActions: { bodySizeLimit: "4.5mb" } },
   typescript: {
     ignoreBuildErrors: false,
   },

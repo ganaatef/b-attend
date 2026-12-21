@@ -3857,5 +3857,20 @@
     "error_UNAUTHENTICATED": "سجّل دخول تاني.",
     "error_UNEXPECTED": "حصلت مشكلة. جرّب تاني.",
     "linkLabel": "تبديل الورديات"
+  },
+  "documents": {
+    "requiredLabel": "المستند (مطلوب)",
+    "optionalLabel": "مستند (اختياري)",
+    "choose": "اختار صورة أو ملف PDF (حد أقصى ٤ ميجا)",
+    "tooLarge": "الملف أكبر من ٤ ميجا.",
+    "sickHint": "صورة واضحة للشهادة المرضية أو ملف PDF.",
+    "view": "عرض المستند",
+    "attached": "مرفق مستند",
+    "missing": "بدون مستند",
+    "hrOptionalHint": "لو المستند معاك ورق، تقدر تسجّل الإجازة من غيره.",
+    "requiresDocument": "تحتاج مستند",
+    "requiresDocumentHint": "الموظف لازم يرفع مستند (زي الشهادة المرضية)",
+    "turnOn": "اطلب مستند",
+    "turnOff": "شيل شرط المستند"
   }
 }

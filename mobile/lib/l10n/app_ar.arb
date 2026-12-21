@@ -501,5 +501,20 @@
   "zoneOutsideBody": "زرار تسجيل الحضور بيظهر لما تكون جوه {name}.",
   "zoneDistance": "على بعد حوالي {meters} متر (المسموح {radius} متر)",
   "zoneRecheck": "حدّث موقعي",
-  "zoneUnknown": "ما قدرناش نحدد موقعك، فزرار تسجيل الحضور مش ظاهر."
+  "zoneUnknown": "ما قدرناش نحدد موقعك، فزرار تسجيل الحضور مش ظاهر.",
+  "docRequiredTitle": "الشهادة المرضية (مطلوبة)",
+  "docOptionalTitle": "مستند (اختياري)",
+  "docRequiredHint": "صوّر الشهادة صورة واضحة، أو ارفع ملف PDF.",
+  "docTakePhoto": "صوّر",
+  "docFromGallery": "من الصور",
+  "docPdf": "ملف PDF",
+  "docRemove": "شيل",
+  "docAttached": "مرفق مستند",
+  "docView": "عرض المستند",
+  "docMissing": "بدون مستند",
+  "docMustAttach": "لازم ترفع المستند قبل الإرسال.",
+  "docTooLarge": "الملف أكبر من ٤ ميجا.",
+  "errDocumentRequired": "نوع الإجازة ده محتاج مستند. ارفع الشهادة المرضية.",
+  "errFileType": "مقبول صور أو ملف PDF بس.",
+  "docPdfOpenOnWeb": "ده ملف PDF، افتحه من الموقع."
 }

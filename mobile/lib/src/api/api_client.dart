@@ -96,6 +96,58 @@ class ApiClient {
     );
   }
 
+  /// Multipart POST: [fields] plus one file under [fileField].
+  Future<Map<String, dynamic>> postMultipart(
+    String path,
+    Map<String, String> fields, {
+    required String fileField,
+    required List<int> fileBytes,
+    required String fileName,
+  }) async {
+    return _send(() async {
+      final headers = await _headers(auth: true)
+        ..remove('content-type');
+      final request = http.MultipartRequest('POST', _uri(path))
+        ..headers.addAll(headers)
+        ..fields.addAll(fields)
+        ..files.add(
+          http.MultipartFile.fromBytes(
+            fileField,
+            fileBytes,
+            filename: fileName,
+          ),
+        );
+      return http.Response.fromStream(await _http.send(request));
+    }, auth: true);
+  }
+
+  /// Raw bytes of an authenticated GET (images, PDFs).
+  Future<({List<int> bytes, String contentType})> getBytes(String path) async {
+    http.Response response;
+    try {
+      response = await _http
+          .get(_uri(path), headers: await _headers(auth: true))
+          .timeout(timeout);
+    } on SocketException {
+      throw ApiException(ApiException.networkError);
+    } on TimeoutException {
+      throw ApiException(ApiException.networkError);
+    } on http.ClientException {
+      throw ApiException(ApiException.networkError);
+    }
+    if (response.statusCode == 401) onUnauthorized?.call();
+    if (response.statusCode != 200) {
+      throw ApiException(
+        'HTTP_${response.statusCode}',
+        statusCode: response.statusCode,
+      );
+    }
+    return (
+      bytes: response.bodyBytes,
+      contentType: response.headers['content-type'] ?? '',
+    );
+  }
+
   Future<Map<String, dynamic>> delete(String path) async {
     return _send(
       () async => _http.delete(_uri(path), headers: await _headers(auth: true)),

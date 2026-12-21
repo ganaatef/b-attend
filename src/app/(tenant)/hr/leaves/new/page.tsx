@@ -64,13 +64,13 @@ export default async function NewLeaveRequestPage() {
       select: { id: true, fullName: true, employeeCode: true },
       orderBy: { fullName: "asc" },
     }),
-    db.leaveType.findMany({ where: { companyId: tid, active: true }, select: { id: true, code: true, name: true }, orderBy: { name: "asc" } }),
+    db.leaveType.findMany({ where: { companyId: tid, active: true }, select: { id: true, code: true, name: true, requiresDocument: true }, orderBy: { name: "asc" } }),
   ]);
 
   return (
     <NewLeaveRequestClient
       employees={employees.map((e) => ({ id: e.id, label: `${e.fullName} (${e.employeeCode})` }))}
-      leaveTypes={leaveTypes.map((lt) => ({ id: lt.id, label: leaveTypeDisplayName(lt, isArabic) }))}
+      leaveTypes={leaveTypes.map((lt) => ({ id: lt.id, label: leaveTypeDisplayName(lt, isArabic), requiresDocument: lt.requiresDocument }))}
     />
   );
 }

@@ -14,6 +14,7 @@ import { formatNumber, formatDateTime } from "@/lib/utils";
 import { getTenantTimeZone } from "@/lib/auth/tenant";
 import { getRolePermissions, getManagedBranchIds, type HrPermission } from "@/lib/hr/permissions";
 import { approveLeaveRequestAction, rejectLeaveRequestAction } from "@/app/(tenant)/hr/actions";
+import { DocumentLink } from "@/components/forms/DocumentLink";
 import {
   User as UserIcon, Clock, ClipboardList, FileText, CalendarDays,
   GraduationCap, Package, AlertTriangle, Wallet, ScrollText, Lock,
@@ -43,6 +44,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
   const face = await getTranslations("employeeFaceVerification");
   const t = await getTranslations("employees");
   const tA = await getTranslations("approvals");
+  const td = await getTranslations("documents");
   const locale = await getLocale();
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
@@ -116,7 +118,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
     db.employeeDocument.findMany({ where: { employeeId: id }, orderBy: { createdAt: "desc" } }),
     db.employeeContract.findMany({ where: { employeeId: id }, orderBy: { startDate: "desc" } }),
     db.leaveBalance.findMany({ where: { companyId: tid, employeeId: id, year: currentYear }, include: { leaveType: true }, orderBy: { leaveType: { name: "asc" } } }),
-    db.leaveRequest.findMany({ where: { employeeId: id }, include: { leaveType: { select: { name: true, code: true, paid: true } } }, orderBy: { createdAt: "desc" }, take: 20 }),
+    db.leaveRequest.findMany({ where: { employeeId: id }, include: { leaveType: { select: { name: true, code: true, paid: true, requiresDocument: true } } }, orderBy: { createdAt: "desc" }, take: 20 }),
     db.trainingAssignment.findMany({ where: { employeeId: id }, include: { course: true }, orderBy: { createdAt: "desc" } }),
     db.assetAssignment.findMany({ where: { employeeId: id }, include: { asset: true }, orderBy: { createdAt: "desc" } }),
     db.employeeWarning.findMany({ where: { employeeId: id }, orderBy: { date: "desc" } }),
@@ -362,6 +364,11 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                           <p className="font-medium text-foreground">{leaveTypeDisplayName(lr.leaveType, isArabic)} · {lr.daysCount} {t("daysLabel")}</p>
                           <p className="text-muted-foreground">{formatDayKey(lr.startDate, locale)} — {formatDayKey(lr.endDate, locale)}</p>
                           {lr.reason && <p className="text-muted-foreground truncate max-w-[250px]">{lr.reason}</p>}
+                          {lr.attachmentId ? (
+                            <DocumentLink id={lr.attachmentId} label={td("view")} />
+                          ) : lr.leaveType.requiresDocument ? (
+                            <p className="font-medium text-amber-700">{td("missing")}</p>
+                          ) : null}
                         </div>
                         <div className="flex items-center gap-2">
                           <Badge variant={lr.status === "APPROVED" ? "default" : lr.status === "REJECTED" ? "destructive" : lr.status === "PENDING" ? "outline" : "outline"} className={lr.status === "APPROVED" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ""}>{getStatusLabel(lr.status, locale)}</Badge>

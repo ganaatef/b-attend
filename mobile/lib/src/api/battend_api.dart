@@ -186,15 +186,29 @@ class BAttendApi {
     required DateTime startDate,
     required DateTime endDate,
     String? reason,
+    ({List<int> bytes, String name})? document,
   }) async {
-    final json = await client.post('/api/mobile/requests', {
+    final fields = <String, String>{
       'leaveTypeId': leaveTypeId,
       'startDate': formatApiDate(startDate),
       'endDate': formatApiDate(endDate),
       if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
-    });
+    };
+    final json = document == null
+        ? await client.post('/api/mobile/requests', fields)
+        : await client.postMultipart(
+            '/api/mobile/requests',
+            fields,
+            fileField: 'document',
+            fileBytes: document.bytes,
+            fileName: document.name,
+          );
     return LeaveRequest.fromJson(json);
   }
+
+  /// An uploaded document (e.g. a medical certificate) the user may view.
+  Future<({List<int> bytes, String contentType})> attachment(String id) =>
+      client.getBytes('/api/mobile/attachments/$id');
 
   Future<AdvancesOverview> advances() async =>
       AdvancesOverview.fromJson(await client.get('/api/mobile/advances'));

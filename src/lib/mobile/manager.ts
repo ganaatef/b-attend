@@ -13,6 +13,7 @@ import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { decideOvertimeRequest } from "@/lib/attendance/overtime-decisions";
 import { decideShiftSwap } from "@/lib/schedules/shift-swaps";
 import { approveLeaveRequest, rejectLeaveRequest } from "@/lib/hr/leave-decisions";
+import { leaveTypeArabicName } from "@/lib/hr/leave-rules";
 import { decideSalaryAdvance } from "@/lib/hr/salary-advances";
 import { defaultDeductMonth } from "@/lib/hr/salary-advance-rules";
 import { tenantToday, ymdFromDayKey } from "@/lib/time/tenant-time";
@@ -79,6 +80,10 @@ export type InboxItem = {
   step?: number;
   days?: number;
   leaveType?: string | null;
+  /** Arabic name of a built-in leave type (null for custom names). */
+  leaveTypeAr?: string | null;
+  /** Supporting document (e.g. medical certificate), viewable at /api/mobile/attachments/{id}. */
+  document?: { id: string; mimeType: string } | null;
   amount?: number;
   currency?: string;
   reason: string | null;
@@ -116,12 +121,12 @@ export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): 
     }
   }
   if (hasTeam(scopes.leave)) {
-    const rows = await db.leaveRequest.findMany({ where: { companyId, status: "PENDING" }, include: { leaveType: { select: { name: true } } }, orderBy: { createdAt: "asc" }, take: 100 });
+    const rows = await db.leaveRequest.findMany({ where: { companyId, status: "PENDING" }, include: { leaveType: { select: { name: true, code: true } }, attachment: { select: { id: true, mimeType: true } } }, orderBy: { createdAt: "asc" }, take: 100 });
     await loadPeople(rows.map((r) => r.employeeId));
     for (const r of rows) {
       const p = people.get(r.employeeId);
       if (!p || !notMine(r.employeeId) || !inScope(scopes.leave, p)) continue;
-      items.push({ kind: "LEAVE", id: r.id, employee: person(r.employeeId), createdAt: r.createdAt.toISOString(), date: ymdFromDayKey(r.startDate), endDate: ymdFromDayKey(r.endDate), days: r.daysCount, leaveType: r.leaveType.name, reason: r.reason });
+      items.push({ kind: "LEAVE", id: r.id, employee: person(r.employeeId), createdAt: r.createdAt.toISOString(), date: ymdFromDayKey(r.startDate), endDate: ymdFromDayKey(r.endDate), days: r.daysCount, leaveType: r.leaveType.name, leaveTypeAr: leaveTypeArabicName(r.leaveType), document: r.attachment, reason: r.reason });
     }
   }
   if (hasTeam(scopes.advances) && (await canUseHrFeature(companyId, "hr_advances")).allowed) {

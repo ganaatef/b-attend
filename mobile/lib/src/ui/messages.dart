@@ -86,6 +86,12 @@ String apiErrorMessage(AppLocalizations l, ApiException error) {
       return l.errInvalidRequest;
     case 'INSUFFICIENT_LEAVE_BALANCE':
       return l.errInsufficientBalance;
+    case 'DOCUMENT_REQUIRED':
+      return l.errDocumentRequired;
+    case 'FILE_TOO_LARGE':
+      return l.docTooLarge;
+    case 'FILE_TYPE_NOT_ALLOWED':
+      return l.errFileType;
     case 'OVERLAPPING_LEAVE_REQUEST':
       return l.errOverlappingLeave;
     case 'LEAVE_FEATURE_UNAVAILABLE':

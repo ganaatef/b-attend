@@ -63,7 +63,7 @@ export default async function MyLeavePage() {
     }),
   ]);
 
-  const leaveTypes = leaveTypeRows.map((lt) => ({ id: lt.id, code: lt.code, name: leaveTypeDisplayName(lt, isArabic) }));
+  const leaveTypes = leaveTypeRows.map((lt) => ({ id: lt.id, code: lt.code, name: leaveTypeDisplayName(lt, isArabic), requiresDocument: lt.requiresDocument }));
   const leaveRequests = leaveRequestRows.map((lr) => ({
     ...lr,
     leaveType: { ...lr.leaveType, name: leaveTypeDisplayName(lr.leaveType, isArabic) },

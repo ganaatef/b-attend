@@ -397,6 +397,9 @@ class InboxItem {
     this.step = 1,
     this.days,
     this.leaveType,
+    this.leaveTypeAr,
+    this.documentId,
+    this.documentMime,
     this.amount,
     this.currency = 'EGP',
     this.reason,
@@ -414,6 +417,9 @@ class InboxItem {
     step: _int(j['step']) == 0 ? 1 : _int(j['step']),
     days: _intOrNull(j['days']),
     leaveType: _str(j['leaveType']),
+    leaveTypeAr: _str(j['leaveTypeAr']),
+    documentId: _str(_map(j['document'])['id']),
+    documentMime: _str(_map(j['document'])['mimeType']),
     amount: _intOrNull(j['amount']),
     currency: _str(j['currency']) ?? 'EGP',
     reason: _str(j['reason']),
@@ -430,6 +436,11 @@ class InboxItem {
   final int step;
   final int? days;
   final String? leaveType;
+  final String? leaveTypeAr;
+
+  /// Supporting document (e.g. medical certificate) for a leave request.
+  final String? documentId;
+  final String? documentMime;
   final int? amount;
   final String currency;
   final String? reason;

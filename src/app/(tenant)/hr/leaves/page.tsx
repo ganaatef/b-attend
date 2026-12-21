@@ -16,9 +16,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { hasHrPermission, getManagedBranchIds } from "@/lib/hr/permissions";
-import { approveLeaveRequestAction, rejectLeaveRequestAction, cancelLeaveRequestAction, createLeaveTypeAction, deleteLeaveTypeAction } from "../actions";
+import { approveLeaveRequestAction, rejectLeaveRequestAction, cancelLeaveRequestAction, createLeaveTypeAction, deleteLeaveTypeAction, updateLeaveTypeAction } from "../actions";
 import { CalendarDays, Download, Lock, Plus, CheckCircle2, XCircle, Clock, Trash2, Eye } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
+import { DocumentLink } from "@/components/forms/DocumentLink";
 import { PageHeader } from "@/components/app/PageHeader";
 import { CalendarDays as PageIcon } from "lucide-react";
 import { StatCard, StatGrid } from "@/components/app/StatCard";
@@ -35,6 +36,7 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
   const tid = session.tenantId;
   const { tab } = await searchParams;
   const t = await getTranslations("hrLeaves");
+  const td = await getTranslations("documents");
 
   const featureCheck = await canUseHrFeature(tid, "hr_leave");
   if (!featureCheck.allowed) {
@@ -77,7 +79,7 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
       where: { companyId: tid, ...branchFilter },
       include: {
         employee: { select: { id: true, fullName: true, employeeCode: true, branch: { select: { name: true } } } },
-        leaveType: { select: { name: true, code: true, paid: true } },
+        leaveType: { select: { name: true, code: true, paid: true, requiresDocument: true } },
       },
       orderBy: { createdAt: "desc" },
     }),
@@ -168,6 +170,11 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
                             {leaveTypeDisplayName(lr.leaveType, isArabic)} · {formatDayKey(lr.startDate, statusLocale)} — {formatDayKey(lr.endDate, statusLocale)} · {lr.daysCount} {lr.daysCount > 1 ? t("days") : t("day")}
                           </p>
                           {lr.reason && <p className="text-xs text-muted-foreground truncate max-w-[300px]">{lr.reason}</p>}
+                          {lr.attachmentId ? (
+                            <DocumentLink id={lr.attachmentId} label={td("view")} />
+                          ) : lr.leaveType.requiresDocument ? (
+                            <p className="text-xs font-medium text-amber-700">{td("missing")}</p>
+                          ) : null}
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -250,6 +257,9 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
                       <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
                         <input type="checkbox" name="requiresApproval" defaultChecked className="h-3.5 w-3.5" /> {t("requiresApproval")}
                       </label>
+                      <label className="flex items-center gap-1.5 text-xs text-muted-foreground" title={td("requiresDocumentHint")}>
+                        <input type="checkbox" name="requiresDocument" className="h-3.5 w-3.5" /> {td("requiresDocument")}
+                      </label>
                       <Button type="submit" size="sm" className="h-8">{t("add")}</Button>
                     </form>
                   </Card>
@@ -265,10 +275,18 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
                           <p className="font-medium text-foreground">{leaveTypeDisplayName(lt, isArabic)} <span className="text-xs text-muted-foreground">({lt.code})</span></p>
                           <p className="text-xs text-muted-foreground">
                             {t("daysPerYear", { count: lt.annualAllowanceDays })} · {lt.paid ? t("paid") : t("unpaid")} · {lt.requiresApproval ? t("requiresApproval") : t("autoApprove")} · {lt.carryForwardAllowed ? t("carryForward") : t("noCarryForward")}
+                            {lt.requiresDocument ? ` · ${td("requiresDocument")}` : ""}
                           </p>
                         </div>
                         <div className="flex items-center gap-2">
                           {!lt.active && <Badge variant="outline" className="text-xs">{t("inactive")}</Badge>}
+                          {canManageTypes && (
+                            <form action={async () => { "use server"; await updateLeaveTypeAction(lt.id, { requiresDocument: !lt.requiresDocument }); }}>
+                              <button type="submit" className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-muted" title={td("requiresDocumentHint")}>
+                                {lt.requiresDocument ? td("turnOff") : td("turnOn")}
+                              </button>
+                            </form>
+                          )}
                           {canManageTypes && (
                             <form action={async () => { "use server"; await deleteLeaveTypeAction(lt.id); }}>
                               <button type="submit" className="inline-flex items-center rounded-md p-1 text-destructive hover:bg-destructive/5">

@@ -3106,6 +3106,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'We could not get your location, so the clock-in button is hidden.'**
   String get zoneUnknown;
+
+  /// No description provided for @docRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Medical certificate (required)'**
+  String get docRequiredTitle;
+
+  /// No description provided for @docOptionalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Document (optional)'**
+  String get docOptionalTitle;
+
+  /// No description provided for @docRequiredHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a clear photo of the certificate, or upload a PDF.'**
+  String get docRequiredHint;
+
+  /// No description provided for @docTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get docTakePhoto;
+
+  /// No description provided for @docFromGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'From photos'**
+  String get docFromGallery;
+
+  /// No description provided for @docPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF file'**
+  String get docPdf;
+
+  /// No description provided for @docRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get docRemove;
+
+  /// No description provided for @docAttached.
+  ///
+  /// In en, this message translates to:
+  /// **'Document attached'**
+  String get docAttached;
+
+  /// No description provided for @docView.
+  ///
+  /// In en, this message translates to:
+  /// **'View document'**
+  String get docView;
+
+  /// No description provided for @docMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No document'**
+  String get docMissing;
+
+  /// No description provided for @docMustAttach.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach the document before sending.'**
+  String get docMustAttach;
+
+  /// No description provided for @docTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is larger than 4 MB.'**
+  String get docTooLarge;
+
+  /// No description provided for @errDocumentRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This leave type needs a document. Attach the medical certificate.'**
+  String get errDocumentRequired;
+
+  /// No description provided for @errFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'Only photos or PDF files are accepted.'**
+  String get errFileType;
+
+  /// No description provided for @docPdfOpenOnWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a PDF; open it on the website.'**
+  String get docPdfOpenOnWeb;
 }
 
 class _AppLocalizationsDelegate

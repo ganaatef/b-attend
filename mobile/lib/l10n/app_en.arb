@@ -915,5 +915,20 @@
     }
   },
   "zoneRecheck": "Check my location again",
-  "zoneUnknown": "We could not get your location, so the clock-in button is hidden."
+  "zoneUnknown": "We could not get your location, so the clock-in button is hidden.",
+  "docRequiredTitle": "Medical certificate (required)",
+  "docOptionalTitle": "Document (optional)",
+  "docRequiredHint": "Take a clear photo of the certificate, or upload a PDF.",
+  "docTakePhoto": "Take photo",
+  "docFromGallery": "From photos",
+  "docPdf": "PDF file",
+  "docRemove": "Remove",
+  "docAttached": "Document attached",
+  "docView": "View document",
+  "docMissing": "No document",
+  "docMustAttach": "Attach the document before sending.",
+  "docTooLarge": "The file is larger than 4 MB.",
+  "errDocumentRequired": "This leave type needs a document. Attach the medical certificate.",
+  "errFileType": "Only photos or PDF files are accepted.",
+  "docPdfOpenOnWeb": "This is a PDF; open it on the website."
 }

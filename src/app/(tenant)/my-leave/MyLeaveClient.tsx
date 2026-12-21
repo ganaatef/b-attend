@@ -13,8 +13,10 @@ import { createEmployeeLeaveRequestAction, cancelEmployeeLeaveRequestAction, typ
 import { Loader2, XCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ServerError } from "@/components/forms/ServerError";
+import { DocumentField } from "@/components/forms/DocumentField";
+import { DocumentLink } from "@/components/forms/DocumentLink";
 
-type LeaveType = { id: string; name: string; code: string };
+type LeaveType = { id: string; name: string; code: string; requiresDocument: boolean };
 type LeaveRequest = {
   id: string;
   leaveTypeId: string;
@@ -22,6 +24,7 @@ type LeaveRequest = {
   endDate: Date;
   daysCount: number;
   reason: string | null;
+  attachmentId: string | null;
   status: string;
   leaveType: { name: string; code: string };
   /** Start and end dates already formatted on the server (day keys read in UTC). */
@@ -35,12 +38,15 @@ function LeaveForm({ leaveTypes }: { leaveTypes: LeaveType[] }) {
   const [state, formAction] = useActionState<LeaveFormState, FormData>(createEmployeeLeaveRequestAction, { ok: false, error: "", id: "" });
   const { pending } = useFormStatus();
   const t = useTranslations("myLeave");
+  const td = useTranslations("documents");
+  const [typeId, setTypeId] = useState("");
+  const needsDocument = leaveTypes.find((lt) => lt.id === typeId)?.requiresDocument ?? false;
 
   return (
     <form action={formAction} className="space-y-3">
       <div>
         <Label htmlFor="leaveTypeId">{t("leaveTypeLabel")}</Label>
-        <Select name="leaveTypeId">
+        <Select name="leaveTypeId" value={typeId} onValueChange={setTypeId}>
           <SelectTrigger id="leaveTypeId"><SelectValue placeholder={t("selectLeaveType")} /></SelectTrigger>
           <SelectContent>
             {leaveTypes.map((lt) => (
@@ -63,6 +69,7 @@ function LeaveForm({ leaveTypes }: { leaveTypes: LeaveType[] }) {
         <Label htmlFor="reason">{t("reasonLabel")}</Label>
         <Textarea id="reason" name="reason" rows={3} placeholder={t("reasonPlaceholder")} />
       </div>
+      {typeId && <DocumentField key={typeId} required={needsDocument} hint={needsDocument ? td("sickHint") : undefined} />}
       {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
       {state.ok && <p className="text-xs text-brand-success">{t("submittedSuccess")}</p>}
       <Button type="submit" size="sm" disabled={pending}>
@@ -100,6 +107,7 @@ export function MyLeaveClient({
 }) {
   const pendingRequests = leaveRequests.filter((lr) => lr.status === "PENDING");
   const t = useTranslations("myLeave");
+  const td = useTranslations("documents");
 
   return (
     <>
@@ -127,6 +135,7 @@ export function MyLeaveClient({
                       {lr.startLabel} — {lr.endLabel} · {lr.daysCount} {lr.daysCount === 1 ? t("day") : t("daysPlural")}
                     </p>
                     {lr.reason && <p className="text-xs text-muted-foreground truncate max-w-[300px]">{lr.reason}</p>}
+                    {lr.attachmentId && <DocumentLink id={lr.attachmentId} label={td("view")} />}
                   </div>
                   <div className="flex items-center gap-2">
                     <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${PENDING_BADGE}`}>{t("pendingStatus")}</span>

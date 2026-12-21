@@ -403,28 +403,29 @@ model PlatformUser {
 }
 
 model Tenant {
-  id              String       @id @default(cuid())
+  fileAttachments FileAttachment[]
+  id              String           @id @default(cuid())
   name            String
   nameAr          String?
-  slug            String       @unique
+  slug            String           @unique
   ownerEmail      String
   ownerName       String
   ownerPhone      String
-  businessType    BusinessType @default(OTHER)
-  employeesCount  Int          @default(0)
-  branchesCount   Int          @default(0)
+  businessType    BusinessType     @default(OTHER)
+  employeesCount  Int              @default(0)
+  branchesCount   Int              @default(0)
   city            String?
-  status          TenantStatus @default(PENDING_ACTIVATION)
+  status          TenantStatus     @default(PENDING_ACTIVATION)
   preferredPlanId String?
-  preferredPlan   Plan?        @relation("TenantPreferredPlan", fields: [preferredPlanId], references: [id])
-  billingCycle    BillingCycle @default(MONTHLY)
+  preferredPlan   Plan?            @relation("TenantPreferredPlan", fields: [preferredPlanId], references: [id])
+  billingCycle    BillingCycle     @default(MONTHLY)
   message         String?
   activatedAt     DateTime?
   suspendedAt     DateTime?
   cancelledAt     DateTime?
   rejectedAt      DateTime?
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
   deletedAt       DateTime?
 
   subscription Subscription?
@@ -1888,6 +1889,8 @@ model LeaveType {
   requiresApproval    Boolean  @default(true)
   annualAllowanceDays Int      @default(0)
   carryForwardAllowed Boolean  @default(false)
+  /// Employees must attach a document (e.g. a medical certificate) to request it.
+  requiresDocument    Boolean  @default(false)
   active              Boolean  @default(true)
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
@@ -1961,6 +1964,9 @@ model LeaveRequest {
   rejectedAt    DateTime?
   managerNotes  String?
   attachmentUrl String?
+  /// Supporting document (e.g. medical certificate) stored in FileAttachment.
+  attachmentId  String?            @unique
+  attachment    FileAttachment?    @relation(fields: [attachmentId], references: [id], onDelete: SetNull)
   createdAt     DateTime           @default(now())
   updatedAt     DateTime           @updatedAt
 
@@ -2552,4 +2558,27 @@ model MissionRequest {
 
   @@index([companyId, status])
   @@index([companyId, employeeId, date])
+}
+
+/// A small uploaded file (photo or PDF) kept in the database, e.g. a medical
+/// certificate for sick leave. Images are re-encoded on upload (no EXIF).
+model FileAttachment {
+  id           String   @id @default(cuid())
+  companyId    String
+  tenant       Tenant   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  /// Employee the file is about.
+  employeeId   String?
+  uploadedById String?
+  /// What the file is for, e.g. LEAVE_EVIDENCE.
+  purpose      String
+  fileName     String
+  mimeType     String
+  sizeBytes    Int
+  data         Bytes
+  createdAt    DateTime @default(now())
+
+  leaveRequest LeaveRequest?
+
+  @@index([companyId])
+  @@index([employeeId])
 }

@@ -21,7 +21,7 @@ describe("default leave types", () => {
     expect(Object.keys(byCode)).toEqual(["ANNUAL", "CASUAL", "SICK", "UNPAID"]);
     expect(byCode.ANNUAL).toMatchObject({ paid: true, annualAllowanceDays: 21 });
     expect(byCode.CASUAL).toMatchObject({ paid: true, annualAllowanceDays: 6 });
-    expect(byCode.SICK).toMatchObject({ paid: true, annualAllowanceDays: 0, requiresApproval: true });
+    expect(byCode.SICK).toMatchObject({ paid: true, annualAllowanceDays: 0, requiresApproval: true, requiresDocument: true });
     expect(byCode.UNPAID).toMatchObject({ paid: false, annualAllowanceDays: 0 });
   });
 
