@@ -8,6 +8,7 @@ import 'src/api/battend_api.dart';
 import 'src/auth/auth_controller.dart';
 import 'src/auth/session_store.dart';
 import 'src/clock/clock_service.dart';
+import 'src/clock/offline_queue.dart';
 import 'src/clock/integrity_service.dart';
 import 'src/clock/location_service.dart';
 import 'src/config.dart';
@@ -37,6 +38,7 @@ Future<void> main() async {
     api: api,
     location: GeolocatorLocationService(),
     integrity: integrity,
+    offline: OfflinePunchQueue(PrefsOfflineStore()),
   );
   final locale = await LocaleController.load();
 

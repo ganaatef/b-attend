@@ -5,6 +5,7 @@ import '../api/battend_api.dart';
 import '../api/models.dart';
 import 'integrity_service.dart';
 import 'location_service.dart';
+import 'offline_queue.dart';
 
 enum ClockStage { locating, verifying, sending }
 
@@ -29,6 +30,14 @@ class ClockVerificationException implements Exception {
   String toString() => 'ClockVerificationException($code, $cause)';
 }
 
+/// No internet: the punch was saved on the phone and will be sent later.
+class ClockQueuedOffline implements Exception {
+  const ClockQueuedOffline(this.punch);
+  final QueuedPunch punch;
+  @override
+  String toString() => 'ClockQueuedOffline(${punch.type})';
+}
+
 /// Runs one clock-in / clock-out end to end:
 ///
 /// 1. high-accuracy GPS fix; refuse if Android marks it as mocked;
@@ -44,7 +53,10 @@ class ClockService {
     String Function()? idGenerator,
     Future<void> Function(Duration)? delay,
     this.maxNetworkRetries = 2,
-  }) : _api = api,
+    this.offline,
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now,
+       _api = api,
        _location = location,
        _integrity = integrity,
        _newId = idGenerator ?? (() => const Uuid().v4()),
@@ -57,22 +69,22 @@ class ClockService {
   final Future<void> Function(Duration) _delay;
   final int maxNetworkRetries;
 
+  /// When set, a punch made with no internet is kept and sent later.
+  final OfflinePunchQueue? offline;
+  final DateTime Function() _now;
+
   LocationService get location => _location;
 
   Future<ClockResult> clock(
     String type, {
     void Function(ClockStage stage)? onStage,
   }) async {
+    final pressedAt = _now();
     onStage?.call(ClockStage.locating);
     final fix = await _location.currentFix();
     if (fix.isMocked) throw const MockLocationException();
 
-    onStage?.call(ClockStage.verifying);
-    final challenge = await _api.clockChallenge();
-    final verification = await _verification(challenge);
-
-    onStage?.call(ClockStage.sending);
-    final body = <String, dynamic>{
+    final base = <String, dynamic>{
       'type': type,
       'latitude': fix.latitude,
       'longitude': fix.longitude,
@@ -81,9 +93,41 @@ class ClockService {
       // Only non-mocked fixes reach this point; the server believes `false`
       // only together with a verified Play Integrity verdict.
       'locationSignals': {'isMocked': false},
-      'verification': ?verification,
     };
-    return _postWithRetry(body);
+
+    // Older punches still waiting on the phone go first, in order.
+    final queue = offline;
+    if (queue != null && (await queue.pending()).isNotEmpty) {
+      final synced = await queue.sync(_api);
+      if (synced.left > 0) return _queue(queue, type, pressedAt, base);
+    }
+
+    try {
+      onStage?.call(ClockStage.verifying);
+      final challenge = await _api.clockChallenge();
+      final verification = await _verification(challenge);
+
+      onStage?.call(ClockStage.sending);
+      return await _postWithRetry({...base, 'verification': ?verification});
+    } on ApiException catch (error) {
+      if (queue == null || !error.isNetworkError) rethrow;
+      return _queue(queue, type, pressedAt, base);
+    }
+  }
+
+  Future<Never> _queue(
+    OfflinePunchQueue queue,
+    String type,
+    DateTime pressedAt,
+    Map<String, dynamic> base,
+  ) async {
+    final punch = QueuedPunch(
+      type: type,
+      capturedAt: pressedAt,
+      body: {...base, 'offlineCapturedAt': pressedAt.toUtc().toIso8601String()},
+    );
+    await queue.add(punch);
+    throw ClockQueuedOffline(punch);
   }
 
   double _clampAccuracy(double value) {

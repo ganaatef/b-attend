@@ -589,5 +589,46 @@
   "closingAbsentNote": "الغياب اللي ما يتسوّاش بيتخصم في المرتب.",
   "closingClockedIn": "حضور {time}",
   "teamInboxNav": "التقفيل",
-  "payslipPdf": "كشف المرتب PDF"
+  "payslipPdf": "كشف المرتب PDF",
+  "offlineSavedTitle": "اتسجلت أوفلاين",
+  "offlineSavedBody": "مفيش نت دلوقتي. البصمة اتحفظت على الموبايل الساعة {time} وهتتبعت لوحدها أول ما النت يرجع، والمدير هيراجعها.",
+  "@offlineSavedBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineBannerTitle": "مفيش نت",
+  "offlineBannerBody": "بتشوف آخر بيانات محفوظة. تقدر تبصم عادي وهتتبعت لما النت يرجع.",
+  "offlineQueued": "{count, plural, =1{بصمة واحدة مستنية تتبعت} =2{بصمتين مستنيين يتبعتوا} other{{count} بصمات مستنية تتبعت}}",
+  "@offlineQueued": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineSynced": "{count, plural, =1{اتبعتت البصمة اللي اتسجلت أوفلاين} other{اتبعتت {count} بصمات اتسجلت أوفلاين}}",
+  "@offlineSynced": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineRejected": "بصمة الساعة {time} اترفضت: {reason}",
+  "@offlineRejected": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "errorOfflineTooOld": "البصمة اتأخرت أكتر من 24 ساعة. اطلب تعديل حضور من المدير.",
+  "errorOfflineOutOfOrder": "اتسجلت بصمة بعدها خلاص. اطلب تعديل حضور لو محتاج.",
+  "errorOfflineTimeInvalid": "ساعة الموبايل مش مظبوطة. ظبط الوقت التلقائي وحاول تاني."
 }

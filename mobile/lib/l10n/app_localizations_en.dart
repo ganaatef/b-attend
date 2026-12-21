@@ -1998,4 +1998,58 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get payslipPdf => 'Payslip PDF';
+
+  @override
+  String get offlineSavedTitle => 'Saved offline';
+
+  @override
+  String offlineSavedBody(String time) {
+    return 'No internet right now. The punch was saved on the phone at $time and will be sent automatically when you\'re back online; your manager will review it.';
+  }
+
+  @override
+  String get offlineBannerTitle => 'No internet';
+
+  @override
+  String get offlineBannerBody =>
+      'You\'re seeing the last saved data. You can still clock; it will be sent when you\'re back online.';
+
+  @override
+  String offlineQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count punches waiting to be sent',
+      one: '1 punch waiting to be sent',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String offlineSynced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count offline punches were sent',
+      one: 'Your offline punch was sent',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String offlineRejected(String time, String reason) {
+    return 'The $time punch was refused: $reason';
+  }
+
+  @override
+  String get errorOfflineTooOld =>
+      'The punch is more than 24 hours old. Ask your manager for an attendance fix.';
+
+  @override
+  String get errorOfflineOutOfOrder =>
+      'A later punch is already recorded. Ask for an attendance fix if needed.';
+
+  @override
+  String get errorOfflineTimeInvalid =>
+      'The phone\'s clock is wrong. Turn on automatic time and try again.';
 }

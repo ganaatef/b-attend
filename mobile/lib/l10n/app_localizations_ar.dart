@@ -1975,4 +1975,59 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get payslipPdf => 'كشف المرتب PDF';
+
+  @override
+  String get offlineSavedTitle => 'اتسجلت أوفلاين';
+
+  @override
+  String offlineSavedBody(String time) {
+    return 'مفيش نت دلوقتي. البصمة اتحفظت على الموبايل الساعة $time وهتتبعت لوحدها أول ما النت يرجع، والمدير هيراجعها.';
+  }
+
+  @override
+  String get offlineBannerTitle => 'مفيش نت';
+
+  @override
+  String get offlineBannerBody =>
+      'بتشوف آخر بيانات محفوظة. تقدر تبصم عادي وهتتبعت لما النت يرجع.';
+
+  @override
+  String offlineQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count بصمات مستنية تتبعت',
+      two: 'بصمتين مستنيين يتبعتوا',
+      one: 'بصمة واحدة مستنية تتبعت',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String offlineSynced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'اتبعتت $count بصمات اتسجلت أوفلاين',
+      one: 'اتبعتت البصمة اللي اتسجلت أوفلاين',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String offlineRejected(String time, String reason) {
+    return 'بصمة الساعة $time اترفضت: $reason';
+  }
+
+  @override
+  String get errorOfflineTooOld =>
+      'البصمة اتأخرت أكتر من 24 ساعة. اطلب تعديل حضور من المدير.';
+
+  @override
+  String get errorOfflineOutOfOrder =>
+      'اتسجلت بصمة بعدها خلاص. اطلب تعديل حضور لو محتاج.';
+
+  @override
+  String get errorOfflineTimeInvalid =>
+      'ساعة الموبايل مش مظبوطة. ظبط الوقت التلقائي وحاول تاني.';
 }

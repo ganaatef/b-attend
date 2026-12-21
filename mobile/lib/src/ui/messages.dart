@@ -39,6 +39,12 @@ String apiErrorMessage(AppLocalizations l, ApiException error) {
   switch (error.code) {
     case ApiException.networkError:
       return l.errNetwork;
+    case 'OFFLINE_TOO_OLD':
+      return l.errorOfflineTooOld;
+    case 'OFFLINE_OUT_OF_ORDER':
+      return l.errorOfflineOutOfOrder;
+    case 'OFFLINE_TIME_INVALID':
+      return l.errorOfflineTimeInvalid;
     case 'INVALID_CREDENTIALS':
       return l.errInvalidCredentials;
     case 'WORKSPACE_REQUIRED':

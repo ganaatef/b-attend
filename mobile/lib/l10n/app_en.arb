@@ -1003,5 +1003,46 @@
   "closingAbsentNote": "Absences left as they are are deducted from pay.",
   "closingClockedIn": "Clock-in {time}",
   "teamInboxNav": "Month closing",
-  "payslipPdf": "Payslip PDF"
+  "payslipPdf": "Payslip PDF",
+  "offlineSavedTitle": "Saved offline",
+  "offlineSavedBody": "No internet right now. The punch was saved on the phone at {time} and will be sent automatically when you're back online; your manager will review it.",
+  "@offlineSavedBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineBannerTitle": "No internet",
+  "offlineBannerBody": "You're seeing the last saved data. You can still clock; it will be sent when you're back online.",
+  "offlineQueued": "{count, plural, =1{1 punch waiting to be sent} other{{count} punches waiting to be sent}}",
+  "@offlineQueued": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineSynced": "{count, plural, =1{Your offline punch was sent} other{{count} offline punches were sent}}",
+  "@offlineSynced": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineRejected": "The {time} punch was refused: {reason}",
+  "@offlineRejected": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "errorOfflineTooOld": "The punch is more than 24 hours old. Ask your manager for an attendance fix.",
+  "errorOfflineOutOfOrder": "A later punch is already recorded. Ask for an attendance fix if needed.",
+  "errorOfflineTimeInvalid": "The phone's clock is wrong. Turn on automatic time and try again."
 }

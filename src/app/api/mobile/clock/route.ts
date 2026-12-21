@@ -25,6 +25,12 @@ import {
 } from "@/lib/attendance/verification-challenge";
 import { consumeBiometricVerificationSession } from "@/lib/attendance/biometric-identity";
 import { resolveMockLocationRisk } from "@/lib/attendance/location-signals";
+import { formatTenantTime } from "@/lib/time/tenant-time";
+
+/** An offline punch may be sent up to this long after it was made on the phone. */
+const OFFLINE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+/** Allowed phone-clock drift into the future. */
+const OFFLINE_FUTURE_SKEW_MS = 2 * 60 * 1000;
 
 const VerificationSchema = z.object({
   challengeId: z.string().min(1),
@@ -49,6 +55,12 @@ const ClockSchema = z.object({
   idempotencyKey: z.string().uuid(),
   verification: VerificationSchema.optional(),
   locationSignals: LocationSignalsSchema.optional(),
+  /**
+   * Set when the phone had no internet: the time the employee pressed the
+   * button. The punch is saved at that time and always goes to manager review,
+   * because the phone's clock can't be trusted.
+   */
+  offlineCapturedAt: z.string().datetime({ offset: true }).optional(),
 }).strict();
 
 const replaySelect = {
@@ -116,11 +128,30 @@ export async function POST(request: NextRequest) {
     return replayResponse(duplicate);
   }
 
+  const serverNow = new Date();
+  const capturedAt = input.offlineCapturedAt ? new Date(input.offlineCapturedAt) : null;
+  if (capturedAt) {
+    if (capturedAt.getTime() > serverNow.getTime() + OFFLINE_FUTURE_SKEW_MS) {
+      return NextResponse.json({ error: "OFFLINE_TIME_INVALID" }, { status: 422 });
+    }
+    if (capturedAt.getTime() < serverNow.getTime() - OFFLINE_MAX_AGE_MS) {
+      return NextResponse.json({ error: "OFFLINE_TOO_OLD" }, { status: 422 });
+    }
+    // Something was already recorded after this moment (another punch, or a
+    // manager's entry): saving it now would break the in/out order.
+    const later = await db.punch.findFirst({
+      where: { companyId: context.employee.companyId, employeeId: context.employee.id, status: { not: "REJECTED" }, timestamp: { gt: capturedAt } },
+      select: { id: true },
+    });
+    if (later) return NextResponse.json({ error: "OFFLINE_OUT_OF_ORDER" }, { status: 409 });
+  }
+
   // The punch joins the shift whose window contains now (a clock-out joins
   // its open clock-in's day), so night shifts can clock out after midnight.
+  // An offline punch is placed at the moment it was made on the phone.
   const [settings, clock] = await Promise.all([
     db.companySettings.findUnique({ where: { companyId: context.employee.companyId } }),
-    resolveClockContext({ companyId: context.employee.companyId, employeeId: context.employee.id }),
+    resolveClockContext({ companyId: context.employee.companyId, employeeId: context.employee.id, now: capturedAt ?? undefined }),
   ]);
   const { now } = clock;
   const { dayKey, schedule } = clock.forType(input.type);
@@ -173,7 +204,8 @@ export async function POST(request: NextRequest) {
       { status: 503 },
     );
   }
-  if (requiredCapabilities.length > 0 && !input.verification) {
+  // Offline punches can't fetch a verification challenge; they are reviewed by a manager instead.
+  if (requiredCapabilities.length > 0 && !input.verification && !capturedAt) {
     return NextResponse.json(
       { error: "VERIFICATION_REQUIRED", requiredCapabilities },
       { status: 422 },
@@ -258,7 +290,7 @@ export async function POST(request: NextRequest) {
     onApprovedMission: !!missionId,
     requireApprovalOutsideGeofence: settings?.requireApprovalOutsideGeofence ?? true,
   });
-  const needsApproval = trust.decision === "REVIEW" || geofenceReviewRequired;
+  const needsApproval = trust.decision === "REVIEW" || geofenceReviewRequired || !!capturedAt;
   const punchStatus = trust.decision === "REJECT"
     ? "REJECTED" as const
     : needsApproval
@@ -285,7 +317,11 @@ export async function POST(request: NextRequest) {
     locationSignals: input.locationSignals ?? null,
     verification: verificationAudit,
     trust: persistedTrust,
+    ...(capturedAt ? { offline: { capturedAt: capturedAt.toISOString(), syncedAt: serverNow.toISOString() } } : {}),
   });
+  const offlineReason = capturedAt
+    ? `بصمة أوفلاين: اتسجلت على الموبايل ${formatTenantTime(capturedAt, clock.timeZone, "ar-EG")} واتبعتت ${formatTenantTime(serverNow, clock.timeZone, "ar-EG")}`
+    : null;
   const userAgent = request.headers.get("user-agent")?.slice(0, 500) ?? "B-Attend Staff";
 
   let punch;
@@ -349,7 +385,9 @@ export async function POST(request: NextRequest) {
             branchId: context.employee.branchId,
             date: dayKey,
             type: insideGeofence ? "ATTENDANCE_ADJUSTMENT" : "OUTSIDE_GEOFENCE",
-            reason: insideGeofence
+            reason: offlineReason
+              ? `${offlineReason}${insideGeofence ? "" : ` — برّه منطقة الشغل (${Math.round(distanceMeters)}م)`}`
+              : insideGeofence
               ? `Attendance Trust Engine review (${trust.riskLevel}, ${trust.score}/100)`
               : `Outside geofence (${Math.round(distanceMeters)}m) — Trust ${trust.score}/100`,
             originalData: JSON.stringify({
@@ -358,6 +396,7 @@ export async function POST(request: NextRequest) {
               longitude: input.longitude,
               distanceMeters,
               insideGeofence,
+              ...(capturedAt ? { offlineCapturedAt: capturedAt.toISOString(), syncedAt: serverNow.toISOString() } : {}),
             }),
             requestedData: JSON.stringify({ trust: persistedTrust, verification: verificationAudit }),
             status: "PENDING",
@@ -376,7 +415,7 @@ export async function POST(request: NextRequest) {
           action: input.type,
           entityType: "Punch",
           entityId: created.id,
-          reason: "B-Attend Staff mobile app",
+          reason: capturedAt ? "B-Attend Staff mobile app (offline punch)" : "B-Attend Staff mobile app",
           userAgent,
           afterData: JSON.stringify({
             insideGeofence,
@@ -394,6 +433,7 @@ export async function POST(request: NextRequest) {
             dayType: rules.dayType,
             workRule: rules.decision,
             missionId,
+            offlineCapturedAt: capturedAt?.toISOString() ?? null,
           }),
         },
       });
@@ -448,5 +488,6 @@ export async function POST(request: NextRequest) {
       reviewStatus: punchStatus === "NEEDS_APPROVAL" ? "PENDING" : "NOT_REQUIRED",
     },
     approvalRequired: punchStatus === "NEEDS_APPROVAL",
+    offline: !!capturedAt,
   }, { status: 201 });
 }

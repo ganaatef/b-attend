@@ -3634,6 +3634,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Payslip PDF'**
   String get payslipPdf;
+
+  /// No description provided for @offlineSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved offline'**
+  String get offlineSavedTitle;
+
+  /// No description provided for @offlineSavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet right now. The punch was saved on the phone at {time} and will be sent automatically when you\'re back online; your manager will review it.'**
+  String offlineSavedBody(String time);
+
+  /// No description provided for @offlineBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet'**
+  String get offlineBannerTitle;
+
+  /// No description provided for @offlineBannerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re seeing the last saved data. You can still clock; it will be sent when you\'re back online.'**
+  String get offlineBannerBody;
+
+  /// No description provided for @offlineQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 punch waiting to be sent} other{{count} punches waiting to be sent}}'**
+  String offlineQueued(int count);
+
+  /// No description provided for @offlineSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Your offline punch was sent} other{{count} offline punches were sent}}'**
+  String offlineSynced(int count);
+
+  /// No description provided for @offlineRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The {time} punch was refused: {reason}'**
+  String offlineRejected(String time, String reason);
+
+  /// No description provided for @errorOfflineTooOld.
+  ///
+  /// In en, this message translates to:
+  /// **'The punch is more than 24 hours old. Ask your manager for an attendance fix.'**
+  String get errorOfflineTooOld;
+
+  /// No description provided for @errorOfflineOutOfOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'A later punch is already recorded. Ask for an attendance fix if needed.'**
+  String get errorOfflineOutOfOrder;
+
+  /// No description provided for @errorOfflineTimeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone\'s clock is wrong. Turn on automatic time and try again.'**
+  String get errorOfflineTimeInvalid;
 }
 
 class _AppLocalizationsDelegate

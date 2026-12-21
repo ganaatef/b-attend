@@ -8,6 +8,7 @@ import 'month_tracker.dart';
 import '../api/models.dart';
 import '../clock/clock_service.dart';
 import '../clock/location_service.dart';
+import '../api/api_client.dart';
 import 'app_scope.dart';
 import 'forgot_clock_out.dart';
 import 'clock_widgets.dart';
@@ -37,6 +38,87 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   Future<HomeData>? _future;
   ClockStage? _stage;
+
+  /// The last load had no internet: the home shows the last saved screen.
+  bool _offlineMode = false;
+
+  /// Punches made with no internet that are still on the phone.
+  int _queued = 0;
+  Timer? _syncTimer;
+
+  @override
+  void dispose() {
+    _syncTimer?.cancel();
+    super.dispose();
+  }
+
+  /// While punches wait on the phone, try to send them every minute.
+  void _scheduleSync() {
+    _syncTimer?.cancel();
+    if (_queued == 0 && !_offlineMode) return;
+    _syncTimer = Timer(const Duration(minutes: 1), () {
+      if (mounted && _stage == null) unawaited(_refresh());
+    });
+  }
+
+  /// Sends waiting offline punches and tells the employee what happened.
+  Future<void> _syncQueued() async {
+    final scope = AppScope.of(context);
+    final queue = scope.clock.offline;
+    if (queue == null) return;
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final localeTag = Localizations.localeOf(context).toLanguageTag();
+    try {
+      final result = await queue.sync(scope.api);
+      if (result.sent > 0) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l.offlineSynced(result.sent))),
+        );
+      }
+      for (final rejected in result.rejected) {
+        messenger.showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 8),
+            content: Text(
+              l.offlineRejected(
+                formatTime(localeTag, rejected.punch.capturedAt.toLocal()),
+                errorMessage(l, ApiException(rejected.code)),
+              ),
+            ),
+          ),
+        );
+      }
+    } on Object {
+      // Tried again on the next load.
+    }
+    final left = (await queue.pending()).length;
+    if (mounted) setState(() => _queued = left);
+  }
+
+  /// The dashboard, or the last one saved on the phone when there is no
+  /// internet (with the next action moved on by punches still waiting).
+  Future<(Dashboard, bool)> _dashboard() async {
+    final scope = AppScope.of(context);
+    final store = scope.clock.offline?.store;
+    try {
+      final json = await scope.api.dashboardJson();
+      if (store != null) unawaited(store.saveDashboard(json));
+      return (Dashboard.fromJson(json), false);
+    } on ApiException catch (error) {
+      if (!error.isNetworkError || store == null) rethrow;
+      final saved = await store.loadDashboard();
+      if (saved == null) rethrow;
+      final queued = await scope.clock.offline!.pending();
+      final json = Map<String, dynamic>.from(saved);
+      if (queued.isNotEmpty) {
+        json['nextAction'] = queued.last.type == PunchType.clockIn
+            ? PunchType.clockOut
+            : PunchType.clockIn;
+      }
+      return (Dashboard.fromJson(json), true);
+    }
+  }
 
   /// The company's today from the last missions answer.
   DateTime? _missionsToday;
@@ -132,17 +214,29 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<HomeData> _load() async {
     _loads++;
     final api = AppScope.of(context).api;
+    await _syncQueued();
+    if (!mounted) throw StateError('disposed');
     final results = await Future.wait<Object?>([
-      api.dashboard(),
-      api.schedule(),
+      _dashboard(),
+      api.schedule().then<List<ScheduleDay>>(
+        (value) => value,
+        onError: (Object error) {
+          if (error is ApiException && error.isNetworkError) {
+            return const <ScheduleDay>[];
+          }
+          throw error;
+        },
+      ),
       api.missions().then<MissionsOverview?>(
         (value) => value,
         onError: (Object _) => null,
       ),
     ]);
-    final dashboard = results[0] as Dashboard;
+    final (dashboard, offline) = results[0] as (Dashboard, bool);
     final schedule = results[1] as List<ScheduleDay>;
     final missions = results[2] as MissionsOverview?;
+    if (mounted) setState(() => _offlineMode = offline);
+    _scheduleSync();
     final today = DateUtils.dateOnly(DateTime.now());
     final upcoming = schedule
         .where((day) => day.date != null && day.date!.isAfter(today))
@@ -150,7 +244,7 @@ class _HomeScreenState extends State<HomeScreen> {
         .toList();
     _missionsToday = missions?.today;
     unawaited(_checkZone(dashboard.clockZones));
-    unawaited(_checkMissingOut());
+    if (!offline) unawaited(_checkMissingOut());
     return HomeData(dashboard, upcoming, missions);
   }
 
@@ -185,6 +279,39 @@ class _HomeScreenState extends State<HomeScreen> {
       });
       final requestMission = await showClockResult(context, result);
       if (requestMission && mounted) await _requestMission();
+      if (mounted) await _refresh();
+    } on ClockQueuedOffline catch (queued) {
+      if (!mounted) return;
+      final left = (await scope.clock.offline?.pending())?.length ?? 1;
+      if (!mounted) return;
+      setState(() {
+        _stage = null;
+        _queued = left;
+        _offlineMode = true;
+      });
+      _scheduleSync();
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          key: const Key('clock.offlineDialog'),
+          icon: const Icon(Icons.cloud_off, size: 40),
+          title: Text(l.offlineSavedTitle),
+          content: Text(
+            l.offlineSavedBody(
+              formatTime(
+                Localizations.localeOf(context).toLanguageTag(),
+                queued.punch.capturedAt,
+              ),
+            ),
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l.ok),
+            ),
+          ],
+        ),
+      );
       if (mounted) await _refresh();
     } on MockLocationException {
       if (!mounted) return;
@@ -346,6 +473,10 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: pagePadding(context, top: Gap.s, bottom: Gap.xxl + Gap.s),
       children: [
         const FaceCheckNotice(),
+        if (_offlineMode || _queued > 0) ...[
+          _OfflineBanner(offline: _offlineMode, queued: _queued),
+          const SizedBox(height: Gap.m),
+        ],
         FadeSlideIn(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1196,6 +1327,52 @@ class _ZoneGate extends StatelessWidget {
               label: Text(l.forgotOutFromGate),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// No internet, and/or punches waiting on the phone to be sent.
+class _OfflineBanner extends StatelessWidget {
+  const _OfflineBanner({required this.offline, required this.queued});
+  final bool offline;
+  final int queued;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Container(
+      key: const Key('home.offlineBanner'),
+      padding: const EdgeInsets.all(Gap.m),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF7E6),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFF5C26B)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.cloud_off, color: Color(0xFFB7791F)),
+          const SizedBox(width: Gap.m),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (offline)
+                  Text(
+                    l.offlineBannerTitle,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                Text(
+                  queued > 0 ? l.offlineQueued(queued) : l.offlineBannerBody,
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

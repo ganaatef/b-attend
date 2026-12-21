@@ -82,7 +82,11 @@ class BAttendApi {
   );
 
   Future<Dashboard> dashboard() async =>
-      Dashboard.fromJson(await client.get('/api/mobile/dashboard'));
+      Dashboard.fromJson(await dashboardJson());
+
+  /// The raw dashboard, kept on the phone for when there is no internet.
+  Future<Map<String, dynamic>> dashboardJson() =>
+      client.get('/api/mobile/dashboard');
 
   /// Upcoming schedule; the server defaults to today + 14 days.
   Future<List<ScheduleDay>> schedule() async {
