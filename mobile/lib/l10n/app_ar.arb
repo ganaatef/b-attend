@@ -495,5 +495,11 @@
   "fieldContract": "العقد",
   "fieldManager": "المدير المباشر",
   "copied": "اتنسخ",
-  "docExpires": "بينتهي {date}"
+  "docExpires": "بينتهي {date}",
+  "zoneChecking": "بنتأكد إنك جوه نطاق الفرع…",
+  "zoneOutsideTitle": "إنت برّه نطاق الفرع",
+  "zoneOutsideBody": "زرار تسجيل الحضور بيظهر لما تكون جوه {name}.",
+  "zoneDistance": "على بعد حوالي {meters} متر (المسموح {radius} متر)",
+  "zoneRecheck": "حدّث موقعي",
+  "zoneUnknown": "ما قدرناش نحدد موقعك، فزرار تسجيل الحضور مش ظاهر."
 }

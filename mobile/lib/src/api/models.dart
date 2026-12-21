@@ -1,4 +1,5 @@
 // Plain data classes for the B-Attend mobile API responses.
+import 'dart:math' as math;
 
 DateTime? _date(Object? value) =>
     value is String ? DateTime.tryParse(value)?.toLocal() : null;
@@ -126,6 +127,7 @@ class Dashboard {
     this.branchName,
     this.todaySchedule,
     this.lastPunch,
+    this.clockZones = const [],
   });
 
   factory Dashboard.fromJson(Map<String, dynamic> json) {
@@ -148,8 +150,14 @@ class Dashboard {
       recentPunches: _list(
         json['recentPunches'],
       ).map(PunchSummary.fromJson).toList(),
+      clockZones: _list(
+        json['clockZones'],
+      ).map(ClockZone.fromJson).whereType<ClockZone>().toList(),
     );
   }
+
+  /// Branch areas the employee may clock in. Empty: no check in the app.
+  final List<ClockZone> clockZones;
 
   final String employeeName;
   final String? employeeArabicName;
@@ -165,6 +173,48 @@ class Dashboard {
       arabic && (employeeArabicName?.isNotEmpty ?? false)
       ? employeeArabicName!
       : employeeName;
+}
+
+/// A branch area (centre and radius) where the employee may clock.
+class ClockZone {
+  const ClockZone({
+    required this.name,
+    required this.latitude,
+    required this.longitude,
+    required this.radiusMeters,
+  });
+
+  static ClockZone? fromJson(Map<String, dynamic> json) {
+    final lat = json['latitude'];
+    final lng = json['longitude'];
+    final radius = json['radiusMeters'];
+    if (lat is! num || lng is! num || radius is! num) return null;
+    return ClockZone(
+      name: _string(json['name']) ?? '',
+      latitude: lat.toDouble(),
+      longitude: lng.toDouble(),
+      radiusMeters: radius.toDouble(),
+    );
+  }
+
+  final String name;
+  final double latitude;
+  final double longitude;
+  final double radiusMeters;
+
+  /// Great-circle distance in metres (same formula as the server).
+  double distanceTo(double lat, double lng) {
+    const earth = 6371000.0;
+    double rad(double d) => d * math.pi / 180;
+    final dLat = rad(lat - latitude);
+    final dLng = rad(lng - longitude);
+    final a =
+        math.pow(math.sin(dLat / 2), 2) +
+        math.cos(rad(latitude)) *
+            math.cos(rad(lat)) *
+            math.pow(math.sin(dLng / 2), 2);
+    return earth * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
+  }
 }
 
 /// Answer of `POST /api/mobile/clock/challenge`.

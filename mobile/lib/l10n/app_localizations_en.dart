@@ -1676,4 +1676,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String docExpires(String date) {
     return 'Expires $date';
   }
+
+  @override
+  String get zoneChecking => 'Checking that you are inside your branch area…';
+
+  @override
+  String get zoneOutsideTitle => 'You are outside the branch area';
+
+  @override
+  String zoneOutsideBody(String name) {
+    return 'The clock-in button appears when you are inside $name.';
+  }
+
+  @override
+  String zoneDistance(int meters, int radius) {
+    return 'About $meters m away (allowed: $radius m)';
+  }
+
+  @override
+  String get zoneRecheck => 'Check my location again';
+
+  @override
+  String get zoneUnknown =>
+      'We could not get your location, so the clock-in button is hidden.';
 }

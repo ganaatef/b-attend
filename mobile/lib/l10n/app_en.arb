@@ -892,5 +892,28 @@
         "type": "String"
       }
     }
-  }
+  },
+  "zoneChecking": "Checking that you are inside your branch area…",
+  "zoneOutsideTitle": "You are outside the branch area",
+  "zoneOutsideBody": "The clock-in button appears when you are inside {name}.",
+  "@zoneOutsideBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "zoneDistance": "About {meters} m away (allowed: {radius} m)",
+  "@zoneDistance": {
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      },
+      "radius": {
+        "type": "int"
+      }
+    }
+  },
+  "zoneRecheck": "Check my location again",
+  "zoneUnknown": "We could not get your location, so the clock-in button is hidden."
 }

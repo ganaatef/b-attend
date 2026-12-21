@@ -1657,4 +1657,26 @@ class AppLocalizationsAr extends AppLocalizations {
   String docExpires(String date) {
     return 'بينتهي $date';
   }
+
+  @override
+  String get zoneChecking => 'بنتأكد إنك جوه نطاق الفرع…';
+
+  @override
+  String get zoneOutsideTitle => 'إنت برّه نطاق الفرع';
+
+  @override
+  String zoneOutsideBody(String name) {
+    return 'زرار تسجيل الحضور بيظهر لما تكون جوه $name.';
+  }
+
+  @override
+  String zoneDistance(int meters, int radius) {
+    return 'على بعد حوالي $meters متر (المسموح $radius متر)';
+  }
+
+  @override
+  String get zoneRecheck => 'حدّث موقعي';
+
+  @override
+  String get zoneUnknown => 'ما قدرناش نحدد موقعك، فزرار تسجيل الحضور مش ظاهر.';
 }

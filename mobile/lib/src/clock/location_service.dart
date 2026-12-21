@@ -50,7 +50,7 @@ abstract class LocationService {
   Future<void> openSettings(LocationFailure failure);
 }
 
-/// Picks the best fix from a short burst of high-accuracy GPS updates.
+/// Picks the best fix from a short burst of high-accuracy GPS fixes.
 ///
 /// If any update in the burst is flagged as mocked, the returned fix is
 /// flagged as mocked too, so a spoofing app can't slip one genuine-looking
@@ -100,90 +100,81 @@ class GeolocatorLocationService implements LocationService {
     return _sample();
   }
 
-  LocationSettings _settings() {
+  LocationSettings _settings(Duration timeLimit) {
     if (Platform.isAndroid) {
       return AndroidSettings(
         accuracy: LocationAccuracy.best,
         distanceFilter: 0,
-        intervalDuration: const Duration(seconds: 1),
+        timeLimit: timeLimit,
         // Fused provider (Google Play services) for fast, accurate fixes.
         // Android propagates the mock flag to fused locations as well.
         forceLocationManager: false,
       );
     }
-    return const LocationSettings(
+    return LocationSettings(
       accuracy: LocationAccuracy.best,
       distanceFilter: 0,
+      timeLimit: timeLimit,
     );
   }
 
+  /// Fresh single fixes, one after another, keeping the most accurate.
+  ///
+  /// Single requests (getCurrentPosition) are used rather than a position
+  /// stream: on Android geolocator's stream only runs through its location
+  /// service, which the app removes from the manifest because it never tracks
+  /// location in the background. Without the service a stream stays silent.
   Future<LocationFix> _sample() async {
-    final completer = Completer<LocationFix>();
+    final started = DateTime.now();
+    final hardDeadline = started.add(hardTimeout);
+    DateTime? windowDeadline;
     Position? best;
     var anyMocked = false;
-    StreamSubscription<Position>? subscription;
-    Timer? windowTimer;
-    Timer? hardTimer;
 
-    LocationFix toFix(Position position) => LocationFix(
+    while (true) {
+      final now = DateTime.now();
+      final deadline =
+          windowDeadline != null && windowDeadline.isBefore(hardDeadline)
+          ? windowDeadline
+          : hardDeadline;
+      final remaining = deadline.difference(now);
+      if (remaining <= const Duration(milliseconds: 500)) break;
+      try {
+        final position = await Geolocator.getCurrentPosition(
+          locationSettings: _settings(remaining),
+        );
+        if (position.isMocked) {
+          anyMocked = true;
+          best = position;
+          break;
+        }
+        if (best == null || position.accuracy < best.accuracy) best = position;
+        if (position.accuracy <= goodEnoughMeters) break;
+        // Got something; give GPS the rest of the window to improve.
+        windowDeadline ??= DateTime.now().add(window);
+      } on LocationServiceDisabledException {
+        throw const LocationException(LocationFailure.serviceDisabled);
+      } on PermissionDeniedException {
+        throw const LocationException(LocationFailure.permissionDenied);
+      } on TimeoutException {
+        break;
+      } on Object {
+        // A transient provider error: try again until the deadline.
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+    }
+
+    final position = best;
+    if (position == null) {
+      throw const LocationException(LocationFailure.timeout);
+    }
+    return LocationFix(
       latitude: position.latitude,
       longitude: position.longitude,
       accuracyMeters: position.accuracy,
       isMocked: anyMocked || position.isMocked,
       timestamp: position.timestamp,
     );
-
-    void finish() {
-      if (completer.isCompleted) return;
-      windowTimer?.cancel();
-      hardTimer?.cancel();
-      unawaited(subscription?.cancel());
-      final position = best;
-      if (position == null) {
-        completer.completeError(
-          const LocationException(LocationFailure.timeout),
-        );
-      } else {
-        completer.complete(toFix(position));
-      }
-    }
-
-    subscription = Geolocator.getPositionStream(locationSettings: _settings())
-        .listen(
-          (position) {
-            if (position.isMocked) {
-              anyMocked = true;
-              best = position;
-              finish();
-              return;
-            }
-            if (best == null || position.accuracy < best!.accuracy) {
-              best = position;
-            }
-            if (position.accuracy <= goodEnoughMeters) {
-              finish();
-            } else {
-              // Got something; give GPS the rest of the window to improve.
-              windowTimer ??= Timer(window, finish);
-            }
-          },
-          onError: (Object error) {
-            if (error is LocationServiceDisabledException) {
-              if (!completer.isCompleted) {
-                windowTimer?.cancel();
-                hardTimer?.cancel();
-                unawaited(subscription?.cancel());
-                completer.completeError(
-                  const LocationException(LocationFailure.serviceDisabled),
-                );
-              }
-              return;
-            }
-            finish();
-          },
-        );
-    hardTimer = Timer(hardTimeout, finish);
-    return completer.future;
   }
 
   @override

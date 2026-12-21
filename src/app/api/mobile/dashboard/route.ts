@@ -2,7 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { requireMobileEmployee } from "@/lib/auth/mobile";
 import { resolveClockContext } from "@/lib/attendance/clock-context";
-import { SHIFT_WINDOW } from "@/lib/time/tenant-time";
+import { SHIFT_WINDOW, dayKeyFromYmd, tenantToday } from "@/lib/time/tenant-time";
+import { clocksAtAnyBranch } from "@/lib/attendance/branch-geofence";
+import { findApprovedMission } from "@/lib/attendance/missions";
 
 export async function GET(request: NextRequest) {
   const context = await requireMobileEmployee(request);
@@ -27,6 +29,28 @@ export async function GET(request: NextRequest) {
     ? await db.branch.findFirst({ where: { id: schedule.branchId, companyId: context.employee.companyId }, select: { id: true, name: true } })
     : null;
 
+  // Where the employee may clock, so the app shows the clock button only
+  // inside one of these areas (the server still checks every punch). Same
+  // rule as the punch check: the own branch, or every company branch when HR
+  // lets the employee clock at any branch. No area is sent when no branch has
+  // a pinned location, or when an approved mission covers today: then the
+  // button is always shown, as before.
+  const anyBranch = clocksAtAnyBranch(context.employee.canClockAtAnyBranch, "EMPLOYEE");
+  const [zoneBranches, mission] = await Promise.all([
+    anyBranch
+      ? db.branch.findMany({
+          where: { companyId: context.employee.companyId, status: "ACTIVE", deletedAt: null },
+          select: { id: true, name: true, latitude: true, longitude: true, geofenceRadius: true },
+        })
+      : Promise.resolve(context.employee.branch ? [context.employee.branch] : []),
+    findApprovedMission(context.employee.companyId, context.employee.id, dayKeyFromYmd(tenantToday(clock.timeZone).ymd)),
+  ]);
+  const clockZones = mission
+    ? []
+    : zoneBranches
+        .filter((b) => b.latitude != null && b.longitude != null)
+        .map((b) => ({ branchId: b.id, name: b.name, latitude: b.latitude!, longitude: b.longitude!, radiusMeters: b.geofenceRadius }));
+
   const lookback = clock.now.getTime() - SHIFT_WINDOW.OPEN_CLOCK_IN_LOOKBACK_MINUTES * 60_000;
   const lastPunch = recentPunches[0] && recentPunches[0].timestamp.getTime() >= lookback ? recentPunches[0] : null;
 
@@ -50,6 +74,7 @@ export async function GET(request: NextRequest) {
       allowsMobileClockIn: schedule.shiftPolicy?.allowsMobileClockIn ?? true,
     } : null,
     nextAction,
+    clockZones,
     lastPunch: lastPunch ? { type: lastPunch.type, timestamp: lastPunch.timestamp, status: lastPunch.status } : null,
     recentPunches,
   });

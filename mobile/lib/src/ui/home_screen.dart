@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,6 +43,61 @@ class _HomeScreenState extends State<HomeScreen> {
   /// The server's answer to this session's last punch, if any.
   ClockResult? _lastResult;
 
+  /// Where the phone is against the branch areas the employee may clock in.
+  _ZoneState _zone = _ZoneState.checking;
+  ({String name, int meters, int radius})? _nearest;
+  Object? _zoneError;
+  int _zoneRun = 0;
+
+  /// Locates the phone and checks it against the allowed branch areas. The
+  /// clock button is shown only inside one; the server still checks the punch.
+  Future<void> _checkZone(List<ClockZone> zones) async {
+    final run = ++_zoneRun;
+    if (zones.isEmpty) {
+      if (mounted) setState(() => _zone = _ZoneState.inside);
+      return;
+    }
+    if (mounted) {
+      setState(() {
+        _zone = _ZoneState.checking;
+        _zoneError = null;
+      });
+    }
+    try {
+      final fix = await AppScope.of(context).clock.location.currentFix();
+      if (!mounted || run != _zoneRun) return;
+      ClockZone? nearest;
+      var nearestMeters = double.infinity;
+      var inside = false;
+      for (final zone in zones) {
+        final meters = zone
+            .distanceTo(fix.latitude, fix.longitude)
+            .roundToDouble();
+        if (meters <= zone.radiusMeters) inside = true;
+        if (meters < nearestMeters) {
+          nearestMeters = meters;
+          nearest = zone;
+        }
+      }
+      setState(() {
+        _zone = inside ? _ZoneState.inside : _ZoneState.outside;
+        _nearest = nearest == null
+            ? null
+            : (
+                name: nearest.name,
+                meters: nearestMeters.round(),
+                radius: nearest.radiusMeters.round(),
+              );
+      });
+    } on Object catch (error) {
+      if (!mounted || run != _zoneRun) return;
+      setState(() {
+        _zone = _ZoneState.failed;
+        _zoneError = error;
+      });
+    }
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -66,6 +123,7 @@ class _HomeScreenState extends State<HomeScreen> {
         .take(7)
         .toList();
     _missionsToday = missions?.today;
+    unawaited(_checkZone(dashboard.clockZones));
     return HomeData(dashboard, upcoming, missions);
   }
 
@@ -329,6 +387,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: Gap.m),
                 if (!canClock)
                   ErrorBanner(message: l.mobileClockDisabledBanner)
+                else if (dashboard.clockZones.isNotEmpty &&
+                    _zone != _ZoneState.inside &&
+                    _stage == null)
+                  _ZoneGate(
+                    state: _zone,
+                    nearest: _nearest,
+                    error: _zoneError,
+                    onRecheck: () => _checkZone(dashboard.clockZones),
+                  )
                 else
                   ClockActionButton(
                     clockedIn: nextIsClockOut,
@@ -979,6 +1046,104 @@ class _FaceCheckNoticeState extends State<FaceCheckNotice> {
           ),
         );
       },
+    );
+  }
+}
+
+enum _ZoneState { checking, inside, outside, failed }
+
+/// Shown in place of the clock button while the phone is not inside an
+/// allowed branch area (or its location is not known yet).
+class _ZoneGate extends StatelessWidget {
+  const _ZoneGate({
+    required this.state,
+    required this.nearest,
+    required this.error,
+    required this.onRecheck,
+  });
+
+  final _ZoneState state;
+  final ({String name, int meters, int radius})? nearest;
+  final Object? error;
+  final VoidCallback onRecheck;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    if (state == _ZoneState.checking) {
+      return Container(
+        key: const Key('home.zoneChecking'),
+        padding: const EdgeInsets.all(Gap.l),
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Row(
+          children: [
+            const SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2.5),
+            ),
+            const SizedBox(width: Gap.m),
+            Expanded(
+              child: Text(l.zoneChecking, style: theme.textTheme.titleSmall),
+            ),
+          ],
+        ),
+      );
+    }
+    final outside = state == _ZoneState.outside;
+    final near = nearest;
+    return Container(
+      key: Key(outside ? 'home.zoneOutside' : 'home.zoneFailed'),
+      padding: const EdgeInsets.all(Gap.l),
+      decoration: BoxDecoration(
+        color: scheme.errorContainer.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                outside
+                    ? Icons.wrong_location_outlined
+                    : Icons.location_disabled,
+                color: scheme.error,
+              ),
+              const SizedBox(width: Gap.s),
+              Expanded(
+                child: Text(
+                  outside ? l.zoneOutsideTitle : l.zoneUnknown,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Gap.s),
+          if (outside && near != null) ...[
+            Text(l.zoneOutsideBody(near.name)),
+            Text(
+              l.zoneDistance(near.meters, near.radius),
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
+          ] else if (error != null)
+            Text(errorMessage(l, error!)),
+          const SizedBox(height: Gap.m),
+          OutlinedButton.icon(
+            key: const Key('home.zoneRecheck'),
+            onPressed: onRecheck,
+            icon: const Icon(Icons.my_location),
+            label: Text(l.zoneRecheck),
+          ),
+        ],
+      ),
     );
   }
 }

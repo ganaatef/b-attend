@@ -3070,6 +3070,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Expires {date}'**
   String docExpires(String date);
+
+  /// No description provided for @zoneChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking that you are inside your branch area…'**
+  String get zoneChecking;
+
+  /// No description provided for @zoneOutsideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You are outside the branch area'**
+  String get zoneOutsideTitle;
+
+  /// No description provided for @zoneOutsideBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The clock-in button appears when you are inside {name}.'**
+  String zoneOutsideBody(String name);
+
+  /// No description provided for @zoneDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'About {meters} m away (allowed: {radius} m)'**
+  String zoneDistance(int meters, int radius);
+
+  /// No description provided for @zoneRecheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check my location again'**
+  String get zoneRecheck;
+
+  /// No description provided for @zoneUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not get your location, so the clock-in button is hidden.'**
+  String get zoneUnknown;
 }
 
 class _AppLocalizationsDelegate
