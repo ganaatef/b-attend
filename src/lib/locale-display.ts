@@ -410,6 +410,8 @@ export const auditActionLabelsAr: Record<string, string> = {
   EMPLOYEE_PHONE_ACCOUNT_CREATED: "إنشاء حساب موظف بالموبايل",
   EMPLOYEE_PHONE_LOGIN_CHANGED: "تحديث رقم دخول الموظف",
   EMPLOYEE_PHONE_LOGIN_REMOVED: "إلغاء دخول الموظف بالرقم",
+  EMPLOYEE_MOBILE_PASSWORD_RESET: "إعادة تعيين كلمة سر الموظف بالموبايل",
+  EMPLOYEE_TEMP_PASSWORD_CHANGED: "تغيير الموظف لكلمة السر المؤقتة",
   OFFBOARDING_STARTED: "بدء إنهاء خدمة",
   OFFBOARDING_TASK_CANCELLED: "إلغاء مهمة إنهاء خدمة",
   OFFBOARDING_TASK_COMPLETED: "إتمام مهمة إنهاء خدمة",
