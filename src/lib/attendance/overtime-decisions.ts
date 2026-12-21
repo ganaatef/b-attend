@@ -13,6 +13,7 @@
 
 import { db } from "@/lib/db";
 import { logTenantEvent } from "@/lib/auth/audit";
+import { notifyUsers } from "@/lib/notifications/push";
 import { employeeLoginUserIds, overtimeDeciderRole, overtimeHrUserIds, overtimeRequestPolicy } from "./overtime-requests";
 
 export type OvertimeDecisionError =
@@ -146,34 +147,30 @@ export async function decideOvertimeRequest(params: {
     const recipients = await overtimeHrUserIds({ companyId: params.companyId, employee, exclude: [params.actor.userId] });
     const name = await db.employee.findFirst({ where: { id: employee.id }, select: { fullName: true, arabicName: true } });
     if (recipients.length > 0) {
-      await db.notification.createMany({
-        data: recipients.map((userId) => ({
+      await notifyUsers(
+        recipients.map((userId) => ({
           companyId: params.companyId,
           userId,
-          channel: "IN_APP" as const,
           eventType: "OVERTIME_AWAITING_HR",
           title: name?.arabicName ? `${name.arabicName} · ${name.fullName}` : name?.fullName ?? "",
           body: JSON.stringify({ minutes }),
           link: `/approvals/${request.id}`,
         })),
-      });
+      );
     }
     return { ok: true, outcome, minutes };
   }
 
   const employeeLogins = await employeeLoginUserIds(params.companyId, employee.id, employee.userId);
-  for (const userId of employeeLogins) {
-    await db.notification.create({
-      data: {
-        companyId: params.companyId,
-        userId,
-        channel: "IN_APP",
-        eventType: approved ? "OVERTIME_APPROVED" : "OVERTIME_REJECTED",
-        title: approved ? "OVERTIME_APPROVED" : "OVERTIME_REJECTED",
-        body: JSON.stringify({ minutes: approved ? minutes : request.proposedMinutes, notes }),
-        link: `/requests`,
-      },
-    });
-  }
+  await notifyUsers(
+    employeeLogins.map((userId) => ({
+      companyId: params.companyId,
+      userId,
+      eventType: approved ? "OVERTIME_APPROVED" : "OVERTIME_REJECTED",
+      title: approved ? "OVERTIME_APPROVED" : "OVERTIME_REJECTED",
+      body: JSON.stringify({ minutes: approved ? minutes : request.proposedMinutes, notes }),
+      link: `/requests`,
+    })),
+  );
   return { ok: true, outcome: params.decision, minutes };
 }

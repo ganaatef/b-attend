@@ -20,6 +20,7 @@ import type { OvertimeApproverLevel, OvertimeRequestMode, Prisma } from "@prisma
 import { db } from "@/lib/db";
 import { getPermissionAccessScopes, type PermissionAccessScopes } from "@/lib/auth/authorization";
 import { ymdFromDayKey } from "@/lib/time/tenant-time";
+import { notifyUsers } from "@/lib/notifications/push";
 
 // ─── Policy ──────────────────────────────────────────────────────────────
 
@@ -376,17 +377,16 @@ export async function notifyApproversOfOvertime(params: {
   if (!employee) return;
   const recipients = await overtimeApproverUserIds({ companyId: params.companyId, level: params.level, employee });
   if (recipients.length === 0) return;
-  await db.notification.createMany({
-    data: recipients.map((userId) => ({
+  await notifyUsers(
+    recipients.map((userId) => ({
       companyId: params.companyId,
       userId,
-      channel: "IN_APP" as const,
       eventType: "OVERTIME_REQUESTED",
       title: employee.arabicName ? `${employee.arabicName} · ${employee.fullName}` : employee.fullName,
       body: JSON.stringify({ minutes: params.minutes }),
       link: `/approvals/${params.requestId}`,
     })),
-  });
+  );
 }
 
 // ─── Payroll ─────────────────────────────────────────────────────────────

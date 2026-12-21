@@ -14,6 +14,7 @@ import type { Prisma, ShiftSwapRequest } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getPermissionAccessScopes } from "@/lib/auth/authorization";
 import { employeeLoginUserIds } from "@/lib/attendance/overtime-requests";
+import { notifyUsers } from "@/lib/notifications/push";
 
 export type SwapError =
   | "NOT_FOUND"
@@ -77,7 +78,7 @@ async function notify(companyId: string, employeeIds: string[], eventType: strin
     for (const id of await employeeLoginUserIds(companyId, employee.id, employee.userId)) users.add(id);
   }
   if (users.size === 0) return;
-  await db.notification.createMany({ data: [...users].map((userId) => ({ companyId, userId, channel: "IN_APP" as const, eventType, title, body: "{}", link })) });
+  await notifyUsers([...users].map((userId) => ({ companyId, userId, eventType, title, body: "{}", link })));
 }
 
 /** Managers who may approve swaps in this branch (schedules.manage), never the two employees. */
@@ -175,9 +176,7 @@ export async function respondToShiftSwap(params: {
     ];
     const approvers = await swapApproverUserIds(params.companyId, schedule?.branchId ?? null, own);
     if (approvers.length > 0) {
-      await db.notification.createMany({
-        data: approvers.map((userId) => ({ companyId: params.companyId, userId, channel: "IN_APP" as const, eventType: "SHIFT_SWAP_TO_APPROVE", title: "SHIFT_SWAP_TO_APPROVE", body: "{}", link: "/schedules/swaps" })),
-      });
+      await notifyUsers(approvers.map((userId) => ({ companyId: params.companyId, userId, eventType: "SHIFT_SWAP_TO_APPROVE", title: "SHIFT_SWAP_TO_APPROVE", body: "{}", link: "/schedules/swaps" })));
     }
   }
   return { ok: true, status };

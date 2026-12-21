@@ -489,6 +489,7 @@ model Tenant {
   missionRequests                  MissionRequest[]
   attendanceRules                  AttendanceRule[]
   shiftSwapRequests                ShiftSwapRequest[]
+  pushDevices                      PushDevice[]
 
   @@index([status])
   @@index([businessType])
@@ -1273,6 +1274,22 @@ model ApprovalRequest {
   @@index([employeeId])
   @@index([companyId, status])
   @@index([companyId, employeeId])
+}
+
+/// A phone that receives push notifications (Firebase Cloud Messaging).
+/// Push is off unless FIREBASE_SERVICE_ACCOUNT is configured on the server.
+model PushDevice {
+  id         String   @id @default(cuid())
+  companyId  String
+  tenant     Tenant   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  userId     String
+  token      String   @unique
+  platform   String   @default("android")
+  locale     String   @default("ar")
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  @@index([companyId, userId])
 }
 
 model Notification {
