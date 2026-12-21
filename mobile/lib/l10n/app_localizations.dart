@@ -3628,6 +3628,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Month closing'**
   String get teamInboxNav;
+
+  /// No description provided for @payslipPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Payslip PDF'**
+  String get payslipPdf;
 }
 
 class _AppLocalizationsDelegate

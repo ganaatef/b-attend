@@ -44,6 +44,8 @@ const PUBLIC_PREFIXES = [
   "/api/auth/",
   "/api/mobile/",
   "/legal/",
+  // Signed, short-lived print links opened from the staff app (checked in the page).
+  "/print/s/",
   "/_next/",
   "/favicon.ico",
   "/logo.svg",

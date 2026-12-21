@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../api/api_client.dart';
@@ -421,6 +422,25 @@ class _PayslipCard extends StatelessWidget {
   final Payslip slip;
   final String currency;
 
+  Future<void> _openPdf(BuildContext context) async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final api = AppScope.of(context).api;
+    final lang = Localizations.localeOf(context).languageCode == 'en'
+        ? 'en'
+        : 'ar';
+    try {
+      final url = await api.payslipPdfLink(slip.id, lang: lang);
+      final ok = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!ok) throw const FormatException('launch');
+    } on Object catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(recordsError(l, error))));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -510,6 +530,15 @@ class _PayslipCard extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: Gap.s),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton.icon(
+                onPressed: () => _openPdf(context),
+                icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                label: Text(l.payslipPdf),
+              ),
             ),
           ],
         ),

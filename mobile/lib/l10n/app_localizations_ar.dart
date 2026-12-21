@@ -1972,4 +1972,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get teamInboxNav => 'التقفيل';
+
+  @override
+  String get payslipPdf => 'كشف المرتب PDF';
 }

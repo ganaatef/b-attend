@@ -1002,5 +1002,6 @@
   "closingMissingOutHasRequest": "A request is waiting for review",
   "closingAbsentNote": "Absences left as they are are deducted from pay.",
   "closingClockedIn": "Clock-in {time}",
-  "teamInboxNav": "Month closing"
+  "teamInboxNav": "Month closing",
+  "payslipPdf": "Payslip PDF"
 }

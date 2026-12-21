@@ -248,7 +248,10 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
         {/* Attendance */}
         <TabsContent value="attendance">
           <Card>
-            <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("monthlySummary")}</CardTitle></CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between pb-3">
+              <CardTitle className="text-sm font-semibold text-foreground">{t("monthlySummary")}</CardTitle>
+              <a href={`/print/attendance/${id}`} target="_blank" rel="noopener" className="ba-action ba-action--ghost text-xs">{t("attendancePdf")}</a>
+            </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 mb-4">
                 <div><p className="text-2xl font-bold text-foreground">{present}</p><p className="text-xs text-muted-foreground">{t("presentDays")}</p></div>
@@ -500,9 +503,12 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                       <div key={line.id} className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                         <div>
                           <p className="font-medium text-foreground">{line.payrollRun.month}/{line.payrollRun.year}</p>
-                          <p className="text-muted-foreground">Base: {formatNumber(line.baseSalary)} {t("currencyLabel")} · Net: {formatNumber(line.netAmount)} {t("currencyLabel")}</p>
+                          <p className="text-muted-foreground">{t("baseShort")}: {formatNumber(line.baseSalary)} {t("currencyLabel")} · {t("netShort")}: {formatNumber(line.netAmount)} {t("currencyLabel")}</p>
                         </div>
-                        <Badge variant="outline" className="text-xs">{getStatusLabel(line.payrollRun.status, locale)}</Badge>
+                        <div className="flex items-center gap-2">
+                          <a href={`/print/payslip/${line.id}`} target="_blank" rel="noopener" className="text-xs text-primary hover:underline">PDF</a>
+                          <Badge variant="outline" className="text-xs">{getStatusLabel(line.payrollRun.status, locale)}</Badge>
+                        </div>
                       </div>
                     ))}
                   </div>

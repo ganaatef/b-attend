@@ -136,6 +136,9 @@ export default async function TodayPage() {
         <StatCard label={t("lateMinutesStat")} value={totalLate} icon={Timer} tone="warning" />
         <StatCard label={t("workedHoursStat")} value={Math.floor(totalWorked / 60)} suffix="h" icon={Clock} />
       </StatGrid>
+      <div className="-mt-2 flex justify-end">
+        <a href={`/print/attendance/${employee.id}`} target="_blank" rel="noopener" className="text-xs font-medium text-primary hover:underline">{t("monthPdf")}</a>
+      </div>
 
       {pendingRequests.length > 0 && (
         <Card className="border-amber-300 bg-amber-50/40 p-3">

@@ -588,5 +588,6 @@
   "closingMissingOutHasRequest": "فيه طلب تحت المراجعة",
   "closingAbsentNote": "الغياب اللي ما يتسوّاش بيتخصم في المرتب.",
   "closingClockedIn": "حضور {time}",
-  "teamInboxNav": "التقفيل"
+  "teamInboxNav": "التقفيل",
+  "payslipPdf": "كشف المرتب PDF"
 }

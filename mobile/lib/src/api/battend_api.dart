@@ -154,6 +154,16 @@ class BAttendApi {
     (await client.get('/api/mobile/me/assets'))['assets'],
   ).map(AssetItem.fromJson).toList();
 
+  /// A short-lived link that opens the payslip as a printable page (save as PDF).
+  Future<String> payslipPdfLink(String lineId, {required String lang}) async {
+    final json = await client.get(
+      '/api/mobile/me/payslips/$lineId/link?lang=$lang',
+    );
+    final url = json['url'];
+    if (url is! String) throw const FormatException('no url');
+    return url;
+  }
+
   Future<({String currency, List<Payslip> payslips})> payslips() async {
     final json = await client.get('/api/mobile/me/payslips');
     final currency = json['currency'];

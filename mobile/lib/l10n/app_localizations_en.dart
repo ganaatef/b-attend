@@ -1995,4 +1995,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teamInboxNav => 'Month closing';
+
+  @override
+  String get payslipPdf => 'Payslip PDF';
 }

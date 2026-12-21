@@ -26,7 +26,7 @@ import {
 } from "../../actions";
 import { getLocale, getTranslations } from "next-intl/server";
 import { formatMoney } from "@/lib/money";
-import { CreditCard, Lock, CheckCircle, Clock, XCircle, Eye, Download, Info, Landmark } from "lucide-react";
+import { CreditCard, Lock, CheckCircle, Clock, XCircle, Eye, Download, Info, Landmark, FileText } from "lucide-react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Banknote } from "lucide-react";
 import { StatCard, StatGrid } from "@/components/app/StatCard";
@@ -343,8 +343,10 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
         <StatCard label={t("netAmountMetric")} value={formatCurrency(totalNetAmount)} icon={WalletIcon} />
       </StatGrid>
 
-      {(run.status === "LOCKED" || (canManage && run.status === "APPROVED")) && (
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+          <a href={`/print/payroll/${run.id}`} target="_blank" rel="noopener" className="ba-action ba-action--ghost">
+            <FileText className="h-3.5 w-3.5" /> {t("printSheet")}
+          </a>
           {run.status === "LOCKED" && (
             <Link
               href={`/api/tenant/hr/payroll-runs/${run.id}/excel`}
@@ -353,13 +355,12 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
               <Download className="h-3.5 w-3.5" /> {t("exportExcel")}
             </Link>
           )}
-          {canManage && (
+          {canManage && (run.status === "APPROVED" || run.status === "LOCKED") && (
             <a href={`/api/tenant/hr/payroll-runs/${run.id}/bank-file`} className="ba-action ba-action--ghost">
               <Landmark className="h-3.5 w-3.5" /> {t("bankFile")}
             </a>
           )}
-        </div>
-      )}
+      </div>
 
       <Card className="border-border">
         <CardHeader className="pb-3">
@@ -396,7 +397,11 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
                 <tbody className="divide-y divide-border/40">
                   {run.lines.map((line) => (
                     <tr key={line.id}>
-                      <td className="py-2 pe-4 font-medium text-foreground">{line.employee.fullName}</td>
+                      <td className="py-2 pe-4 font-medium text-foreground">
+                        <a href={`/print/payslip/${line.id}`} target="_blank" rel="noopener" className="hover:underline" title={t("printPayslip")}>
+                          {line.employee.fullName} <FileText className="inline h-3 w-3 text-muted-foreground" />
+                        </a>
+                      </td>
                       <td className="py-2 pe-4 text-muted-foreground">{line.employee.employeeCode}</td>
                       <td className="py-2 pe-4 text-muted-foreground">{line.employee.branch?.name ?? "—"}</td>
                       <td className="py-2 pe-4 text-muted-foreground">{line.employee.department?.name ?? "—"}</td>
