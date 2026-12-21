@@ -43,10 +43,10 @@ function parseStoredTrust(deviceInfo: string | null): StoredTrust | null {
 
 function trustRiskLabel(riskLevel: string, isArabic: boolean) {
   if (!isArabic) return riskLevel;
-  if (riskLevel === "LOW") return "منخفض";
-  if (riskLevel === "MEDIUM") return "متوسط";
-  if (riskLevel === "HIGH") return "مرتفع";
-  if (riskLevel === "CRITICAL") return "حرج";
+  if (riskLevel === "LOW") return "موثوق";
+  if (riskLevel === "MEDIUM") return "يحتاج مراجعة";
+  if (riskLevel === "HIGH") return "مشكوك فيه";
+  if (riskLevel === "CRITICAL") return "مرفوض غالبًا";
   return "غير متاح";
 }
 
@@ -89,7 +89,7 @@ export default async function LivePage() {
   const { ymd: todayYmd, key: today, bounds: todayBounds } = tenantToday(timeZone, now);
   const yesterday = dayKeyFromYmd(addDaysYmd(todayYmd, -1));
 
-  const [punches, attendance] = await Promise.all([
+  const [punches, attendance, scheduledToday] = await Promise.all([
     db.punch.findMany({
       where: { companyId: session.tenantId, timestamp: { gte: todayBounds.start, lt: todayBounds.end }, ...accessFilter },
       include: { employee: true, branch: true, trustAssessment: true },
@@ -103,6 +103,17 @@ export default async function LivePage() {
         AND: [{ OR: [{ date: today }, { date: yesterday, scheduledEnd: { gt: now } }] }],
       },
       include: { employee: true, branch: true },
+    }),
+    // Planned shifts for today (and last night's still running), whether or
+    // not anyone has punched yet — attendance days only exist after a punch.
+    db.schedule.findMany({
+      where: {
+        companyId: session.tenantId,
+        status: "SCHEDULED",
+        ...accessFilter,
+        AND: [{ OR: [{ date: today }, { date: yesterday, expectedEnd: { gt: now } }] }],
+      },
+      select: { employeeId: true },
     }),
   ]);
 
@@ -134,8 +145,12 @@ export default async function LivePage() {
     : [[], []];
 
   const stats = {
-    scheduled: attendance.length,
-    present: attendance.filter((a) => ["ON_TIME", "LATE", "OVERTIME", "EARLY_LEAVE", "LATE_AND_EARLY_LEAVE"].includes(a.status)).length,
+    scheduled: new Set(scheduledToday.map((s) => s.employeeId)).size,
+    // Anyone who clocked in today counts as present, including work on a day
+    // off, a public holiday, or with no shift planned.
+    present: attendance.filter((a) =>
+      ["ON_TIME", "LATE", "OVERTIME", "EARLY_LEAVE", "LATE_AND_EARLY_LEAVE", "REST_DAY_WORK", "HOLIDAY_WORK", "NO_SCHEDULE"].includes(a.status),
+    ).length,
     absent: attendance.filter((a) => a.status === "ABSENT").length,
     late: attendance.filter((a) => a.status === "LATE" || a.status === "LATE_AND_EARLY_LEAVE").length,
     missingClockOut: attendance.filter((a) => a.status === "MISSING_CLOCK_OUT").length,
