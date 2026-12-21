@@ -298,6 +298,47 @@ enum ScheduleStatus {
   CANCELLED
 }
 
+enum ShiftSwapStatus {
+  /// Waiting for the colleague to accept.
+  PENDING_PEER
+  /// Colleague accepted; waiting for the manager.
+  PENDING_MANAGER
+  APPROVED
+  /// Manager refused.
+  REJECTED
+  /// Colleague refused.
+  DECLINED
+  CANCELLED
+  /// A shift started, was punched or changed before the swap was decided.
+  EXPIRED
+}
+
+/// An employee asks a colleague to take their shift (targetScheduleId null)
+/// or to exchange shifts. The colleague accepts, then a manager with
+/// schedules.manage on the branch approves; only then do the schedules change.
+model ShiftSwapRequest {
+  id                  String          @id @default(cuid())
+  companyId           String
+  tenant              Tenant          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  requesterEmployeeId String
+  requesterScheduleId String
+  targetEmployeeId    String
+  targetScheduleId    String?
+  status              ShiftSwapStatus @default(PENDING_PEER)
+  reason              String?
+  peerRespondedAt     DateTime?
+  decidedById         String?
+  decidedAt           DateTime?
+  managerNotes        String?
+  requestedById       String?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  @@index([companyId, status])
+  @@index([requesterEmployeeId])
+  @@index([targetEmployeeId])
+}
+
 enum ApprovalType {
   MANUAL_CLOCK_IN
   MANUAL_CLOCK_OUT
@@ -447,6 +488,7 @@ model Tenant {
   publicHolidays                   PublicHoliday[]
   missionRequests                  MissionRequest[]
   attendanceRules                  AttendanceRule[]
+  shiftSwapRequests                ShiftSwapRequest[]
 
   @@index([status])
   @@index([businessType])

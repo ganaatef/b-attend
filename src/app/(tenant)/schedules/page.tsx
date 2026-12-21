@@ -6,7 +6,7 @@ import { getSession } from "@/lib/auth/session";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
-import { CalendarClock, PartyPopper, Plus } from "lucide-react";
+import { CalendarClock, PartyPopper, Plus, Repeat } from "lucide-react";
 import { ScheduleForm } from "./ScheduleForm";
 import { DeleteScheduleButton } from "./DeleteScheduleButton";
 import { DateNavigator } from "./DateNavigator";
@@ -23,6 +23,7 @@ export const dynamic = "force-dynamic";
 export default async function SchedulesPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const statusLocale = await getLocale();
   const t = await getTranslations("schedules");
+  const tSwaps = await getTranslations("shiftSwaps");
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return null;
   if (session.role === "EMPLOYEE") return null;
@@ -30,6 +31,7 @@ export default async function SchedulesPage({ searchParams }: { searchParams: Pr
   const timeZone = await getCompanyTimeZone(session.tenantId);
   const dayStr = params.date && isYmd(params.date) ? params.date : tenantYmd(new Date(), timeZone);
   const date = dayKeyFromYmd(dayStr);
+  const pendingSwaps = await db.shiftSwapRequest.count({ where: { companyId: session.tenantId, status: "PENDING_MANAGER" } });
   const next = dayKeyFromYmd(addDaysYmd(dayStr, 1));
 
   const isBranchManager = session.role === "BRANCH_MANAGER";
@@ -73,6 +75,7 @@ export default async function SchedulesPage({ searchParams }: { searchParams: Pr
         icon={PageIcon}
         actions={
           <>
+            <Link href="/schedules/swaps" className="ba-action"><Repeat className="h-3.5 w-3.5" /> {tSwaps("linkLabel")}{pendingSwaps > 0 ? <span className="ms-1 rounded-full bg-amber-500 px-1.5 text-[11px] font-bold text-white">{pendingSwaps}</span> : null}</Link>
             {!isBranchManager && <Link href="/schedules/bulk" className="ba-action"><Plus className="h-3.5 w-3.5" /> {t("bulkGenerate")}</Link>}
           </>
         }

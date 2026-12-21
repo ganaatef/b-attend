@@ -13,7 +13,7 @@ import { markAllNotificationsReadAction, openNotificationAction } from "./action
 
 export const dynamic = "force-dynamic";
 
-const KNOWN = new Set(["OVERTIME_REQUESTED", "OVERTIME_AWAITING_HR", "OVERTIME_APPROVED", "OVERTIME_REJECTED"]);
+const KNOWN = new Set(["OVERTIME_REQUESTED", "OVERTIME_AWAITING_HR", "OVERTIME_APPROVED", "OVERTIME_REJECTED", "SHIFT_SWAP_ASKED", "SHIFT_SWAP_ACCEPTED", "SHIFT_SWAP_DECLINED", "SHIFT_SWAP_TO_APPROVE", "SHIFT_SWAP_APPROVED", "SHIFT_SWAP_REJECTED"]);
 
 function parseBody(body: string): { minutes?: number; notes?: string | null } {
   try {
@@ -60,7 +60,7 @@ export default async function NotificationsPage() {
                 ? t("OVERTIME_APPROVED_BODY", { minutes: body.minutes ?? 0 })
                 : event === "OVERTIME_REJECTED"
                   ? t("OVERTIME_REJECTED_BODY", { notes: body.notes ?? "—" })
-                  : item.body;
+                  : event?.startsWith("SHIFT_SWAP") ? null : item.body;
             const Icon = event === "OVERTIME_REJECTED" ? XCircle : event === "OVERTIME_APPROVED" ? CheckCheck : Clock3;
             const tone = event === "OVERTIME_REJECTED" ? "text-destructive bg-destructive/10" : event === "OVERTIME_APPROVED" ? "text-emerald-700 bg-emerald-50" : "text-[#0b5cab] bg-[#1e88e5]/10";
             return (
