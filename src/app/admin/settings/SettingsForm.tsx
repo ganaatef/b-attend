@@ -62,6 +62,11 @@ export function SettingsForm({ settings, plans }: { settings: SystemSetting & { 
           <Input id="billingEmail" name="billingEmail" type="email" defaultValue={settings.billingEmail} required />
         </div>
       </div>
+      <div>
+        <Label htmlFor="paymentInstructions">{t("paymentInstructions")}</Label>
+        <p className="text-xs text-muted-foreground">{t("paymentInstructionsHint")}</p>
+        <textarea id="paymentInstructions" name="paymentInstructions" rows={5} maxLength={2000} defaultValue={settings.paymentInstructions ?? ""} className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+      </div>
       <div className="flex items-center gap-6 pt-2">
         <div className="flex items-center gap-2">
           <Checkbox id="manualActivationMode" name="manualActivationMode" value="true" defaultChecked={settings.manualActivationMode} />

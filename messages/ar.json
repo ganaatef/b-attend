@@ -1337,7 +1337,29 @@
     "inactiveNotice": "الوصول إلى العمليات متوقف حتى يتم تفعيل الاشتراك. يمكنك مراجعة الفواتير والتواصل مع دعم الفوترة من هذه الصفحة.",
     "cycleMONTHLY": "شهري",
     "cycleANNUAL": "سنوي",
-    "cycleYEARLY": "سنوي"
+    "cycleYEARLY": "سنوي",
+    "payByTransferTitle": "ادفع بتحويل بنكي أو InstaPay",
+    "payByTransferSubtitle": "حوّل المبلغ، وبعدين ارفع صورة الإيصال هنا. هنراجعه ونجدّد الاشتراك.",
+    "payByTransferNoDetails": "بيانات التحويل لسه مش متضافة. كلّم فريق الفواتير من صفحة الدعم.",
+    "receiptFor": "فاتورة {number} — {amount}",
+    "receiptReference": "رقم العملية / المرجع",
+    "receiptReferenceHint": "مثلاً رقم التحويل أو رقم عملية InstaPay",
+    "receiptFileHint": "صورة أو PDF للإيصال، لحد 4 ميجا.",
+    "receiptNote": "ملاحظة (اختياري)",
+    "receiptSubmit": "ابعت الإيصال",
+    "receiptSending": "بيتبعت…",
+    "receiptSent": "الإيصال وصل. هنراجعه ونبلغك أول ما الاشتراك يتجدد.",
+    "receiptPending": "إيصال فاتورة {number} (مرجع {reference}) مستني المراجعة",
+    "receiptView": "شوف الإيصال",
+    "receiptRejected": "إيصال فاتورة {number} اترفض: {note}. ارفع إيصال صحيح.",
+    "receiptError_INVOICE_NOT_PAYABLE": "الفاتورة دي مش مستنية دفع.",
+    "receiptError_ALREADY_SUBMITTED": "فيه إيصال للفاتورة دي مستني المراجعة بالفعل.",
+    "receiptError_REFERENCE_REQUIRED": "اكتب رقم العملية.",
+    "receiptError_FILE_MISSING": "ارفع صورة الإيصال.",
+    "receiptError_FILE_TOO_LARGE": "الملف أكبر من 4 ميجا.",
+    "receiptError_FILE_TYPE_NOT_ALLOWED": "ارفع صورة أو PDF بس.",
+    "receiptError_FORBIDDEN": "صاحب الشركة بس يقدر يدفع.",
+    "receiptError_FAILED": "الإيصال ما اتبعتش. جرّب تاني."
   },
   "support": {
     "title": "الدعم الفني",
@@ -3121,7 +3143,14 @@
     "refunded": "مسترد",
     "noPayments": "لا توجد مدفوعات بعد",
     "summary": "{count} دفعة · {total} مؤكدة",
-    "invoice": "الفاتورة"
+    "invoice": "الفاتورة",
+    "receiptsWaiting": "{count} إيصال تحويل مستني المراجعة",
+    "viewReceipt": "شوف الإيصال",
+    "confirmReceipt": "تأكيد الدفع وتجديد الاشتراك",
+    "confirmPrompt": "اتأكدت إن المبلغ وصل الحساب؟ الفاتورة هتتعلم مدفوعة والاشتراك هيتجدد.",
+    "rejectNote": "سبب الرفض",
+    "rejectReceipt": "رفض",
+    "reviewFailed": "ما اتحفظش. جرّب تاني."
   },
   "adminSupport": {
     "title": "الدعم الفني",
@@ -3167,7 +3196,9 @@
     "manual": "يدوي",
     "stripePlaceholder": "Stripe (بديل)",
     "paymobPlaceholder": "Paymob (بديل)",
-    "fawryPlaceholder": "Fawry (بديل)"
+    "fawryPlaceholder": "Fawry (بديل)",
+    "paymentInstructions": "بيانات الدفع بالتحويل",
+    "paymentInstructionsHint": "بتظهر للعملاء في صفحة الاشتراك: اسم البنك، رقم الحساب أو IBAN، عنوان InstaPay… "
   },
   "adminAudit": {
     "title": "سجل التدقيق",

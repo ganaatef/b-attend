@@ -447,6 +447,8 @@ export const auditActionLabelsAr: Record<string, string> = {
   OWNER_INVITED: "دعوة مالك الشركة",
   PASSWORD_RESET: "إعادة تعيين كلمة المرور",
   PAYMENT_RECORDED: "تسجيل دفعة",
+  PAYMENT_RECEIPT_SUBMITTED: "رفع إيصال تحويل",
+  PAYMENT_RECEIPT_REJECTED: "رفض إيصال تحويل",
   PAYROLL_ADJUSTMENT_APPROVED: "اعتماد تسوية راتب",
   PAYROLL_ADJUSTMENT_CANCELLED: "إلغاء تسوية راتب",
   PAYROLL_ADJUSTMENT_CREATED: "إضافة تسوية راتب",

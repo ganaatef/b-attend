@@ -17,6 +17,18 @@ async function requireBillingAdmin() {
   return session;
 }
 
+type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
+
+/** Records the confirmed payment, or confirms the customer's uploaded receipt. */
+async function recordPayment(tx: Tx, receiptPaymentId: string | undefined, args: { data: Parameters<Tx["payment"]["create"]>[0]["data"] & { invoiceId?: string | null; paidAt?: Date | string | null; createdById?: string | null } }) {
+  if (!receiptPaymentId) return tx.payment.create(args);
+  const updated = await tx.payment.updateMany({
+    where: { id: receiptPaymentId, status: "PENDING", invoiceId: args.data.invoiceId ?? undefined },
+    data: { status: "CONFIRMED", paidAt: args.data.paidAt ?? new Date(), provider: "BANK_TRANSFER", createdById: args.data.createdById ?? null },
+  });
+  if (updated.count !== 1) throw new Error("RECEIPT_NOT_PENDING");
+}
+
 function subscriptionPeriodEnd(start: Date, cycle: "MONTHLY" | "ANNUAL") {
   const end = new Date(start);
   if (cycle === "ANNUAL") end.setUTCFullYear(end.getUTCFullYear() + 1);
@@ -27,6 +39,15 @@ function subscriptionPeriodEnd(start: Date, cycle: "MONTHLY" | "ANNUAL") {
 const PaymentMethodSchema = z.enum(["BANK_TRANSFER", "CASH", "MANUAL"]);
 
 export async function markInvoicePaidAndActivateAction(invoiceId: string, paymentMethod: string) {
+  return markInvoicePaidAndActivate(invoiceId, paymentMethod);
+}
+
+/**
+ * Marks an invoice paid and renews the subscription. With `receiptPaymentId`
+ * (a transfer receipt the customer uploaded), that pending payment becomes the
+ * confirmed payment instead of a new one being recorded.
+ */
+export async function markInvoicePaidAndActivate(invoiceId: string, paymentMethod: string, receiptPaymentId?: string) {
   const session = await requireBillingAdmin();
   const parsedMethod = PaymentMethodSchema.safeParse(paymentMethod);
   if (!parsedMethod.success) return { ok: false, error: "Unsupported payment method." };
@@ -41,7 +62,7 @@ export async function markInvoicePaidAndActivateAction(invoiceId: string, paymen
   if (!subscription) return { ok: false, error: "Subscription not found." };
 
   if (invoice.seatAction) {
-    return markSeatInvoicePaid(session, invoice, subscription, parsedMethod.data);
+    return markSeatInvoicePaid(session, invoice, subscription, parsedMethod.data, receiptPaymentId);
   }
 
   if (invoice.planId && invoice.planId !== subscription.planId) {
@@ -73,7 +94,7 @@ export async function markInvoicePaidAndActivateAction(invoiceId: string, paymen
         },
       });
 
-      await tx.payment.create({
+      await recordPayment(tx, receiptPaymentId, {
         data: {
           tenantId: invoice.tenantId,
           invoiceId: invoice.id,
@@ -166,6 +187,7 @@ async function markSeatInvoicePaid(
   invoice: InvoiceWithTenant,
   subscription: SubscriptionRow,
   method: z.infer<typeof PaymentMethodSchema>,
+  receiptPaymentId?: string,
 ) {
   if (invoice.status === "PAID") return { ok: false, error: "This seat invoice is already paid." };
   const seats = invoice.seats;
@@ -198,7 +220,7 @@ async function markSeatInvoicePaid(
     const monthlyAmount = monthlySeatPrice(seats);
     await db.$transaction(async (tx) => {
       await tx.invoice.update({ where: { id: invoice.id }, data: { status: "PAID", paidAt, paymentMethod: method } });
-      await tx.payment.create({
+      await recordPayment(tx, receiptPaymentId, {
         data: {
           tenantId: invoice.tenantId,
           invoiceId: invoice.id,
@@ -241,7 +263,7 @@ async function markSeatInvoicePaid(
         where: { id: invoice.id },
         data: { status: "PAID", paidAt, paymentMethod: method, billingPeriodStart: paidAt, billingPeriodEnd: periodEnd },
       });
-      await tx.payment.create({
+      await recordPayment(tx, receiptPaymentId, {
         data: {
           tenantId: invoice.tenantId,
           invoiceId: invoice.id,

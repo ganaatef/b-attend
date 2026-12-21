@@ -15,6 +15,8 @@ import { effectiveInvoiceStatus } from "@/lib/billing/invoice-status";
 import { SEAT_PLAN_SLUG, employeeCap } from "@/lib/billing/seat-pricing";
 import { findOpenSeatInvoice } from "@/lib/billing/seat-subscription";
 import { SeatPanel } from "./SeatPanel";
+import { ReceiptForm } from "./ReceiptForm";
+import { PAYABLE_INVOICE_STATUSES } from "@/lib/billing/transfer-receipts";
 import { PageHeader } from "@/components/app/PageHeader";
 import { CreditCard as PageIcon } from "lucide-react";
 import { NoAccess } from "@/components/ui-empty/NoAccess";
@@ -41,6 +43,16 @@ export default async function BillingPage() {
     ]).then(([b, e, m, k]) => ({ branches: b, employees: e, managers: m, kiosks: k })),
     findOpenSeatInvoice(db, session.tenantId),
   ]);
+  const [systemSetting, receipts] = await Promise.all([
+    db.systemSetting.findFirst({ where: { isMain: true }, select: { paymentInstructions: true } }),
+    db.payment.findMany({
+      where: { tenantId: session.tenantId, attachmentId: { not: null } },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, invoiceId: true, status: true, reference: true, reviewNote: true, attachmentId: true, createdAt: true },
+    }),
+  ]);
+  const latestReceipt = (invoiceId: string) => receipts.find((r) => r.invoiceId === invoiceId);
+  const payable = invoices.filter((inv) => (PAYABLE_INVOICE_STATUSES as readonly string[]).includes(inv.status));
 
   const plan = subscription?.plan;
   const isSeatPlan = plan?.slug === SEAT_PLAN_SLUG;
@@ -140,6 +152,41 @@ export default async function BillingPage() {
           )}
         </CardContent>
       </Card>
+
+      {payable.length > 0 && (
+        <Card className="border-brand-accent/40">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-semibold text-foreground">{t("payByTransferTitle")}</CardTitle>
+            <p className="text-xs text-muted-foreground">{t("payByTransferSubtitle")}</p>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {systemSetting?.paymentInstructions ? (
+              <pre className="whitespace-pre-wrap rounded-lg bg-muted/60 p-3 font-sans text-sm text-foreground">{systemSetting.paymentInstructions}</pre>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t("payByTransferNoDetails")}</p>
+            )}
+            {payable.map((inv) => {
+              const receipt = latestReceipt(inv.id);
+              if (receipt?.status === "PENDING") {
+                return (
+                  <p key={inv.id} className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+                    {t("receiptPending", { number: inv.number, reference: receipt.reference ?? "" })}
+                    {receipt.attachmentId && <> · <a href={`/api/attachments/${receipt.attachmentId}`} target="_blank" rel="noopener" className="underline">{t("receiptView")}</a></>}
+                  </p>
+                );
+              }
+              return (
+                <div key={inv.id} className="space-y-2">
+                  {receipt?.status === "FAILED" && (
+                    <p className="rounded-md bg-red-50 p-3 text-sm text-red-800">{t("receiptRejected", { number: inv.number, note: receipt.reviewNote ?? "—" })}</p>
+                  )}
+                  <ReceiptForm invoiceId={inv.id} invoiceNumber={inv.number} amount={money(inv.total, inv.currency)} />
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader className="pb-3">

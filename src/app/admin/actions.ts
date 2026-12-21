@@ -381,6 +381,7 @@ const SettingsSchema = z.object({
   maintenanceMode: z.enum(["true", "false"]).or(z.boolean()),
   paymentProviderMode: z.enum(["MANUAL", "STRIPE", "PAYMOB", "FAWRY"]),
   defaultPlanId: z.string().optional(),
+  paymentInstructions: z.string().max(2000).optional(),
 });
 
 export async function updateSettingsAction(prev: any, formData: FormData) {
@@ -395,6 +396,7 @@ export async function updateSettingsAction(prev: any, formData: FormData) {
     maintenanceMode: formData.get("maintenanceMode") ?? "false",
     paymentProviderMode: formData.get("paymentProviderMode"),
     defaultPlanId: formData.get("defaultPlanId") || undefined,
+    paymentInstructions: formData.get("paymentInstructions") ?? undefined,
   });
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message };
   const d = parsed.data;
@@ -408,6 +410,7 @@ export async function updateSettingsAction(prev: any, formData: FormData) {
     maintenanceMode: d.maintenanceMode === true || d.maintenanceMode === "true",
     paymentProviderMode: d.paymentProviderMode,
     defaultPlanId: d.defaultPlanId || null,
+    ...(d.paymentInstructions !== undefined ? { paymentInstructions: d.paymentInstructions.trim() || null } : {}),
   }});
   await logPlatformEvent({ actorId: s.sub, actorEmail: s.email, action: "SETTINGS_UPDATED", entityType: "SystemSetting", entityId: "main", afterData: d });
   revalidatePath("/admin/settings");

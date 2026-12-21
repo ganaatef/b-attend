@@ -1337,7 +1337,29 @@
     "inactiveNotice": "Operational access is paused until the subscription is active. You can still review invoices and contact billing support from this page.",
     "cycleMONTHLY": "Monthly",
     "cycleANNUAL": "Yearly",
-    "cycleYEARLY": "Yearly"
+    "cycleYEARLY": "Yearly",
+    "payByTransferTitle": "Pay by bank transfer or InstaPay",
+    "payByTransferSubtitle": "Transfer the amount, then upload the receipt here. We'll review it and renew your subscription.",
+    "payByTransferNoDetails": "Transfer details haven't been added yet. Contact billing from the support page.",
+    "receiptFor": "Invoice {number} — {amount}",
+    "receiptReference": "Transaction / reference number",
+    "receiptReferenceHint": "e.g. the transfer or InstaPay transaction number",
+    "receiptFileHint": "Image or PDF of the receipt, up to 4 MB.",
+    "receiptNote": "Note (optional)",
+    "receiptSubmit": "Send receipt",
+    "receiptSending": "Sending…",
+    "receiptSent": "Receipt received. We'll review it and let you know once the subscription is renewed.",
+    "receiptPending": "Receipt for invoice {number} (ref {reference}) is awaiting review",
+    "receiptView": "View receipt",
+    "receiptRejected": "The receipt for invoice {number} was rejected: {note}. Please upload a correct one.",
+    "receiptError_INVOICE_NOT_PAYABLE": "This invoice isn't awaiting payment.",
+    "receiptError_ALREADY_SUBMITTED": "A receipt for this invoice is already awaiting review.",
+    "receiptError_REFERENCE_REQUIRED": "Enter the transaction number.",
+    "receiptError_FILE_MISSING": "Upload the receipt.",
+    "receiptError_FILE_TOO_LARGE": "The file is larger than 4 MB.",
+    "receiptError_FILE_TYPE_NOT_ALLOWED": "Upload an image or PDF only.",
+    "receiptError_FORBIDDEN": "Only the company owner can pay.",
+    "receiptError_FAILED": "The receipt wasn't sent. Try again."
   },
   "support": {
     "title": "Support",
@@ -3121,7 +3143,14 @@
     "refunded": "Refunded",
     "noPayments": "No payments yet",
     "summary": "{count} payments · {total} confirmed",
-    "invoice": "Invoice"
+    "invoice": "Invoice",
+    "receiptsWaiting": "{count} transfer receipts awaiting review",
+    "viewReceipt": "View receipt",
+    "confirmReceipt": "Confirm payment & renew",
+    "confirmPrompt": "Have you confirmed the money arrived? The invoice will be marked paid and the subscription renewed.",
+    "rejectNote": "Reason for rejecting",
+    "rejectReceipt": "Reject",
+    "reviewFailed": "Not saved. Try again."
   },
   "adminSupport": {
     "title": "Support",
@@ -3167,7 +3196,9 @@
     "manual": "Manual",
     "stripePlaceholder": "Stripe (placeholder)",
     "paymobPlaceholder": "Paymob (placeholder)",
-    "fawryPlaceholder": "Fawry (placeholder)"
+    "fawryPlaceholder": "Fawry (placeholder)",
+    "paymentInstructions": "Transfer payment details",
+    "paymentInstructionsHint": "Shown to customers on the billing page: bank name, account or IBAN, InstaPay address…"
   },
   "adminAudit": {
     "title": "Audit Log",

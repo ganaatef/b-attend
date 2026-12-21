@@ -618,6 +618,8 @@ model SystemSetting {
   defaultPlanId                     String?
   defaultPlan                       Plan?               @relation("SystemSettingDefaultPlan", fields: [defaultPlanId], references: [id])
   paymentProviderMode               PaymentProviderMode @default(MANUAL)
+  /// Bank / InstaPay details shown to customers who pay by transfer.
+  paymentInstructions               String?
   // B-Coach AI module settings
   aiModuleEnabled                   Boolean             @default(true)
   aiProvider                        AiProvider          @default(MOCK)
@@ -710,22 +712,28 @@ model Invoice {
 }
 
 model Payment {
-  id          String          @id @default(cuid())
-  tenantId    String
-  tenant      Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  invoiceId   String?
-  invoice     Invoice?        @relation(fields: [invoiceId], references: [id])
-  amount      Int             @default(0)
-  currency    String          @default("EGP")
-  provider    PaymentProvider @default(MANUAL)
-  reference   String?
-  status      PaymentStatus   @default(PENDING)
-  paidAt      DateTime?
-  proofUrl    String?
-  createdById String?
-  createdBy   PlatformUser?   @relation("PaymentRecordedBy", fields: [createdById], references: [id])
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  id                String          @id @default(cuid())
+  tenantId          String
+  tenant            Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoiceId         String?
+  invoice           Invoice?        @relation(fields: [invoiceId], references: [id])
+  amount            Int             @default(0)
+  currency          String          @default("EGP")
+  provider          PaymentProvider @default(MANUAL)
+  reference         String?
+  status            PaymentStatus   @default(PENDING)
+  paidAt            DateTime?
+  proofUrl          String?
+  /// Transfer receipt uploaded by the customer (status PENDING until reviewed).
+  attachmentId      String?         @unique
+  attachment        FileAttachment? @relation(fields: [attachmentId], references: [id], onDelete: SetNull)
+  submittedByUserId String?
+  customerNote      String?
+  reviewNote        String?
+  createdById       String?
+  createdBy         PlatformUser?   @relation("PaymentRecordedBy", fields: [createdById], references: [id])
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
 
   @@index([tenantId])
   @@index([invoiceId])
@@ -2593,6 +2601,7 @@ model FileAttachment {
 
   leaveRequest     LeaveRequest?
   employeeDocument EmployeeDocument?
+  payment          Payment?
 
   @@index([companyId])
   @@index([employeeId])
