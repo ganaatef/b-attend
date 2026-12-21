@@ -4,12 +4,16 @@ import { useId, useState, useTransition } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MessageCircle } from "lucide-react";
+import { signInInstructions, whatsappLink } from "@/lib/share/whatsapp";
 import { createEmployeePhoneAccount, resetEmployeeMobilePilotPassword, updateEmployeeMobileLogin } from "./mobile-phone-actions";
 
 type EmployeeLogin = { id: string; name: string; code: string; phone: string | null; enabledUser: boolean; needsAccount?: boolean; canReset?: boolean };
-type Props = { isArabic: boolean; serviceEnabled: boolean; passwordPilot: boolean; staff: EmployeeLogin[] };
+type Props = { isArabic: boolean; serviceEnabled: boolean; passwordPilot: boolean; staff: EmployeeLogin[]; companyName: string; appUrl: string };
 
-export function MobilePhoneAccessCard({ isArabic: ar, serviceEnabled, passwordPilot, staff }: Props) {
+export function MobilePhoneAccessCard({ isArabic: ar, serviceEnabled, passwordPilot, staff, companyName, appUrl }: Props) {
+  /** The employee and number just saved, for the WhatsApp sign-in message. */
+  const [shareFor, setShareFor] = useState<{ name: string; phone: string } | null>(null);
   const [userId, setUserId] = useState("");
   const [phone, setPhone] = useState("");
   const [temporaryPassword, setTemporaryPassword] = useState("");
@@ -26,6 +30,7 @@ export function MobilePhoneAccessCard({ isArabic: ar, serviceEnabled, passwordPi
           ? await createEmployeePhoneAccount(selected.id, next, passwordPilot ? temporaryPassword : undefined)
           : await updateEmployeeMobileLogin(selected.id, next);
         if (result.ok) {
+          setShareFor(next === null ? null : { name: selected.name, phone: next.trim() });
           if (next === null || selected.needsAccount) setPhone("");
           if (selected.needsAccount) { setUserId(""); setTemporaryPassword(""); }
           setMessage(next === null ? (ar ? "اتلغى الدخول بالرقم." : "Phone sign-in removed.") : (ar ? "رقم الدخول اتحفظ." : "Sign-in number saved."));
@@ -71,7 +76,7 @@ export function MobilePhoneAccessCard({ isArabic: ar, serviceEnabled, passwordPi
         <label htmlFor={id + "-staff"} className="block text-sm font-medium">{ar ? "الموظف" : "Employee"}</label>
         <select id={id + "-staff"} className="min-h-10 max-w-full rounded-md border bg-background px-2 text-sm" value={userId} disabled={pending} onChange={e => {
           const target = staff.find(u => u.id === e.target.value);
-          setUserId(e.target.value); setPhone(target?.phone ?? ""); setTemporaryPassword(""); setMessage("");
+          setUserId(e.target.value); setPhone(target?.phone ?? ""); setTemporaryPassword(""); setMessage(""); setShareFor(null);
         }}>
           <option value="">{ar ? "اختار الموظف" : "Choose employee"}</option>
           {staff.map(u => <option value={u.id} key={u.id}>{u.name} · {u.code}{u.needsAccount ? (ar ? " · حساب جديد" : " · New account") : ""}</option>)}
@@ -93,6 +98,13 @@ export function MobilePhoneAccessCard({ isArabic: ar, serviceEnabled, passwordPi
         </>}
       </>}
       {message && <p role="status" className="text-sm">{message}</p>}
+      {shareFor && <a
+        href={whatsappLink(shareFor.phone, signInInstructions({ companyName, employeeName: shareFor.name.split(" ")[0], phone: shareFor.phone, appUrl, arabic: ar }))}
+        target="_blank" rel="noopener noreferrer"
+        className="inline-flex items-center gap-2 rounded-md bg-[#25D366] px-3 py-2 text-sm font-semibold text-white hover:bg-[#1ebe5a]"
+      >
+        <MessageCircle className="h-4 w-4" /> {ar ? `ابعت طريقة الدخول لـ${shareFor.name} على واتساب` : `Send sign-in steps to ${shareFor.name} on WhatsApp`}
+      </a>}
     </CardContent>
   </Card>;
 }

@@ -27,6 +27,7 @@ import { leaveTypeDisplayName } from "@/lib/hr/leave-rules";
 import { formatDayKey, tenantToday } from "@/lib/time/tenant-time";
 import { WorkRulesCard } from "./WorkRulesCard";
 import { parseWeekendDays } from "@/lib/weekdays";
+import { whatsappLink, whatsappNumber } from "@/lib/share/whatsapp";
 import { resolveWeeklyDaysOff } from "@/lib/attendance/work-rules";
 import { weekdayLabelsAr, weekdayLabelsEn, dateLocale } from "@/lib/locale-display";
 import { displayEmploymentType, displayPunchType, displayDocumentType, displayContractType, displayWarningType, displayPaymentMethod, displayAuditAction } from "@/lib/locale-display";
@@ -174,7 +175,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
       <div className="ba-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">{t("branch")}</p><p className="text-sm font-semibold text-foreground">{employee.branch?.name ?? "—"}</p></CardContent></Card>
         <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">{t("department")}</p><p className="text-sm font-semibold text-foreground">{employee.department?.name ?? "—"}</p></CardContent></Card>
-        <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">{t("phone")}</p><p className="text-sm font-semibold text-foreground">{employee.phone ?? "—"}</p></CardContent></Card>
+        <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">{t("phone")}</p><p className="text-sm font-semibold text-foreground">{employee.phone ?? "—"}</p>{whatsappNumber(employee.phone) && <a href={whatsappLink(employee.phone, "")} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs font-semibold text-[#128C7E] hover:underline">{t("whatsappChat")}</a>}</CardContent></Card>
         <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">{t("email")}</p><p className="text-sm font-semibold text-foreground truncate">{employee.email ?? "—"}</p></CardContent></Card>
       </div>
 

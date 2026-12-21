@@ -41,6 +41,7 @@ export default async function AccessPage() {
     return <div className="mx-auto max-w-3xl rounded-lg border border-border p-5" role="alert">{auth("noPermission")}</div>;
   }
 
+  const companyName = (await db.tenant.findUnique({ where: { id: companyId }, select: { name: true } }))?.name ?? "";
   const systemRoleCount = await db.tenantRole.count({ where: { companyId, isSystem: true, deletedAt: null } });
   if (systemRoleCount < 4) await ensureSystemRoles(companyId);
 
@@ -119,7 +120,7 @@ export default async function AccessPage() {
 
       {session.role === "COMPANY_OWNER" ? (
         <>
-          <MobilePhoneAccessCard isArabic={isArabic} serviceEnabled={isMobilePhoneLoginEnabled() || isMobilePasswordPilotEnabled()} passwordPilot={isMobilePasswordPilotEnabled()} staff={[...users.flatMap(user =>
+          <MobilePhoneAccessCard companyName={companyName} appUrl={process.env.APP_URL ?? "https://b-attend.vercel.app"} isArabic={isArabic} serviceEnabled={isMobilePhoneLoginEnabled() || isMobilePasswordPilotEnabled()} passwordPilot={isMobilePasswordPilotEnabled()} staff={[...users.flatMap(user =>
             user.role === "EMPLOYEE" && user.employee ? [{
               id: user.id, name: user.name, code: user.employee.employeeCode,
               phone: user.mobileLoginPhone,

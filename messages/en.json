@@ -726,7 +726,8 @@
     "importExcel": "Import from Excel",
     "attendancePdf": "Attendance PDF",
     "baseShort": "Base",
-    "netShort": "Net"
+    "netShort": "Net",
+    "whatsappChat": "Chat on WhatsApp"
   },
   "branches": {
     "title": "Branches",

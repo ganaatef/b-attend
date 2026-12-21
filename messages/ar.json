@@ -726,7 +726,8 @@
     "importExcel": "استيراد من Excel",
     "attendancePdf": "تقرير الحضور PDF",
     "baseShort": "الأساسي",
-    "netShort": "الصافي"
+    "netShort": "الصافي",
+    "whatsappChat": "كلّمه على واتساب"
   },
   "branches": {
     "title": "الفروع",
