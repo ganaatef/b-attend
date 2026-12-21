@@ -3757,7 +3757,9 @@
     "SHIFT_SWAP_APPROVED": "اتوافق على تبديل الوردية، وجدولك اتغيّر",
     "SHIFT_SWAP_REJECTED": "اترفض تبديل الوردية",
     "GENERIC": "إشعار",
-    "CLOCK_OUT_REQUESTED": "طلب تسجيل انصراف محتاج قرارك"
+    "CLOCK_OUT_REQUESTED": "طلب تسجيل انصراف محتاج قرارك",
+    "CLOCK_FIX_APPROVED": "المدير وافق على تعديل البصمة",
+    "CLOCK_FIX_REJECTED": "المدير رفض تعديل البصمة"
   },
   "attendanceRules": {
     "title": "الجزاءات والحوافز",

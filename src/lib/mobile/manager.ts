@@ -11,6 +11,7 @@ import { getPermissionAccessScopes, evaluatePermission, type PermissionAccessSco
 import { logTenantEvent } from "@/lib/auth/audit";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { decideOvertimeRequest } from "@/lib/attendance/overtime-decisions";
+import { CLOCK_FIX_TYPES, decideClockFixRequest } from "@/lib/attendance/clock-fix-decisions";
 import { decideShiftSwap } from "@/lib/schedules/shift-swaps";
 import { approveLeaveRequest, rejectLeaveRequest } from "@/lib/hr/leave-decisions";
 import { leaveTypeArabicName } from "@/lib/hr/leave-rules";
@@ -70,7 +71,9 @@ export function scopeWhere(scope: PermissionAccessScopes) {
 }
 
 export type InboxItem = {
-  kind: "OVERTIME" | "LEAVE" | "ADVANCE" | "SWAP";
+  kind: "OVERTIME" | "LEAVE" | "ADVANCE" | "SWAP" | "CLOCK_FIX";
+  /** CLOCK_FIX: which punch and the time the employee asks for (HH:mm). */
+  fix?: { type: string; time: string | null; clockIn: string | null };
   id: string;
   employee: { id: string; name: string; arabicName: string | null; jobTitle: string | null };
   createdAt: string;
@@ -120,6 +123,24 @@ export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): 
       items.push({ kind: "OVERTIME", id: r.id, employee: person(r.employeeId), createdAt: r.createdAt.toISOString(), date: r.date ? ymdFromDayKey(r.date) : null, minutes: r.proposedMinutes, step: r.approvalStep, reason: r.reason });
     }
   }
+  if (hasTeam(scopes.overtime)) {
+    const rows = await db.approvalRequest.findMany({ where: { companyId, type: { in: [...CLOCK_FIX_TYPES] }, status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 100 });
+    await loadPeople(rows.map((r) => r.employeeId));
+    const days = rows.length
+      ? await db.attendanceDay.findMany({ where: { companyId, OR: rows.filter((r) => r.date).map((r) => ({ employeeId: r.employeeId, date: r.date! })) }, select: { employeeId: true, date: true, actualClockIn: true } })
+      : [];
+    for (const r of rows) {
+      const p = people.get(r.employeeId);
+      if (!p || !notMine(r.employeeId) || r.requestedById === actor.userId || !inScope(scopes.overtime, p)) continue;
+      const data = r.requestedData ? JSON.parse(r.requestedData) : {};
+      const day = days.find((d) => d.employeeId === r.employeeId && r.date && d.date.getTime() === r.date.getTime());
+      items.push({
+        kind: "CLOCK_FIX", id: r.id, employee: person(r.employeeId), createdAt: r.createdAt.toISOString(), date: r.date ? ymdFromDayKey(r.date) : null, reason: r.reason,
+        fix: { type: r.type, time: (r.type === "MANUAL_CLOCK_IN" ? data.clockIn : data.clockOut) ?? null, clockIn: day?.actualClockIn?.toISOString() ?? null },
+      });
+    }
+  }
+
   if (hasTeam(scopes.leave)) {
     const rows = await db.leaveRequest.findMany({ where: { companyId, status: "PENDING" }, include: { leaveType: { select: { name: true, code: true } }, attachment: { select: { id: true, mimeType: true } } }, orderBy: { createdAt: "asc" }, take: 100 });
     await loadPeople(rows.map((r) => r.employeeId));
@@ -162,6 +183,10 @@ export async function managerDecide(actor: ManagerActor, input: DecideInput): Pr
   if (!input.approve && (!notes || notes.length < 3)) return { ok: false, error: "REASON_REQUIRED" };
   const legacy = { tenantId: actor.companyId, userId: actor.userId, role: actor.role, email: actor.email };
   switch (input.kind) {
+    case "CLOCK_FIX": {
+      const result = await decideClockFixRequest({ companyId: actor.companyId, actor: { userId: actor.userId, role: actor.role, email: actor.email }, requestId: input.id, approve: input.approve, notes });
+      return result.ok ? { ok: true } : { ok: false, error: result.error };
+    }
     case "OVERTIME": {
       const result = await decideOvertimeRequest({ companyId: actor.companyId, actor: { userId: actor.userId, role: actor.role, email: actor.email }, requestId: input.id, decision: input.approve ? "APPROVED" : "REJECTED", notes, minutes: input.minutes ?? null });
       return result.ok ? { ok: true } : { ok: false, error: result.error };

@@ -3757,7 +3757,9 @@
     "SHIFT_SWAP_APPROVED": "Shift swap approved: your schedule changed",
     "SHIFT_SWAP_REJECTED": "Shift swap rejected",
     "GENERIC": "Notification",
-    "CLOCK_OUT_REQUESTED": "Clock-out request needs your decision"
+    "CLOCK_OUT_REQUESTED": "Clock-out request needs your decision",
+    "CLOCK_FIX_APPROVED": "Your manager approved the punch fix",
+    "CLOCK_FIX_REJECTED": "Your manager rejected the punch fix"
   },
   "attendanceRules": {
     "title": "Penalties and incentives",

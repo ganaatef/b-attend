@@ -1868,4 +1868,108 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errAlreadyRequested => 'فيه طلب لليوم ده مستني المدير.';
+
+  @override
+  String get kind_CLOCK_FIX => 'تعديل بصمة';
+
+  @override
+  String teamFixIn(Object time) {
+    return 'حضور الساعة $time';
+  }
+
+  @override
+  String teamFixOut(Object time) {
+    return 'انصراف الساعة $time';
+  }
+
+  @override
+  String get closingTitle => 'التقفيل';
+
+  @override
+  String get closingEmpty => 'مفيش مشاكل في الشهر ده. كله تمام.';
+
+  @override
+  String get closingAllBranches => 'كل الفروع';
+
+  @override
+  String get closingSearch => 'دوّر بالاسم أو الكود';
+
+  @override
+  String closingCount(Object count) {
+    return '$count موظف عندهم حاجات';
+  }
+
+  @override
+  String closingAbsent(Object count) {
+    return '$count أيام غياب';
+  }
+
+  @override
+  String closingMissingOut(Object count) {
+    return '$count انصراف ناقص';
+  }
+
+  @override
+  String closingPending(Object count) {
+    return '$count طلبات تحت المراجعة';
+  }
+
+  @override
+  String closingTabAbsent(Object count) {
+    return 'أيام الغياب ($count)';
+  }
+
+  @override
+  String closingTabRequests(Object count) {
+    return 'طلبات تحت المراجعة ($count)';
+  }
+
+  @override
+  String get closingSelectAll => 'تحديد الكل';
+
+  @override
+  String get closingToLeave => 'حوّلها إجازة';
+
+  @override
+  String get closingToDayOff => 'خليها يوم راحة';
+
+  @override
+  String get closingPickLeaveType => 'نوع الإجازة';
+
+  @override
+  String closingSettled(Object ok) {
+    return 'اتسجّل $ok يوم';
+  }
+
+  @override
+  String closingSomeFailed(Object failed) {
+    return '$failed يوم ما اتسجّلش (رصيد الإجازة مش كفاية أو اليوم اتغيّر)';
+  }
+
+  @override
+  String get closingNoAbsences => 'مفيش أيام غياب.';
+
+  @override
+  String get closingNoRequests => 'مفيش طلبات.';
+
+  @override
+  String get closingMissingOutTitle => 'أيام من غير انصراف';
+
+  @override
+  String get closingMissingOutWaiting =>
+      'مستني الموظف يكتب ساعة الانصراف من التطبيق';
+
+  @override
+  String get closingMissingOutHasRequest => 'فيه طلب تحت المراجعة';
+
+  @override
+  String get closingAbsentNote => 'الغياب اللي ما يتسوّاش بيتخصم في المرتب.';
+
+  @override
+  String closingClockedIn(Object time) {
+    return 'حضور $time';
+  }
+
+  @override
+  String get teamInboxNav => 'التقفيل';
 }

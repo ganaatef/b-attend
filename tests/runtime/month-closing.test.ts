@@ -1,0 +1,88 @@
+/** Manager month closing in the staff app: list, detail, settling absences, approving a forgotten clock-out. */
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { PrismaClient } from "@prisma/client";
+import { closingDetail, closingList, settleAbsences } from "@/lib/mobile/closing";
+import { managerDecide, managerScopes, type ManagerActor } from "@/lib/mobile/manager";
+import { submitForgotClockOut } from "@/lib/attendance/forgot-clock-out";
+import { dayKeyFromYmd, shiftInstants, zonedDateTime } from "@/lib/time/tenant-time";
+
+const db = new PrismaClient();
+const HASH = "$2b$10$runtimefixturehashnotusedforpasswordlogin000000000000000000";
+const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+const TZ = "Africa/Cairo";
+let companyId = "";
+let actor: ManagerActor;
+let cookId = "";
+let cookUserId = "";
+let branchId = "";
+
+beforeAll(async () => {
+  companyId = (await db.tenant.create({ data: { name: "mc", slug: `mc-${suffix}`, ownerEmail: `o-${suffix}@mc.test`, ownerName: "O", ownerPhone: "+201000000000", status: "ACTIVE" } })).id;
+  await db.companySettings.create({ data: { companyId, timezone: TZ } });
+  branchId = (await db.branch.create({ data: { companyId, name: "A", code: `MC-${suffix}`, status: "ACTIVE" } })).id;
+  const policy = await db.shiftPolicy.create({ data: { companyId, name: "Day", startTime: "09:00", endTime: "17:00" } });
+  const mgrEmp = await db.employee.create({ data: { companyId, employeeCode: `M-${suffix}`, fullName: "Manager", branchId, status: "ACTIVE" } });
+  const mgr = await db.user.create({ data: { companyId, name: "Manager", email: `m-${suffix}@mc.test`, passwordHash: HASH, role: "BRANCH_MANAGER", status: "ACTIVE", employeeId: mgrEmp.id } });
+  await db.branch.update({ where: { id: branchId }, data: { managerId: mgr.id } });
+  actor = { companyId, userId: mgr.id, role: "BRANCH_MANAGER", email: mgr.email, employeeId: mgrEmp.id };
+  const cook = await db.employee.create({ data: { companyId, employeeCode: `C-${suffix}`, fullName: "Cook", branchId, status: "ACTIVE" } });
+  cookId = cook.id;
+  cookUserId = (await db.user.create({ data: { companyId, name: "Cook", email: `c-${suffix}@mc.test`, passwordHash: HASH, role: "EMPLOYEE", status: "ACTIVE", employeeId: cook.id } })).id;
+  // Absent on Dec 2 and 3 (scheduled), missing clock-out on Dec 5.
+  for (const ymd of ["2026-12-02", "2026-12-03"]) {
+    await db.schedule.create({ data: { companyId, employeeId: cookId, branchId, shiftPolicyId: policy.id, date: dayKeyFromYmd(ymd), ...shiftInstants(ymd, "09:00", "17:00", TZ), status: "SCHEDULED" } });
+    await db.attendanceDay.create({ data: { companyId, employeeId: cookId, branchId, date: dayKeyFromYmd(ymd), status: "ABSENT" } });
+  }
+  await db.attendanceDay.create({ data: { companyId, employeeId: cookId, branchId, date: dayKeyFromYmd("2026-12-05"), status: "MISSING_CLOCK_OUT", actualClockIn: zonedDateTime("2026-12-05", "09:00", TZ) } });
+  await db.punch.create({ data: { companyId, employeeId: cookId, branchId, type: "CLOCK_IN", timestamp: zonedDateTime("2026-12-05", "09:00", TZ), source: "MOBILE_APP", status: "ACCEPTED", insideGeofence: true } });
+});
+
+afterAll(async () => {
+  if (companyId) {
+    await db.notification.deleteMany({ where: { companyId } });
+    await db.approvalRequest.deleteMany({ where: { companyId } });
+    await db.auditLog.deleteMany({ where: { companyId } });
+    await db.punch.deleteMany({ where: { companyId } });
+    await db.attendanceDay.deleteMany({ where: { companyId } });
+    await db.schedule.deleteMany({ where: { companyId } });
+    await db.shiftPolicy.deleteMany({ where: { companyId } });
+    await db.branch.updateMany({ where: { companyId }, data: { managerId: null } });
+    await db.user.deleteMany({ where: { companyId } });
+    await db.employee.deleteMany({ where: { companyId } });
+    await db.branch.deleteMany({ where: { companyId } });
+    await db.companySettings.deleteMany({ where: { companyId } });
+    await db.tenant.delete({ where: { id: companyId } });
+  }
+  await db.$disconnect();
+});
+
+describe("month closing", () => {
+  it("lists the cook with 2 absences and 1 missing clock-out, never the manager himself", async () => {
+    const rows = await closingList(actor, await managerScopes(actor), 2026, 12);
+    expect(rows.map((r) => r.id)).toEqual([cookId]);
+    expect(rows[0]).toMatchObject({ absent: 2, missingOut: 1, pending: 0 });
+  });
+
+  it("turns an absent day into a day off", async () => {
+    const scopes = await managerScopes(actor);
+    const res = await settleAbsences(actor, scopes, cookId, ["2026-12-02", "2026-12-04"], { action: "DAY_OFF" });
+    expect(res.ok && res.results).toEqual([{ date: "2026-12-02", ok: true }, { date: "2026-12-04", ok: false, error: "NOT_ABSENT" }]);
+    const day = await db.attendanceDay.findFirstOrThrow({ where: { companyId, employeeId: cookId, date: dayKeyFromYmd("2026-12-02") } });
+    expect(day.status).toBe("OFF");
+  });
+
+  it("approves a forgotten clock-out from the app and closes the day", async () => {
+    const emp = { id: cookId, userId: cookUserId, branchId, departmentId: null, fullName: "Cook", arabicName: null };
+    const filed = await submitForgotClockOut({ companyId, employee: emp, requestedById: cookUserId, actorEmail: "c@test", ymd: "2026-12-05", hm: "17:15", reason: "forgot" });
+    expect(filed.ok).toBe(true);
+    const scopes = await managerScopes(actor);
+    const detail = await closingDetail(actor, scopes, cookId, 2026, 12);
+    const fix = detail!.requests.find((r) => r.kind === "CLOCK_FIX")!;
+    expect(fix.fix).toMatchObject({ type: "MANUAL_CLOCK_OUT", time: "17:15" });
+    expect(detail!.missingOut[0]).toMatchObject({ date: "2026-12-05", pendingFix: true });
+    expect(await managerDecide(actor, { kind: "CLOCK_FIX", id: fix.id, approve: true })).toEqual({ ok: true });
+    expect(await managerDecide(actor, { kind: "CLOCK_FIX", id: fix.id, approve: true })).toEqual({ ok: false, error: "NOT_PENDING" });
+    const day = await db.attendanceDay.findFirstOrThrow({ where: { companyId, employeeId: cookId, date: dayKeyFromYmd("2026-12-05") } });
+    expect(day.actualClockOut?.toISOString()).toBe(zonedDateTime("2026-12-05", "17:15", TZ).toISOString());
+  });
+});

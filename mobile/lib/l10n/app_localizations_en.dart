@@ -1890,4 +1890,109 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errAlreadyRequested =>
       'A request for that day is already waiting.';
+
+  @override
+  String get kind_CLOCK_FIX => 'Punch fix';
+
+  @override
+  String teamFixIn(Object time) {
+    return 'clock-in at $time';
+  }
+
+  @override
+  String teamFixOut(Object time) {
+    return 'clock-out at $time';
+  }
+
+  @override
+  String get closingTitle => 'Month closing';
+
+  @override
+  String get closingEmpty => 'No issues this month. All clear.';
+
+  @override
+  String get closingAllBranches => 'All branches';
+
+  @override
+  String get closingSearch => 'Search by name or code';
+
+  @override
+  String closingCount(Object count) {
+    return '$count employees with open items';
+  }
+
+  @override
+  String closingAbsent(Object count) {
+    return '$count absent days';
+  }
+
+  @override
+  String closingMissingOut(Object count) {
+    return '$count missing clock-outs';
+  }
+
+  @override
+  String closingPending(Object count) {
+    return '$count requests to review';
+  }
+
+  @override
+  String closingTabAbsent(Object count) {
+    return 'Absent days ($count)';
+  }
+
+  @override
+  String closingTabRequests(Object count) {
+    return 'Requests to review ($count)';
+  }
+
+  @override
+  String get closingSelectAll => 'Select all';
+
+  @override
+  String get closingToLeave => 'Make it leave';
+
+  @override
+  String get closingToDayOff => 'Make it a day off';
+
+  @override
+  String get closingPickLeaveType => 'Leave type';
+
+  @override
+  String closingSettled(Object ok) {
+    return '$ok days saved';
+  }
+
+  @override
+  String closingSomeFailed(Object failed) {
+    return '$failed days not saved (not enough leave balance or the day changed)';
+  }
+
+  @override
+  String get closingNoAbsences => 'No absent days.';
+
+  @override
+  String get closingNoRequests => 'No requests.';
+
+  @override
+  String get closingMissingOutTitle => 'Days without a clock-out';
+
+  @override
+  String get closingMissingOutWaiting =>
+      'Waiting for the employee to enter the clock-out time in the app';
+
+  @override
+  String get closingMissingOutHasRequest => 'A request is waiting for review';
+
+  @override
+  String get closingAbsentNote =>
+      'Absences left as they are are deducted from pay.';
+
+  @override
+  String closingClockedIn(Object time) {
+    return 'Clock-in $time';
+  }
+
+  @override
+  String get teamInboxNav => 'Month closing';
 }

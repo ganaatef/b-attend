@@ -3466,6 +3466,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A request for that day is already waiting.'**
   String get errAlreadyRequested;
+
+  /// No description provided for @kind_CLOCK_FIX.
+  ///
+  /// In en, this message translates to:
+  /// **'Punch fix'**
+  String get kind_CLOCK_FIX;
+
+  /// No description provided for @teamFixIn.
+  ///
+  /// In en, this message translates to:
+  /// **'clock-in at {time}'**
+  String teamFixIn(Object time);
+
+  /// No description provided for @teamFixOut.
+  ///
+  /// In en, this message translates to:
+  /// **'clock-out at {time}'**
+  String teamFixOut(Object time);
+
+  /// No description provided for @closingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Month closing'**
+  String get closingTitle;
+
+  /// No description provided for @closingEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No issues this month. All clear.'**
+  String get closingEmpty;
+
+  /// No description provided for @closingAllBranches.
+  ///
+  /// In en, this message translates to:
+  /// **'All branches'**
+  String get closingAllBranches;
+
+  /// No description provided for @closingSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or code'**
+  String get closingSearch;
+
+  /// No description provided for @closingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} employees with open items'**
+  String closingCount(Object count);
+
+  /// No description provided for @closingAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} absent days'**
+  String closingAbsent(Object count);
+
+  /// No description provided for @closingMissingOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} missing clock-outs'**
+  String closingMissingOut(Object count);
+
+  /// No description provided for @closingPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} requests to review'**
+  String closingPending(Object count);
+
+  /// No description provided for @closingTabAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Absent days ({count})'**
+  String closingTabAbsent(Object count);
+
+  /// No description provided for @closingTabRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests to review ({count})'**
+  String closingTabRequests(Object count);
+
+  /// No description provided for @closingSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get closingSelectAll;
+
+  /// No description provided for @closingToLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it leave'**
+  String get closingToLeave;
+
+  /// No description provided for @closingToDayOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it a day off'**
+  String get closingToDayOff;
+
+  /// No description provided for @closingPickLeaveType.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave type'**
+  String get closingPickLeaveType;
+
+  /// No description provided for @closingSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'{ok} days saved'**
+  String closingSettled(Object ok);
+
+  /// No description provided for @closingSomeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{failed} days not saved (not enough leave balance or the day changed)'**
+  String closingSomeFailed(Object failed);
+
+  /// No description provided for @closingNoAbsences.
+  ///
+  /// In en, this message translates to:
+  /// **'No absent days.'**
+  String get closingNoAbsences;
+
+  /// No description provided for @closingNoRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'No requests.'**
+  String get closingNoRequests;
+
+  /// No description provided for @closingMissingOutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Days without a clock-out'**
+  String get closingMissingOutTitle;
+
+  /// No description provided for @closingMissingOutWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the employee to enter the clock-out time in the app'**
+  String get closingMissingOutWaiting;
+
+  /// No description provided for @closingMissingOutHasRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'A request is waiting for review'**
+  String get closingMissingOutHasRequest;
+
+  /// No description provided for @closingAbsentNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Absences left as they are are deducted from pay.'**
+  String get closingAbsentNote;
+
+  /// No description provided for @closingClockedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock-in {time}'**
+  String closingClockedIn(Object time);
+
+  /// No description provided for @teamInboxNav.
+  ///
+  /// In en, this message translates to:
+  /// **'Month closing'**
+  String get teamInboxNav;
 }
 
 class _AppLocalizationsDelegate

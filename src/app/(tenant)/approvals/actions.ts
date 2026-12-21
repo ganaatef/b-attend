@@ -14,7 +14,7 @@ import { evaluatePermission } from "@/lib/auth/authorization";
 import { logTenantEvent } from "@/lib/auth/audit";
 import { recalculateAttendanceDay } from "@/lib/attendance/engine";
 import { getManagedBranchIds } from "@/lib/hr/permissions";
-import { manualPunchInstant } from "@/lib/attendance/clock-rules";
+import { applyApprovedClockFix } from "@/lib/attendance/clock-fix-decisions";
 import { addDaysYmd, dayKeyFromYmd, isYmd, normalizeDayKey, tenantDayKey, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { loadHolidayYmds } from "@/lib/attendance/holidays";
@@ -331,34 +331,7 @@ export async function decideRequestAction(prev: any, formData: FormData) {
 
     if (decision === "APPROVED") {
       if (req.type === "MANUAL_CLOCK_IN" || req.type === "MANUAL_CLOCK_OUT" || req.type === "MISSING_CLOCK_OUT") {
-        const type = req.type === "MANUAL_CLOCK_IN" ? "CLOCK_IN" as const : "CLOCK_OUT" as const;
-        const data = req.requestedData ? JSON.parse(req.requestedData) : {};
-        const hm: unknown = type === "CLOCK_IN" ? data.clockIn : data.clockOut;
-        // The punch is stamped with that day's schedule so the recalc finds it
-        // even outside the shift window; an overnight clock-out goes on the
-        // next morning (see manualPunchInstant).
-        const schedule = await db.schedule.findUnique({
-          where: { companyId_employeeId_date: { companyId: s.tenantId, employeeId: req.employeeId, date: dayStart } },
-          select: { id: true, expectedStart: true },
-        });
-        let reference: Date | null = schedule?.expectedStart ?? null;
-        if (!reference && type === "CLOCK_OUT") {
-          const day = await db.attendanceDay.findUnique({
-            where: { companyId_employeeId_date: { companyId: s.tenantId, employeeId: req.employeeId, date: dayStart } },
-            select: { actualClockIn: true },
-          });
-          reference = day?.actualClockIn ?? null;
-        }
-        let ts = new Date();
-        if (typeof hm === "string" && hm) {
-          try {
-            ts = manualPunchInstant({ type, ymd: dayYmd, hm, timeZone, reference });
-          } catch {
-            // A malformed legacy time falls back to the approval instant.
-          }
-        }
-        await db.punch.create({ data: { companyId: s.tenantId, employeeId: req.employeeId, branchId: req.branchId, scheduleId: schedule?.id ?? null, type, timestamp: ts, source: "MANUAL_ADJUSTMENT", status: "ACCEPTED", insideGeofence: true, distanceMeters: 0 } });
-        await recalculateAttendanceDay({ employeeId: req.employeeId, date: dayStart, timeZone });
+        await applyApprovedClockFix({ companyId: s.tenantId, request: req, timeZone });
       } else if (req.type === "OUTSIDE_GEOFENCE" && !relatedPunchResolved) {
         // Legacy requests may not have a relatedPunchId. Keep their historical
         // behavior without allowing a cross-tenant punch lookup.

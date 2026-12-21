@@ -405,6 +405,8 @@ class InboxItem {
     this.reason,
     this.colleague,
     this.exchange = false,
+    this.fixType,
+    this.fixTime,
   });
 
   factory InboxItem.fromJson(Map<String, dynamic> j) => InboxItem(
@@ -425,6 +427,8 @@ class InboxItem {
     reason: _str(j['reason']),
     colleague: _str(_map(j['swap'])['colleague']),
     exchange: _map(j['swap'])['exchange'] == true,
+    fixType: _str(_map(j['fix'])['type']),
+    fixTime: _str(_map(j['fix'])['time']),
   );
 
   final String kind;
@@ -446,6 +450,10 @@ class InboxItem {
   final String? reason;
   final String? colleague;
   final bool exchange;
+
+  /// CLOCK_FIX: MANUAL_CLOCK_IN / MANUAL_CLOCK_OUT / MISSING_CLOCK_OUT and the asked time (HH:mm).
+  final String? fixType;
+  final String? fixTime;
 }
 
 class TeamMember {
@@ -538,4 +546,138 @@ extension ManagerApi on BAttendApi {
           query: {'lang': lang},
         ),
       );
+}
+
+/// Month closing (manager): a team member with open items this month.
+class ClosingRow {
+  const ClosingRow({
+    required this.id,
+    required this.name,
+    this.arabicName,
+    required this.code,
+    this.jobTitle,
+    this.branch,
+    required this.absent,
+    required this.missingOut,
+    required this.pending,
+  });
+
+  factory ClosingRow.fromJson(Map<String, dynamic> j) => ClosingRow(
+    id: _str(j['id']) ?? '',
+    name: _str(j['name']) ?? '',
+    arabicName: _str(j['arabicName']),
+    code: _str(j['code']) ?? '',
+    jobTitle: _str(j['jobTitle']),
+    branch: _str(j['branch']),
+    absent: _int(j['absent']),
+    missingOut: _int(j['missingOut']),
+    pending: _int(j['pending']),
+  );
+
+  final String id;
+  final String name;
+  final String? arabicName;
+  final String code;
+  final String? jobTitle;
+  final String? branch;
+  final int absent;
+  final int missingOut;
+  final int pending;
+
+  String display(bool arabic) =>
+      arabic && (arabicName?.isNotEmpty ?? false) ? arabicName! : name;
+}
+
+class ClosingOverview {
+  const ClosingOverview({
+    required this.month,
+    required this.branches,
+    required this.employees,
+  });
+
+  final String month;
+  final List<({String id, String name})> branches;
+  final List<ClosingRow> employees;
+}
+
+class ClosingDetail {
+  const ClosingDetail({
+    required this.absentDays,
+    required this.missingOut,
+    required this.requests,
+    required this.leaveTypes,
+    required this.canConvertToLeave,
+    required this.canMarkDayOff,
+  });
+
+  final List<String> absentDays;
+  final List<({String date, DateTime? clockIn, bool pendingFix})> missingOut;
+  final List<InboxItem> requests;
+  final List<({String id, String name, String? nameAr})> leaveTypes;
+  final bool canConvertToLeave;
+  final bool canMarkDayOff;
+}
+
+extension ClosingApi on BAttendApi {
+  Future<ClosingOverview> closing({
+    required String month,
+    String? branchId,
+  }) async {
+    final query =
+        'month=$month${branchId == null ? '' : '&branchId=$branchId'}';
+    final j = await client.get('/api/mobile/manager/closing?$query');
+    return ClosingOverview(
+      month: _str(j['month']) ?? month,
+      branches: _list(j['branches'])
+          .map((b) => (id: _str(b['id']) ?? '', name: _str(b['name']) ?? ''))
+          .toList(),
+      employees: _list(j['employees']).map(ClosingRow.fromJson).toList(),
+    );
+  }
+
+  Future<ClosingDetail> closingDetail(String employeeId, String month) async {
+    final j = await client.get(
+      '/api/mobile/manager/closing/$employeeId?month=$month',
+    );
+    return ClosingDetail(
+      absentDays: (j['absentDays'] as List? ?? []).whereType<String>().toList(),
+      missingOut: _list(j['missingOut'])
+          .map(
+            (m) => (
+              date: _str(m['date']) ?? '',
+              clockIn: DateTime.tryParse(_str(m['clockIn']) ?? '')?.toLocal(),
+              pendingFix: m['pendingFix'] == true,
+            ),
+          )
+          .toList(),
+      requests: _list(j['requests']).map(InboxItem.fromJson).toList(),
+      leaveTypes: _list(j['leaveTypes'])
+          .map(
+            (t) => (
+              id: _str(t['id']) ?? '',
+              name: _str(t['name']) ?? '',
+              nameAr: _str(t['nameAr']),
+            ),
+          )
+          .toList(),
+      canConvertToLeave: j['canConvertToLeave'] == true,
+      canMarkDayOff: j['canMarkDayOff'] == true,
+    );
+  }
+
+  /// Settles absent days; returns how many were saved and how many failed.
+  Future<({int ok, int failed})> settleAbsences(
+    String employeeId,
+    List<String> dates, {
+    String? leaveTypeId,
+  }) async {
+    final j = await client.post('/api/mobile/manager/closing/$employeeId', {
+      'action': leaveTypeId == null ? 'DAY_OFF' : 'LEAVE',
+      'leaveTypeId': ?leaveTypeId,
+      'dates': dates,
+    });
+    final results = _list(j['results']);
+    final ok = results.where((r) => r['ok'] == true).length;
+    return (ok: ok, failed: results.length - ok);
+  }
 }

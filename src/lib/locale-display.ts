@@ -371,6 +371,7 @@ export const auditActionLabelsAr: Record<string, string> = {
   ASSET_RETURNED: "استلام عهدة",
   ASSET_UPDATED: "تعديل أصل",
   ATTENDANCE_RECALCULATED: "إعادة حساب الحضور",
+  ATTENDANCE_ABSENCE_SETTLED: "تسوية أيام غياب في تقفيل الشهر",
   BIOMETRIC_CONSENT_ACCEPTED: "الموافقة على التحقق بالوجه",
   BIOMETRIC_ENROLLMENT_COMPLETED: "اكتمال تسجيل الوجه",
   BIOMETRIC_ENROLLMENT_REQUESTED: "طلب تسجيل الوجه",

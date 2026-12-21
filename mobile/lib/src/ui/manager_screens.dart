@@ -35,38 +35,12 @@ class _TeamInboxScreenState extends State<TeamInboxScreen> {
   }
 
   Future<void> _decide(InboxItem item, bool approve) async {
-    final l = AppLocalizations.of(context);
-    final api = AppScope.of(context).api;
-    final messenger = ScaffoldMessenger.of(context);
-    String? notes;
-    int? minutes;
-    if (!approve) {
-      notes = await _ask(context, l.teamRejectReason);
-      if (notes == null || notes.trim().length < 3) return;
-    } else if (item.kind == 'OVERTIME') {
-      minutes = await _askMinutes(context, item.minutes ?? 0);
-      if (minutes == null) return;
-    }
-    try {
-      await api.managerDecide(
-        kind: item.kind,
-        id: item.id,
-        approve: approve,
-        notes: notes,
-        minutes: minutes,
-      );
-      messenger.showSnackBar(SnackBar(content: Text(l.teamDone)));
-      await _refresh();
-    } on Object catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(l, error))));
-    }
+    if (await decideInboxItem(context, item, approve)) await _refresh();
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final locale = Localizations.localeOf(context).toLanguageTag();
-    final arabic = Localizations.localeOf(context).languageCode == 'ar';
     return Scaffold(
       appBar: AppBar(title: Text(l.teamInbox)),
       body: FutureBuilder<List<InboxItem>>(
@@ -86,77 +60,10 @@ class _TeamInboxScreenState extends State<TeamInboxScreen> {
                     message: l.teamNoRequests,
                   ),
                 for (final item in items)
-                  SurfaceCard(
+                  InboxItemCard(
                     key: Key('inbox.${item.id}'),
-                    accent: pendingColor(context),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                item.employee.display(arabic),
-                                style: Theme.of(context).textTheme.titleMedium
-                                    ?.copyWith(fontWeight: FontWeight.w800),
-                              ),
-                            ),
-                            StatusChip(
-                              label: _kind(l, item.kind),
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(_detail(l, locale, item)),
-                        if (item.kind == 'OVERTIME' && item.step >= 2)
-                          Text(
-                            l.teamStepHr,
-                            style: TextStyle(color: pendingColor(context)),
-                          ),
-                        if (item.reason != null)
-                          Text(
-                            item.reason!,
-                            style: TextStyle(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        if (item.kind == 'LEAVE' && item.documentId != null)
-                          Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: TextButton.icon(
-                              key: Key('team.doc.${item.id}'),
-                              onPressed: () => showDocument(
-                                context,
-                                item.documentId!,
-                                item.documentMime ?? '',
-                              ),
-                              icon: const Icon(Icons.attach_file),
-                              label: Text(l.docView),
-                            ),
-                          ),
-                        const SizedBox(height: Gap.s),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: FilledButton(
-                                onPressed: () => _decide(item, true),
-                                child: Text(l.teamApprove),
-                              ),
-                            ),
-                            const SizedBox(width: Gap.s),
-                            Expanded(
-                              child: OutlinedButton(
-                                onPressed: () => _decide(item, false),
-                                child: Text(l.teamReject),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                    item: item,
+                    onDecide: (approve) => _decide(item, approve),
                   ),
               ],
             ),
@@ -165,15 +72,134 @@ class _TeamInboxScreenState extends State<TeamInboxScreen> {
       ),
     );
   }
+}
+
+/// Approve or reject one request (asks for the reason / minutes first).
+/// Returns true when the decision was saved.
+Future<bool> decideInboxItem(
+  BuildContext context,
+  InboxItem item,
+  bool approve,
+) async {
+  final l = AppLocalizations.of(context);
+  final api = AppScope.of(context).api;
+  final messenger = ScaffoldMessenger.of(context);
+  String? notes;
+  int? minutes;
+  if (!approve) {
+    notes = await _ask(context, l.teamRejectReason);
+    if (notes == null || notes.trim().length < 3) return false;
+  } else if (item.kind == 'OVERTIME') {
+    minutes = await _askMinutes(context, item.minutes ?? 0);
+    if (minutes == null) return false;
+  }
+  try {
+    await api.managerDecide(
+      kind: item.kind,
+      id: item.id,
+      approve: approve,
+      notes: notes,
+      minutes: minutes,
+    );
+    messenger.showSnackBar(SnackBar(content: Text(l.teamDone)));
+    return true;
+  } on Object catch (error) {
+    messenger.showSnackBar(SnackBar(content: Text(errorMessage(l, error))));
+    return false;
+  }
+}
+
+/// One request waiting for the manager, with approve / reject buttons.
+class InboxItemCard extends StatelessWidget {
+  const InboxItemCard({super.key, required this.item, required this.onDecide});
+
+  final InboxItem item;
+  final ValueChanged<bool> onDecide;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    return SurfaceCard(
+      accent: pendingColor(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  item.employee.display(arabic),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              StatusChip(
+                label: _kind(l, item.kind),
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(_detail(context, l, locale, item)),
+          if (item.kind == 'OVERTIME' && item.step >= 2)
+            Text(l.teamStepHr, style: TextStyle(color: pendingColor(context))),
+          if (item.reason != null)
+            Text(
+              item.reason!,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          if (item.kind == 'LEAVE' && item.documentId != null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: Key('team.doc.${item.id}'),
+                onPressed: () => showDocument(
+                  context,
+                  item.documentId!,
+                  item.documentMime ?? '',
+                ),
+                icon: const Icon(Icons.attach_file),
+                label: Text(l.docView),
+              ),
+            ),
+          const SizedBox(height: Gap.s),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton(
+                  onPressed: () => onDecide(true),
+                  child: Text(l.teamApprove),
+                ),
+              ),
+              const SizedBox(width: Gap.s),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => onDecide(false),
+                  child: Text(l.teamReject),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
   String _kind(AppLocalizations l, String kind) => switch (kind) {
     'OVERTIME' => l.kind_OVERTIME,
     'LEAVE' => l.kind_LEAVE,
     'ADVANCE' => l.kind_ADVANCE,
+    'CLOCK_FIX' => l.kind_CLOCK_FIX,
     _ => l.kind_SWAP,
   };
 
   String _detail(
+    BuildContext context,
     AppLocalizations l,
     String locale,
     InboxItem item,
@@ -191,6 +217,12 @@ class _TeamInboxScreenState extends State<TeamInboxScreen> {
       l.teamLeaveDays(item.days ?? 0),
     ].whereType<String>().join(' · '),
     'ADVANCE' => formatMoney(l, item.amount ?? 0, item.currency),
+    'CLOCK_FIX' => [
+      formatDate(locale, item.date),
+      item.fixType == 'MANUAL_CLOCK_IN'
+          ? l.teamFixIn(item.fixTime ?? '—')
+          : l.teamFixOut(item.fixTime ?? '—'),
+    ].join(' · '),
     _ =>
       '${formatDate(locale, item.date)} · ${l.teamSwapWith(item.colleague ?? '')}',
   };

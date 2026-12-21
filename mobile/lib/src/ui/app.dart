@@ -9,6 +9,7 @@ import 'app_scope.dart';
 import 'fx.dart';
 import 'attendance_screen.dart';
 import 'home_screen.dart';
+import 'closing_screens.dart';
 import 'manager_screens.dart';
 import 'my_documents_screen.dart';
 import 'salary_screen.dart';
@@ -255,6 +256,17 @@ class MoreScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (summary.can['overtime'] ?? false)
+                  item(
+                    const Key('more.closing'),
+                    Icons.fact_check_outlined,
+                    l.closingTitle,
+                    () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ClosingScreen(),
+                      ),
+                    ),
+                  ),
                 if (summary.can['employees'] ?? false)
                   item(
                     const Key('more.team'),

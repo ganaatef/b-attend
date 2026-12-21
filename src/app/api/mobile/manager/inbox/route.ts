@@ -10,7 +10,7 @@ import { requireMobileEmployee } from "@/lib/auth/mobile";
 import { managerActor, managerDecide, managerInbox, managerScopes } from "@/lib/mobile/manager";
 
 const Body = z.object({
-  kind: z.enum(["OVERTIME", "LEAVE", "ADVANCE", "SWAP"]),
+  kind: z.enum(["OVERTIME", "LEAVE", "ADVANCE", "SWAP", "CLOCK_FIX"]),
   id: z.string().min(1),
   decision: z.enum(["APPROVE", "REJECT"]),
   notes: z.string().trim().max(500).nullish(),
