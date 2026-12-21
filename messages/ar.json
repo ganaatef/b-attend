@@ -149,6 +149,7 @@
     "aiUpgradeMessage": "ميزات الذكاء الاصطناعي مش متاحة في باقتك الحالية. رقّي الباقة لتفعيلها."
   },
   "nav": {
+    "platformAnnouncements": "إعلانات المنصة",
     "dashboard": "لوحة التحكم",
     "tenants": "الشركات",
     "subscriptions": "الاشتراكات",

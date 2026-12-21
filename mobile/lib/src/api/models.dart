@@ -1079,6 +1079,7 @@ class UpdateItem {
     required this.status,
     this.at,
     this.title,
+    this.body,
     this.date,
     this.amount,
     this.minutes,
@@ -1090,6 +1091,7 @@ class UpdateItem {
     status: _string(json['status']) ?? '',
     at: _date(json['at']),
     title: _string(json['title']),
+    body: _string(json['body']),
     date: _date(json['date']),
     amount: _int(json['amount']),
     minutes: _int(json['minutes']),
@@ -1100,6 +1102,7 @@ class UpdateItem {
   final String status;
   final DateTime? at;
   final String? title;
+  final String? body;
   final DateTime? date;
   final int? amount;
   final int? minutes;

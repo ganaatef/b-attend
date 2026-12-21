@@ -3,6 +3,7 @@
  */
 import {
   LayoutDashboard,
+  Megaphone,
   Building2,
   Users,
   CalendarClock,
@@ -80,6 +81,7 @@ export function activeHref(pathname: string, items: NavItem[]) {
 export const platformNavKeys: NavItem[] = [
   { href: "/admin", labelKey: "dashboard", icon: LayoutDashboard },
   { href: "/admin/tenants", labelKey: "tenants", icon: Building2 },
+  { href: "/admin/announcements", labelKey: "platformAnnouncements", icon: Megaphone, roles: ["SUPER_ADMIN"] },
   { href: "/admin/subscriptions", labelKey: "subscriptions", icon: CreditCard },
   { href: "/admin/plans", labelKey: "plans", icon: ShieldCheck },
   { href: "/admin/invoices", labelKey: "invoices", icon: FileBarChart },

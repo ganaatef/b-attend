@@ -1,15 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
+import { ANNOUNCEMENT_EVENTS } from "@/lib/notifications/announcements";
 import { requireMobileEmployee } from "@/lib/auth/mobile";
 
 const WINDOW_DAYS = 30;
 
 type Update = {
   id: string;
-  kind: "LEAVE" | "MISSION" | "ADVANCE" | "WARNING" | "TRAINING" | "ASSET" | "OVERTIME";
+  kind: "LEAVE" | "MISSION" | "ADVANCE" | "WARNING" | "TRAINING" | "ASSET" | "OVERTIME" | "ANNOUNCEMENT";
   status: string;
   at: Date;
   title: string | null;
+  body?: string;
   /** Leave and mission start, or the advance amount. */
   date?: Date | null;
   amount?: number | null;
@@ -19,7 +21,7 @@ type Update = {
 /**
  * What happened to the employee in the last 30 days, newest first: decisions
  * on their leave, mission and advance requests, new warnings, training and
- * items handed over. The app polls this; there are no push notifications.
+ * items handed over. Announcement rows come from the employee’s own inbox.
  */
 export async function GET(request: NextRequest) {
   const context = await requireMobileEmployee(request);
@@ -28,7 +30,7 @@ export async function GET(request: NextRequest) {
   const employeeId = context.employee.id;
   const since = new Date(Date.now() - WINDOW_DAYS * 24 * 3600_000);
 
-  const [leaves, missions, advances, warnings, training, assets, overtime] = await Promise.all([
+  const [leaves, missions, advances, warnings, training, assets, overtime, announcements] = await Promise.all([
     db.leaveRequest.findMany({
       where: { companyId, employeeId, OR: [{ approvedAt: { gte: since } }, { rejectedAt: { gte: since } }] },
       select: { id: true, status: true, approvedAt: true, rejectedAt: true, startDate: true, leaveType: { select: { name: true } } },
@@ -64,9 +66,15 @@ export async function GET(request: NextRequest) {
       select: { id: true, status: true, approvedAt: true, rejectedAt: true, date: true, approvedMinutes: true, proposedMinutes: true, managerNotes: true },
       take: 30,
     }),
+    db.notification.findMany({
+      where: { companyId, userId: context.user.id, eventType: { in: [...ANNOUNCEMENT_EVENTS] }, channel: "IN_APP", createdAt: { gte: since } },
+      select: { id: true, title: true, body: true, createdAt: true },
+      orderBy: { createdAt: "desc" }, take: 50,
+    }),
   ]);
 
   const updates: Update[] = [
+    ...announcements.map((item) => ({ id: "announcement:" + item.id, kind: "ANNOUNCEMENT" as const, status: "PUBLISHED", at: item.createdAt, title: item.title, body: item.body })),
     ...leaves.map((l) => ({
       id: `leave:${l.id}`,
       kind: "LEAVE" as const,

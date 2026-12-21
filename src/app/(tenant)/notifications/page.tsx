@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { markAllNotificationsReadAction, openNotificationAction } from "./actions";
+import { AnnouncementComposer } from "@/components/notifications/AnnouncementComposer";
+import { evaluatePermission } from "@/lib/auth/authorization";
 import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +38,13 @@ export default async function NotificationsPage() {
     orderBy: { createdAt: "desc" },
     take: 100,
   });
+  const canAnnounce = session.role === "COMPANY_OWNER" || (session.role === "HR_ADMIN" && (await evaluatePermission({
+    companyId: session.tenantId, userId: session.sub, legacyRole: session.role, permission: "company.settings.manage",
+  })).allowed);
+  const branches = canAnnounce ? await db.branch.findMany({
+    where: { companyId: session.tenantId, deletedAt: null, status: "ACTIVE" },
+    select: { id: true, name: true }, orderBy: { name: "asc" },
+  }) : [];
   const unread = items.filter((item) => !item.isRead).length;
 
   return (
@@ -47,6 +56,7 @@ export default async function NotificationsPage() {
           </form>
         ) : null}
       </PageHeader>
+      {canAnnounce && <AnnouncementComposer kind="tenant" locale={locale === "ar" ? "ar" : "en"} options={branches} />}
       {items.length === 0 ? (
         <Card className="p-6"><EmptyState title={t("empty")} /></Card>
       ) : (
