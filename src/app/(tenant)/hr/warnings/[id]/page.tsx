@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
-import { displayWarningType } from "@/lib/locale-display";
+import { displayWarningType, dateLocale } from "@/lib/locale-display";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -122,7 +122,7 @@ export default async function WarningDetailPage({ params }: { params: Promise<{ 
         </Card>
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">Date</p>
-          <p className="text-sm font-semibold text-foreground">{new Date(warning.date).toLocaleDateString()}</p>
+          <p className="text-sm font-semibold text-foreground">{new Date(warning.date).toLocaleDateString(dateLocale(locale))}</p>
         </Card>
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("issuedBy")}</p>
@@ -131,7 +131,7 @@ export default async function WarningDetailPage({ params }: { params: Promise<{ 
         </Card>
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("createdLabel")}</p>
-          <p className="text-sm font-semibold text-foreground">{new Date(warning.createdAt).toLocaleDateString()}</p>
+          <p className="text-sm font-semibold text-foreground">{new Date(warning.createdAt).toLocaleDateString(dateLocale(locale))}</p>
         </Card>
       </div>
 
@@ -160,7 +160,7 @@ export default async function WarningDetailPage({ params }: { params: Promise<{ 
           <CardContent>
             <p className="text-sm text-foreground">{t("acknowledgedByEmployee")}</p>
             {warning.acknowledgedAt && (
-              <p className="text-xs text-muted-foreground">{t("onDate", { date: new Date(warning.acknowledgedAt).toLocaleDateString() })}</p>
+              <p className="text-xs text-muted-foreground">{t("onDate", { date: new Date(warning.acknowledgedAt).toLocaleDateString(dateLocale(locale)) })}</p>
             )}
           </CardContent>
         </Card>

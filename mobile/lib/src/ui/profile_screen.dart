@@ -6,6 +6,7 @@ import '../api/models.dart';
 import 'app_scope.dart';
 import 'fx.dart';
 import 'messages.dart';
+import 'records_screens.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -120,6 +121,52 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
+                  ),
+                ),
+                SectionHeader(l.myRecords, icon: Icons.folder_shared_outlined),
+                SurfaceCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      for (final (index, entry)
+                          in <(Key, IconData, String, Widget)>[
+                            (
+                              const Key('records.warnings'),
+                              Icons.report_gmailerrorred,
+                              l.warningsTitle,
+                              const WarningsScreen(),
+                            ),
+                            (
+                              const Key('records.training'),
+                              Icons.school_outlined,
+                              l.trainingTitle,
+                              const TrainingScreen(),
+                            ),
+                            (
+                              const Key('records.assets'),
+                              Icons.inventory_2_outlined,
+                              l.assetsTitle,
+                              const AssetsScreen(),
+                            ),
+                            (
+                              const Key('records.payslips'),
+                              Icons.receipt_long_outlined,
+                              l.payslipsTitle,
+                              const PayslipsScreen(),
+                            ),
+                          ].indexed) ...[
+                        if (index > 0) const Divider(height: 1),
+                        ListTile(
+                          key: entry.$1,
+                          leading: Icon(entry.$2),
+                          title: Text(entry.$3),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(builder: (_) => entry.$4),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
                 SectionHeader(l.profileSettings, icon: Icons.tune),

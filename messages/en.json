@@ -1216,7 +1216,9 @@
     "trustRequireLiveness": "Require face liveness verification",
     "verificationPolicyNotice": "Device, face, or liveness requirements cannot be enabled until a real verification provider is connected. B-Attend never treats client assertions as trusted evidence.",
     "workRulesLink": "Work rules and holidays",
-    "workRulesLinkDesc": "Official holidays, rest-day attendance, overtime and holiday-work pay."
+    "workRulesLinkDesc": "Official holidays, rest-day attendance, overtime and holiday-work pay.",
+    "showPayslipsToEmployees": "Employees see their payslip in the app (after payroll approval)",
+    "comingSoon": "coming soon"
   },
   "billing": {
     "title": "Billing",
@@ -2191,7 +2193,9 @@
     "actionTakenLabel": "Action Taken",
     "optionalPlaceholder": "Optional",
     "notesLabel": "Notes",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "branch": "Branch",
+    "summaryCounts": "{open} open · {ack} acknowledged · {critical} critical"
   },
   "hrTraining": {
     "title": "Training",

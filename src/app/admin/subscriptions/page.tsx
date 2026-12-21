@@ -1,3 +1,4 @@
+import { dateLocale } from "@/lib/locale-display";
 /** /admin/subscriptions */
 import { getLocale, getTranslations } from "next-intl/server";
 import { formatMoney } from "@/lib/money";
@@ -60,7 +61,7 @@ export default async function SubscriptionsPage() {
                     <td className="px-4 py-3 text-muted-foreground">{s.billingCycle.toLowerCase()}</td>
                     <td className="px-4 py-3 text-muted-foreground">{formatMoney(s.billingCycle === "MONTHLY" ? s.monthlyAmount : s.annualAmount, s.currency, locale)}</td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">
-                      {s.currentPeriodStart ? new Date(s.currentPeriodStart).toLocaleDateString() : "—"} → {s.currentPeriodEnd ? new Date(s.currentPeriodEnd).toLocaleDateString() : "—"}
+                      {s.currentPeriodStart ? new Date(s.currentPeriodStart).toLocaleDateString(dateLocale(locale)) : "—"} → {s.currentPeriodEnd ? new Date(s.currentPeriodEnd).toLocaleDateString(dateLocale(locale)) : "—"}
                     </td>
                     <td className="px-4 py-3"><SubscriptionBadge status={s.status} /></td>
                   </tr>

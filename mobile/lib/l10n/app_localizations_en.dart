@@ -968,4 +968,207 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get faceCheckRequiredBody =>
       'Your company asks for a face check when you clock in. This version of the app cannot do it yet, so clocking in may fail. Please contact HR.';
+
+  @override
+  String get myRecords => 'My records';
+
+  @override
+  String get warningsTitle => 'Warnings';
+
+  @override
+  String get trainingTitle => 'Training';
+
+  @override
+  String get assetsTitle => 'Items in my custody';
+
+  @override
+  String get payslipsTitle => 'Payslips';
+
+  @override
+  String get updatesTitle => 'Updates';
+
+  @override
+  String get noWarnings => 'No warnings. Keep it up!';
+
+  @override
+  String get noTraining => 'No training assigned to you.';
+
+  @override
+  String get noAssets => 'No company items in your custody.';
+
+  @override
+  String get noPayslips => 'No approved payslips yet.';
+
+  @override
+  String get noUpdates => 'Nothing new in the last 30 days.';
+
+  @override
+  String get featureNotInPlan =>
+      'This isn\'t included in your company\'s plan.';
+
+  @override
+  String get payslipsDisabled =>
+      'Your company hasn\'t turned on payslips in the app.';
+
+  @override
+  String get acknowledge => 'I have read it';
+
+  @override
+  String get acknowledged => 'Acknowledged';
+
+  @override
+  String get actionTaken => 'Action taken';
+
+  @override
+  String get warningOpen => 'Open';
+
+  @override
+  String get warningResolved => 'Resolved';
+
+  @override
+  String get severity_LOW => 'Low';
+
+  @override
+  String get severity_MEDIUM => 'Medium';
+
+  @override
+  String get severity_HIGH => 'High';
+
+  @override
+  String get severity_CRITICAL => 'Critical';
+
+  @override
+  String get warnType_ATTENDANCE => 'Attendance';
+
+  @override
+  String get warnType_BEHAVIOR => 'Behaviour';
+
+  @override
+  String get warnType_POLICY => 'Policy';
+
+  @override
+  String get warnType_SAFETY => 'Safety';
+
+  @override
+  String get warnType_CASHIER => 'Cashier';
+
+  @override
+  String get warnType_CUSTOMER_COMPLAINT => 'Customer complaint';
+
+  @override
+  String get warnType_OTHER => 'Other';
+
+  @override
+  String get training_ASSIGNED => 'Assigned';
+
+  @override
+  String get training_IN_PROGRESS => 'In progress';
+
+  @override
+  String get training_COMPLETED => 'Completed';
+
+  @override
+  String get training_OVERDUE => 'Overdue';
+
+  @override
+  String dueOn(String date) {
+    return 'Due $date';
+  }
+
+  @override
+  String completedOn(String date) {
+    return 'Completed $date';
+  }
+
+  @override
+  String scoreValue(int score) {
+    return 'Score $score';
+  }
+
+  @override
+  String get asset_ASSIGNED => 'With you';
+
+  @override
+  String get asset_RETURNED => 'Returned';
+
+  @override
+  String get asset_LOST => 'Lost';
+
+  @override
+  String get asset_DAMAGED => 'Damaged';
+
+  @override
+  String receivedOn(String date) {
+    return 'Received $date';
+  }
+
+  @override
+  String returnedOn(String date) {
+    return 'Returned $date';
+  }
+
+  @override
+  String get netSalary => 'Net salary';
+
+  @override
+  String get baseSalary => 'Basic salary';
+
+  @override
+  String get overtimePay => 'Overtime';
+
+  @override
+  String get otherAdditions => 'Other additions';
+
+  @override
+  String get absenceDeduction => 'Absence deduction';
+
+  @override
+  String get lateDeduction => 'Lateness deduction';
+
+  @override
+  String get insurance => 'Social insurance';
+
+  @override
+  String get incomeTax => 'Income tax';
+
+  @override
+  String get martyrsFund => 'Martyrs fund';
+
+  @override
+  String get totalDeductions => 'Total deductions';
+
+  @override
+  String payslipDays(int present, int absent, int leave) {
+    return '$present days present · $absent absent · $leave leave';
+  }
+
+  @override
+  String get update_LEAVE_APPROVED => 'Leave approved';
+
+  @override
+  String get update_LEAVE_REJECTED => 'Leave rejected';
+
+  @override
+  String get update_MISSION_APPROVED => 'Mission approved';
+
+  @override
+  String get update_MISSION_REJECTED => 'Mission rejected';
+
+  @override
+  String get update_ADVANCE_APPROVED => 'Advance approved';
+
+  @override
+  String get update_ADVANCE_REJECTED => 'Advance rejected';
+
+  @override
+  String get update_WARNING => 'New warning';
+
+  @override
+  String get update_TRAINING => 'New training assigned';
+
+  @override
+  String get update_ASSET => 'Item handed to you';
+
+  @override
+  String get update_OTHER => 'Request updated';
 }

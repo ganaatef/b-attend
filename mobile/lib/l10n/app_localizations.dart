@@ -1780,6 +1780,384 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your company asks for a face check when you clock in. This version of the app cannot do it yet, so clocking in may fail. Please contact HR.'**
   String get faceCheckRequiredBody;
+
+  /// No description provided for @myRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'My records'**
+  String get myRecords;
+
+  /// No description provided for @warningsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Warnings'**
+  String get warningsTitle;
+
+  /// No description provided for @trainingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Training'**
+  String get trainingTitle;
+
+  /// No description provided for @assetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Items in my custody'**
+  String get assetsTitle;
+
+  /// No description provided for @payslipsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payslips'**
+  String get payslipsTitle;
+
+  /// No description provided for @updatesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates'**
+  String get updatesTitle;
+
+  /// No description provided for @noWarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'No warnings. Keep it up!'**
+  String get noWarnings;
+
+  /// No description provided for @noTraining.
+  ///
+  /// In en, this message translates to:
+  /// **'No training assigned to you.'**
+  String get noTraining;
+
+  /// No description provided for @noAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'No company items in your custody.'**
+  String get noAssets;
+
+  /// No description provided for @noPayslips.
+  ///
+  /// In en, this message translates to:
+  /// **'No approved payslips yet.'**
+  String get noPayslips;
+
+  /// No description provided for @noUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing new in the last 30 days.'**
+  String get noUpdates;
+
+  /// No description provided for @featureNotInPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'This isn\'t included in your company\'s plan.'**
+  String get featureNotInPlan;
+
+  /// No description provided for @payslipsDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Your company hasn\'t turned on payslips in the app.'**
+  String get payslipsDisabled;
+
+  /// No description provided for @acknowledge.
+  ///
+  /// In en, this message translates to:
+  /// **'I have read it'**
+  String get acknowledge;
+
+  /// No description provided for @acknowledged.
+  ///
+  /// In en, this message translates to:
+  /// **'Acknowledged'**
+  String get acknowledged;
+
+  /// No description provided for @actionTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Action taken'**
+  String get actionTaken;
+
+  /// No description provided for @warningOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get warningOpen;
+
+  /// No description provided for @warningResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved'**
+  String get warningResolved;
+
+  /// No description provided for @severity_LOW.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get severity_LOW;
+
+  /// No description provided for @severity_MEDIUM.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get severity_MEDIUM;
+
+  /// No description provided for @severity_HIGH.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get severity_HIGH;
+
+  /// No description provided for @severity_CRITICAL.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical'**
+  String get severity_CRITICAL;
+
+  /// No description provided for @warnType_ATTENDANCE.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get warnType_ATTENDANCE;
+
+  /// No description provided for @warnType_BEHAVIOR.
+  ///
+  /// In en, this message translates to:
+  /// **'Behaviour'**
+  String get warnType_BEHAVIOR;
+
+  /// No description provided for @warnType_POLICY.
+  ///
+  /// In en, this message translates to:
+  /// **'Policy'**
+  String get warnType_POLICY;
+
+  /// No description provided for @warnType_SAFETY.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety'**
+  String get warnType_SAFETY;
+
+  /// No description provided for @warnType_CASHIER.
+  ///
+  /// In en, this message translates to:
+  /// **'Cashier'**
+  String get warnType_CASHIER;
+
+  /// No description provided for @warnType_CUSTOMER_COMPLAINT.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer complaint'**
+  String get warnType_CUSTOMER_COMPLAINT;
+
+  /// No description provided for @warnType_OTHER.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get warnType_OTHER;
+
+  /// No description provided for @training_ASSIGNED.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned'**
+  String get training_ASSIGNED;
+
+  /// No description provided for @training_IN_PROGRESS.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get training_IN_PROGRESS;
+
+  /// No description provided for @training_COMPLETED.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get training_COMPLETED;
+
+  /// No description provided for @training_OVERDUE.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get training_OVERDUE;
+
+  /// No description provided for @dueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {date}'**
+  String dueOn(String date);
+
+  /// No description provided for @completedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed {date}'**
+  String completedOn(String date);
+
+  /// No description provided for @scoreValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Score {score}'**
+  String scoreValue(int score);
+
+  /// No description provided for @asset_ASSIGNED.
+  ///
+  /// In en, this message translates to:
+  /// **'With you'**
+  String get asset_ASSIGNED;
+
+  /// No description provided for @asset_RETURNED.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned'**
+  String get asset_RETURNED;
+
+  /// No description provided for @asset_LOST.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost'**
+  String get asset_LOST;
+
+  /// No description provided for @asset_DAMAGED.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged'**
+  String get asset_DAMAGED;
+
+  /// No description provided for @receivedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Received {date}'**
+  String receivedOn(String date);
+
+  /// No description provided for @returnedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned {date}'**
+  String returnedOn(String date);
+
+  /// No description provided for @netSalary.
+  ///
+  /// In en, this message translates to:
+  /// **'Net salary'**
+  String get netSalary;
+
+  /// No description provided for @baseSalary.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic salary'**
+  String get baseSalary;
+
+  /// No description provided for @overtimePay.
+  ///
+  /// In en, this message translates to:
+  /// **'Overtime'**
+  String get overtimePay;
+
+  /// No description provided for @otherAdditions.
+  ///
+  /// In en, this message translates to:
+  /// **'Other additions'**
+  String get otherAdditions;
+
+  /// No description provided for @absenceDeduction.
+  ///
+  /// In en, this message translates to:
+  /// **'Absence deduction'**
+  String get absenceDeduction;
+
+  /// No description provided for @lateDeduction.
+  ///
+  /// In en, this message translates to:
+  /// **'Lateness deduction'**
+  String get lateDeduction;
+
+  /// No description provided for @insurance.
+  ///
+  /// In en, this message translates to:
+  /// **'Social insurance'**
+  String get insurance;
+
+  /// No description provided for @incomeTax.
+  ///
+  /// In en, this message translates to:
+  /// **'Income tax'**
+  String get incomeTax;
+
+  /// No description provided for @martyrsFund.
+  ///
+  /// In en, this message translates to:
+  /// **'Martyrs fund'**
+  String get martyrsFund;
+
+  /// No description provided for @totalDeductions.
+  ///
+  /// In en, this message translates to:
+  /// **'Total deductions'**
+  String get totalDeductions;
+
+  /// No description provided for @payslipDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{present} days present · {absent} absent · {leave} leave'**
+  String payslipDays(int present, int absent, int leave);
+
+  /// No description provided for @update_LEAVE_APPROVED.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave approved'**
+  String get update_LEAVE_APPROVED;
+
+  /// No description provided for @update_LEAVE_REJECTED.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave rejected'**
+  String get update_LEAVE_REJECTED;
+
+  /// No description provided for @update_MISSION_APPROVED.
+  ///
+  /// In en, this message translates to:
+  /// **'Mission approved'**
+  String get update_MISSION_APPROVED;
+
+  /// No description provided for @update_MISSION_REJECTED.
+  ///
+  /// In en, this message translates to:
+  /// **'Mission rejected'**
+  String get update_MISSION_REJECTED;
+
+  /// No description provided for @update_ADVANCE_APPROVED.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance approved'**
+  String get update_ADVANCE_APPROVED;
+
+  /// No description provided for @update_ADVANCE_REJECTED.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance rejected'**
+  String get update_ADVANCE_REJECTED;
+
+  /// No description provided for @update_WARNING.
+  ///
+  /// In en, this message translates to:
+  /// **'New warning'**
+  String get update_WARNING;
+
+  /// No description provided for @update_TRAINING.
+  ///
+  /// In en, this message translates to:
+  /// **'New training assigned'**
+  String get update_TRAINING;
+
+  /// No description provided for @update_ASSET.
+  ///
+  /// In en, this message translates to:
+  /// **'Item handed to you'**
+  String get update_ASSET;
+
+  /// No description provided for @update_OTHER.
+  ///
+  /// In en, this message translates to:
+  /// **'Request updated'**
+  String get update_OTHER;
 }
 
 class _AppLocalizationsDelegate

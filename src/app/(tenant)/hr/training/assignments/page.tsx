@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { dateLocale } from "@/lib/locale-display";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { getRolePermissions, type HrPermission, getManagedBranchIds } from "@/lib/hr/permissions";
@@ -114,7 +115,7 @@ export default async function AssignmentsPage({ searchParams }: { searchParams: 
                   <div>
                     <p className="font-medium text-foreground">{a.employee.fullName}</p>
                     <p className="text-xs text-muted-foreground">
-                      {a.course.title} · {a.dueDate ? `${t("due")} ${new Date(a.dueDate).toLocaleDateString()}` : t("noDueDate")}
+                      {a.course.title} · {a.dueDate ? `${t("due")} ${new Date(a.dueDate).toLocaleDateString(dateLocale(locale))}` : t("noDueDate")}
                       {a.score !== null ? ` · ${t("score")}: ${a.score}` : ""}
                     </p>
                   </div>

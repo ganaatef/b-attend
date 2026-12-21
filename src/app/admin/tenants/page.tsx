@@ -1,3 +1,4 @@
+import { dateLocale } from "@/lib/locale-display";
 /**
  * /admin/tenants — list all tenants with filters.
  */
@@ -97,7 +98,7 @@ export default async function TenantsPage({ searchParams }: { searchParams: Prom
                       {t("sizeLine", { employees: t_item._count.employees, branches: t_item._count.branches })}
                     </td>
                     <td className="px-4 py-3"><TenantStatusBadge status={t_item.status} /></td>
-                    <td className="hidden px-4 py-3 text-xs text-muted-foreground sm:table-cell">{new Date(t_item.createdAt).toLocaleDateString()}</td>
+                    <td className="hidden px-4 py-3 text-xs text-muted-foreground sm:table-cell">{new Date(t_item.createdAt).toLocaleDateString(dateLocale(locale))}</td>
                   </tr>
                 ))}
               </tbody>

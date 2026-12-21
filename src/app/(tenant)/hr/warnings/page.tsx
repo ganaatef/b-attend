@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
-import { displayWarningType } from "@/lib/locale-display";
+import { displayWarningType, dateLocale } from "@/lib/locale-display";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
@@ -119,7 +119,7 @@ export default async function WarningsListPage({ searchParams }: { searchParams:
     <div className="mx-auto max-w-6xl space-y-4">
       <PageHeader
         title={t("listTitle")}
-        description={<>{openCount} open · {ackCount} acknowledged · {criticalCount} critical</>}
+        description={t("summaryCounts", { open: openCount, ack: ackCount, critical: criticalCount })}
         icon={PageIcon}
         actions={
           <>
@@ -145,7 +145,7 @@ export default async function WarningsListPage({ searchParams }: { searchParams:
           <form method="GET" action="/hr/warnings" className="flex flex-wrap items-end gap-2">
             <CardTitle className="text-sm font-semibold text-foreground me-2 mb-1">{t("filters")}</CardTitle>
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-muted-foreground">Branch</label>
+              <label className="text-xs text-muted-foreground">{t("branch")}</label>
               <select name="branch" defaultValue={sp.branch || ""} className="flex h-8 rounded-lg border border-input bg-card px-2 text-xs">
                 <option value="">{t("allBranches")}</option>
                 {branches.map((b) => (
@@ -154,7 +154,7 @@ export default async function WarningsListPage({ searchParams }: { searchParams:
               </select>
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-muted-foreground">Severity</label>
+              <label className="text-xs text-muted-foreground">{t("severity")}</label>
               <select name="severity" defaultValue={sp.severity || ""} className="flex h-8 rounded-lg border border-input bg-card px-2 text-xs">
                 <option value="">{t("allSeverity")}</option>
                 <option value="LOW">{getStatusLabel("LOW", locale)}</option>
@@ -164,7 +164,7 @@ export default async function WarningsListPage({ searchParams }: { searchParams:
               </select>
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-muted-foreground">Status</label>
+              <label className="text-xs text-muted-foreground">{t("status")}</label>
               <select name="status" defaultValue={sp.status || ""} className="flex h-8 rounded-lg border border-input bg-card px-2 text-xs">
                 <option value="">{t("allStatus")}</option>
                 <option value="OPEN">{getStatusLabel("OPEN", locale)}</option>
@@ -207,7 +207,7 @@ export default async function WarningsListPage({ searchParams }: { searchParams:
                       </td>
                       <td className="py-3 pe-4 text-xs">{displayWarningType(w.type, locale)}</td>
                       <td className="py-3 pe-4">{severityBadge(w.severity)}</td>
-                      <td className="py-3 pe-4 text-xs">{new Date(w.date).toLocaleDateString()}</td>
+                      <td className="py-3 pe-4 text-xs">{new Date(w.date).toLocaleDateString(dateLocale(locale))}</td>
                       <td className="py-3 pe-4">{statusBadge(w.status)}</td>
                       <td className="py-3 text-end">
                         <Link href={`/hr/warnings/${w.id}`} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs font-medium text-foreground hover:bg-muted/40">

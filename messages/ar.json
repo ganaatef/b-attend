@@ -1216,7 +1216,9 @@
     "trustRequireLiveness": "اشتراط فحص حيوية الوجه في تطبيق الموظف",
     "verificationPolicyNotice": "لا يمكن تفعيل متطلبات سلامة الجهاز أو الوجه أو الحيوية قبل توصيل مزود تحقق فعلي. لا يعتمد B-Attend على ادعاءات التطبيق كدليل موثوق.",
     "workRulesLink": "قواعد العمل والعطلات",
-    "workRulesLinkDesc": "العطلات الرسمية، والحضور في أيام الراحة، والأوفر تايم وأجر شغل العطلات."
+    "workRulesLinkDesc": "العطلات الرسمية، والحضور في أيام الراحة، والأوفر تايم وأجر شغل العطلات.",
+    "showPayslipsToEmployees": "الموظف يشوف قسيمة مرتبه في التطبيق (بعد اعتماد المرتبات)",
+    "comingSoon": "قريبًا"
   },
   "billing": {
     "title": "الفواتير",
@@ -2191,7 +2193,9 @@
     "actionTakenLabel": "الإجراء المتخذ",
     "optionalPlaceholder": "اختياري",
     "notesLabel": "ملاحظات",
-    "cancel": "إلغاء"
+    "cancel": "إلغاء",
+    "branch": "الفرع",
+    "summaryCounts": "{open} مفتوح · {ack} تم الإقرار · {critical} حرج"
   },
   "hrTraining": {
     "title": "التدريب",

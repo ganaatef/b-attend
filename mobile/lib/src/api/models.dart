@@ -833,3 +833,207 @@ class BiometricStatus {
   final bool required;
   final bool enrolled;
 }
+
+/// `GET /api/mobile/me/warnings`.
+class EmployeeWarningItem {
+  const EmployeeWarningItem({
+    required this.id,
+    required this.type,
+    required this.severity,
+    required this.status,
+    required this.reason,
+    this.date,
+    this.actionTaken,
+    this.acknowledged = false,
+    this.acknowledgedAt,
+  });
+
+  factory EmployeeWarningItem.fromJson(Map<String, dynamic> json) =>
+      EmployeeWarningItem(
+        id: _string(json['id']) ?? '',
+        type: _string(json['type']) ?? 'OTHER',
+        severity: _string(json['severity']) ?? 'MEDIUM',
+        status: _string(json['status']) ?? 'OPEN',
+        reason: _string(json['reason']) ?? '',
+        date: _date(json['date']),
+        actionTaken: _string(json['actionTaken']),
+        acknowledged: json['acknowledgedByEmployee'] == true,
+        acknowledgedAt: _date(json['acknowledgedAt']),
+      );
+
+  final String id;
+  final String type;
+  final String severity;
+  final String status;
+  final String reason;
+  final DateTime? date;
+  final String? actionTaken;
+  final bool acknowledged;
+  final DateTime? acknowledgedAt;
+}
+
+/// `GET /api/mobile/me/training`.
+class TrainingItem {
+  const TrainingItem({
+    required this.id,
+    required this.title,
+    required this.status,
+    this.description,
+    this.category,
+    this.dueDate,
+    this.completedAt,
+    this.score,
+  });
+
+  factory TrainingItem.fromJson(Map<String, dynamic> json) => TrainingItem(
+    id: _string(json['id']) ?? '',
+    title: _string(json['title']) ?? '',
+    status: _string(json['status']) ?? 'ASSIGNED',
+    description: _string(json['description']),
+    category: _string(json['category']),
+    dueDate: _date(json['dueDate']),
+    completedAt: _date(json['completedAt']),
+    score: _int(json['score']),
+  );
+
+  final String id;
+  final String title;
+  final String status;
+  final String? description;
+  final String? category;
+  final DateTime? dueDate;
+  final DateTime? completedAt;
+  final int? score;
+}
+
+/// `GET /api/mobile/me/assets`.
+class AssetItem {
+  const AssetItem({
+    required this.id,
+    required this.name,
+    required this.type,
+    required this.status,
+    this.code,
+    this.assignedAt,
+    this.returnedAt,
+    this.condition,
+  });
+
+  factory AssetItem.fromJson(Map<String, dynamic> json) => AssetItem(
+    id: _string(json['id']) ?? '',
+    name: _string(json['name']) ?? '',
+    type: _string(json['type']) ?? 'OTHER',
+    status: _string(json['status']) ?? 'ASSIGNED',
+    code: _string(json['code']),
+    assignedAt: _date(json['assignedAt']),
+    returnedAt: _date(json['returnedAt']),
+    condition: _string(json['conditionOnAssign']),
+  );
+
+  final String id;
+  final String name;
+  final String type;
+  final String status;
+  final String? code;
+  final DateTime? assignedAt;
+  final DateTime? returnedAt;
+  final String? condition;
+}
+
+/// One line of `GET /api/mobile/me/payslips`. Amounts in whole currency units.
+class Payslip {
+  const Payslip({
+    required this.id,
+    required this.month,
+    required this.year,
+    this.presentDays = 0,
+    this.absentDays = 0,
+    this.leaveDays = 0,
+    this.workedHours = 0,
+    this.overtimeHours = 0,
+    this.lateMinutes = 0,
+    this.baseSalary = 0,
+    this.overtimePay = 0,
+    this.absenceDeduction = 0,
+    this.lateDeduction = 0,
+    this.insuranceEmployee = 0,
+    this.incomeTax = 0,
+    this.martyrsFund = 0,
+    this.grossAdditions = 0,
+    this.grossDeductions = 0,
+    this.netAmount = 0,
+  });
+
+  factory Payslip.fromJson(Map<String, dynamic> json) => Payslip(
+    id: _string(json['id']) ?? '',
+    month: _int(json['month']) ?? 1,
+    year: _int(json['year']) ?? 2000,
+    presentDays: _int(json['presentDays']) ?? 0,
+    absentDays: _int(json['absentDays']) ?? 0,
+    leaveDays: _int(json['leaveDays']) ?? 0,
+    workedHours: _double(json['workedHours']) ?? 0,
+    overtimeHours: _double(json['overtimeHours']) ?? 0,
+    lateMinutes: _int(json['lateMinutes']) ?? 0,
+    baseSalary: _int(json['baseSalary']) ?? 0,
+    overtimePay: _int(json['overtimePay']) ?? 0,
+    absenceDeduction: _int(json['absenceDeduction']) ?? 0,
+    lateDeduction: _int(json['lateDeduction']) ?? 0,
+    insuranceEmployee: _int(json['insuranceEmployee']) ?? 0,
+    incomeTax: _int(json['incomeTax']) ?? 0,
+    martyrsFund: _int(json['martyrsFund']) ?? 0,
+    grossAdditions: _int(json['grossAdditions']) ?? 0,
+    grossDeductions: _int(json['grossDeductions']) ?? 0,
+    netAmount: _int(json['netAmount']) ?? 0,
+  );
+
+  final String id;
+  final int month;
+  final int year;
+  final int presentDays;
+  final int absentDays;
+  final int leaveDays;
+  final double workedHours;
+  final double overtimeHours;
+  final int lateMinutes;
+  final int baseSalary;
+  final int overtimePay;
+  final int absenceDeduction;
+  final int lateDeduction;
+  final int insuranceEmployee;
+  final int incomeTax;
+  final int martyrsFund;
+  final int grossAdditions;
+  final int grossDeductions;
+  final int netAmount;
+}
+
+/// One entry of `GET /api/mobile/me/updates`.
+class UpdateItem {
+  const UpdateItem({
+    required this.id,
+    required this.kind,
+    required this.status,
+    this.at,
+    this.title,
+    this.date,
+    this.amount,
+  });
+
+  factory UpdateItem.fromJson(Map<String, dynamic> json) => UpdateItem(
+    id: _string(json['id']) ?? '',
+    kind: _string(json['kind']) ?? '',
+    status: _string(json['status']) ?? '',
+    at: _date(json['at']),
+    title: _string(json['title']),
+    date: _date(json['date']),
+    amount: _int(json['amount']),
+  );
+
+  final String id;
+  final String kind;
+  final String status;
+  final DateTime? at;
+  final String? title;
+  final DateTime? date;
+  final int? amount;
+}

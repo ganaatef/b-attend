@@ -135,6 +135,38 @@ class BAttendApi {
     );
   }
 
+  Future<List<EmployeeWarningItem>> warnings() async => _list(
+    (await client.get('/api/mobile/me/warnings'))['warnings'],
+  ).map(EmployeeWarningItem.fromJson).toList();
+
+  Future<void> acknowledgeWarning(String id) async {
+    await client.post(
+      '/api/mobile/me/warnings/${Uri.encodeComponent(id)}',
+      const {},
+    );
+  }
+
+  Future<List<TrainingItem>> training() async => _list(
+    (await client.get('/api/mobile/me/training'))['training'],
+  ).map(TrainingItem.fromJson).toList();
+
+  Future<List<AssetItem>> assets() async => _list(
+    (await client.get('/api/mobile/me/assets'))['assets'],
+  ).map(AssetItem.fromJson).toList();
+
+  Future<({String currency, List<Payslip> payslips})> payslips() async {
+    final json = await client.get('/api/mobile/me/payslips');
+    final currency = json['currency'];
+    return (
+      currency: currency is String ? currency : 'EGP',
+      payslips: _list(json['payslips']).map(Payslip.fromJson).toList(),
+    );
+  }
+
+  Future<List<UpdateItem>> updates() async => _list(
+    (await client.get('/api/mobile/me/updates'))['updates'],
+  ).map(UpdateItem.fromJson).toList();
+
   Future<BiometricStatus> biometricStatus() async => BiometricStatus.fromJson(
     await client.get('/api/mobile/biometrics/config'),
   );

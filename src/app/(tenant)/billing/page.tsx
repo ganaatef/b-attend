@@ -1,3 +1,4 @@
+import { dateLocale } from "@/lib/locale-display";
 /** /billing — customer-facing billing page */
 import Link from "next/link";
 import { db } from "@/lib/db";
@@ -79,7 +80,7 @@ export default async function BillingPage() {
               </div>
               {subscription.trialEndsAt && (
                 <div className="rounded-md border border-amber-300 bg-amber-50/40 p-2 text-xs text-amber-800">
-                  {t("trialEndsOn", { date: new Date(subscription.trialEndsAt).toLocaleDateString() })}
+                  {t("trialEndsOn", { date: new Date(subscription.trialEndsAt).toLocaleDateString(dateLocale(locale)) })}
                 </div>
               )}
             </>

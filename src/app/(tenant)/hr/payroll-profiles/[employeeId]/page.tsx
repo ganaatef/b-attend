@@ -11,7 +11,7 @@ import { deactivatePayrollProfileAction } from "../../actions";
 import { Wallet } from "lucide-react";
 import { formatNumber } from "@/lib/utils";
 import { getTranslations } from "next-intl/server";
-import { displayPaymentMethod } from "@/lib/locale-display";
+import { displayPaymentMethod, dateLocale } from "@/lib/locale-display";
 import { getLocaleCode } from "@/lib/locale";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Wallet as PageIcon } from "lucide-react";
@@ -170,7 +170,7 @@ export default async function PayrollProfileDetailPage({
 
       <Card className="border-border p-4">
         <p className="text-xs text-muted-foreground">{t("createdLabel")}</p>
-        <p className="text-sm font-semibold text-foreground">{new Date(profile.createdAt).toLocaleDateString()}</p>
+        <p className="text-sm font-semibold text-foreground">{new Date(profile.createdAt).toLocaleDateString(dateLocale(locale))}</p>
       </Card>
 
       <Card className="border-border">

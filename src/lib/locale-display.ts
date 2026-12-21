@@ -791,3 +791,8 @@ export function maskPhone(value: string | null | undefined): string {
   if (value.length <= 6) return "***";
   return value.slice(0, 3) + "***" + value.slice(-3);
 }
+
+/** BCP-47 tag for dates and times shown in the app's language (Arabic: Egypt, English: day-first). */
+export function dateLocale(locale: string | null | undefined): string {
+  return locale === "ar" ? "ar-EG" : "en-GB";
+}

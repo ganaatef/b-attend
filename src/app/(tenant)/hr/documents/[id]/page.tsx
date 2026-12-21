@@ -9,7 +9,7 @@ import { getRolePermissions, type HrPermission } from "@/lib/hr/permissions";
 import { getTranslations } from "next-intl/server";
 import { CheckCircle2, XCircle, AlertTriangle, HelpCircle } from "lucide-react";
 import { getStatusLabel } from "@/lib/status-labels";
-import { displayDocumentType } from "@/lib/locale-display";
+import { displayDocumentType, dateLocale } from "@/lib/locale-display";
 import { getLocaleCode } from "@/lib/locale";
 import { PageHeader } from "@/components/app/PageHeader";
 import { ClipboardList as PageIcon } from "lucide-react";
@@ -71,7 +71,7 @@ export default async function DocumentDetailPage({ params }: { params: Promise<{
       {isExpiring && (
         <Card className="border-amber-300 bg-amber-50/40">
           <CardContent className="pt-4 pb-4">
-            <p className="text-xs font-medium text-amber-700">{t("expiresSoonWarning", { date: doc.expiryDate ? new Date(doc.expiryDate).toLocaleDateString() : "—" })}</p>
+            <p className="text-xs font-medium text-amber-700">{t("expiresSoonWarning", { date: doc.expiryDate ? new Date(doc.expiryDate).toLocaleDateString(dateLocale(locale)) : "—" })}</p>
           </CardContent>
         </Card>
       )}
@@ -87,12 +87,12 @@ export default async function DocumentDetailPage({ params }: { params: Promise<{
         </Card>
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("issueDate")}</p>
-          <p className="text-sm font-semibold text-foreground">{doc.issueDate ? new Date(doc.issueDate).toLocaleDateString() : "—"}</p>
+          <p className="text-sm font-semibold text-foreground">{doc.issueDate ? new Date(doc.issueDate).toLocaleDateString(dateLocale(locale)) : "—"}</p>
         </Card>
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("expiryDate")}</p>
           <p className="text-sm font-semibold text-foreground">
-            {doc.expiryDate ? new Date(doc.expiryDate).toLocaleDateString() : "—"}
+            {doc.expiryDate ? new Date(doc.expiryDate).toLocaleDateString(dateLocale(locale)) : "—"}
             {isExpiring && <span className="ms-2 text-xs text-amber-700 font-medium">{t("expiringSoonBadge")}</span>}
           </p>
         </Card>

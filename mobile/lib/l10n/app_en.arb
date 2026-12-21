@@ -489,5 +489,116 @@
   "errInvalidCurrentPassword": "The current password is wrong.",
   "errAccountLocked": "Too many wrong attempts. Try again in 15 minutes.",
   "faceCheckRequiredTitle": "Face check is required",
-  "faceCheckRequiredBody": "Your company asks for a face check when you clock in. This version of the app cannot do it yet, so clocking in may fail. Please contact HR."
+  "faceCheckRequiredBody": "Your company asks for a face check when you clock in. This version of the app cannot do it yet, so clocking in may fail. Please contact HR.",
+  "myRecords": "My records",
+  "warningsTitle": "Warnings",
+  "trainingTitle": "Training",
+  "assetsTitle": "Items in my custody",
+  "payslipsTitle": "Payslips",
+  "updatesTitle": "Updates",
+  "noWarnings": "No warnings. Keep it up!",
+  "noTraining": "No training assigned to you.",
+  "noAssets": "No company items in your custody.",
+  "noPayslips": "No approved payslips yet.",
+  "noUpdates": "Nothing new in the last 30 days.",
+  "featureNotInPlan": "This isn't included in your company's plan.",
+  "payslipsDisabled": "Your company hasn't turned on payslips in the app.",
+  "acknowledge": "I have read it",
+  "acknowledged": "Acknowledged",
+  "actionTaken": "Action taken",
+  "warningOpen": "Open",
+  "warningResolved": "Resolved",
+  "severity_LOW": "Low",
+  "severity_MEDIUM": "Medium",
+  "severity_HIGH": "High",
+  "severity_CRITICAL": "Critical",
+  "warnType_ATTENDANCE": "Attendance",
+  "warnType_BEHAVIOR": "Behaviour",
+  "warnType_POLICY": "Policy",
+  "warnType_SAFETY": "Safety",
+  "warnType_CASHIER": "Cashier",
+  "warnType_CUSTOMER_COMPLAINT": "Customer complaint",
+  "warnType_OTHER": "Other",
+  "training_ASSIGNED": "Assigned",
+  "training_IN_PROGRESS": "In progress",
+  "training_COMPLETED": "Completed",
+  "training_OVERDUE": "Overdue",
+  "dueOn": "Due {date}",
+  "@dueOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "completedOn": "Completed {date}",
+  "@completedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "scoreValue": "Score {score}",
+  "@scoreValue": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "asset_ASSIGNED": "With you",
+  "asset_RETURNED": "Returned",
+  "asset_LOST": "Lost",
+  "asset_DAMAGED": "Damaged",
+  "receivedOn": "Received {date}",
+  "@receivedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "returnedOn": "Returned {date}",
+  "@returnedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "netSalary": "Net salary",
+  "baseSalary": "Basic salary",
+  "overtimePay": "Overtime",
+  "otherAdditions": "Other additions",
+  "absenceDeduction": "Absence deduction",
+  "lateDeduction": "Lateness deduction",
+  "insurance": "Social insurance",
+  "incomeTax": "Income tax",
+  "martyrsFund": "Martyrs fund",
+  "totalDeductions": "Total deductions",
+  "payslipDays": "{present} days present · {absent} absent · {leave} leave",
+  "@payslipDays": {
+    "placeholders": {
+      "present": {
+        "type": "int"
+      },
+      "absent": {
+        "type": "int"
+      },
+      "leave": {
+        "type": "int"
+      }
+    }
+  },
+  "update_LEAVE_APPROVED": "Leave approved",
+  "update_LEAVE_REJECTED": "Leave rejected",
+  "update_MISSION_APPROVED": "Mission approved",
+  "update_MISSION_REJECTED": "Mission rejected",
+  "update_ADVANCE_APPROVED": "Advance approved",
+  "update_ADVANCE_REJECTED": "Advance rejected",
+  "update_WARNING": "New warning",
+  "update_TRAINING": "New training assigned",
+  "update_ASSET": "Item handed to you",
+  "update_OTHER": "Request updated"
 }

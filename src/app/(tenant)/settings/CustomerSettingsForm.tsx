@@ -1,5 +1,7 @@
 "use client";
 
+import { businessTypeLabelsEn, displayBusinessType } from "@/lib/locale-display";
+
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
@@ -10,11 +12,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { updateCustomerSettingsAction } from "./actions";
 import type { CompanySettings } from "@prisma/client";
 import { Loader2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ServerError } from "@/components/forms/ServerError";
 
 export function CustomerSettingsForm({ settings }: { settings: CompanySettings | null }) {
   const t = useTranslations("settings");
+  const locale = useLocale();
   const [state, formAction] = useActionState(updateCustomerSettingsAction, { ok: false });
   const { pending } = useFormStatus();
   const s = settings ?? ({} as any);
@@ -23,7 +26,23 @@ export function CustomerSettingsForm({ settings }: { settings: CompanySettings |
   return (
     <form action={formAction} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-3">
-        <div><Label htmlFor="industry">{t("industry")}</Label><Input id="industry" name="industry" defaultValue={s.industry ?? ""} placeholder="Restaurant" /></div>
+        <div>
+          <Label htmlFor="industry">{t("industry")}</Label>
+          <select
+            id="industry"
+            name="industry"
+            defaultValue={(s.industry ?? "").toLowerCase()}
+            className="mt-1 h-11 w-full rounded-xl border border-input bg-card px-3.5 text-base md:h-10 md:text-[15px]"
+          >
+            <option value="">—</option>
+            {Object.keys(businessTypeLabelsEn).map((key) => (
+              <option key={key} value={key}>{displayBusinessType(key, locale)}</option>
+            ))}
+            {s.industry && !(s.industry.toLowerCase() in businessTypeLabelsEn) ? (
+              <option value={s.industry.toLowerCase()}>{s.industry}</option>
+            ) : null}
+          </select>
+        </div>
         <div><Label htmlFor="timezone">{t("timezone")}</Label><Input id="timezone" name="timezone" defaultValue={s.timezone ?? "Africa/Cairo"} /></div>
         <div><Label htmlFor="currency">{t("currency")}</Label><Input id="currency" name="currency" defaultValue={s.currency ?? "EGP"} /></div>
         <div>
@@ -50,13 +69,14 @@ export function CustomerSettingsForm({ settings }: { settings: CompanySettings |
           { key: "allowNoScheduleClockIn", label: t("allowNoScheduleClockIn"), def: false },
           { key: "allowManualRequests", label: t("allowManualRequests"), def: true },
           { key: "enableEmployeeSelfService", label: t("enableEmployeeSelfService"), def: true },
+          { key: "showPayslipsToEmployees", label: t("showPayslipsToEmployees"), def: false },
           { key: "enableBranchManagerApprovals", label: t("enableBranchManagerApprovals"), def: true },
           { key: "trustRequireDeviceIntegrity", label: t("trustRequireDeviceIntegrity"), def: false },
           { key: "trustRequireFace", label: t("trustRequireFace"), def: false },
           { key: "trustRequireLiveness", label: t("trustRequireLiveness"), def: false },
           { key: "trustBlockCriticalRisk", label: t("trustBlockCriticalRisk"), def: false },
-          { key: "emailNotifications", label: `${t("emailNotifications")} (Coming soon)`, def: true },
-          { key: "whatsappNotifications", label: `${t("whatsappNotifications")} (Coming soon)`, def: false },
+          { key: "emailNotifications", label: `${t("emailNotifications")} (${t("comingSoon")})`, def: true },
+          { key: "whatsappNotifications", label: `${t("whatsappNotifications")} (${t("comingSoon")})`, def: false },
         ].map((f) => (
           <div key={f.key} className="flex items-center gap-2">
             <Checkbox id={f.key} name={f.key} value="true" defaultChecked={boolField(f.key, f.def)} />

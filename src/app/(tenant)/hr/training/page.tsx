@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GraduationCap, BookOpen, Plus, AlertTriangle, CheckCircle2, Clock, Eye, Lock } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
-import { displayTrainingCategory } from "@/lib/locale-display";
+import { displayTrainingCategory, dateLocale } from "@/lib/locale-display";
 import { PageHeader } from "@/components/app/PageHeader";
 import { GraduationCap as PageIcon } from "lucide-react";
 import { StatCard, StatGrid } from "@/components/app/StatCard";
@@ -184,7 +184,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
                         <div>
                           <p className="font-medium text-foreground">{a.employee.fullName}</p>
                           <p className="text-xs text-muted-foreground">
-                            {a.course.title} · {a.dueDate ? `${t("due")} ${new Date(a.dueDate).toLocaleDateString()}` : t("noDueDate")}
+                            {a.course.title} · {a.dueDate ? `${t("due")} ${new Date(a.dueDate).toLocaleDateString(dateLocale(locale))}` : t("noDueDate")}
                           </p>
                         </div>
                       </div>

@@ -18,7 +18,7 @@ import { Building2, Users, Clock, FileBarChart, ScrollText } from "lucide-react"
 import { formatDateTime } from "@/lib/utils";
 import { formatMoney } from "@/lib/money";
 import { effectiveInvoiceStatus } from "@/lib/billing/invoice-status";
-import { displayBusinessType, displayAuditAction } from "@/lib/locale-display";
+import { displayBusinessType, displayAuditAction, dateLocale } from "@/lib/locale-display";
 import { PageHeader } from "@/components/app/PageHeader";
 
 export const dynamic = "force-dynamic";
@@ -111,10 +111,10 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
               <>
                 <p className="text-sm font-medium text-foreground">{plan?.name} · {tenant.subscription.billingCycle.toLowerCase()}</p>
                 <p className="text-xs text-muted-foreground">
-                  {tenant.subscription.currentPeriodStart ? new Date(tenant.subscription.currentPeriodStart).toLocaleDateString() : "—"} → {tenant.subscription.currentPeriodEnd ? new Date(tenant.subscription.currentPeriodEnd).toLocaleDateString() : "—"}
+                  {tenant.subscription.currentPeriodStart ? new Date(tenant.subscription.currentPeriodStart).toLocaleDateString(dateLocale(locale)) : "—"} → {tenant.subscription.currentPeriodEnd ? new Date(tenant.subscription.currentPeriodEnd).toLocaleDateString(dateLocale(locale)) : "—"}
                 </p>
                 {tenant.subscription.trialEndsAt && (
-                  <p className="mt-1 text-xs text-amber-700">{tn("trialEndsLabel")} {new Date(tenant.subscription.trialEndsAt).toLocaleDateString()}</p>
+                  <p className="mt-1 text-xs text-amber-700">{tn("trialEndsLabel")} {new Date(tenant.subscription.trialEndsAt).toLocaleDateString(dateLocale(locale))}</p>
                 )}
                 {tenant.subscription.seats !== null && (
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -199,7 +199,7 @@ export default async function TenantDetailPage({ params }: { params: Promise<{ i
                   <div key={inv.id} className="ba-row flex items-center justify-between px-3 py-2 text-sm">
                     <div>
                       <p className="font-medium text-foreground">{inv.number}</p>
-                      <p className="text-xs text-muted-foreground">{ti("due")}: {inv.dueDate ? new Date(inv.dueDate).toLocaleDateString() : "—"}</p>
+                      <p className="text-xs text-muted-foreground">{ti("due")}: {inv.dueDate ? new Date(inv.dueDate).toLocaleDateString(dateLocale(locale)) : "—"}</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-muted-foreground">{money(inv.total, inv.currency)}</span>

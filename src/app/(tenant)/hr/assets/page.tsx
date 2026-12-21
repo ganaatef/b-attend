@@ -1,4 +1,5 @@
 import { getStatusLabel } from "@/lib/status-labels";
+import { dateLocale } from "@/lib/locale-display";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
@@ -18,6 +19,7 @@ import { AlertOctagon as AlertOctagonIcon, Archive as ArchiveIcon, Layers as Lay
 export const dynamic = "force-dynamic";
 
 export default async function HrAssetsPage({ searchParams }: { searchParams: Promise<{ tab?: string; status?: string }> }) {
+  const locale = await getLocale();
   const statusLocale = await getLocale();
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return null;
@@ -194,8 +196,8 @@ export default async function HrAssetsPage({ searchParams }: { searchParams: Pro
                         <div>
                           <p className="font-medium text-foreground">{aa.asset.name}</p>
                           <p className="text-xs text-muted-foreground">
-                            {aa.employee.fullName} ({aa.employee.employeeCode}) · {new Date(aa.assignedAt).toLocaleDateString()}
-                            {aa.returnedAt && ` · ${t("returned")} ${new Date(aa.returnedAt).toLocaleDateString()}`}
+                            {aa.employee.fullName} ({aa.employee.employeeCode}) · {new Date(aa.assignedAt).toLocaleDateString(dateLocale(locale))}
+                            {aa.returnedAt && ` · ${t("returned")} ${new Date(aa.returnedAt).toLocaleDateString(dateLocale(locale))}`}
                           </p>
                         </div>
                       </div>

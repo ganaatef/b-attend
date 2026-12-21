@@ -27,7 +27,7 @@ import { formatDayKey, tenantToday } from "@/lib/time/tenant-time";
 import { WorkRulesCard } from "./WorkRulesCard";
 import { parseWeekendDays } from "@/lib/weekdays";
 import { resolveWeeklyDaysOff } from "@/lib/attendance/work-rules";
-import { weekdayLabelsAr, weekdayLabelsEn } from "@/lib/locale-display";
+import { weekdayLabelsAr, weekdayLabelsEn, dateLocale } from "@/lib/locale-display";
 import { displayEmploymentType, displayPunchType, displayDocumentType, displayContractType, displayWarningType, displayPaymentMethod, displayAuditAction } from "@/lib/locale-display";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Users as PageIcon } from "lucide-react";
@@ -206,7 +206,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                 <div><span className="text-muted-foreground">{t("department")}</span> <span className="font-medium">{employee.department?.name ?? "—"}</span></div>
                 <div><span className="text-muted-foreground">{t("jobTitleLabel")}</span> <span className="font-medium">{employee.jobTitleRef?.title ?? employee.jobTitle ?? "—"}</span></div>
                 <div><span className="text-muted-foreground">{t("employmentTypeLabel")}</span> <span className="font-medium">{displayEmploymentType(employee.employmentType, locale)}</span></div>
-                <div><span className="text-muted-foreground">{t("startDateLabel")}</span> <span className="font-medium">{employee.startDate ? new Date(employee.startDate).toLocaleDateString() : "—"}</span></div>
+                <div><span className="text-muted-foreground">{t("startDateLabel")}</span> <span className="font-medium">{employee.startDate ? new Date(employee.startDate).toLocaleDateString(dateLocale(locale)) : "—"}</span></div>
                 <div><span className="text-muted-foreground">{t("statusLabel")}</span> <span className="font-medium">{getStatusLabel(employee.status, locale)}</span></div>
               </div>
             </CardContent>
@@ -285,7 +285,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                     <div key={d.id} className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                       <div>
                          <p className="font-medium text-foreground">{displayDocumentType(d.documentType, locale)}</p>
-                        <p className="text-muted-foreground">{d.documentNumber ?? "—"} {d.expiryDate ? `· Expires ${new Date(d.expiryDate).toLocaleDateString()}` : ""}</p>
+                        <p className="text-muted-foreground">{d.documentNumber ?? "—"} {d.expiryDate ? `· Expires ${new Date(d.expiryDate).toLocaleDateString(dateLocale(locale))}` : ""}</p>
                       </div>
                       <Badge variant={d.status === "VALID" ? "default" : d.status === "EXPIRED" ? "destructive" : "outline"} className={d.status === "VALID" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ""}>{getStatusLabel(d.status, locale)}</Badge>
                     </div>
@@ -439,7 +439,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                     <div key={w.id} className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                       <div>
                          <p className="font-medium text-foreground">{displayWarningType(w.type, locale)}</p>
-                        <p className="text-muted-foreground">{w.reason} · {new Date(w.date).toLocaleDateString()}</p>
+                        <p className="text-muted-foreground">{w.reason} · {new Date(w.date).toLocaleDateString(dateLocale(locale))}</p>
                       </div>
                       <div className="flex items-center gap-1">
                         <Badge variant={w.severity === "CRITICAL" || w.severity === "HIGH" ? "destructive" : "outline"}>{getStatusLabel(w.severity, locale)}</Badge>

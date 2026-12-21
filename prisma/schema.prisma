@@ -750,6 +750,8 @@ model CompanySettings {
   defaultGraceMinutes             Int      @default(10)
   defaultOvertimeThresholdMinutes Int      @default(480)
   enableMobileClock               Boolean  @default(true)
+  /// Employees see their own approved payslips in the staff app.
+  showPayslipsToEmployees         Boolean  @default(false)
   enableKioskClock                Boolean  @default(true)
   requireApprovalOutsideGeofence  Boolean  @default(true)
   requireApprovalOvertime         Boolean  @default(true)

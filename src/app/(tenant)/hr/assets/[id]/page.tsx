@@ -1,4 +1,5 @@
 import { getStatusLabel } from "@/lib/status-labels";
+import { dateLocale } from "@/lib/locale-display";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -20,6 +21,7 @@ function hasPerm(role: string, perm: HrPermission): boolean {
 }
 
 export default async function AssetDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const locale = await getLocale();
   const statusLocale = await getLocale();
   const t = await getTranslations("hrAssets");
   const session = await getSession();
@@ -80,7 +82,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
         </Card>
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("purchaseDate")}</p>
-          <p className="text-sm font-semibold text-foreground">{asset.purchaseDate ? new Date(asset.purchaseDate).toLocaleDateString() : "—"}</p>
+          <p className="text-sm font-semibold text-foreground">{asset.purchaseDate ? new Date(asset.purchaseDate).toLocaleDateString(dateLocale(locale)) : "—"}</p>
         </Card>
       </div>
 
@@ -108,7 +110,7 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
               <div>
                 <p className="font-medium text-foreground">{latestAssignment.employee.fullName} ({latestAssignment.employee.employeeCode})</p>
                 <p className="text-xs text-muted-foreground">
-                  {t("assignedPrefix")} {new Date(latestAssignment.assignedAt).toLocaleDateString()}
+                  {t("assignedPrefix")} {new Date(latestAssignment.assignedAt).toLocaleDateString(dateLocale(locale))}
                   {latestAssignment.conditionOnAssign && ` · ${t("conditionLabel")} ${latestAssignment.conditionOnAssign}`}
                 </p>
               </div>
@@ -164,8 +166,8 @@ export default async function AssetDetailPage({ params }: { params: Promise<{ id
                     <div>
                       <p className="font-medium text-foreground">{aa.employee.fullName} ({aa.employee.employeeCode})</p>
                       <p className="text-xs text-muted-foreground">
-                        {new Date(aa.assignedAt).toLocaleDateString()}
-                        {aa.returnedAt && ` — ${new Date(aa.returnedAt).toLocaleDateString()}`}
+                        {new Date(aa.assignedAt).toLocaleDateString(dateLocale(locale))}
+                        {aa.returnedAt && ` — ${new Date(aa.returnedAt).toLocaleDateString(dateLocale(locale))}`}
                         {aa.conditionOnAssign && ` · ${t("outLabel")} ${aa.conditionOnAssign}`}
                         {aa.conditionOnReturn && ` · ${t("inLabel")} ${aa.conditionOnReturn}`}
                       </p>

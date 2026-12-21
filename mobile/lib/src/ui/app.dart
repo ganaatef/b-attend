@@ -11,6 +11,7 @@ import 'attendance_screen.dart';
 import 'home_screen.dart';
 import 'login_screen.dart';
 import 'profile_screen.dart';
+import 'records_screens.dart';
 import 'requests_hub.dart';
 import 'schedule_screen.dart';
 import 'theme.dart';
@@ -132,7 +133,17 @@ class _MainShellState extends State<MainShell> {
               : AppMotion.standard,
           child: Text(titles[_index], key: ValueKey(_index)),
         ),
-        actions: const [LanguageButton()],
+        actions: [
+          IconButton(
+            key: const Key('appbar.updates'),
+            tooltip: l.updatesTitle,
+            icon: const Icon(Icons.notifications_none),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const UpdatesScreen()),
+            ),
+          ),
+          const LanguageButton(),
+        ],
       ),
       body: IndexedStack(
         index: _index,

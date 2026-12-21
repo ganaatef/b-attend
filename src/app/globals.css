@@ -1023,3 +1023,43 @@ a.ba-row:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 [data-slot="card"]:not(:has(> [data-slot^="card-"])):not(:has(> .ba-table-wrap)) {
   gap: 0;
 }
+
+/* Phone: tables with a few columns become one card per row (see PhoneTableCards). */
+@media (max-width: 639px) {
+  table[data-phone-cards] { min-width: 0 !important; width: 100%; border-collapse: separate; }
+  table[data-phone-cards] thead { display: none; }
+  table[data-phone-cards] tbody { display: grid; gap: 0.75rem; padding: 0.75rem; }
+  table[data-phone-cards] tr {
+    display: grid;
+    gap: 0.35rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background: var(--card);
+    box-shadow: var(--shadow-card);
+  }
+  table[data-phone-cards] td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.15rem 0 !important;
+    border: 0 !important;
+    white-space: normal !important;
+    text-align: end;
+    min-height: 0;
+  }
+  table[data-phone-cards] td:first-child { font-weight: 700; font-size: 1rem; text-align: start; }
+  table[data-phone-cards] td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--muted-foreground);
+    text-align: start;
+  }
+  table[data-phone-cards] td[data-label=""]::before { content: none; }
+  table[data-phone-cards] td:empty { display: none; }
+  [data-slot="table-container"]:has(> table[data-phone-cards]),
+  .ba-table-wrap:has(table[data-phone-cards]) { overflow: visible; border: 0; box-shadow: none; background: transparent; }
+}

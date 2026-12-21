@@ -955,4 +955,205 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get faceCheckRequiredBody =>
       'شركتك مفعّلة التحقق بالوجه وقت البصمة، والنسخة دي من التطبيق لسه ما بتدعموش، فالبصمة ممكن تتقفل. كلّم الموارد البشرية.';
+
+  @override
+  String get myRecords => 'ملفاتي';
+
+  @override
+  String get warningsTitle => 'الإنذارات';
+
+  @override
+  String get trainingTitle => 'التدريب';
+
+  @override
+  String get assetsTitle => 'العهد';
+
+  @override
+  String get payslipsTitle => 'قسيمة المرتب';
+
+  @override
+  String get updatesTitle => 'التنبيهات';
+
+  @override
+  String get noWarnings => 'مفيش إنذارات. استمر كده!';
+
+  @override
+  String get noTraining => 'مفيش تدريبات متسجلة ليك.';
+
+  @override
+  String get noAssets => 'مفيش عهد متسجلة عليك.';
+
+  @override
+  String get noPayslips => 'لسه مفيش قسايم مرتب معتمدة.';
+
+  @override
+  String get noUpdates => 'مفيش جديد في آخر ٣٠ يوم.';
+
+  @override
+  String get featureNotInPlan => 'الخدمة دي مش ضمن باقة شركتك.';
+
+  @override
+  String get payslipsDisabled => 'شركتك ما فعّلتش عرض المرتب في التطبيق.';
+
+  @override
+  String get acknowledge => 'اطّلعت عليه';
+
+  @override
+  String get acknowledged => 'تم الاطلاع';
+
+  @override
+  String get actionTaken => 'الإجراء';
+
+  @override
+  String get warningOpen => 'مفتوح';
+
+  @override
+  String get warningResolved => 'منتهي';
+
+  @override
+  String get severity_LOW => 'بسيط';
+
+  @override
+  String get severity_MEDIUM => 'متوسط';
+
+  @override
+  String get severity_HIGH => 'شديد';
+
+  @override
+  String get severity_CRITICAL => 'خطير';
+
+  @override
+  String get warnType_ATTENDANCE => 'الحضور';
+
+  @override
+  String get warnType_BEHAVIOR => 'السلوك';
+
+  @override
+  String get warnType_POLICY => 'اللوائح';
+
+  @override
+  String get warnType_SAFETY => 'السلامة';
+
+  @override
+  String get warnType_CASHIER => 'الكاشير';
+
+  @override
+  String get warnType_CUSTOMER_COMPLAINT => 'شكوى عميل';
+
+  @override
+  String get warnType_OTHER => 'أخرى';
+
+  @override
+  String get training_ASSIGNED => 'مطلوب';
+
+  @override
+  String get training_IN_PROGRESS => 'جاري';
+
+  @override
+  String get training_COMPLETED => 'مكتمل';
+
+  @override
+  String get training_OVERDUE => 'متأخر';
+
+  @override
+  String dueOn(String date) {
+    return 'آخر ميعاد $date';
+  }
+
+  @override
+  String completedOn(String date) {
+    return 'اكتمل $date';
+  }
+
+  @override
+  String scoreValue(int score) {
+    return 'الدرجة $score';
+  }
+
+  @override
+  String get asset_ASSIGNED => 'معاك';
+
+  @override
+  String get asset_RETURNED => 'اترجعت';
+
+  @override
+  String get asset_LOST => 'مفقودة';
+
+  @override
+  String get asset_DAMAGED => 'تالفة';
+
+  @override
+  String receivedOn(String date) {
+    return 'استلمتها $date';
+  }
+
+  @override
+  String returnedOn(String date) {
+    return 'رجّعتها $date';
+  }
+
+  @override
+  String get netSalary => 'صافي المرتب';
+
+  @override
+  String get baseSalary => 'المرتب الأساسي';
+
+  @override
+  String get overtimePay => 'الإضافي';
+
+  @override
+  String get otherAdditions => 'إضافات أخرى';
+
+  @override
+  String get absenceDeduction => 'خصم الغياب';
+
+  @override
+  String get lateDeduction => 'خصم التأخير';
+
+  @override
+  String get insurance => 'التأمينات';
+
+  @override
+  String get incomeTax => 'ضريبة الدخل';
+
+  @override
+  String get martyrsFund => 'صندوق الشهداء';
+
+  @override
+  String get totalDeductions => 'إجمالي الخصومات';
+
+  @override
+  String payslipDays(int present, int absent, int leave) {
+    return '$present يوم حضور · $absent غياب · $leave إجازة';
+  }
+
+  @override
+  String get update_LEAVE_APPROVED => 'إجازتك اتقبلت';
+
+  @override
+  String get update_LEAVE_REJECTED => 'إجازتك اترفضت';
+
+  @override
+  String get update_MISSION_APPROVED => 'المأمورية اتقبلت';
+
+  @override
+  String get update_MISSION_REJECTED => 'المأمورية اترفضت';
+
+  @override
+  String get update_ADVANCE_APPROVED => 'السلفة اتقبلت';
+
+  @override
+  String get update_ADVANCE_REJECTED => 'السلفة اترفضت';
+
+  @override
+  String get update_WARNING => 'إنذار جديد';
+
+  @override
+  String get update_TRAINING => 'تدريب جديد مطلوب منك';
+
+  @override
+  String get update_ASSET => 'استلمت عهدة جديدة';
+
+  @override
+  String get update_OTHER => 'طلبك اتحدّث';
 }

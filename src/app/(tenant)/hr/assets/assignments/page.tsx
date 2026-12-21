@@ -1,4 +1,5 @@
 import { getStatusLabel } from "@/lib/status-labels";
+import { dateLocale } from "@/lib/locale-display";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
@@ -16,6 +17,7 @@ import { Activity as ActivityIcon, AlertOctagon as AlertOctagonIcon, Layers as L
 export const dynamic = "force-dynamic";
 
 export default async function AssetAssignmentsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+  const locale = await getLocale();
   const statusLocale = await getLocale();
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return null;
@@ -125,8 +127,8 @@ export default async function AssetAssignmentsPage({ searchParams }: { searchPar
                   <div>
                     <p className="font-medium text-foreground">{aa.asset.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      {aa.employee.fullName} ({aa.employee.employeeCode}) · Assigned {new Date(aa.assignedAt).toLocaleDateString()}
-                      {aa.returnedAt && ` · Returned ${new Date(aa.returnedAt).toLocaleDateString()}`}
+                      {aa.employee.fullName} ({aa.employee.employeeCode}) · Assigned {new Date(aa.assignedAt).toLocaleDateString(dateLocale(locale))}
+                      {aa.returnedAt && ` · Returned ${new Date(aa.returnedAt).toLocaleDateString(dateLocale(locale))}`}
                     </p>
                   </div>
                 </div>

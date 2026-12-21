@@ -1,0 +1,89 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { db } from "@/lib/db";
+import { requireMobileEmployee } from "@/lib/auth/mobile";
+
+const WINDOW_DAYS = 30;
+
+type Update = {
+  id: string;
+  kind: "LEAVE" | "MISSION" | "ADVANCE" | "WARNING" | "TRAINING" | "ASSET";
+  status: string;
+  at: Date;
+  title: string | null;
+  /** Leave and mission start, or the advance amount. */
+  date?: Date | null;
+  amount?: number | null;
+};
+
+/**
+ * What happened to the employee in the last 30 days, newest first: decisions
+ * on their leave, mission and advance requests, new warnings, training and
+ * items handed over. The app polls this; there are no push notifications.
+ */
+export async function GET(request: NextRequest) {
+  const context = await requireMobileEmployee(request);
+  if (!context) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+  const companyId = context.employee.companyId;
+  const employeeId = context.employee.id;
+  const since = new Date(Date.now() - WINDOW_DAYS * 24 * 3600_000);
+
+  const [leaves, missions, advances, warnings, training, assets] = await Promise.all([
+    db.leaveRequest.findMany({
+      where: { companyId, employeeId, OR: [{ approvedAt: { gte: since } }, { rejectedAt: { gte: since } }] },
+      select: { id: true, status: true, approvedAt: true, rejectedAt: true, startDate: true, leaveType: { select: { name: true } } },
+      take: 30,
+    }),
+    db.missionRequest.findMany({
+      where: { companyId, employeeId, decidedAt: { gte: since } },
+      select: { id: true, status: true, decidedAt: true, date: true, reason: true },
+      take: 30,
+    }),
+    db.salaryAdvance.findMany({
+      where: { companyId, employeeId, decidedAt: { gte: since } },
+      select: { id: true, status: true, decidedAt: true, amount: true },
+      take: 30,
+    }),
+    db.employeeWarning.findMany({
+      where: { companyId, employeeId, createdAt: { gte: since }, status: { not: "CANCELLED" } },
+      select: { id: true, status: true, createdAt: true, reason: true, acknowledgedByEmployee: true },
+      take: 30,
+    }),
+    db.trainingAssignment.findMany({
+      where: { companyId, employeeId, assignedAt: { gte: since }, status: { not: "CANCELLED" } },
+      select: { id: true, status: true, assignedAt: true, dueDate: true, course: { select: { title: true } } },
+      take: 30,
+    }),
+    db.assetAssignment.findMany({
+      where: { companyId, employeeId, assignedAt: { gte: since } },
+      select: { id: true, status: true, assignedAt: true, asset: { select: { name: true } } },
+      take: 30,
+    }),
+  ]);
+
+  const updates: Update[] = [
+    ...leaves.map((l) => ({
+      id: `leave:${l.id}`,
+      kind: "LEAVE" as const,
+      status: l.status,
+      at: (l.approvedAt ?? l.rejectedAt)!,
+      title: l.leaveType?.name ?? null,
+      date: l.startDate,
+    })),
+    ...missions.map((m) => ({ id: `mission:${m.id}`, kind: "MISSION" as const, status: m.status, at: m.decidedAt!, title: m.reason, date: m.date })),
+    ...advances.map((a) => ({ id: `advance:${a.id}`, kind: "ADVANCE" as const, status: a.status, at: a.decidedAt!, title: null, amount: a.amount })),
+    ...warnings.map((w) => ({
+      id: `warning:${w.id}`,
+      kind: "WARNING" as const,
+      status: w.acknowledgedByEmployee ? "ACKNOWLEDGED" : w.status,
+      at: w.createdAt,
+      title: w.reason,
+    })),
+    ...training.map((t) => ({ id: `training:${t.id}`, kind: "TRAINING" as const, status: t.status, at: t.assignedAt, title: t.course.title, date: t.dueDate })),
+    ...assets.map((a) => ({ id: `asset:${a.id}`, kind: "ASSET" as const, status: a.status, at: a.assignedAt, title: a.asset.name })),
+  ]
+    .filter((update) => update.at)
+    .sort((a, b) => b.at.getTime() - a.at.getTime())
+    .slice(0, 50);
+
+  return NextResponse.json({ updates });
+}

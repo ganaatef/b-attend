@@ -9,7 +9,7 @@ import { markTrainingInProgressAction, markTrainingCompletedAction, cancelTraini
 import { GraduationCap } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
-import { displayTrainingCategory } from "@/lib/locale-display";
+import { displayTrainingCategory, dateLocale } from "@/lib/locale-display";
 import { PageHeader } from "@/components/app/PageHeader";
 import { GraduationCap as PageIcon } from "lucide-react";
 
@@ -84,11 +84,11 @@ export default async function AssignmentDetailPage({ params }: { params: Promise
         </Card>
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("assignedDate")}</p>
-          <p className="text-sm font-semibold text-foreground">{new Date(assignment.assignedAt).toLocaleDateString()}</p>
+          <p className="text-sm font-semibold text-foreground">{new Date(assignment.assignedAt).toLocaleDateString(dateLocale(locale))}</p>
         </Card>
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("dueDate")}</p>
-          <p className="text-sm font-semibold text-foreground">{assignment.dueDate ? new Date(assignment.dueDate).toLocaleDateString() : t("noDueDate")}</p>
+          <p className="text-sm font-semibold text-foreground">{assignment.dueDate ? new Date(assignment.dueDate).toLocaleDateString(dateLocale(locale)) : t("noDueDate")}</p>
         </Card>
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("score")}</p>
@@ -96,7 +96,7 @@ export default async function AssignmentDetailPage({ params }: { params: Promise
         </Card>
         <Card className="border-border p-4">
           <p className="text-xs text-muted-foreground">{t("completedAt")}</p>
-          <p className="text-sm font-semibold text-foreground">{assignment.completedAt ? new Date(assignment.completedAt).toLocaleDateString() : "—"}</p>
+          <p className="text-sm font-semibold text-foreground">{assignment.completedAt ? new Date(assignment.completedAt).toLocaleDateString(dateLocale(locale)) : "—"}</p>
         </Card>
       </div>
 

@@ -10,7 +10,7 @@ import { hasHrPermission } from "@/lib/hr/permissions";
 import { FileText, Download, Lock, Plus, AlertTriangle, Eye } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
-import { displayDocumentType } from "@/lib/locale-display";
+import { displayDocumentType, dateLocale } from "@/lib/locale-display";
 import { PageHeader } from "@/components/app/PageHeader";
 import { ClipboardList as PageIcon } from "lucide-react";
 import { StatCard, StatGrid } from "@/components/app/StatCard";
@@ -122,7 +122,7 @@ export default async function HrDocumentsPage() {
                   </div>
                   <div className="flex items-center gap-3">
                     <div className="text-end text-xs text-muted-foreground">
-                      {d.expiryDate && <p>{t("expiresLabel", { date: new Date(d.expiryDate).toLocaleDateString() })}</p>}
+                      {d.expiryDate && <p>{t("expiresLabel", { date: new Date(d.expiryDate).toLocaleDateString(dateLocale(locale)) })}</p>}
                       {isExpiring && <p className="flex items-center gap-1 text-amber-700 font-medium"><AlertTriangle className="h-3 w-3" /> {t("expiringSoon")}</p>}
                     </div>
                     <Badge variant={d.status === "VALID" ? "default" : "outline"} className={`text-xs ${statusColor(d.status)}`}>{getStatusLabel(d.status, locale)}</Badge>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { dateLocale } from "@/lib/locale-display";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
@@ -187,7 +188,7 @@ export default async function OffboardingDetailPage({ params }: { params: Promis
                       {taskStatusBadge(task.status)}
                     </div>
                     {task.description && <p className="text-xs text-muted-foreground truncate mt-0.5">{task.description}</p>}
-                    {task.dueDate && <p className="text-xs text-muted-foreground mt-0.5">{t("dueLabel")} {new Date(task.dueDate).toLocaleDateString()}</p>}
+                    {task.dueDate && <p className="text-xs text-muted-foreground mt-0.5">{t("dueLabel")} {new Date(task.dueDate).toLocaleDateString(dateLocale(locale))}</p>}
                   </div>
                   {canManage && (task.status === "PENDING" || task.status === "IN_PROGRESS") && (
                     <div className="flex items-center gap-1 ms-3">

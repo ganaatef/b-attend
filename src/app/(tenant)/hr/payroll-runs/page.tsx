@@ -1,3 +1,5 @@
+import { getLocale } from "next-intl/server";
+import { dateLocale } from "@/lib/locale-display";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
@@ -25,6 +27,7 @@ export default async function PayrollRunsPage({
 }: {
   searchParams: Promise<{ status?: string; year?: string }>;
 }) {
+  const locale = await getLocale();
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return null;
   if (session.role === "BRANCH_MANAGER" || session.role === "EMPLOYEE") return null;
@@ -195,12 +198,12 @@ export default async function PayrollRunsPage({
                   <div className="flex items-center gap-3">
                     {run.approvedAt && (
                       <p className="text-xs text-muted-foreground hidden sm:block">
-                        {t("approvedPrefix")} {new Date(run.approvedAt).toLocaleDateString()}
+                        {t("approvedPrefix")} {new Date(run.approvedAt).toLocaleDateString(dateLocale(locale))}
                       </p>
                     )}
                     {run.lockedAt && (
                       <p className="text-xs text-muted-foreground hidden sm:block">
-                        {t("lockedPrefix")} {new Date(run.lockedAt).toLocaleDateString()}
+                        {t("lockedPrefix")} {new Date(run.lockedAt).toLocaleDateString(dateLocale(locale))}
                       </p>
                     )}
                     <Badge variant="outline" className={`text-xs ${cfg.cls}`}>

@@ -8,7 +8,7 @@ import { Wallet } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { formatMoney } from "@/lib/money";
 import { getStatusLabel } from "@/lib/status-labels";
-import { displayPaymentProvider } from "@/lib/locale-display";
+import { displayPaymentProvider, dateLocale } from "@/lib/locale-display";
 import { adminPageMetadata } from "@/lib/admin-metadata";
 import { requirePlatformPage } from "@/lib/auth/platform-page-guard";
 import { PageHeader } from "@/components/app/PageHeader";
@@ -60,7 +60,7 @@ export default async function PaymentsPage() {
                     <td className="px-4 py-3 text-muted-foreground">{money(p.amount, p.currency)}</td>
                     <td className="px-4 py-3 text-muted-foreground">{displayPaymentProvider(p.provider, locale)}</td>
                     <td className="px-4 py-3 text-xs text-muted-foreground">{p.reference ?? "—"}</td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">{p.paidAt ? new Date(p.paidAt).toLocaleDateString() : "—"}</td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">{p.paidAt ? new Date(p.paidAt).toLocaleDateString(dateLocale(locale)) : "—"}</td>
                     <td className="px-4 py-3">
                       <Badge variant={p.status === "CONFIRMED" ? "default" : p.status === "PENDING" ? "secondary" : "destructive"} className={p.status === "CONFIRMED" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ""}>
                         {getStatusLabel(p.status, locale)}

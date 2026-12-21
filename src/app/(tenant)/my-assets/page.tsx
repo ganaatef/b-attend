@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { dateLocale } from "@/lib/locale-display";
 import { getSession } from "@/lib/auth/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -87,8 +88,8 @@ export default async function MyAssetsPage() {
                       <p className="font-medium text-foreground">{aa.asset.name}</p>
                       <p className="text-xs text-muted-foreground">
                         {aa.asset.code} · {aa.asset.type}
-                        {` · ${t("assignedOn")} ${new Date(aa.assignedAt).toLocaleDateString()}`}
-                        {aa.returnedAt && ` · ${t("returnedOn")} ${new Date(aa.returnedAt).toLocaleDateString()}`}
+                        {` · ${t("assignedOn")} ${new Date(aa.assignedAt).toLocaleDateString(dateLocale(locale))}`}
+                        {aa.returnedAt && ` · ${t("returnedOn")} ${new Date(aa.returnedAt).toLocaleDateString(dateLocale(locale))}`}
                       </p>
                     </div>
                   </div>

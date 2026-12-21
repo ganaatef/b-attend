@@ -10,7 +10,7 @@ import { getRolePermissions, type HrPermission } from "@/lib/hr/permissions";
 import { FileText, CheckCircle2, RefreshCw, Ban } from "lucide-react";
 import { formatNumber } from "@/lib/utils";
 import { getStatusLabel } from "@/lib/status-labels";
-import { displayContractType } from "@/lib/locale-display";
+import { displayContractType, dateLocale } from "@/lib/locale-display";
 import { getLocaleCode } from "@/lib/locale";
 import { PageHeader } from "@/components/app/PageHeader";
 import { FileText as PageIcon } from "lucide-react";
@@ -71,7 +71,7 @@ export default async function ContractDetailPage({ params }: { params: Promise<{
       {isExpiring && (
         <Card className="border-amber-300 bg-amber-50/40">
           <CardContent className="pt-4 pb-4">
-            <p className="text-xs font-medium text-amber-700">{t("expiringWarning", { date: contract.endDate ? new Date(contract.endDate).toLocaleDateString() : "—" })}</p>
+            <p className="text-xs font-medium text-amber-700">{t("expiringWarning", { date: contract.endDate ? new Date(contract.endDate).toLocaleDateString(dateLocale(locale)) : "—" })}</p>
           </CardContent>
         </Card>
       )}

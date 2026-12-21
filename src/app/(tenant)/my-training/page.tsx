@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { dateLocale } from "@/lib/locale-display";
 import { getSession } from "@/lib/auth/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -87,9 +88,9 @@ export default async function MyTrainingPage() {
                       <p className="font-medium text-foreground">{a.course.title}</p>
                       <p className="text-xs text-muted-foreground">
                         {a.course.category}
-                        {a.dueDate && ` · ${t("due")} ${new Date(a.dueDate).toLocaleDateString()}`}
+                        {a.dueDate && ` · ${t("due")} ${new Date(a.dueDate).toLocaleDateString(dateLocale(locale))}`}
                         {a.score != null && ` · ${t("scoreLabel")}: ${a.score}`}
-                        {a.completedAt && ` · ${t("completedOn")} ${new Date(a.completedAt).toLocaleDateString()}`}
+                        {a.completedAt && ` · ${t("completedOn")} ${new Date(a.completedAt).toLocaleDateString(dateLocale(locale))}`}
                       </p>
                     </div>
                   </div>

@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { MotionConfig } from "framer-motion";
 import { Sidebar, type SidebarUser } from "./Sidebar";
 import { Header } from "./Header";
+import { PhoneTableCards } from "./PhoneTableCards";
 import { MobileBottomNav } from "./MobileBottomNav";
 import { SubscriptionBanner } from "@/components/banners/SubscriptionBanner";
 import { DemoBanner } from "@/components/DemoBanner";
@@ -54,6 +55,7 @@ export function AppShell({ session, children }: { session: AppShellSession; chil
             {SHOW_DEMO_BANNER ? <DemoBanner /> : null}
           </div>
           <main className="flex-1 px-4 py-6 pb-28 sm:px-6 md:pb-6 print:p-0">{children}</main>
+          <PhoneTableCards />
           <div className="print:hidden"><MobileBottomNav user={session} onLogout={handleLogout} /></div>
         </div>
       </div>
