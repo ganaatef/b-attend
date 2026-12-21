@@ -21,6 +21,7 @@ export interface PayRulesValues {
   holidayCompensation: "NONE" | "COMP_DAY";
   overtimeRequestMode: "OFF" | "AUTO" | "MANUAL";
   overtimeApproverLevel: "DEPARTMENT" | "BRANCH" | "HR";
+  overtimeApprovalSteps: 1 | 2;
   /** ISO instant requests were turned on, or null. */
   overtimeRequestsFrom: string | null;
   /** The company's IANA zone, for showing the start instant. */
@@ -101,10 +102,13 @@ export function PayRulesForm({ values }: { values: PayRulesValues }) {
   const [approval, setApproval] = useState(values.requireApprovalOvertime);
   const [requestMode, setRequestMode] = useState(values.overtimeRequestMode);
   const [approverLevel, setApproverLevel] = useState(values.overtimeApproverLevel);
+  const [steps, setSteps] = useState<"1" | "2">(values.overtimeApprovalSteps === 2 ? "2" : "1");
+  const stepsValue = approverLevel === "HR" ? "1" : steps;
   const requestsOn = overtimeOn && approval && requestMode !== "OFF";
 
   return (
     <form action={action} className="space-y-5">
+      <input type="hidden" name="overtimeApprovalSteps" value={stepsValue} />
       <section className="space-y-3">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("overtimeSection")}</h3>
         <input type="hidden" name="overtimeEnabled" value={overtimeOn ? "true" : "false"} />
@@ -145,6 +149,20 @@ export function PayRulesForm({ values }: { values: PayRulesValues }) {
                     { value: "HR", label: t("otApproverHr"), hint: t("otApproverHrHint") },
                   ]}
                 />
+                {approverLevel !== "HR" ? (
+                  <div className="mt-4">
+                    <p className="mb-2 text-sm font-semibold text-foreground">{t("otSteps")}</p>
+                    <PillChoice
+                      name="overtimeApprovalStepsChoice"
+                      value={steps}
+                      onChange={setSteps}
+                      options={[
+                        { value: "1", label: t("otStepsOne"), hint: t("otStepsOneHint") },
+                        { value: "2", label: t("otStepsTwo"), hint: t("otStepsTwoHint") },
+                      ]}
+                    />
+                  </div>
+                ) : null}
               </div>
             ) : (
               <input type="hidden" name="overtimeApproverLevel" value={approverLevel} />

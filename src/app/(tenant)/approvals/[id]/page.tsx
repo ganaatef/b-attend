@@ -14,7 +14,7 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { displayApprovalType, displayPunchType } from "@/lib/locale-display";
 import { PageHeader } from "@/components/app/PageHeader";
-import { overtimeDecisionBlock, overtimeRequestPolicy } from "@/lib/attendance/overtime-requests";
+import { overtimeDeciderRole, overtimeRequestPolicy } from "@/lib/attendance/overtime-requests";
 import { CheckSquare as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -34,27 +34,44 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
 
   const isOvertime = req.type === "OVERTIME";
   const overtimeSettings = isOvertime
-    ? await db.companySettings.findUnique({ where: { companyId: session.tenantId }, select: { overtimeApproverLevel: true } })
+    ? await db.companySettings.findUnique({ where: { companyId: session.tenantId }, select: { overtimeApproverLevel: true, overtimeApprovalSteps: true } })
     : null;
-  const overtimeBlock = isOvertime && req.employee
-    ? await overtimeDecisionBlock({
+  const overtimePolicy = overtimeRequestPolicy(overtimeSettings);
+  const overtimeDecider = isOvertime && req.employee
+    ? await overtimeDeciderRole({
         companyId: session.tenantId,
         actorUserId: session.sub,
         actorRole: session.role,
-        level: overtimeRequestPolicy(overtimeSettings).level,
+        policy: overtimePolicy,
+        step: req.approvalStep,
         employee: { id: req.employee.id, userId: req.employee.userId, branchId: req.employee.branchId, departmentId: req.employee.departmentId },
         requestedById: req.requestedById,
         requestBranchId: req.branchId,
       })
     : null;
+  const overtimeBlock = overtimeDecider && !overtimeDecider.ok ? overtimeDecider.block : null;
+  const twoStep = isOvertime && overtimePolicy.steps === 2;
   const canDecide = isOvertime
-    ? overtimeBlock === null
+    ? overtimeDecider?.ok === true
     : (session.role === "COMPANY_OWNER" || session.role === "HR_ADMIN" || session.role === "BRANCH_MANAGER") && req.employee?.userId !== session.sub;
   const deciderId = req.approvedById ?? req.rejectedById;
-  const [requester, decider] = await Promise.all([
+  const [requester, decider, firstApprover] = await Promise.all([
     req.requestedById ? db.user.findFirst({ where: { id: req.requestedById, companyId: session.tenantId }, select: { name: true } }) : null,
     deciderId ? db.user.findFirst({ where: { id: deciderId, companyId: session.tenantId }, select: { name: true } }) : null,
+    req.firstApprovedById ? db.user.findFirst({ where: { id: req.firstApprovedById, companyId: session.tenantId }, select: { name: true } }) : null,
   ]);
+  const dtLocale = locale === "ar" ? "ar-EG" : "en-GB";
+  // Approval cycle shown as steps: manager, then HR (two-step companies).
+  type StepState = "done" | "current" | "rejected" | "skipped" | "waiting";
+  const managerState: StepState = req.firstApprovedById
+    ? "done"
+    : req.status === "PENDING" ? "current"
+    : req.status === "REJECTED" ? "rejected"
+    : req.status === "APPROVED" ? "skipped" : "waiting";
+  const hrState: StepState = req.status === "APPROVED"
+    ? "done"
+    : req.status === "REJECTED" && req.firstApprovedById ? "rejected"
+    : req.status === "PENDING" && req.approvalStep >= 2 ? "current" : "waiting";
   const decidedAt = req.approvedAt ?? req.rejectedAt;
   let overtime: { shiftEnd: string | null; clockOut: string | null; source: string | null } = { shiftEnd: null, clockOut: null, source: null };
   if (isOvertime && req.requestedData) {
@@ -124,6 +141,34 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
         </CardContent>
       </Card>
 
+      {twoStep ? (
+        <Card>
+          <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("otCycle")}</CardTitle></CardHeader>
+          <CardContent>
+            <ol className="space-y-3">
+              {([
+                { key: "manager", label: t("otStepManager"), state: managerState, who: firstApprover?.name ?? (managerState === "rejected" ? decider?.name : null), at: req.firstApprovedAt ?? (managerState === "rejected" ? decidedAt : null), minutes: req.firstApprovedMinutes },
+                { key: "hr", label: t("otStepHr"), state: hrState, who: hrState === "done" || hrState === "rejected" ? decider?.name : null, at: hrState === "done" || hrState === "rejected" ? decidedAt : null, minutes: hrState === "done" ? req.approvedMinutes : null },
+              ] as const).map((step, index) => (
+                <li key={step.key} className="flex items-start gap-3">
+                  <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${step.state === "done" ? "bg-emerald-600 text-white" : step.state === "rejected" ? "bg-destructive text-white" : step.state === "current" ? "bg-amber-500 text-white" : "bg-muted text-muted-foreground"}`}>{index + 1}</span>
+                  <div className="min-w-0 text-sm">
+                    <p className="font-semibold text-foreground">{step.label}</p>
+                    <p className="text-muted-foreground">
+                      {t(`otStepState_${step.state}`)}
+                      {step.who ? <> · {step.who}</> : null}
+                      {step.at ? <> · {formatDateTime(step.at, dtLocale, timeZone)}</> : null}
+                      {step.minutes ? <> · {t("otMinutes", { minutes: step.minutes })}</> : null}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            {req.status === "APPROVED" && !req.firstApprovedById ? <p className="mt-3 text-xs text-muted-foreground">{t("otOverrideNote")}</p> : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
       <Card>
         <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("punchesOnDate")}</CardTitle></CardHeader>
         <CardContent>
@@ -143,12 +188,23 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
       {canDecide && req.status === "PENDING" && (
         <Card>
           <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("decisionCard")}</CardTitle></CardHeader>
-          <CardContent><DecideForm requestId={req.id} requireRejectReason={isOvertime} /></CardContent>
+          <CardContent>
+            <DecideForm
+              requestId={req.id}
+              requireRejectReason={isOvertime}
+              overtime={isOvertime ? {
+                maxMinutes: req.proposedMinutes ?? 0,
+                defaultMinutes: req.firstApprovedMinutes ?? req.proposedMinutes ?? 0,
+                sendsToHr: twoStep && req.approvalStep < 2 && overtimeDecider?.ok === true && overtimeDecider.role === "MANAGER",
+                override: twoStep && req.approvalStep < 2 && overtimeDecider?.ok === true && overtimeDecider.role === "HR",
+              } : undefined}
+            />
+          </CardContent>
         </Card>
       )}
       {isOvertime && req.status === "PENDING" && overtimeBlock ? (
         <p className="rounded-xl border border-amber-300/70 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          {overtimeBlock === "OWN_REQUEST" ? t("otCannotOwn") : t("otOutOfScope")}
+          {overtimeBlock === "OWN_REQUEST" ? t("otCannotOwn") : overtimeBlock === "WAITING_FOR_HR" ? t("otWaitingHr") : t("otOutOfScope")}
         </p>
       ) : null}
     </div>

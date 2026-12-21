@@ -19,6 +19,7 @@ import { addDaysYmd, dayKeyFromYmd, isYmd, normalizeDayKey, tenantDayKey, ymdFro
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { loadHolidayYmds } from "@/lib/attendance/holidays";
 import { decideOvertimeRequest } from "@/lib/attendance/overtime-decisions";
+import { submitOvertimeRequest } from "@/lib/attendance/overtime-submit";
 import {
   employeeLoginUserIds,
   notifyApproversOfOvertime,
@@ -126,47 +127,23 @@ export async function submitRequestAction(prev: any, formData: FormData) {
 
     if (d.type === "OVERTIME") {
       const settings = await db.companySettings.findUnique({ where: { companyId: s.tenantId } });
-      const policy = overtimeRequestPolicy(settings);
-      if (policy.active) {
-        const dayKey = dayKeyFromYmd(d.date);
-        const day = await db.attendanceDay.findUnique({
-          where: { companyId_employeeId_date: { companyId: s.tenantId, employeeId: employee.id, date: dayKey } },
+      if (overtimeRequestPolicy(settings).active) {
+        const result = await submitOvertimeRequest({
+          companyId: s.tenantId,
+          actor: { userId: s.sub, email: s.email },
+          employee: { id: employee.id, branchId: employee.branchId },
+          ymd: d.date,
+          reason: d.reason,
         });
-        if (!day || !day.actualClockOut || !shiftUsesRequests(policy, day)) {
-          return { ok: false, errorCode: "OVERTIME_NO_DAY", error: "No recorded overtime for that day" };
-        }
-        if (day.overtimeMinutes <= 0 || day.overtimeMinutes < policy.minMinutes) {
-          return { ok: false, errorCode: "OVERTIME_BELOW_MINIMUM", error: "Overtime is below the company minimum" };
-        }
-        try {
-          const created = await db.approvalRequest.create({
-            data: {
-              companyId: s.tenantId,
-              employeeId: employee.id,
-              branchId: day.branchId ?? employee.branchId,
-              date: dayKey,
-              type: "OVERTIME",
-              status: "PENDING",
-              reason: d.reason,
-              scheduleId: day.scheduleId,
-              dedupeKey: overtimeDedupeKey(employee.id, dayKey),
-              proposedMinutes: day.overtimeMinutes,
-              requestedData: JSON.stringify({
-                source: "MANUAL",
-                shiftEnd: day.scheduledEnd?.toISOString() ?? null,
-                clockOut: day.actualClockOut.toISOString(),
-                proposedMinutes: day.overtimeMinutes,
-              }),
-              requestedById: s.sub,
-            },
-          });
-          await notifyApproversOfOvertime({ companyId: s.tenantId, employeeId: employee.id, requestId: created.id, minutes: day.overtimeMinutes, level: policy.level });
-          await logTenantEvent({ companyId: s.tenantId, actorId: s.sub, actorEmail: s.email, action: "APPROVAL_SUBMITTED", entityType: "ApprovalRequest", entityId: created.id, reason: "OVERTIME" });
-        } catch (error) {
-          if ((error as { code?: string })?.code === "P2002") {
-            return { ok: false, errorCode: "OVERTIME_DUPLICATE", error: "There is already an overtime request for that day" };
-          }
-          throw error;
+        if (!result.ok) {
+          const messages: Record<string, string> = {
+            OVERTIME_OFF: "Overtime requests are off",
+            OVERTIME_NO_DAY: "No recorded overtime for that day",
+            OVERTIME_BELOW_MINIMUM: "Overtime is below the company minimum",
+            OVERTIME_DUPLICATE: "There is already an overtime request for that day",
+            OVERTIME_PUNCH_UNDER_REVIEW: "A punch of that shift is still under review",
+          };
+          return { ok: false, errorCode: result.error, error: messages[result.error] };
         }
         revalidatePath("/approvals");
         revalidatePath("/requests");
@@ -213,6 +190,7 @@ const DecideSchema = z.object({
   requestId: z.string().min(1),
   decision: z.enum(["APPROVED", "REJECTED"]),
   managerNotes: z.string().optional(),
+  approvedMinutes: z.coerce.number().int().optional(),
 });
 
 export async function decideRequestAction(prev: any, formData: FormData) {
@@ -222,9 +200,10 @@ export async function decideRequestAction(prev: any, formData: FormData) {
       requestId: formData.get("requestId"),
       decision: formData.get("decision"),
       managerNotes: formData.get("managerNotes") || undefined,
+      approvedMinutes: formData.get("approvedMinutes") || undefined,
     });
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message };
-    const { requestId, decision, managerNotes } = parsed.data;
+    const { requestId, decision, managerNotes, approvedMinutes } = parsed.data;
 
     const req = await db.approvalRequest.findFirst({ where: { id: requestId, companyId: s.tenantId } });
     if (!req) return { ok: false, error: "Request not found" };
@@ -242,6 +221,7 @@ export async function decideRequestAction(prev: any, formData: FormData) {
         requestId,
         decision,
         notes: managerNotes,
+        minutes: approvedMinutes ?? null,
       });
       if (!result.ok) {
         const messages: Record<string, string> = {
@@ -249,7 +229,9 @@ export async function decideRequestAction(prev: any, formData: FormData) {
           NOT_PENDING: "Request is no longer pending",
           OWN_REQUEST: "You cannot approve or reject your own request",
           OUT_OF_SCOPE: "This request is outside the scope you can approve",
+          WAITING_FOR_HR: "This request is waiting for HR's final approval",
           REASON_REQUIRED: "Write the reason for rejecting",
+          MINUTES_INVALID: "Approved minutes must be between 1 and the recorded overtime",
         };
         return { ok: false, errorCode: result.error, error: messages[result.error] };
       }

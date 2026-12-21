@@ -74,6 +74,7 @@ export default async function RequestsPage() {
                       {r.status === "APPROVED"
                         ? t("otApprovedMinutes", { minutes: r.approvedMinutes ?? 0 })
                         : t("otProposedMinutes", { minutes: r.proposedMinutes })}
+                      {r.status === "PENDING" && r.approvalStep >= 2 ? <span className="ms-2 font-normal text-muted-foreground">· {t("otWaitingHr")}</span> : null}
                     </p>
                   ) : null}
                   {r.date && <p className="text-xs text-muted-foreground">{t("for")} <bdi dir="ltr">{formatDayKey(r.date, locale === "ar" ? "ar-EG" : "en-GB", { year: "numeric", month: "long", day: "numeric" })}</bdi></p>}

@@ -1,19 +1,40 @@
 /**
- * Deciding an OVERTIME ApprovalRequest. Used by the approvals screen action.
+ * Deciding an OVERTIME ApprovalRequest. Used by the approvals screen action
+ * and the mobile manager API.
+ *
  * Approving or rejecting never touches punches or worked hours: it only
  * records the decision (who, when, why) and the approved minutes payroll uses.
+ *
+ * The approver may lower the minutes (never above the recorded overtime).
+ * With two steps, the manager's approval moves the request to HR, which gives
+ * the final approval; HR/owner may also decide directly at the first step.
+ * A rejection at any step is final.
  */
 
 import { db } from "@/lib/db";
 import { logTenantEvent } from "@/lib/auth/audit";
-import { employeeLoginUserIds, overtimeDecisionBlock, overtimeRequestPolicy } from "./overtime-requests";
+import { employeeLoginUserIds, overtimeDeciderRole, overtimeHrUserIds, overtimeRequestPolicy } from "./overtime-requests";
 
 export type OvertimeDecisionError =
   | "NOT_FOUND"
   | "NOT_PENDING"
   | "OWN_REQUEST"
   | "OUT_OF_SCOPE"
-  | "REASON_REQUIRED";
+  | "WAITING_FOR_HR"
+  | "REASON_REQUIRED"
+  | "MINUTES_INVALID";
+
+export type OvertimeDecisionResult =
+  | { ok: true; outcome: "APPROVED" | "REJECTED" | "SENT_TO_HR"; minutes: number }
+  | { ok: false; error: OvertimeDecisionError };
+
+/** Minutes the approver may set: whole minutes from 1 up to the recorded overtime. */
+export function validApprovedMinutes(value: number | null | undefined, proposed: number | null): number | null {
+  const max = Math.max(0, proposed ?? 0);
+  if (value === null || value === undefined) return max > 0 ? max : null;
+  if (!Number.isInteger(value) || value < 1 || value > max) return null;
+  return value;
+}
 
 export async function decideOvertimeRequest(params: {
   companyId: string;
@@ -21,8 +42,10 @@ export async function decideOvertimeRequest(params: {
   requestId: string;
   decision: "APPROVED" | "REJECTED";
   notes?: string | null;
+  /** Approved minutes; defaults to the previous step's minutes, else the recorded overtime. */
+  minutes?: number | null;
   now?: Date;
-}): Promise<{ ok: true } | { ok: false; error: OvertimeDecisionError }> {
+}): Promise<OvertimeDecisionResult> {
   const notes = params.notes?.trim() || null;
   if (params.decision === "REJECTED" && (!notes || notes.length < 3)) return { ok: false, error: "REASON_REQUIRED" };
 
@@ -37,39 +60,69 @@ export async function decideOvertimeRequest(params: {
       where: { id: request.employeeId, companyId: params.companyId },
       select: { id: true, userId: true, branchId: true, departmentId: true },
     }),
-    db.companySettings.findUnique({ where: { companyId: params.companyId }, select: { overtimeApproverLevel: true } }),
+    db.companySettings.findUnique({
+      where: { companyId: params.companyId },
+      select: { overtimeApproverLevel: true, overtimeApprovalSteps: true },
+    }),
   ]);
   if (!employee) return { ok: false, error: "NOT_FOUND" };
+  const policy = overtimeRequestPolicy(settings);
 
-  const block = await overtimeDecisionBlock({
+  const decider = await overtimeDeciderRole({
     companyId: params.companyId,
     actorUserId: params.actor.userId,
     actorRole: params.actor.role,
-    level: overtimeRequestPolicy(settings).level,
+    policy,
+    step: request.approvalStep,
     employee,
     requestedById: request.requestedById,
     requestBranchId: request.branchId,
   });
-  if (block) return { ok: false, error: block };
+  if (!decider.ok) return { ok: false, error: decider.block };
+
+  const approved = params.decision === "APPROVED";
+  let minutes = 0;
+  if (approved) {
+    const fallback = params.minutes ?? request.firstApprovedMinutes ?? null;
+    const checked = validApprovedMinutes(fallback, request.proposedMinutes);
+    if (checked === null) return { ok: false, error: "MINUTES_INVALID" };
+    minutes = checked;
+  }
 
   const now = params.now ?? new Date();
-  const approved = params.decision === "APPROVED";
-  // Only a still-pending request changes: two managers deciding at once
-  // cannot both win.
-  const updated = await db.approvalRequest.updateMany({
-    where: { id: request.id, companyId: params.companyId, status: "PENDING" },
-    data: {
-      status: params.decision,
-      approvedById: approved ? params.actor.userId : null,
-      approvedAt: approved ? now : null,
-      rejectedById: approved ? null : params.actor.userId,
-      rejectedAt: approved ? null : now,
-      managerNotes: notes,
-      approvedMinutes: approved ? request.proposedMinutes ?? null : null,
-    },
-  });
+  // Manager approval in a two-step company: the request waits for HR.
+  const toHr = approved && policy.steps === 2 && request.approvalStep < 2 && decider.role === "MANAGER";
+
+  // Only a still-pending request at the same step changes: two people deciding
+  // at once cannot both win.
+  const where = { id: request.id, companyId: params.companyId, status: "PENDING" as const, approvalStep: request.approvalStep };
+  const updated = toHr
+    ? await db.approvalRequest.updateMany({
+        where,
+        data: {
+          approvalStep: 2,
+          firstApprovedById: params.actor.userId,
+          firstApprovedAt: now,
+          firstApprovedMinutes: minutes,
+          managerNotes: notes,
+        },
+      })
+    : await db.approvalRequest.updateMany({
+        where,
+        data: {
+          status: params.decision,
+          approvedById: approved ? params.actor.userId : null,
+          approvedAt: approved ? now : null,
+          rejectedById: approved ? null : params.actor.userId,
+          rejectedAt: approved ? null : now,
+          managerNotes: notes ?? request.managerNotes,
+          approvedMinutes: approved ? minutes : null,
+        },
+      });
   if (updated.count === 0) return { ok: false, error: "NOT_PENDING" };
 
+  const outcome = toHr ? "SENT_TO_HR" : params.decision;
+  const override = policy.steps === 2 && request.approvalStep < 2 && decider.role === "HR";
   await logTenantEvent({
     companyId: params.companyId,
     actorId: params.actor.userId,
@@ -78,8 +131,35 @@ export async function decideOvertimeRequest(params: {
     entityType: "ApprovalRequest",
     entityId: request.id,
     reason: "OVERTIME",
-    afterData: { status: params.decision, approvedMinutes: approved ? request.proposedMinutes : 0, notes },
+    beforeData: { step: request.approvalStep, proposedMinutes: request.proposedMinutes, firstApprovedMinutes: request.firstApprovedMinutes },
+    afterData: {
+      outcome,
+      step: toHr ? 2 : request.approvalStep,
+      approvedMinutes: approved ? minutes : 0,
+      minutesChanged: approved && minutes !== (request.proposedMinutes ?? minutes),
+      override,
+      notes,
+    },
   });
+
+  if (toHr) {
+    const recipients = await overtimeHrUserIds({ companyId: params.companyId, employee, exclude: [params.actor.userId] });
+    const name = await db.employee.findFirst({ where: { id: employee.id }, select: { fullName: true, arabicName: true } });
+    if (recipients.length > 0) {
+      await db.notification.createMany({
+        data: recipients.map((userId) => ({
+          companyId: params.companyId,
+          userId,
+          channel: "IN_APP" as const,
+          eventType: "OVERTIME_AWAITING_HR",
+          title: name?.arabicName ? `${name.arabicName} · ${name.fullName}` : name?.fullName ?? "",
+          body: JSON.stringify({ minutes }),
+          link: `/approvals/${request.id}`,
+        })),
+      });
+    }
+    return { ok: true, outcome, minutes };
+  }
 
   const employeeLogins = await employeeLoginUserIds(params.companyId, employee.id, employee.userId);
   for (const userId of employeeLogins) {
@@ -90,10 +170,10 @@ export async function decideOvertimeRequest(params: {
         channel: "IN_APP",
         eventType: approved ? "OVERTIME_APPROVED" : "OVERTIME_REJECTED",
         title: approved ? "OVERTIME_APPROVED" : "OVERTIME_REJECTED",
-        body: JSON.stringify({ minutes: request.proposedMinutes, notes }),
+        body: JSON.stringify({ minutes: approved ? minutes : request.proposedMinutes, notes }),
         link: `/requests`,
       },
     });
   }
-  return { ok: true };
+  return { ok: true, outcome: params.decision, minutes };
 }

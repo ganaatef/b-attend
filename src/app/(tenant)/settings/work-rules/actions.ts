@@ -192,6 +192,7 @@ const PayRulesSchema = z.object({
   holidayCompensation: z.enum(["NONE", "COMP_DAY"]),
   overtimeRequestMode: z.enum(["OFF", "AUTO", "MANUAL"]),
   overtimeApproverLevel: z.enum(["DEPARTMENT", "BRANCH", "HR"]),
+  overtimeApprovalSteps: z.coerce.number().int().min(1).max(2),
 });
 
 /** The company's overtime and holiday-work pay rules (used by payroll). */
@@ -210,6 +211,7 @@ export async function updateWorkPayRulesAction(_prev: WorkRulesActionState, form
       holidayCompensation: formData.get("holidayCompensation"),
       overtimeRequestMode: formData.get("overtimeRequestMode") ?? "OFF",
       overtimeApproverLevel: formData.get("overtimeApproverLevel") ?? "BRANCH",
+      overtimeApprovalSteps: formData.get("overtimeApprovalSteps") ?? 1,
     });
     if (!parsed.success) return { ok: false, errorCode: "INVALID_RULES", error: parsed.error.issues[0]?.message };
     const before = await db.companySettings.findUnique({ where: { companyId: s.tenantId } });

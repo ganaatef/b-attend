@@ -791,6 +791,9 @@ model CompanySettings {
   overtimeMinMinutes              Int                   @default(30)
   overtimeRequestMode             OvertimeRequestMode   @default(OFF)
   overtimeApproverLevel           OvertimeApproverLevel @default(BRANCH)
+  /// 1: the chosen level decides. 2: the chosen level approves first, then HR
+  /// gives the final approval (HR/owner may also decide directly at any step).
+  overtimeApprovalSteps           Int                   @default(1)
   /// When requests were turned on. Shifts that ended earlier keep the old rule
   /// (payroll pays recorded overtime); nothing is applied retroactively.
   overtimeRequestsFrom            DateTime?
@@ -1185,36 +1188,41 @@ model AttendanceDay {
 }
 
 model ApprovalRequest {
-  id              String         @id @default(cuid())
-  companyId       String
-  tenant          Tenant         @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  employeeId      String
-  employee        Employee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  branchId        String?
-  branch          Branch?        @relation(fields: [branchId], references: [id])
-  date            DateTime?
-  type            ApprovalType
-  originalData    String?
-  requestedData   String?
-  reason          String?
-  status          ApprovalStatus @default(PENDING)
-  requestedById   String?
-  approvedById    String?
-  approvedAt      DateTime?
-  rejectedById    String?
-  rejectedAt      DateTime?
-  managerNotes    String?
-  relatedPunchId  String?
+  id                   String         @id @default(cuid())
+  companyId            String
+  tenant               Tenant         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employeeId           String
+  employee             Employee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  branchId             String?
+  branch               Branch?        @relation(fields: [branchId], references: [id])
+  date                 DateTime?
+  type                 ApprovalType
+  originalData         String?
+  requestedData        String?
+  reason               String?
+  status               ApprovalStatus @default(PENDING)
+  requestedById        String?
+  approvedById         String?
+  approvedAt           DateTime?
+  rejectedById         String?
+  rejectedAt           DateTime?
+  managerNotes         String?
+  relatedPunchId       String?
   /// OVERTIME: the shift the request is for.
-  scheduleId      String?
+  scheduleId           String?
   /// OVERTIME: one request per employee and attendance day ("OT:<employeeId>:<yyyy-mm-dd>"),
   /// cleared when a request is cancelled so it can be asked again.
-  dedupeKey       String?        @unique
+  dedupeKey            String?        @unique
   /// OVERTIME: minutes worked past the company's rule, and the minutes approved.
-  proposedMinutes Int?
-  approvedMinutes Int?
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  proposedMinutes      Int?
+  approvedMinutes      Int?
+  /// OVERTIME two-step approval: 1 = waiting for the manager, 2 = waiting for HR.
+  approvalStep         Int            @default(1)
+  firstApprovedById    String?
+  firstApprovedAt      DateTime?
+  firstApprovedMinutes Int?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
 
   @@index([companyId])
   @@index([status])

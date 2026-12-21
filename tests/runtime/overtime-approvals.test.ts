@@ -224,7 +224,7 @@ describe("deciding", () => {
     const punchesBefore = await db.punch.findMany({ where: { companyId, employeeId }, select: { id: true, status: true, timestamp: true }, orderBy: { id: "asc" } });
 
     const result = await decideOvertimeRequest({ companyId, actor: { userId: managerAUserId, role: "EMPLOYEE", email: "m@ot.test" }, requestId: request.id, decision: "APPROVED" });
-    expect(result).toEqual({ ok: true });
+    expect(result).toMatchObject({ ok: true });
 
     const after = await db.approvalRequest.findUniqueOrThrow({ where: { id: request.id } });
     expect(after.status).toBe("APPROVED");
@@ -248,7 +248,7 @@ describe("deciding", () => {
   it("rejects with a reason the employee can see", async () => {
     const [request] = await requestFor("2026-11-14");
     const result = await decideOvertimeRequest({ companyId, actor: { userId: managerAUserId, role: "EMPLOYEE", email: "m@ot.test" }, requestId: request.id, decision: "REJECTED", notes: "Not authorised in advance" });
-    expect(result).toEqual({ ok: true });
+    expect(result).toMatchObject({ ok: true });
     const after = await db.approvalRequest.findUniqueOrThrow({ where: { id: request.id } });
     expect(after.status).toBe("REJECTED");
     expect(after.rejectedById).toBe(managerAUserId);

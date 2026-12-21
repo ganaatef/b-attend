@@ -29,6 +29,8 @@ export interface OvertimeRequestPolicy {
   /** Shifts ending at or after this instant use requests. */
   from: Date | null;
   minMinutes: number;
+  /** 2 = the chosen level approves first, then HR gives the final approval. */
+  steps: 1 | 2;
   /** Requests are in force: overtime on, approval required, a mode chosen, a start instant. */
   active: boolean;
 }
@@ -40,14 +42,18 @@ type PolicySettings = {
   overtimeRequestMode?: OvertimeRequestMode | null;
   overtimeApproverLevel?: OvertimeApproverLevel | null;
   overtimeRequestsFrom?: Date | null;
+  overtimeApprovalSteps?: number | null;
 };
 
 export function overtimeRequestPolicy(settings: PolicySettings | null | undefined): OvertimeRequestPolicy {
   const mode = settings?.overtimeRequestMode ?? "OFF";
   const from = settings?.overtimeRequestsFrom ?? null;
+  const level = settings?.overtimeApproverLevel ?? "BRANCH";
   return {
     mode,
-    level: settings?.overtimeApproverLevel ?? "BRANCH",
+    level,
+    // A second HR step only makes sense when the first one is not HR already.
+    steps: settings?.overtimeApprovalSteps === 2 && level !== "HR" ? 2 : 1,
     from,
     minMinutes: Math.max(0, settings?.overtimeMinMinutes ?? 30),
     active:
@@ -165,6 +171,53 @@ export async function overtimeDecisionBlock(params: {
   return scopesAllowDecision(scopes, params.level, target) ? null : "OUT_OF_SCOPE";
 }
 
+export type OvertimeDeciderRole =
+  | { ok: true; role: "MANAGER" | "HR" }
+  | { ok: false; block: OvertimeDecisionBlock | "WAITING_FOR_HR" };
+
+/**
+ * What the actor may do on this request:
+ * - one step: the chosen level (or HR/owner) decides;
+ * - two steps, step 1: the chosen level approves first (or rejects); HR/owner
+ *   may decide directly (management override);
+ * - two steps, step 2: only HR/owner gives the final decision.
+ */
+export async function overtimeDeciderRole(params: {
+  companyId: string;
+  actorUserId: string;
+  actorRole: string;
+  policy: Pick<OvertimeRequestPolicy, "level" | "steps">;
+  step: number;
+  employee: { id: string; userId: string | null; branchId: string | null; departmentId: string | null };
+  requestedById: string | null;
+  requestBranchId: string | null;
+}): Promise<OvertimeDeciderRole> {
+  if (params.requestedById === params.actorUserId) return { ok: false, block: "OWN_REQUEST" };
+  const own = await employeeLoginUserIds(params.companyId, params.employee.id, params.employee.userId);
+  if (own.includes(params.actorUserId)) return { ok: false, block: "OWN_REQUEST" };
+  const scopes = await getPermissionAccessScopes({
+    companyId: params.companyId,
+    userId: params.actorUserId,
+    legacyRole: params.actorRole,
+    permission: "attendance.approve",
+  });
+  if (scopes.tenant) return { ok: true, role: "HR" };
+  if (params.policy.steps === 2 && params.step >= 2) return { ok: false, block: "WAITING_FOR_HR" };
+  const target = { branchId: params.requestBranchId ?? params.employee.branchId, departmentId: params.employee.departmentId };
+  return scopesAllowDecision(scopes, params.policy.level, target) ? { ok: true, role: "MANAGER" } : { ok: false, block: "OUT_OF_SCOPE" };
+}
+
+/** HR/owner users (tenant-wide approvers), never the employee: the second step. */
+export async function overtimeHrUserIds(params: {
+  companyId: string;
+  employee: { id: string; userId: string | null; branchId: string | null; departmentId: string | null };
+  exclude?: string[];
+}): Promise<string[]> {
+  const ids = await overtimeApproverUserIds({ companyId: params.companyId, level: "HR", employee: params.employee });
+  const skip = new Set(params.exclude ?? []);
+  return ids.filter((id) => !skip.has(id));
+}
+
 /**
  * Users to notify about a new request: those who can decide at the chosen
  * level; HR/owner when nobody at that level exists. Never the employee.
@@ -236,6 +289,7 @@ export async function syncAutoOvertimeRequest(day: DayRow): Promise<{ created: b
       overtimeRequestMode: true,
       overtimeApproverLevel: true,
       overtimeRequestsFrom: true,
+      overtimeApprovalSteps: true,
     },
   });
   const policy = overtimeRequestPolicy(settings);

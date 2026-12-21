@@ -13,7 +13,7 @@ import { markAllNotificationsReadAction, openNotificationAction } from "./action
 
 export const dynamic = "force-dynamic";
 
-const KNOWN = new Set(["OVERTIME_REQUESTED", "OVERTIME_APPROVED", "OVERTIME_REJECTED"]);
+const KNOWN = new Set(["OVERTIME_REQUESTED", "OVERTIME_AWAITING_HR", "OVERTIME_APPROVED", "OVERTIME_REJECTED"]);
 
 function parseBody(body: string): { minutes?: number; notes?: string | null } {
   try {
@@ -54,7 +54,7 @@ export default async function NotificationsPage() {
             const event = item.eventType && KNOWN.has(item.eventType) ? item.eventType : null;
             const body = parseBody(item.body);
             const title = event ? t(event) : item.title || t("GENERIC");
-            const detail = event === "OVERTIME_REQUESTED"
+            const detail = event === "OVERTIME_REQUESTED" || event === "OVERTIME_AWAITING_HR"
               ? t("OVERTIME_REQUESTED_BODY", { name: item.title, minutes: body.minutes ?? 0 })
               : event === "OVERTIME_APPROVED"
                 ? t("OVERTIME_APPROVED_BODY", { minutes: body.minutes ?? 0 })

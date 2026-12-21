@@ -155,6 +155,7 @@ export default async function WorkRulesPage({ searchParams }: { searchParams: Pr
             requireApprovalOvertime: settings?.requireApprovalOvertime ?? true,
             overtimeRequestMode: settings?.overtimeRequestMode ?? "OFF",
             overtimeApproverLevel: settings?.overtimeApproverLevel ?? "BRANCH",
+            overtimeApprovalSteps: settings?.overtimeApprovalSteps === 2 ? 2 : 1,
             overtimeRequestsFrom: settings?.overtimeRequestsFrom?.toISOString() ?? null,
             timeZone: settings?.timezone || "Africa/Cairo",
           }} />
