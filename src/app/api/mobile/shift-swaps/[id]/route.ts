@@ -1,7 +1,7 @@
 /**
  * B-Attend Staff: answer or cancel a shift swap.
- * POST { action: "ACCEPT" | "DECLINE" } — the asked colleague;
- * POST { action: "CANCEL" } — the employee who asked.
+ * POST with action ACCEPT or DECLINE — the asked colleague;
+ * POST with action CANCEL — the employee who asked.
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";

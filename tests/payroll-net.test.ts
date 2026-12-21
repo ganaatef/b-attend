@@ -9,6 +9,7 @@ vi.mock("@/lib/db", () => ({
     attendanceDay: { findMany: mocks.attendance },
     schedule: { findMany: mocks.schedule },
     payrollAdjustment: { findMany: mocks.adjustments },
+    attendanceRule: { findMany: async () => [] },
     payrollRuleSet: { findMany: mocks.rules },
     salaryAdvance: { findMany: mocks.advances },
   },

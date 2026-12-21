@@ -78,4 +78,4 @@ export function t(key: string, locale: Locale = "en", vars?: Record<string, stri
   return s;
 }
 
-export const defaultLocale: Locale = "en";
+export const defaultLocale: Locale = "ar";
