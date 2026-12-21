@@ -125,7 +125,7 @@ export async function closingDetail(actor: ManagerActor, scopes: ManagerScopes, 
   };
 }
 
-export type AbsenceAction = { action: "LEAVE"; leaveTypeId: string } | { action: "DAY_OFF" };
+export type AbsenceAction = { mode: "LEAVE"; leaveTypeId: string } | { mode: "DAY_OFF" };
 
 /** Turns absent days into an approved leave (one day each) or a day off. Returns per-day results. */
 export async function settleAbsences(actor: ManagerActor, scopes: ManagerScopes, employeeId: string, dates: string[], how: AbsenceAction) {
@@ -138,7 +138,7 @@ export async function settleAbsences(actor: ManagerActor, scopes: ManagerScopes,
   const results: Array<{ date: string; ok: boolean; error?: string }> = [];
   const timeZone = await getCompanyTimeZone(companyId);
 
-  if (how.action === "DAY_OFF") {
+  if (how.mode === "DAY_OFF") {
     const allowed = await evaluatePermission({ companyId, userId: actor.userId, legacyRole: actor.role, permission: "schedules.manage", scope: { branchId: e.branchId, departmentId: e.departmentId, targetUserId: e.userId } });
     if (!allowed.allowed) return { ok: false as const, error: "OUT_OF_SCOPE" };
     for (const ymd of unique) {
@@ -164,6 +164,6 @@ export async function settleAbsences(actor: ManagerActor, scopes: ManagerScopes,
       results.push({ date: ymd, ok: true });
     }
   }
-  await logTenantEvent({ companyId, actorId: actor.userId, actorEmail: actor.email, action: "ATTENDANCE_ABSENCE_SETTLED", entityType: "Employee", entityId: employeeId, reason: `Month closing: ${how.action} for ${results.filter((r) => r.ok).length} day(s)` });
+  await logTenantEvent({ companyId, actorId: actor.userId, actorEmail: actor.email, action: "ATTENDANCE_ABSENCE_SETTLED", entityType: "Employee", entityId: employeeId, reason: `Month closing: ${how.mode} for ${results.filter((r) => r.ok).length} day(s)` });
   return { ok: true as const, results };
 }

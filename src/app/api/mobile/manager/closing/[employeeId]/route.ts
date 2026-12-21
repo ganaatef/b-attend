@@ -1,6 +1,6 @@
 /**
  * GET  — one team member's open issues this month (absent days, missing clock-outs, requests).
- * POST { dates, action: "LEAVE" | "DAY_OFF", leaveTypeId? } — settle absent days.
+ * POST { dates, action (LEAVE or DAY_OFF), leaveTypeId? } — settle absent days.
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!ctx) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "INVALID_REQUEST" }, { status: 400 });
-  const how = parsed.data.action === "LEAVE" ? { action: "LEAVE" as const, leaveTypeId: parsed.data.leaveTypeId } : { action: "DAY_OFF" as const };
+  const how = parsed.data.action === "LEAVE" ? { mode: "LEAVE" as const, leaveTypeId: parsed.data.leaveTypeId } : { mode: "DAY_OFF" as const };
   const result = await settleAbsences(ctx.actor, ctx.scopes, (await params).employeeId, parsed.data.dates, how);
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 403 });
   return NextResponse.json(result);

@@ -65,7 +65,7 @@ describe("month closing", () => {
 
   it("turns an absent day into a day off", async () => {
     const scopes = await managerScopes(actor);
-    const res = await settleAbsences(actor, scopes, cookId, ["2026-12-02", "2026-12-04"], { action: "DAY_OFF" });
+    const res = await settleAbsences(actor, scopes, cookId, ["2026-12-02", "2026-12-04"], { mode: "DAY_OFF" });
     expect(res.ok && res.results).toEqual([{ date: "2026-12-02", ok: true }, { date: "2026-12-04", ok: false, error: "NOT_ABSENT" }]);
     const day = await db.attendanceDay.findFirstOrThrow({ where: { companyId, employeeId: cookId, date: dayKeyFromYmd("2026-12-02") } });
     expect(day.status).toBe("OFF");
