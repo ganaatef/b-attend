@@ -149,6 +149,7 @@
     "aiUpgradeMessage": "AI features are not included in your current plan. Upgrade to unlock them."
   },
   "nav": {
+    "platformAnnouncements": "Platform announcements",
     "dashboard": "Dashboard",
     "tenants": "Tenants",
     "subscriptions": "Subscriptions",

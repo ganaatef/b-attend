@@ -534,6 +534,11 @@ class UpdatesScreen extends StatelessWidget {
         final approved = item.status == 'APPROVED' || item.status == 'DEDUCTED';
         final rejected = item.status == 'REJECTED';
         final (title, icon, color) = switch (item.kind) {
+          'ANNOUNCEMENT' => (
+            item.title ?? (l.localeName.startsWith('ar') ? 'إعلان' : 'Announcement'),
+            Icons.campaign_outlined,
+            _cyan,
+          ),
           'LEAVE' => (
             approved
                 ? l.update_LEAVE_APPROVED
@@ -592,7 +597,12 @@ class UpdatesScreen extends StatelessWidget {
           _ => (l.update_OTHER, Icons.notifications_none, _slate),
         };
         final detail = [
-          if (item.title != null && item.title!.isNotEmpty) item.title!,
+          if (item.kind == 'ANNOUNCEMENT' && item.body?.isNotEmpty == true)
+            item.body!,
+          if (item.kind != 'ANNOUNCEMENT' &&
+              item.title != null &&
+              item.title!.isNotEmpty)
+            item.title!,
           if (item.amount != null) formatMoney(l, item.amount!),
           if (item.minutes != null) l.minutesValue(item.minutes!),
           if (item.date != null && item.kind != 'WARNING')
