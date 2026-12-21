@@ -3,6 +3,8 @@
  * All enum/status text displayed to users MUST go through this function.
  */
 export const statusLabelsAr: Record<string, string> = {
+  ACCEPTED: "مقبولة",
+  NEEDS_APPROVAL: "تحت المراجعة",
   // General
   ACTIVE: "نشط",
   INACTIVE: "غير نشط",
@@ -149,6 +151,8 @@ export const statusLabelsAr: Record<string, string> = {
 };
 
 export const statusLabelsEn: Record<string, string> = {
+  ACCEPTED: "Accepted",
+  NEEDS_APPROVAL: "Under review",
   ACTIVE: "Active",
   INACTIVE: "Inactive",
   PENDING: "Pending",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,40 @@ export interface PayRulesValues {
   restDayCompensation: "NONE" | "COMP_DAY";
   holidayWorkRate: number;
   holidayCompensation: "NONE" | "COMP_DAY";
+  overtimeRequestMode: "OFF" | "AUTO" | "MANUAL";
+  overtimeApproverLevel: "DEPARTMENT" | "BRANCH" | "HR";
+  /** ISO instant requests were turned on, or null. */
+  overtimeRequestsFrom: string | null;
+  /** The company's IANA zone, for showing the start instant. */
+  timeZone: string;
+}
+
+function PillChoice<T extends string>({ name, value, options, onChange, disabled }: {
+  name: string;
+  value: T;
+  options: { value: T; label: string; hint?: string }[];
+  onChange: (value: T) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="grid gap-2 sm:grid-cols-3" role="radiogroup">
+      <input type="hidden" name={name} value={value} />
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          role="radio"
+          aria-checked={value === option.value}
+          disabled={disabled}
+          onClick={() => onChange(option.value)}
+          className={`rounded-xl border px-3 py-2.5 text-start transition-colors disabled:opacity-50 ${value === option.value ? "border-[#1e88e5] bg-[#1e88e5]/10 ring-1 ring-[#1e88e5]/40" : "border-border bg-card hover:bg-muted/60"}`}
+        >
+          <span className="block text-sm font-semibold text-foreground">{option.label}</span>
+          {option.hint ? <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{option.hint}</span> : null}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function RateField({ id, name, label, hint, value, disabled }: { id: string; name: string; label: string; hint?: string; value: number; disabled?: boolean }) {
@@ -61,9 +95,13 @@ function CompensationField({ name, value, label }: { name: string; value: "NONE"
 
 export function PayRulesForm({ values }: { values: PayRulesValues }) {
   const t = useTranslations("workRules");
+  const locale = useLocale();
   const [state, action, pending] = useActionState(updateWorkPayRulesAction, { ok: false });
   const [overtimeOn, setOvertimeOn] = useState(values.overtimeEnabled);
   const [approval, setApproval] = useState(values.requireApprovalOvertime);
+  const [requestMode, setRequestMode] = useState(values.overtimeRequestMode);
+  const [approverLevel, setApproverLevel] = useState(values.overtimeApproverLevel);
+  const requestsOn = overtimeOn && approval && requestMode !== "OFF";
 
   return (
     <form action={action} className="space-y-5">
@@ -79,6 +117,52 @@ export function PayRulesForm({ values }: { values: PayRulesValues }) {
           <span><span className="block font-medium text-foreground">{t("overtimeApproval")}</span><span className="block text-xs text-muted-foreground">{t("overtimeApprovalHint")}</span></span>
           <Switch checked={approval} onCheckedChange={setApproval} aria-label={t("overtimeApproval")} disabled={!overtimeOn} />
         </label>
+        {overtimeOn && approval ? (
+          <div className="space-y-4 rounded-2xl border border-border/70 bg-muted/20 p-4">
+            <div>
+              <p className="mb-2 text-sm font-semibold text-foreground">{t("otRequestMode")}</p>
+              <PillChoice
+                name="overtimeRequestMode"
+                value={requestMode}
+                onChange={setRequestMode}
+                options={[
+                  { value: "OFF", label: t("otModeOff"), hint: t("otModeOffHint") },
+                  { value: "AUTO", label: t("otModeAuto"), hint: t("otModeAutoHint") },
+                  { value: "MANUAL", label: t("otModeManual"), hint: t("otModeManualHint") },
+                ]}
+              />
+            </div>
+            {requestMode !== "OFF" ? (
+              <div>
+                <p className="mb-2 text-sm font-semibold text-foreground">{t("otApprover")}</p>
+                <PillChoice
+                  name="overtimeApproverLevel"
+                  value={approverLevel}
+                  onChange={setApproverLevel}
+                  options={[
+                    { value: "DEPARTMENT", label: t("otApproverDepartment"), hint: t("otApproverDepartmentHint") },
+                    { value: "BRANCH", label: t("otApproverBranch"), hint: t("otApproverBranchHint") },
+                    { value: "HR", label: t("otApproverHr"), hint: t("otApproverHrHint") },
+                  ]}
+                />
+              </div>
+            ) : (
+              <input type="hidden" name="overtimeApproverLevel" value={approverLevel} />
+            )}
+            <p className="rounded-xl border border-[#1e88e5]/25 bg-[#1e88e5]/5 p-3 text-xs leading-relaxed text-[#0b4f94]">
+              {requestsOn
+                ? values.overtimeRequestsFrom && values.overtimeRequestMode !== "OFF"
+                  ? t("otRequestsSince", { date: new Date(values.overtimeRequestsFrom).toLocaleString(locale === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: values.timeZone }) })
+                  : t("otRequestsFromNow")
+                : t("otRequestsOffNote")}
+            </p>
+          </div>
+        ) : (
+          <>
+            <input type="hidden" name="overtimeRequestMode" value={requestMode} />
+            <input type="hidden" name="overtimeApproverLevel" value={approverLevel} />
+          </>
+        )}
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <Label htmlFor="overtimeMinMinutes">{t("overtimeMin")}</Label>

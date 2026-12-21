@@ -26,6 +26,7 @@ import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { dailyTargetMinutes, effectiveDayType, hasOwnDaysOff, isWeeklyDayOff } from "./work-rules";
 import { parseWeekendDays } from "@/lib/weekdays";
 import { loadHolidayYmds, loadHolidayYmdsByCompany } from "./holidays";
+import { syncAutoOvertimeRequest } from "./overtime-requests";
 
 export { haversineMeters, isInsideGeofence } from "./geo";
 
@@ -164,10 +165,18 @@ export async function recalculateAttendanceDay({ employeeId, date, timeZone }: R
     requiresApproval: metrics.requiresApproval,
   };
 
-  if (existing) {
-    return db.attendanceDay.update({ where: { id: existing.id }, data });
+  const saved = existing
+    ? await db.attendanceDay.update({ where: { id: existing.id }, data })
+    : await db.attendanceDay.create({ data });
+
+  // Companies with automatic overtime requests: open (once) or refresh the
+  // shift's request. Never blocks attendance if it fails.
+  try {
+    await syncAutoOvertimeRequest(saved);
+  } catch (error) {
+    console.error("[attendance] overtime request sync failed", error);
   }
-  return db.attendanceDay.create({ data });
+  return saved;
 }
 
 /**

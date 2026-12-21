@@ -33,13 +33,14 @@ export default async function TenantLayout({ children }: { children: React.React
   });
   if (!tenant) redirect("/login?next=/dashboard");
 
-  const [currentUser, permissions] = await Promise.all([
+  const [currentUser, permissions, unreadNotifications] = await Promise.all([
     db.user.findUnique({ where: { id: session.sub } }),
     getEffectivePermissions({
       companyId: session.tenantId,
       userId: session.sub,
       legacyRole: session.role,
     }),
+    db.notification.count({ where: { companyId: session.tenantId, userId: session.sub, isRead: false, channel: "IN_APP" } }),
   ]);
 
   if (tenant.status === "REJECTED") {
@@ -67,6 +68,7 @@ export default async function TenantLayout({ children }: { children: React.React
     permissions,
     subscriptionStatus: getSubscriptionBannerStatus(tenant),
     trialEndsAt: tenant.subscription?.trialEndsAt?.toISOString() ?? null,
+    unreadNotifications,
   };
 
   return (

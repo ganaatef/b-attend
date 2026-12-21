@@ -600,5 +600,7 @@
   "update_WARNING": "New warning",
   "update_TRAINING": "New training assigned",
   "update_ASSET": "Item handed to you",
-  "update_OTHER": "Request updated"
+  "update_OTHER": "Request updated",
+  "update_OVERTIME_APPROVED": "Overtime approved",
+  "update_OVERTIME_REJECTED": "Overtime rejected"
 }

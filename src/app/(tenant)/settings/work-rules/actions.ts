@@ -16,6 +16,7 @@ import { recalculateCompanyDate } from "@/lib/attendance/engine";
 import { egyptHolidays2027 } from "@/lib/attendance/holiday-presets";
 import { dayKeyFromYmd, isYmd, tenantYmd, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
+import { nextRequestsFrom } from "@/lib/attendance/overtime-requests";
 
 export type WorkRulesActionState = { ok: boolean; error?: string; errorCode?: string; added?: number; skipped?: number };
 
@@ -189,6 +190,8 @@ const PayRulesSchema = z.object({
   restDayCompensation: z.enum(["NONE", "COMP_DAY"]),
   holidayWorkRate: rate,
   holidayCompensation: z.enum(["NONE", "COMP_DAY"]),
+  overtimeRequestMode: z.enum(["OFF", "AUTO", "MANUAL"]),
+  overtimeApproverLevel: z.enum(["DEPARTMENT", "BRANCH", "HR"]),
 });
 
 /** The company's overtime and holiday-work pay rules (used by payroll). */
@@ -205,19 +208,24 @@ export async function updateWorkPayRulesAction(_prev: WorkRulesActionState, form
       restDayCompensation: formData.get("restDayCompensation"),
       holidayWorkRate: formData.get("holidayWorkRate"),
       holidayCompensation: formData.get("holidayCompensation"),
+      overtimeRequestMode: formData.get("overtimeRequestMode") ?? "OFF",
+      overtimeApproverLevel: formData.get("overtimeApproverLevel") ?? "BRANCH",
     });
     if (!parsed.success) return { ok: false, errorCode: "INVALID_RULES", error: parsed.error.issues[0]?.message };
     const before = await db.companySettings.findUnique({ where: { companyId: s.tenantId } });
+    // Requests apply from the moment they are switched on, never to shifts
+    // that ended before (see src/lib/attendance/overtime-requests.ts).
+    const data = { ...parsed.data, overtimeRequestsFrom: nextRequestsFrom({ before, after: parsed.data, now: new Date() }) };
     await db.companySettings.upsert({
       where: { companyId: s.tenantId },
-      update: parsed.data,
-      create: { companyId: s.tenantId, ...parsed.data },
+      update: data,
+      create: { companyId: s.tenantId, ...data },
     });
-    const keys = Object.keys(parsed.data) as (keyof typeof parsed.data)[];
+    const keys = Object.keys(data) as (keyof typeof data)[];
     await logTenantEvent({
       companyId: s.tenantId, actorId: s.sub, actorEmail: s.email, action: "WORK_PAY_RULES_UPDATED", entityType: "CompanySettings",
       beforeData: before ? Object.fromEntries(keys.map((k) => [k, before[k]])) : null,
-      afterData: parsed.data,
+      afterData: data,
     });
     revalidatePath("/settings/work-rules");
     revalidatePath("/settings");

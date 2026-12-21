@@ -1,6 +1,7 @@
 /** /approvals — list of approval requests for managers/HR. */
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { getPermissionAccessScopes } from "@/lib/auth/authorization";
 import { getSession } from "@/lib/auth/session";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -27,7 +28,15 @@ const statusBadge = (s: string, locale: string) => {
 export default async function ApprovalsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return null;
-  if (session.role === "EMPLOYEE") return null;
+  // Approvers see the requests inside their attendance.approve scope: the
+  // whole company, their branches, or their departments.
+  const scopes = await getPermissionAccessScopes({
+    companyId: session.tenantId,
+    userId: session.sub,
+    legacyRole: session.role,
+    permission: "attendance.approve",
+  });
+  if (!scopes.tenant && scopes.branchIds.length === 0 && scopes.departmentIds.length === 0) return null;
   const t = await getTranslations("approvals");
   const locale = await getLocaleCode();
   const params = await searchParams;
@@ -35,11 +44,11 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
   const where: any = { companyId: session.tenantId };
   if (params.status) where.status = params.status;
 
-  // Branch managers see only their branch
-  const user = await db.user.findUnique({ where: { id: session.sub } });
-  if (user?.role === "BRANCH_MANAGER") {
-    const managed = await db.branch.findMany({ where: { companyId: session.tenantId, managerId: user.id } });
-    where.branchId = { in: managed.map((b) => b.id) };
+  if (!scopes.tenant) {
+    where.OR = [
+      ...(scopes.branchIds.length ? [{ branchId: { in: scopes.branchIds } }] : []),
+      ...(scopes.departmentIds.length ? [{ employee: { departmentId: { in: scopes.departmentIds } } }] : []),
+    ];
   }
 
   const requests = await db.approvalRequest.findMany({

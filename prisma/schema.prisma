@@ -266,6 +266,23 @@ enum AttendanceDayStatus {
 }
 
 /// How work on a day off / public holiday is compensated.
+/// How overtime reaches the approver when the company requires approval.
+enum OvertimeRequestMode {
+  /// No overtime requests: payroll keeps paying recorded overtime as before.
+  OFF
+  /// A request is opened by itself after the accepted clock-out.
+  AUTO
+  /// The employee asks for it.
+  MANUAL
+}
+
+/// Who decides overtime requests (always within their own permission scope).
+enum OvertimeApproverLevel {
+  DEPARTMENT
+  BRANCH
+  HR
+}
+
 enum WorkCompensation {
   /// Paid at the company's rate.
   NONE
@@ -391,7 +408,7 @@ model Tenant {
   attendanceTrustAssessments       AttendanceTrustAssessment[]
   attendanceVerificationChallenges AttendanceVerificationChallenge[]
   biometricEnrollments             BiometricEnrollment[]
-  biometricVerificationSessions     BiometricVerificationSession[]
+  biometricVerificationSessions    BiometricVerificationSession[]
   attendanceDays                   AttendanceDay[]
   approvals                        ApprovalRequest[]
   notifications                    Notification[]
@@ -687,30 +704,30 @@ model BillingEvent {
 // ============================================================
 
 model User {
-  id                   String               @id @default(cuid())
-  companyId            String
-  tenant               Tenant               @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  email                String
-  passwordHash         String
-  name                 String
-  role                 TenantUserRole       @default(EMPLOYEE)
-  status               TenantUserStatus     @default(ACTIVE)
-  forcePasswordChange  Boolean              @default(false)
-  lastLoginAt          DateTime?
-  failedLoginAttempts  Int                  @default(0)
-  lockedUntil          DateTime?
-  lastPasswordChangeAt DateTime?
-  employeeId           String?              @unique
-  employee             Employee?            @relation(fields: [employeeId], references: [id])
-  mobilePhoneOnly      Boolean              @default(false)
-  mobileLoginPhone     String?              @db.VarChar(16)
-  mobilePhoneBoundAt   DateTime?
-  passwordResetTokens  PasswordResetToken[]
-  roleAssignments      UserRoleAssignment[]
+  id                            String                         @id @default(cuid())
+  companyId                     String
+  tenant                        Tenant                         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  email                         String
+  passwordHash                  String
+  name                          String
+  role                          TenantUserRole                 @default(EMPLOYEE)
+  status                        TenantUserStatus               @default(ACTIVE)
+  forcePasswordChange           Boolean                        @default(false)
+  lastLoginAt                   DateTime?
+  failedLoginAttempts           Int                            @default(0)
+  lockedUntil                   DateTime?
+  lastPasswordChangeAt          DateTime?
+  employeeId                    String?                        @unique
+  employee                      Employee?                      @relation(fields: [employeeId], references: [id])
+  mobilePhoneOnly               Boolean                        @default(false)
+  mobileLoginPhone              String?                        @db.VarChar(16)
+  mobilePhoneBoundAt            DateTime?
+  passwordResetTokens           PasswordResetToken[]
+  roleAssignments               UserRoleAssignment[]
   biometricVerificationSessions BiometricVerificationSession[]
-  createdAt            DateTime             @default(now())
-  updatedAt            DateTime             @updatedAt
-  deletedAt            DateTime?
+  createdAt                     DateTime                       @default(now())
+  updatedAt                     DateTime                       @updatedAt
+  deletedAt                     DateTime?
 
   @@unique([companyId, email])
   @@unique([companyId, mobileLoginPhone])
@@ -722,69 +739,74 @@ model User {
 
 /// Short-lived, mobile-only verification request. Never stores a one-time code.
 model MobilePhoneChallenge {
-  id                String    @id @db.Uuid
-  phone             String    @db.VarChar(16)
-  providerSid       String    @db.VarChar(34)
-  candidateUserIds  String[]
-  attempts          Int       @default(0)
-  checkingUntil     DateTime?
-  verifiedAt        DateTime?
-  selectionDigest   String?   @unique @db.VarChar(64)
+  id                 String    @id @db.Uuid
+  phone              String    @db.VarChar(16)
+  providerSid        String    @db.VarChar(34)
+  candidateUserIds   String[]
+  attempts           Int       @default(0)
+  checkingUntil      DateTime?
+  verifiedAt         DateTime?
+  selectionDigest    String?   @unique @db.VarChar(64)
   selectionExpiresAt DateTime?
-  consumedAt        DateTime?
-  createdAt         DateTime  @default(now())
-  expiresAt         DateTime
+  consumedAt         DateTime?
+  createdAt          DateTime  @default(now())
+  expiresAt          DateTime
 
   @@index([expiresAt])
 }
 
 model CompanySettings {
-  id                              String   @id @default(cuid())
-  companyId                       String   @unique
-  tenant                          Tenant   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  id                              String                @id @default(cuid())
+  companyId                       String                @unique
+  tenant                          Tenant                @relation(fields: [companyId], references: [id], onDelete: Cascade)
   industry                        String?
-  timezone                        String   @default("Africa/Cairo")
-  currency                        String   @default("EGP")
-  defaultLanguage                 String   @default("en")
-  defaultGeofenceRadius           Int      @default(150)
-  defaultGraceMinutes             Int      @default(10)
-  defaultOvertimeThresholdMinutes Int      @default(480)
-  enableMobileClock               Boolean  @default(true)
+  timezone                        String                @default("Africa/Cairo")
+  currency                        String                @default("EGP")
+  defaultLanguage                 String                @default("en")
+  defaultGeofenceRadius           Int                   @default(150)
+  defaultGraceMinutes             Int                   @default(10)
+  defaultOvertimeThresholdMinutes Int                   @default(480)
+  enableMobileClock               Boolean               @default(true)
   /// Employees see their own approved payslips in the staff app.
-  showPayslipsToEmployees         Boolean  @default(false)
-  enableKioskClock                Boolean  @default(true)
-  requireApprovalOutsideGeofence  Boolean  @default(true)
-  requireApprovalOvertime         Boolean  @default(true)
-  allowNoScheduleClockIn          Boolean  @default(false)
-  allowManualRequests             Boolean  @default(true)
-  enableEmployeeSelfService       Boolean  @default(true)
-  enableBranchManagerApprovals    Boolean  @default(true)
-  trustPolicyVersion              String   @default("tenant-trust-v1")
-  trustReviewBelow                Int      @default(75)
-  trustRejectBelow                Int      @default(30)
-  trustBlockCriticalRisk          Boolean  @default(false)
-  trustRequireDeviceIntegrity     Boolean  @default(false)
-  trustRequireFace                Boolean  @default(false)
-  trustRequireLiveness            Boolean  @default(false)
-  biometricRetentionHours         Int      @default(24)
+  showPayslipsToEmployees         Boolean               @default(false)
+  enableKioskClock                Boolean               @default(true)
+  requireApprovalOutsideGeofence  Boolean               @default(true)
+  requireApprovalOvertime         Boolean               @default(true)
+  allowNoScheduleClockIn          Boolean               @default(false)
+  allowManualRequests             Boolean               @default(true)
+  enableEmployeeSelfService       Boolean               @default(true)
+  enableBranchManagerApprovals    Boolean               @default(true)
+  trustPolicyVersion              String                @default("tenant-trust-v1")
+  trustReviewBelow                Int                   @default(75)
+  trustRejectBelow                Int                   @default(30)
+  trustBlockCriticalRisk          Boolean               @default(false)
+  trustRequireDeviceIntegrity     Boolean               @default(false)
+  trustRequireFace                Boolean               @default(false)
+  trustRequireLiveness            Boolean               @default(false)
+  biometricRetentionHours         Int                   @default(24)
   payrollIntegration              String?
   /// Company overtime and holiday-work pay rules (Egyptian-law defaults).
   /// Overtime shorter than overtimeMinMinutes on a day is not overtime.
-  overtimeEnabled                 Boolean          @default(true)
-  overtimeMinMinutes              Int              @default(30)
-  dayOvertimeRate                 Float            @default(1.35)
-  nightOvertimeRate               Float            @default(1.7)
+  overtimeEnabled                 Boolean               @default(true)
+  overtimeMinMinutes              Int                   @default(30)
+  overtimeRequestMode             OvertimeRequestMode   @default(OFF)
+  overtimeApproverLevel           OvertimeApproverLevel @default(BRANCH)
+  /// When requests were turned on. Shifts that ended earlier keep the old rule
+  /// (payroll pays recorded overtime); nothing is applied retroactively.
+  overtimeRequestsFrom            DateTime?
+  dayOvertimeRate                 Float                 @default(1.35)
+  nightOvertimeRate               Float                 @default(1.7)
   /// Work on a weekly day off: paid at restDayWorkRate x hourly wage, or a
   /// compensatory day off instead (COMP_DAY).
-  restDayWorkRate                 Float            @default(2)
-  restDayCompensation             WorkCompensation @default(NONE)
+  restDayWorkRate                 Float                 @default(2)
+  restDayCompensation             WorkCompensation      @default(NONE)
   /// Work on a public holiday (Egyptian law: double pay).
-  holidayWorkRate                 Float            @default(2)
-  holidayCompensation             WorkCompensation @default(NONE)
-  whatsappNotifications           Boolean  @default(false)
-  emailNotifications              Boolean  @default(true)
-  createdAt                       DateTime @default(now())
-  updatedAt                       DateTime @updatedAt
+  holidayWorkRate                 Float                 @default(2)
+  holidayCompensation             WorkCompensation      @default(NONE)
+  whatsappNotifications           Boolean               @default(false)
+  emailNotifications              Boolean               @default(true)
+  createdAt                       DateTime              @default(now())
+  updatedAt                       DateTime              @updatedAt
 }
 
 model Branch {
@@ -821,27 +843,27 @@ model Branch {
 }
 
 model Department {
-  id                 String     @id @default(cuid())
-  companyId          String
-  tenant             Tenant     @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  name               String
+  id                  String     @id @default(cuid())
+  companyId           String
+  tenant              Tenant     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name                String
   /// Short department code. Also the employee code prefix when a range is set
   /// (see src/lib/employee-codes.ts), e.g. "DRV" -> "DRV-500".
-  code               String?
+  code                String?
   /// First employee number of this department's range (e.g. 500). null = no range.
-  employeeCodeStart  Int?
+  employeeCodeStart   Int?
   /// Optional last employee number of the range (inclusive).
-  employeeCodeEnd    Int?
+  employeeCodeEnd     Int?
   /// Next number to try when auto-allocating a code in this department.
-  nextEmployeeNumber Int?
+  nextEmployeeNumber  Int?
   /// Employees of this department may clock in on their weekly day off or a
   /// public holiday when no shift is scheduled (recorded as rest-day/holiday work).
-  allowClockOnDaysOff Boolean   @default(true)
-  active             Boolean    @default(true)
-  employees          Employee[]
-  jobTitles          JobTitle[]
-  createdAt          DateTime   @default(now())
-  updatedAt          DateTime   @updatedAt
+  allowClockOnDaysOff Boolean    @default(true)
+  active              Boolean    @default(true)
+  employees           Employee[]
+  jobTitles           JobTitle[]
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
 
   @@unique([companyId, name])
   @@index([companyId])
@@ -905,7 +927,7 @@ model Employee {
   punches                          Punch[]
   attendanceVerificationChallenges AttendanceVerificationChallenge[]
   biometricEnrollment              BiometricEnrollment?
-  biometricVerificationSessions     BiometricVerificationSession[]
+  biometricVerificationSessions    BiometricVerificationSession[]
   attendanceDays                   AttendanceDay[]
   approvalRequests                 ApprovalRequest[]
   coachSnapshots                   EmployeeCoachSnapshot[]
@@ -1070,25 +1092,25 @@ model AttendanceVerificationChallenge {
 }
 
 model BiometricEnrollment {
-  id                  String                    @id @default(cuid())
-  companyId           String
-  tenant              Tenant                    @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  employeeId          String                    @unique
-  employee            Employee                  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  providerKey         String
-  providerFaceId      String?
-  providerSubjectRef  String?
-  status              BiometricEnrollmentStatus @default(PENDING)
-  enrollmentVersion   Int                       @default(1)
-  consentVersion      String?
-  consentedAt         DateTime?
-  consentedByUserId   String?
-  enrolledAt          DateTime?
-  revokedAt           DateTime?
-  revokeReason        String?
-  lastVerifiedAt      DateTime?
-  createdAt           DateTime                  @default(now())
-  updatedAt           DateTime                  @updatedAt
+  id                 String                    @id @default(cuid())
+  companyId          String
+  tenant             Tenant                    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employeeId         String                    @unique
+  employee           Employee                  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  providerKey        String
+  providerFaceId     String?
+  providerSubjectRef String?
+  status             BiometricEnrollmentStatus @default(PENDING)
+  enrollmentVersion  Int                       @default(1)
+  consentVersion     String?
+  consentedAt        DateTime?
+  consentedByUserId  String?
+  enrolledAt         DateTime?
+  revokedAt          DateTime?
+  revokeReason       String?
+  lastVerifiedAt     DateTime?
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime                  @updatedAt
 
   verificationSessions BiometricVerificationSession[]
 
@@ -1098,20 +1120,20 @@ model BiometricEnrollment {
 }
 
 model BiometricVerificationSession {
-  id                    String                 @id @default(cuid())
+  id                    String                  @id @default(cuid())
   companyId             String
-  tenant                Tenant                 @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  tenant                Tenant                  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   employeeId            String
-  employee              Employee               @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employee              Employee                @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   userId                String
-  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user                  User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
   purpose               BiometricSessionPurpose
   providerKey           String
-  providerSessionId     String                 @unique
-  attendanceChallengeId String?                @unique
+  providerSessionId     String                  @unique
+  attendanceChallengeId String?                 @unique
   enrollmentId          String?
-  enrollment            BiometricEnrollment?   @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
-  status                BiometricSessionStatus @default(CREATED)
+  enrollment            BiometricEnrollment?    @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
+  status                BiometricSessionStatus  @default(CREATED)
   expiresAt             DateTime
   completedAt           DateTime?
   consumedAt            DateTime?
@@ -1119,8 +1141,8 @@ model BiometricVerificationSession {
   faceMatchScore        Float?
   failureCode           String?
   providerReference     String?
-  createdAt             DateTime               @default(now())
-  updatedAt             DateTime               @updatedAt
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
 
   @@index([companyId, employeeId, purpose, status])
   @@index([companyId, userId, expiresAt])
@@ -1163,28 +1185,36 @@ model AttendanceDay {
 }
 
 model ApprovalRequest {
-  id             String         @id @default(cuid())
-  companyId      String
-  tenant         Tenant         @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  employeeId     String
-  employee       Employee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  branchId       String?
-  branch         Branch?        @relation(fields: [branchId], references: [id])
-  date           DateTime?
-  type           ApprovalType
-  originalData   String?
-  requestedData  String?
-  reason         String?
-  status         ApprovalStatus @default(PENDING)
-  requestedById  String?
-  approvedById   String?
-  approvedAt     DateTime?
-  rejectedById   String?
-  rejectedAt     DateTime?
-  managerNotes   String?
-  relatedPunchId String?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  id              String         @id @default(cuid())
+  companyId       String
+  tenant          Tenant         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employeeId      String
+  employee        Employee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  branchId        String?
+  branch          Branch?        @relation(fields: [branchId], references: [id])
+  date            DateTime?
+  type            ApprovalType
+  originalData    String?
+  requestedData   String?
+  reason          String?
+  status          ApprovalStatus @default(PENDING)
+  requestedById   String?
+  approvedById    String?
+  approvedAt      DateTime?
+  rejectedById    String?
+  rejectedAt      DateTime?
+  managerNotes    String?
+  relatedPunchId  String?
+  /// OVERTIME: the shift the request is for.
+  scheduleId      String?
+  /// OVERTIME: one request per employee and attendance day ("OT:<employeeId>:<yyyy-mm-dd>"),
+  /// cleared when a request is cancelled so it can be asked again.
+  dedupeKey       String?        @unique
+  /// OVERTIME: minutes worked past the company's rule, and the minutes approved.
+  proposedMinutes Int?
+  approvedMinutes Int?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
   @@index([companyId])
   @@index([status])
@@ -1203,6 +1233,8 @@ model Notification {
   title     String
   body      String
   eventType String?
+  /// In-app link the notification opens, e.g. /approvals/<id>.
+  link      String?
   isRead    Boolean             @default(false)
   createdAt DateTime            @default(now())
 

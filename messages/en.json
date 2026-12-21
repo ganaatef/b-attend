@@ -980,7 +980,20 @@
     "decisionRecorded": "Decision recorded.",
     "status": "Status",
     "missionsLink": "Missions to review",
-    "missionsLinkDesc": "Off-site work requests from your team."
+    "missionsLinkDesc": "Off-site work requests from your team.",
+    "otShiftEnd": "Shift end",
+    "otClockOut": "Clock-out",
+    "otProposed": "Proposed overtime",
+    "otMinutes": "{minutes} min",
+    "otApproved": "Approved minutes:",
+    "otAutoSource": "System (automatic after clock-out)",
+    "decidedBy": "Decision:",
+    "rejectReason": "Reason for rejection:",
+    "otNoPunchChange": "Approving or rejecting overtime does not change punches or attendance hours. It only decides the minutes payroll pays.",
+    "otCannotOwn": "You cannot approve or reject your own overtime.",
+    "otOutOfScope": "This request is outside the scope you can approve.",
+    "otNotesLabel": "Notes (required to reject)",
+    "otReasonRequired": "Write the reason for rejecting."
   },
   "attendance": {
     "title": "Attendance",
@@ -1653,7 +1666,10 @@
     "submitting": "Submitting...",
     "submitRequest": "Submit request",
     "missionLink": "Working off-site? Request a mission",
-    "missionLinkDesc": "On an approved mission day you can clock in outside the work area."
+    "missionLinkDesc": "On an approved mission day you can clock in outside the work area.",
+    "otProposedMinutes": "Overtime requested: {minutes} min",
+    "otApprovedMinutes": "Overtime approved: {minutes} min",
+    "rejectReason": "Reason for rejection:"
   },
   "myLeave": {
     "title": "My Leave",
@@ -2564,7 +2580,13 @@
     "createRun": "Create Payroll Run",
     "createdWarnings": "Created with warnings:\n{warnings}",
     "notes": "Notes",
-    "all": "All"
+    "all": "All",
+    "otPendingTitle": "Overtime requests awaiting a decision ({count})",
+    "otPendingHint": "These minutes are not paid until approved. After approval, recalculate the line or the run.",
+    "otPendingLocked": "This run is locked and will not be recalculated. Settle any later decision next month.",
+    "otDecidedAfterRun": "{count} overtime request(s) were decided after this run was last calculated. Recalculate to include them.",
+    "otPendingMinutes": "{minutes} min",
+    "otOpenRequest": "Open request"
   },
   "hrAdvances": {
     "title": "Salary Advances",
@@ -3607,7 +3629,7 @@
     "overtimeEnabled": "Pay overtime",
     "overtimeEnabledHint": "When off, extra hours on working days aren't paid as overtime.",
     "overtimeApproval": "Overtime needs a manager's review",
-    "overtimeApprovalHint": "Days with overtime are flagged for review. Payroll still pays the recorded overtime, as before.",
+    "overtimeApprovalHint": "Days with overtime are flagged for review. Without requests, payroll still pays recorded overtime as before.",
     "overtimeMin": "Minimum overtime per day",
     "overtimeMinHint": "Extra time shorter than this on a day isn't overtime.",
     "dayRate": "Daytime overtime rate",
@@ -3626,7 +3648,24 @@
     "payRulesNote": "Rates multiply the hourly wage payroll already uses for overtime (monthly salary ÷ 30 ÷ 8). Monthly salaries get this on top of the salary; daily and hourly pay get it instead of the day's normal pay. Day and night rates apply to payroll profiles with statutory calculation on; other profiles keep their own overtime multiplier. Have your accountant confirm the rates.",
     "savePayRules": "Save pay rules",
     "payRulesSaved": "Pay rules saved.",
-    "payRulesInvalid": "Rates must be between ×1 and ×5, and the minimum between 0 and 240 minutes."
+    "payRulesInvalid": "Rates must be between ×1 and ×5, and the minimum between 0 and 240 minutes.",
+    "otRequestMode": "Overtime requests",
+    "otModeOff": "No requests",
+    "otModeOffHint": "As today: payroll pays recorded overtime.",
+    "otModeAuto": "Automatic after clock-out",
+    "otModeAutoHint": "After the accepted clock-out, a request opens by itself when overtime reaches the minimum.",
+    "otModeManual": "Employee asks",
+    "otModeManualHint": "Employees request overtime themselves from their requests.",
+    "otApprover": "Who approves",
+    "otApproverDepartment": "Department manager",
+    "otApproverDepartmentHint": "Whoever can approve attendance for the employee's department.",
+    "otApproverBranch": "Branch manager",
+    "otApproverBranchHint": "Whoever can approve attendance for the employee's branch.",
+    "otApproverHr": "HR",
+    "otApproverHrHint": "Company-wide approvers (HR or the owner).",
+    "otRequestsFromNow": "Requests start when you save. Shifts that ended earlier stay as they are, and payroll pays only approved minutes for new shifts. HR and the owner can always decide.",
+    "otRequestsSince": "Requests are on since {date}. Payroll pays only approved minutes for shifts that ended after that.",
+    "otRequestsOffNote": "No requests: payroll pays recorded overtime as before."
   },
   "missions": {
     "title": "Missions",
@@ -3665,5 +3704,20 @@
     "errorNotPending": "This request was already decided.",
     "errorNotCancellable": "This mission can no longer be cancelled.",
     "errorGeneric": "Something went wrong. Try again."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "subtitle": "Requests waiting for your decision, and decisions on yours.",
+    "empty": "No notifications.",
+    "markAllRead": "Mark all as read",
+    "open": "Open",
+    "unread": "New",
+    "OVERTIME_REQUESTED": "Overtime request needs your decision",
+    "OVERTIME_REQUESTED_BODY": "{name} · {minutes} min overtime",
+    "OVERTIME_APPROVED": "Your overtime was approved",
+    "OVERTIME_APPROVED_BODY": "{minutes} min of overtime approved",
+    "OVERTIME_REJECTED": "Your overtime was rejected",
+    "OVERTIME_REJECTED_BODY": "Reason: {notes}",
+    "GENERIC": "Notification"
   }
 }

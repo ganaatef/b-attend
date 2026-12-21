@@ -150,7 +150,14 @@ export default async function WorkRulesPage({ searchParams }: { searchParams: Pr
           <p className="mt-1 text-xs text-muted-foreground">{t("payRulesDesc")}</p>
         </CardHeader>
         <CardContent>
-          <PayRulesForm values={{ ...payRules, requireApprovalOvertime: settings?.requireApprovalOvertime ?? true }} />
+          <PayRulesForm values={{
+            ...payRules,
+            requireApprovalOvertime: settings?.requireApprovalOvertime ?? true,
+            overtimeRequestMode: settings?.overtimeRequestMode ?? "OFF",
+            overtimeApproverLevel: settings?.overtimeApproverLevel ?? "BRANCH",
+            overtimeRequestsFrom: settings?.overtimeRequestsFrom?.toISOString() ?? null,
+            timeZone: settings?.timezone || "Africa/Cairo",
+          }} />
         </CardContent>
       </Card>
     </div>

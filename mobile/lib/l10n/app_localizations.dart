@@ -2158,6 +2158,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Request updated'**
   String get update_OTHER;
+
+  /// No description provided for @update_OVERTIME_APPROVED.
+  ///
+  /// In en, this message translates to:
+  /// **'Overtime approved'**
+  String get update_OVERTIME_APPROVED;
+
+  /// No description provided for @update_OVERTIME_REJECTED.
+  ///
+  /// In en, this message translates to:
+  /// **'Overtime rejected'**
+  String get update_OVERTIME_REJECTED;
 }
 
 class _AppLocalizationsDelegate

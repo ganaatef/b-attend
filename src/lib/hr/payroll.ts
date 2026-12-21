@@ -12,6 +12,7 @@ import { db } from "@/lib/db";
 import { monthKeyBounds } from "@/lib/time/tenant-time";
 import type { Prisma } from "@prisma/client";
 import { loadRuleForMonth } from "./payroll-rules";
+import { applyOvertimeApprovals, overtimeRequestPolicy } from "@/lib/attendance/overtime-requests";
 import { calcOvertime, classifyOvertimeDay, computeStatutory, sumOvertime, type OvertimeDayInput } from "./payroll-statutory";
 import { sumAdvanceDeductions } from "./salary-advance-rules";
 import {
@@ -46,6 +47,13 @@ export interface AttendanceSummary {
   restDayWorkMinutes?: number;
   holidayWorkDays?: number;
   holidayWorkMinutes?: number;
+  /**
+   * Companies with overtime requests: shifts whose request is still pending
+   * (not paid in this calculation) and overtime minutes not approved.
+   */
+  overtimePendingDays?: number;
+  overtimePendingMinutes?: number;
+  overtimeUnapprovedMinutes?: number;
 }
 
 export interface PayrollCalcResult {
@@ -100,6 +108,34 @@ export async function summarizeAttendanceForPayroll(
     }),
   ]);
 
+  // Overtime requests (opt-in per company, from the moment they were turned
+  // on): only approved minutes count for those shifts. Everything else keeps
+  // its recorded overtime, exactly as before.
+  const settings = await client.companySettings.findUnique({
+    where: { companyId },
+    select: {
+      overtimeEnabled: true,
+      requireApprovalOvertime: true,
+      overtimeMinMinutes: true,
+      overtimeRequestMode: true,
+      overtimeApproverLevel: true,
+      overtimeRequestsFrom: true,
+    },
+  });
+  const overtimePolicy = overtimeRequestPolicy(settings);
+  const overtimeRequests = overtimePolicy.active
+    ? await client.approvalRequest.findMany({
+        where: { companyId, employeeId, type: "OVERTIME", date: { gte: monthStart, lte: monthEnd } },
+        select: { date: true, status: true, proposedMinutes: true, approvedMinutes: true },
+      })
+    : [];
+  const approvals = applyOvertimeApprovals(
+    attendanceDays.map((day) => ({ ...day, date: day.date ?? monthStart })),
+    overtimeRequests.filter((request): request is typeof request & { date: Date } => request.date !== null),
+    overtimePolicy,
+  );
+  const paidDays = approvals.days;
+
   const scheduledDays = schedules.length || attendanceDays.length;
   let presentDays = 0;
   let absentDays = 0;
@@ -115,7 +151,7 @@ export async function summarizeAttendanceForPayroll(
   let holidayWorkMinutes = 0;
   const overtimeDays: OvertimeDayInput[] = [];
 
-  for (const ad of attendanceDays) {
+  for (const ad of paidDays) {
     switch (ad.status) {
       case "ON_TIME":
       case "LATE":
@@ -170,6 +206,9 @@ export async function summarizeAttendanceForPayroll(
     restDayWorkMinutes,
     holidayWorkDays,
     holidayWorkMinutes,
+    overtimePendingDays: approvals.pendingDays,
+    overtimePendingMinutes: approvals.pendingMinutes,
+    overtimeUnapprovedMinutes: approvals.unapprovedMinutes,
   };
 }
 
@@ -384,6 +423,12 @@ export async function calculatePayrollLine(
   const rawOvertimeHours = summary.overtimeHours;
   const otDays = eligibleOvertimeDays(summary.overtimeDays ?? [], company);
   summary.overtimeHours = Math.round((otDays.reduce((m, d) => m + d.overtimeMinutes, 0) / 60) * 100) / 100;
+  if ((summary.overtimePendingDays ?? 0) > 0) {
+    notes.push(`OVERTIME PENDING: ${summary.overtimePendingDays} shift(s), ${summary.overtimePendingMinutes} min awaiting approval — not included`);
+  }
+  if ((summary.overtimeUnapprovedMinutes ?? 0) > 0) {
+    notes.push(`Overtime not approved (rejected or never requested): ${summary.overtimeUnapprovedMinutes} min not paid`);
+  }
   if (!company.overtimeEnabled && rawOvertimeHours > 0) notes.push(`Overtime is turned off for this company (${rawOvertimeHours}h not paid)`);
   else if (summary.overtimeHours < rawOvertimeHours) {
     notes.push(`Overtime under ${company.overtimeMinMinutes} minutes on a day is not counted (${Math.round((rawOvertimeHours - summary.overtimeHours) * 100) / 100}h)`);
@@ -625,6 +670,9 @@ async function generatePayrollRunInTransaction(
     if (calc.notes.includes("WARNING: No active payroll profile")) {
       missingProfileEmployeeIds.push(emp.id);
       warnings.push(`${emp.fullName} (${emp.employeeCode}): No active payroll profile — line created with zero amounts.`);
+    }
+    if ((summary.overtimePendingDays ?? 0) > 0) {
+      warnings.push(`${emp.fullName} (${emp.employeeCode}): ${summary.overtimePendingDays} overtime request(s) pending approval (${summary.overtimePendingMinutes} min) — not included until approved and the line is recalculated.`);
     }
 
     lineData.push({

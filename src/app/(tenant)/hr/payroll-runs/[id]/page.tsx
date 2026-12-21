@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { getRolePermissions, type HrPermission } from "@/lib/hr/permissions";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
+import { overtimeRequestPolicy } from "@/lib/attendance/overtime-requests";
 import { formatNumber } from "@/lib/utils";
 import {
   generatePayrollLinesAction,
@@ -145,6 +146,34 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
   const pendingAdjustments = run.adjustments.filter((a) => a.status === "PENDING");
   const showActions = canManage && run.status !== "CANCELLED" && run.status !== "LOCKED";
 
+  // Overtime requests still waiting for a decision in this month: shown so
+  // they don't disappear from review. They are not paid until approved and
+  // the line is recalculated (a locked run is never recalculated).
+  const otSettings = await db.companySettings.findUnique({ where: { companyId: tid } });
+  const otPolicy = overtimeRequestPolicy(otSettings);
+  const monthStartKey = new Date(Date.UTC(run.year, run.month - 1, 1));
+  const monthEndKey = new Date(Date.UTC(run.year, run.month, 0));
+  const pendingOvertime = otPolicy.active
+    ? await db.approvalRequest.findMany({
+        where: { companyId: tid, type: "OVERTIME", status: "PENDING", date: { gte: monthStartKey, lte: monthEndKey } },
+        include: { employee: { select: { fullName: true, employeeCode: true } } },
+        orderBy: { date: "asc" },
+        take: 200,
+      })
+    : [];
+  // Last calculation: the newest line (lines are recalculated one by one).
+  const lastCalculatedAt = run.lines.reduce((latest, line) => (line.updatedAt > latest ? line.updatedAt : latest), run.createdAt);
+  const decidedAfterRun = otPolicy.active && run.status !== "LOCKED"
+    ? await db.approvalRequest.count({
+        where: {
+          companyId: tid,
+          type: "OVERTIME",
+          date: { gte: monthStartKey, lte: monthEndKey },
+          OR: [{ approvedAt: { gt: lastCalculatedAt } }, { rejectedAt: { gt: lastCalculatedAt } }],
+        },
+      })
+    : 0;
+
   const lockReadiness = run.status === "APPROVED"
     ? await checkPayrollLockReadiness(run.id, tid)
     : null;
@@ -171,6 +200,35 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
         {t("taxNote")}
       </div>
+
+      {pendingOvertime.length > 0 || decidedAfterRun > 0 ? (
+        <Card className="border-amber-300/70">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">{t("otPendingTitle", { count: pendingOvertime.length })}</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              {run.status === "LOCKED" ? t("otPendingLocked") : t("otPendingHint")}
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {decidedAfterRun > 0 && run.status !== "LOCKED" ? (
+              <p className="rounded-lg border border-[#1e88e5]/25 bg-[#1e88e5]/5 px-3 py-2 text-sm text-[#0b4f94]">{t("otDecidedAfterRun", { count: decidedAfterRun })}</p>
+            ) : null}
+            {pendingOvertime.length > 0 ? (
+              <ul className="divide-y divide-border/70 rounded-xl border border-border/70">
+                {pendingOvertime.map((request) => (
+                  <li key={request.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
+                    <span className="min-w-0">
+                      <span className="block font-semibold text-foreground">{request.employee.fullName} <span className="text-xs font-normal text-muted-foreground">{request.employee.employeeCode}</span></span>
+                      <span className="block text-xs text-muted-foreground">{request.date ? request.date.toISOString().slice(0, 10) : "—"} · {t("otPendingMinutes", { minutes: request.proposedMinutes ?? 0 })}</span>
+                    </span>
+                    <Link href={`/approvals/${request.id}`} className="shrink-0 text-sm font-semibold text-[#0b5cab] hover:underline">{t("otOpenRequest")}</Link>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {showActions && (
         <Card className="border-border">

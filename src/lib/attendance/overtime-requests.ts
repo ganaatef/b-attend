@@ -1,0 +1,389 @@
+/**
+ * Overtime requests on top of the existing ApprovalRequest (type OVERTIME).
+ *
+ * A company that requires overtime approval chooses how requests are made:
+ *   OFF    – no requests; payroll pays recorded overtime as it always has.
+ *   AUTO   – one request opens by itself after the accepted clock-out of a
+ *            shift whose overtime (company rules) reaches the minimum.
+ *   MANUAL – the employee asks for it from the same day's overtime.
+ * and who decides: the employee's department manager, branch manager, or HR —
+ * always within the approver's own `attendance.approve` scope. HR/owner
+ * (tenant scope) can always decide, as the fallback.
+ *
+ * Nothing is retroactive: only shifts that end at or after
+ * `overtimeRequestsFrom` (the moment requests were turned on) use requests.
+ * Deciding a request never changes punches or worked hours; payroll then pays
+ * approved minutes only for those shifts.
+ */
+
+import type { OvertimeApproverLevel, OvertimeRequestMode, Prisma } from "@prisma/client";
+import { db } from "@/lib/db";
+import { getPermissionAccessScopes, type PermissionAccessScopes } from "@/lib/auth/authorization";
+import { ymdFromDayKey } from "@/lib/time/tenant-time";
+
+// ─── Policy ──────────────────────────────────────────────────────────────
+
+export interface OvertimeRequestPolicy {
+  mode: OvertimeRequestMode;
+  level: OvertimeApproverLevel;
+  /** Shifts ending at or after this instant use requests. */
+  from: Date | null;
+  minMinutes: number;
+  /** Requests are in force: overtime on, approval required, a mode chosen, a start instant. */
+  active: boolean;
+}
+
+type PolicySettings = {
+  overtimeEnabled?: boolean | null;
+  requireApprovalOvertime?: boolean | null;
+  overtimeMinMinutes?: number | null;
+  overtimeRequestMode?: OvertimeRequestMode | null;
+  overtimeApproverLevel?: OvertimeApproverLevel | null;
+  overtimeRequestsFrom?: Date | null;
+};
+
+export function overtimeRequestPolicy(settings: PolicySettings | null | undefined): OvertimeRequestPolicy {
+  const mode = settings?.overtimeRequestMode ?? "OFF";
+  const from = settings?.overtimeRequestsFrom ?? null;
+  return {
+    mode,
+    level: settings?.overtimeApproverLevel ?? "BRANCH",
+    from,
+    minMinutes: Math.max(0, settings?.overtimeMinMinutes ?? 30),
+    active:
+      (settings?.overtimeEnabled ?? true) &&
+      (settings?.requireApprovalOvertime ?? true) &&
+      mode !== "OFF" &&
+      from !== null,
+  };
+}
+
+/**
+ * Whether a shift falls under requests: requests are in force and the shift
+ * ended (or, with no planned end, was clocked out) at or after the start.
+ */
+export function shiftUsesRequests(
+  policy: OvertimeRequestPolicy,
+  day: { scheduledEnd: Date | null; actualClockOut: Date | null; date: Date },
+): boolean {
+  if (!policy.active || !policy.from) return false;
+  const end = day.scheduledEnd ?? day.actualClockOut ?? day.date;
+  return end.getTime() >= policy.from.getTime();
+}
+
+/** Settings update: the start instant moves only when requests are switched on. */
+export function nextRequestsFrom(params: {
+  before: PolicySettings | null | undefined;
+  after: { overtimeEnabled: boolean; requireApprovalOvertime: boolean; overtimeRequestMode: OvertimeRequestMode };
+  now: Date;
+}): Date | null {
+  const wasOn = overtimeRequestPolicy(params.before).active;
+  const willBeOn =
+    params.after.overtimeEnabled && params.after.requireApprovalOvertime && params.after.overtimeRequestMode !== "OFF";
+  if (!willBeOn) return null;
+  if (wasOn && params.before?.overtimeRequestsFrom) return params.before.overtimeRequestsFrom;
+  return params.now;
+}
+
+// ─── Which day gets an automatic request ───────────────────────────────────
+
+export interface OvertimeDayFacts {
+  overtimeMinutes: number;
+  status: string;
+  scheduleId: string | null;
+  scheduledEnd: Date | null;
+  actualClockOut: Date | null;
+  date: Date;
+  /** Any punch of the day still waiting for a location/trust review. */
+  hasPunchUnderReview: boolean;
+}
+
+export type AutoRequestVerdict =
+  | { create: true; minutes: number }
+  | { create: false; reason: "POLICY_OFF" | "NOT_AUTO" | "BEFORE_START" | "NO_SHIFT" | "NO_CLOCK_OUT" | "BELOW_MINIMUM" | "PUNCH_UNDER_REVIEW" };
+
+export function autoRequestVerdict(policy: OvertimeRequestPolicy, day: OvertimeDayFacts): AutoRequestVerdict {
+  if (!policy.active) return { create: false, reason: "POLICY_OFF" };
+  if (policy.mode !== "AUTO") return { create: false, reason: "NOT_AUTO" };
+  if (!day.scheduleId) return { create: false, reason: "NO_SHIFT" };
+  if (!day.actualClockOut) return { create: false, reason: "NO_CLOCK_OUT" };
+  if (!shiftUsesRequests(policy, day)) return { create: false, reason: "BEFORE_START" };
+  if (day.hasPunchUnderReview) return { create: false, reason: "PUNCH_UNDER_REVIEW" };
+  if (day.overtimeMinutes <= 0 || day.overtimeMinutes < policy.minMinutes) return { create: false, reason: "BELOW_MINIMUM" };
+  return { create: true, minutes: day.overtimeMinutes };
+}
+
+export function overtimeDedupeKey(employeeId: string, dayKey: Date) {
+  return `OT:${employeeId}:${ymdFromDayKey(dayKey)}`;
+}
+
+// ─── Who may decide ──────────────────────────────────────────────────────
+
+export function scopesAllowDecision(
+  scopes: PermissionAccessScopes,
+  level: OvertimeApproverLevel,
+  target: { branchId: string | null; departmentId: string | null },
+): boolean {
+  if (scopes.tenant) return true;
+  if (level === "BRANCH") return Boolean(target.branchId && scopes.branchIds.includes(target.branchId));
+  if (level === "DEPARTMENT") return Boolean(target.departmentId && scopes.departmentIds.includes(target.departmentId));
+  return false;
+}
+
+export type OvertimeDecisionBlock = "OWN_REQUEST" | "OUT_OF_SCOPE";
+
+/**
+ * The login of an employee. Accounts are linked either way round
+ * (Employee.userId or User.employeeId), so both are checked.
+ */
+export async function employeeLoginUserIds(companyId: string, employeeId: string, employeeUserId: string | null): Promise<string[]> {
+  const linked = await db.user.findMany({ where: { companyId, employeeId }, select: { id: true } });
+  const ids = new Set(linked.map((user) => user.id));
+  if (employeeUserId) ids.add(employeeUserId);
+  return [...ids];
+}
+
+export async function overtimeDecisionBlock(params: {
+  companyId: string;
+  actorUserId: string;
+  actorRole: string;
+  level: OvertimeApproverLevel;
+  employee: { id: string; userId: string | null; branchId: string | null; departmentId: string | null };
+  requestedById: string | null;
+  requestBranchId: string | null;
+}): Promise<OvertimeDecisionBlock | null> {
+  if (params.requestedById === params.actorUserId) return "OWN_REQUEST";
+  const own = await employeeLoginUserIds(params.companyId, params.employee.id, params.employee.userId);
+  if (own.includes(params.actorUserId)) return "OWN_REQUEST";
+  const scopes = await getPermissionAccessScopes({
+    companyId: params.companyId,
+    userId: params.actorUserId,
+    legacyRole: params.actorRole,
+    permission: "attendance.approve",
+  });
+  const target = { branchId: params.requestBranchId ?? params.employee.branchId, departmentId: params.employee.departmentId };
+  return scopesAllowDecision(scopes, params.level, target) ? null : "OUT_OF_SCOPE";
+}
+
+/**
+ * Users to notify about a new request: those who can decide at the chosen
+ * level; HR/owner when nobody at that level exists. Never the employee.
+ */
+export async function overtimeApproverUserIds(params: {
+  companyId: string;
+  level: OvertimeApproverLevel;
+  employee: { id: string; userId: string | null; branchId: string | null; departmentId: string | null };
+}): Promise<string[]> {
+  const own = new Set(await employeeLoginUserIds(params.companyId, params.employee.id, params.employee.userId));
+  const candidates = await db.user.findMany({
+    where: {
+      companyId: params.companyId,
+      status: "ACTIVE",
+      deletedAt: null,
+      OR: [{ role: { not: "EMPLOYEE" } }, { roleAssignments: { some: {} } }],
+    },
+    select: { id: true, role: true },
+    take: 500,
+  });
+  const levelMatch: string[] = [];
+  const tenantWide: string[] = [];
+  const target = { branchId: params.employee.branchId, departmentId: params.employee.departmentId };
+  for (const user of candidates) {
+    if (own.has(user.id)) continue;
+    const scopes = await getPermissionAccessScopes({
+      companyId: params.companyId,
+      userId: user.id,
+      legacyRole: user.role,
+      permission: "attendance.approve",
+    });
+    if (scopes.tenant) {
+      tenantWide.push(user.id);
+      if (params.level === "HR") levelMatch.push(user.id);
+    } else if (scopesAllowDecision(scopes, params.level, target)) {
+      levelMatch.push(user.id);
+    }
+  }
+  return levelMatch.length > 0 ? levelMatch : tenantWide;
+}
+
+// ─── Creating / refreshing the automatic request ───────────────────────────
+
+type DayRow = {
+  id: string;
+  companyId: string;
+  employeeId: string;
+  branchId: string | null;
+  scheduleId: string | null;
+  date: Date;
+  status: string;
+  scheduledEnd: Date | null;
+  actualClockOut: Date | null;
+  overtimeMinutes: number;
+};
+
+/**
+ * Called after every recalculation of an attendance day. Opens at most one
+ * request per employee and day (unique dedupeKey), refreshes a still-pending
+ * request when the day's figures change, and never touches a decided one.
+ */
+export async function syncAutoOvertimeRequest(day: DayRow): Promise<{ created: boolean; requestId?: string; reason?: string }> {
+  const settings = await db.companySettings.findUnique({
+    where: { companyId: day.companyId },
+    select: {
+      overtimeEnabled: true,
+      requireApprovalOvertime: true,
+      overtimeMinMinutes: true,
+      overtimeRequestMode: true,
+      overtimeApproverLevel: true,
+      overtimeRequestsFrom: true,
+    },
+  });
+  const policy = overtimeRequestPolicy(settings);
+  if (!policy.active || policy.mode !== "AUTO") return { created: false, reason: "NOT_AUTO" };
+
+  const dedupeKey = overtimeDedupeKey(day.employeeId, day.date);
+  const existing = await db.approvalRequest.findUnique({ where: { dedupeKey } });
+
+  const underReview = day.scheduleId
+    ? await db.punch.count({
+        where: { companyId: day.companyId, employeeId: day.employeeId, scheduleId: day.scheduleId, status: "NEEDS_APPROVAL" },
+      })
+    : 0;
+  const verdict = autoRequestVerdict(policy, {
+    overtimeMinutes: day.overtimeMinutes,
+    status: day.status,
+    scheduleId: day.scheduleId,
+    scheduledEnd: day.scheduledEnd,
+    actualClockOut: day.actualClockOut,
+    date: day.date,
+    hasPunchUnderReview: underReview > 0,
+  });
+
+  const requestedData = (minutes: number) =>
+    JSON.stringify({
+      source: "AUTO",
+      shiftEnd: day.scheduledEnd?.toISOString() ?? null,
+      clockOut: day.actualClockOut?.toISOString() ?? null,
+      proposedMinutes: minutes,
+    });
+
+  if (existing) {
+    // A decided request stays as decided. A pending one follows the day.
+    if (existing.status === "PENDING" && verdict.create && existing.proposedMinutes !== verdict.minutes) {
+      await db.approvalRequest.update({
+        where: { id: existing.id },
+        data: { proposedMinutes: verdict.minutes, requestedData: requestedData(verdict.minutes) },
+      });
+    }
+    return { created: false, requestId: existing.id, reason: "EXISTS" };
+  }
+  if (!verdict.create) return { created: false, reason: verdict.reason };
+
+  let requestId: string;
+  try {
+    const created = await db.approvalRequest.create({
+      data: {
+        companyId: day.companyId,
+        employeeId: day.employeeId,
+        branchId: day.branchId,
+        date: day.date,
+        type: "OVERTIME",
+        status: "PENDING",
+        scheduleId: day.scheduleId,
+        dedupeKey,
+        proposedMinutes: verdict.minutes,
+        requestedData: requestedData(verdict.minutes),
+        reason: null,
+        requestedById: null,
+      },
+    });
+    requestId = created.id;
+  } catch (error) {
+    // Another recalculation created it first (unique dedupeKey).
+    if ((error as Prisma.PrismaClientKnownRequestError)?.code === "P2002") return { created: false, reason: "EXISTS" };
+    throw error;
+  }
+
+  await notifyApproversOfOvertime({ companyId: day.companyId, employeeId: day.employeeId, requestId, minutes: verdict.minutes, level: policy.level });
+  return { created: true, requestId };
+}
+
+export async function notifyApproversOfOvertime(params: {
+  companyId: string;
+  employeeId: string;
+  requestId: string;
+  minutes: number;
+  level: OvertimeApproverLevel;
+}) {
+  const employee = await db.employee.findFirst({
+    where: { id: params.employeeId, companyId: params.companyId },
+    select: { id: true, fullName: true, arabicName: true, userId: true, branchId: true, departmentId: true },
+  });
+  if (!employee) return;
+  const recipients = await overtimeApproverUserIds({ companyId: params.companyId, level: params.level, employee });
+  if (recipients.length === 0) return;
+  await db.notification.createMany({
+    data: recipients.map((userId) => ({
+      companyId: params.companyId,
+      userId,
+      channel: "IN_APP" as const,
+      eventType: "OVERTIME_REQUESTED",
+      title: employee.arabicName ? `${employee.arabicName} · ${employee.fullName}` : employee.fullName,
+      body: JSON.stringify({ minutes: params.minutes }),
+      link: `/approvals/${params.requestId}`,
+    })),
+  });
+}
+
+// ─── Payroll ─────────────────────────────────────────────────────────────
+
+export type OvertimeRequestRow = { date: Date; status: string; proposedMinutes: number | null; approvedMinutes: number | null };
+
+export interface OvertimeApprovalOutcome<T> {
+  days: T[];
+  /** Days under requests whose request is still pending, and their minutes. */
+  pendingDays: number;
+  pendingMinutes: number;
+  /** Overtime minutes not paid because the request was rejected or never made. */
+  unapprovedMinutes: number;
+}
+
+/**
+ * Overtime minutes payroll may pay. Shifts before requests were turned on,
+ * and companies without requests, keep their recorded minutes unchanged.
+ * Shifts under requests keep only approved minutes (never more than recorded).
+ */
+export function applyOvertimeApprovals<T extends { date: Date; overtimeMinutes: number; scheduledEnd: Date | null; actualClockOut: Date | null }>(
+  days: T[],
+  requests: OvertimeRequestRow[],
+  policy: OvertimeRequestPolicy,
+): OvertimeApprovalOutcome<T> {
+  if (!policy.active) return { days, pendingDays: 0, pendingMinutes: 0, unapprovedMinutes: 0 };
+  const byDay = new Map<string, OvertimeRequestRow>();
+  for (const request of requests) {
+    const key = ymdFromDayKey(request.date);
+    // Prefer a decided/pending request over a cancelled one for the same day.
+    const previous = byDay.get(key);
+    if (!previous || previous.status === "CANCELLED") byDay.set(key, request);
+  }
+  let pendingDays = 0;
+  let pendingMinutes = 0;
+  let unapprovedMinutes = 0;
+  const out = days.map((day) => {
+    if (day.overtimeMinutes <= 0 || !shiftUsesRequests(policy, day)) return day;
+    const request = byDay.get(ymdFromDayKey(day.date));
+    if (request?.status === "APPROVED") {
+      const approved = Math.min(day.overtimeMinutes, Math.max(0, request.approvedMinutes ?? request.proposedMinutes ?? 0));
+      unapprovedMinutes += day.overtimeMinutes - approved;
+      return { ...day, overtimeMinutes: approved };
+    }
+    if (request?.status === "PENDING") {
+      pendingDays++;
+      pendingMinutes += request.proposedMinutes ?? day.overtimeMinutes;
+    } else {
+      unapprovedMinutes += day.overtimeMinutes;
+    }
+    return { ...day, overtimeMinutes: 0 };
+  });
+  return { days: out, pendingDays, pendingMinutes, unapprovedMinutes };
+}

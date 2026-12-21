@@ -1017,6 +1017,7 @@ class UpdateItem {
     this.title,
     this.date,
     this.amount,
+    this.minutes,
   });
 
   factory UpdateItem.fromJson(Map<String, dynamic> json) => UpdateItem(
@@ -1027,6 +1028,7 @@ class UpdateItem {
     title: _string(json['title']),
     date: _date(json['date']),
     amount: _int(json['amount']),
+    minutes: _int(json['minutes']),
   );
 
   final String id;
@@ -1036,4 +1038,5 @@ class UpdateItem {
   final String? title;
   final DateTime? date;
   final int? amount;
+  final int? minutes;
 }

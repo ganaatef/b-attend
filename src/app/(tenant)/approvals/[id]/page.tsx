@@ -14,6 +14,7 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { displayApprovalType, displayPunchType } from "@/lib/locale-display";
 import { PageHeader } from "@/components/app/PageHeader";
+import { overtimeDecisionBlock, overtimeRequestPolicy } from "@/lib/attendance/overtime-requests";
 import { CheckSquare as PageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +32,40 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
   });
   if (!req) notFound();
 
-  const canDecide = session.role === "COMPANY_OWNER" || session.role === "HR_ADMIN" || session.role === "BRANCH_MANAGER";
+  const isOvertime = req.type === "OVERTIME";
+  const overtimeSettings = isOvertime
+    ? await db.companySettings.findUnique({ where: { companyId: session.tenantId }, select: { overtimeApproverLevel: true } })
+    : null;
+  const overtimeBlock = isOvertime && req.employee
+    ? await overtimeDecisionBlock({
+        companyId: session.tenantId,
+        actorUserId: session.sub,
+        actorRole: session.role,
+        level: overtimeRequestPolicy(overtimeSettings).level,
+        employee: { id: req.employee.id, userId: req.employee.userId, branchId: req.employee.branchId, departmentId: req.employee.departmentId },
+        requestedById: req.requestedById,
+        requestBranchId: req.branchId,
+      })
+    : null;
+  const canDecide = isOvertime
+    ? overtimeBlock === null
+    : (session.role === "COMPANY_OWNER" || session.role === "HR_ADMIN" || session.role === "BRANCH_MANAGER") && req.employee?.userId !== session.sub;
+  const deciderId = req.approvedById ?? req.rejectedById;
+  const [requester, decider] = await Promise.all([
+    req.requestedById ? db.user.findFirst({ where: { id: req.requestedById, companyId: session.tenantId }, select: { name: true } }) : null,
+    deciderId ? db.user.findFirst({ where: { id: deciderId, companyId: session.tenantId }, select: { name: true } }) : null,
+  ]);
+  const decidedAt = req.approvedAt ?? req.rejectedAt;
+  let overtime: { shiftEnd: string | null; clockOut: string | null; source: string | null } = { shiftEnd: null, clockOut: null, source: null };
+  if (isOvertime && req.requestedData) {
+    try {
+      const data = JSON.parse(req.requestedData) as { shiftEnd?: string | null; clockOut?: string | null; source?: string };
+      overtime = { shiftEnd: data.shiftEnd ?? null, clockOut: data.clockOut ?? null, source: data.source ?? null };
+    } catch {
+      // Legacy free-form overtime request.
+    }
+  }
+  const timeOf = (iso: string | null) => (iso ? formatTenantTime(new Date(iso), timeZone, locale === "ar" ? "ar-EG" : "en-GB") : "—");
   // The request's attendance day: the shift's punch window when that day has a
   // timed schedule (so a night shift's next-morning clock-out shows), else the
   // tenant's local day.
@@ -59,7 +93,7 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
       >
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={req.status === "PENDING" ? "secondary" : req.status === "APPROVED" ? "default" : req.status === "REJECTED" ? "destructive" : "outline"} className={req.status === "PENDING" ? "border-amber-600/25 bg-amber-50 text-amber-900" : req.status === "APPROVED" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : "text-xs"}>{getStatusLabel(req.status, locale)}</Badge>
-          {req.date && <span className="text-xs text-muted-foreground">{t("forLabel")} {formatDayKey(req.date, "en-US", { year: "numeric", month: "numeric", day: "numeric" })}</span>}
+          {req.date && <span className="text-xs text-muted-foreground">{t("forLabel")} {formatDayKey(req.date, locale === "ar" ? "ar-EG" : "en-GB", { year: "numeric", month: "long", day: "numeric" })}</span>}
         </div>
       </PageHeader>
 
@@ -68,11 +102,25 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
         <CardContent className="space-y-2 text-sm">
           <div><span className="text-muted-foreground">{t("employeeLabel")}</span> <span className="font-medium text-foreground">{req.employee?.fullName}</span></div>
           <div><span className="text-muted-foreground">{t("branchLabel")}</span> <span className="font-medium text-foreground">{req.branch?.name ?? "—"}</span></div>
-          <div><span className="text-muted-foreground">{t("reasonLabel")}</span> <span className="text-foreground">{req.reason}</span></div>
-          {req.requestedData && <div><span className="text-muted-foreground">{t("requestedLabel")}</span> <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{req.requestedData}</code></div>}
-          <div><span className="text-muted-foreground">{t("requestedByLabel")}</span> <span className="text-foreground">{req.requestedById ?? "—"}</span></div>
-          <div><span className="text-muted-foreground">{t("createdLabel")}</span> <span className="text-foreground">{formatDateTime(req.createdAt, "en-US", timeZone)}</span></div>
-          {req.managerNotes && <div><span className="text-muted-foreground">{t("managerNotesLabel")}</span> <span className="text-foreground">{req.managerNotes}</span></div>}
+          {isOvertime ? (
+            <div className="grid grid-cols-3 gap-2 rounded-xl border border-border/70 bg-muted/30 p-3 text-center">
+              <div><p className="text-xs text-muted-foreground">{t("otShiftEnd")}</p><p className="text-base font-bold text-foreground" dir="ltr">{timeOf(overtime.shiftEnd)}</p></div>
+              <div><p className="text-xs text-muted-foreground">{t("otClockOut")}</p><p className="text-base font-bold text-foreground" dir="ltr">{timeOf(overtime.clockOut)}</p></div>
+              <div><p className="text-xs text-muted-foreground">{t("otProposed")}</p><p className="text-base font-bold text-[#0b5cab]">{t("otMinutes", { minutes: req.proposedMinutes ?? 0 })}</p></div>
+            </div>
+          ) : null}
+          {isOvertime && req.status === "APPROVED" ? (
+            <div><span className="text-muted-foreground">{t("otApproved")}</span> <span className="font-semibold text-foreground">{t("otMinutes", { minutes: req.approvedMinutes ?? 0 })}</span></div>
+          ) : null}
+          {req.reason ? <div><span className="text-muted-foreground">{t("reasonLabel")}</span> <span className="text-foreground">{req.reason}</span></div> : null}
+          {req.requestedData && !isOvertime && <div><span className="text-muted-foreground">{t("requestedLabel")}</span> <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{req.requestedData}</code></div>}
+          <div><span className="text-muted-foreground">{t("requestedByLabel")}</span> <span className="text-foreground">{requester?.name ?? (isOvertime && overtime.source === "AUTO" ? t("otAutoSource") : "—")}</span></div>
+          <div><span className="text-muted-foreground">{t("createdLabel")}</span> <span className="text-foreground">{formatDateTime(req.createdAt, locale === "ar" ? "ar-EG" : "en-GB", timeZone)}</span></div>
+          {decider && decidedAt ? (
+            <div><span className="text-muted-foreground">{t("decidedBy")}</span> <span className="text-foreground">{decider.name} · {formatDateTime(decidedAt, locale === "ar" ? "ar-EG" : "en-GB", timeZone)}</span></div>
+          ) : null}
+          {req.managerNotes && <div><span className="text-muted-foreground">{req.status === "REJECTED" ? t("rejectReason") : t("managerNotesLabel")}</span> <span className="text-foreground">{req.managerNotes}</span></div>}
+          {isOvertime ? <p className="pt-1 text-xs text-muted-foreground">{t("otNoPunchChange")}</p> : null}
         </CardContent>
       </Card>
 
@@ -84,7 +132,7 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
               {punches.map((p) => (
                 <div key={p.id} className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                    <span className="font-medium text-foreground">{displayPunchType(p.type, locale)}</span>
-                  <span className="text-muted-foreground">{formatTenantTime(p.timestamp, timeZone)} · {p.source} · {p.insideGeofence ? t("inLabel") : t("outLabel")}</span>
+                  <span className="text-muted-foreground">{formatTenantTime(p.timestamp, timeZone, locale === "ar" ? "ar-EG" : "en-GB")} · {getStatusLabel(p.status, locale)} · {p.insideGeofence ? t("inLabel") : t("outLabel")}</span>
                 </div>
               ))}
             </div>
@@ -95,9 +143,14 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
       {canDecide && req.status === "PENDING" && (
         <Card>
           <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("decisionCard")}</CardTitle></CardHeader>
-          <CardContent><DecideForm requestId={req.id} /></CardContent>
+          <CardContent><DecideForm requestId={req.id} requireRejectReason={isOvertime} /></CardContent>
         </Card>
       )}
+      {isOvertime && req.status === "PENDING" && overtimeBlock ? (
+        <p className="rounded-xl border border-amber-300/70 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {overtimeBlock === "OWN_REQUEST" ? t("otCannotOwn") : t("otOutOfScope")}
+        </p>
+      ) : null}
     </div>
   );
 }

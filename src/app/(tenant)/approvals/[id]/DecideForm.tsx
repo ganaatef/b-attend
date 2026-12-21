@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,17 +10,38 @@ import { Check, X, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ServerError } from "@/components/forms/ServerError";
 
-export function DecideForm({ requestId }: { requestId: string }) {
+export function DecideForm({ requestId, requireRejectReason = false }: { requestId: string; requireRejectReason?: boolean }) {
   const t = useTranslations("approvals");
   const [state, formAction] = useActionState(decideRequestAction, { ok: false });
   const { pending } = useFormStatus();
+  const [notes, setNotes] = useState("");
+  const [missingReason, setMissingReason] = useState(false);
 
   return (
-    <form action={formAction} className="space-y-3">
+    <form
+      action={formAction}
+      className="space-y-3"
+      onSubmit={(event) => {
+        const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+        if (requireRejectReason && submitter?.value === "REJECTED" && notes.trim().length < 3) {
+          event.preventDefault();
+          setMissingReason(true);
+        }
+      }}
+    >
       <input type="hidden" name="requestId" value={requestId} />
       <div>
-        <Label htmlFor="managerNotes">{t("notesOptional")}</Label>
-        <Textarea id="managerNotes" name="managerNotes" rows={3} placeholder={t("notesPlaceholder")} />
+        <Label htmlFor="managerNotes">{requireRejectReason ? t("otNotesLabel") : t("notesOptional")}</Label>
+        <Textarea
+          id="managerNotes"
+          name="managerNotes"
+          rows={3}
+          value={notes}
+          onChange={(event) => { setNotes(event.target.value); setMissingReason(false); }}
+          placeholder={t("notesPlaceholder")}
+          aria-invalid={missingReason || undefined}
+        />
+        {missingReason ? <p className="mt-1 text-xs text-destructive">{t("otReasonRequired")}</p> : null}
       </div>
       {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
       {state.ok && <p className="text-xs text-brand-success">{t("decisionRecorded")}</p>}

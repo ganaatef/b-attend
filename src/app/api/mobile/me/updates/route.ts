@@ -6,13 +6,14 @@ const WINDOW_DAYS = 30;
 
 type Update = {
   id: string;
-  kind: "LEAVE" | "MISSION" | "ADVANCE" | "WARNING" | "TRAINING" | "ASSET";
+  kind: "LEAVE" | "MISSION" | "ADVANCE" | "WARNING" | "TRAINING" | "ASSET" | "OVERTIME";
   status: string;
   at: Date;
   title: string | null;
   /** Leave and mission start, or the advance amount. */
   date?: Date | null;
   amount?: number | null;
+  minutes?: number | null;
 };
 
 /**
@@ -27,7 +28,7 @@ export async function GET(request: NextRequest) {
   const employeeId = context.employee.id;
   const since = new Date(Date.now() - WINDOW_DAYS * 24 * 3600_000);
 
-  const [leaves, missions, advances, warnings, training, assets] = await Promise.all([
+  const [leaves, missions, advances, warnings, training, assets, overtime] = await Promise.all([
     db.leaveRequest.findMany({
       where: { companyId, employeeId, OR: [{ approvedAt: { gte: since } }, { rejectedAt: { gte: since } }] },
       select: { id: true, status: true, approvedAt: true, rejectedAt: true, startDate: true, leaveType: { select: { name: true } } },
@@ -58,6 +59,11 @@ export async function GET(request: NextRequest) {
       select: { id: true, status: true, assignedAt: true, asset: { select: { name: true } } },
       take: 30,
     }),
+    db.approvalRequest.findMany({
+      where: { companyId, employeeId, type: "OVERTIME", OR: [{ approvedAt: { gte: since } }, { rejectedAt: { gte: since } }] },
+      select: { id: true, status: true, approvedAt: true, rejectedAt: true, date: true, approvedMinutes: true, proposedMinutes: true, managerNotes: true },
+      take: 30,
+    }),
   ]);
 
   const updates: Update[] = [
@@ -80,6 +86,16 @@ export async function GET(request: NextRequest) {
     })),
     ...training.map((t) => ({ id: `training:${t.id}`, kind: "TRAINING" as const, status: t.status, at: t.assignedAt, title: t.course.title, date: t.dueDate })),
     ...assets.map((a) => ({ id: `asset:${a.id}`, kind: "ASSET" as const, status: a.status, at: a.assignedAt, title: a.asset.name })),
+    ...overtime.map((o) => ({
+      id: `overtime:${o.id}`,
+      kind: "OVERTIME" as const,
+      status: o.status,
+      at: (o.approvedAt ?? o.rejectedAt)!,
+      // Rejected: the manager's reason. Approved: no title, minutes in `amount`.
+      title: o.status === "REJECTED" ? o.managerNotes : null,
+      date: o.date,
+      minutes: o.status === "APPROVED" ? o.approvedMinutes : o.proposedMinutes,
+    })),
   ]
     .filter((update) => update.at)
     .sort((a, b) => b.at.getTime() - a.at.getTime())

@@ -343,5 +343,7 @@
   "update_WARNING": "إنذار جديد",
   "update_TRAINING": "تدريب جديد مطلوب منك",
   "update_ASSET": "استلمت عهدة جديدة",
-  "update_OTHER": "طلبك اتحدّث"
+  "update_OTHER": "طلبك اتحدّث",
+  "update_OVERTIME_APPROVED": "الإضافي اتقبل",
+  "update_OVERTIME_REJECTED": "الإضافي اترفض"
 }

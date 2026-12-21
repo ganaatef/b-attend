@@ -1156,4 +1156,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get update_OTHER => 'طلبك اتحدّث';
+
+  @override
+  String get update_OVERTIME_APPROVED => 'الإضافي اتقبل';
+
+  @override
+  String get update_OVERTIME_REJECTED => 'الإضافي اترفض';
 }

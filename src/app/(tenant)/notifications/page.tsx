@@ -1,0 +1,93 @@
+/** /notifications — the signed-in user's in-app notifications (newest first). */
+import { getLocale, getTranslations } from "next-intl/server";
+import { Bell, CheckCheck, ChevronLeft, Clock3, XCircle } from "lucide-react";
+import { db } from "@/lib/db";
+import { getSession } from "@/lib/auth/session";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
+import { formatDateTime } from "@/lib/utils";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui-empty/EmptyState";
+import { markAllNotificationsReadAction, openNotificationAction } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+const KNOWN = new Set(["OVERTIME_REQUESTED", "OVERTIME_APPROVED", "OVERTIME_REJECTED"]);
+
+function parseBody(body: string): { minutes?: number; notes?: string | null } {
+  try {
+    const value = JSON.parse(body);
+    return value && typeof value === "object" ? value : {};
+  } catch {
+    return {};
+  }
+}
+
+export default async function NotificationsPage() {
+  const session = await getSession();
+  if (!session?.tenantId || session.kind !== "tenant") return null;
+  const t = await getTranslations("notifications");
+  const locale = await getLocale();
+  const timeZone = await getCompanyTimeZone(session.tenantId);
+  const items = await db.notification.findMany({
+    where: { companyId: session.tenantId, userId: session.sub, channel: "IN_APP" },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
+  const unread = items.filter((item) => !item.isRead).length;
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-4">
+      <PageHeader title={t("title")} description={t("subtitle")} icon={Bell}>
+        {unread > 0 ? (
+          <form action={markAllNotificationsReadAction}>
+            <Button type="submit" variant="outline" size="sm"><CheckCheck className="h-4 w-4" />{t("markAllRead")}</Button>
+          </form>
+        ) : null}
+      </PageHeader>
+      {items.length === 0 ? (
+        <Card className="p-6"><EmptyState title={t("empty")} /></Card>
+      ) : (
+        <ul className="space-y-2.5">
+          {items.map((item) => {
+            const event = item.eventType && KNOWN.has(item.eventType) ? item.eventType : null;
+            const body = parseBody(item.body);
+            const title = event ? t(event) : item.title || t("GENERIC");
+            const detail = event === "OVERTIME_REQUESTED"
+              ? t("OVERTIME_REQUESTED_BODY", { name: item.title, minutes: body.minutes ?? 0 })
+              : event === "OVERTIME_APPROVED"
+                ? t("OVERTIME_APPROVED_BODY", { minutes: body.minutes ?? 0 })
+                : event === "OVERTIME_REJECTED"
+                  ? t("OVERTIME_REJECTED_BODY", { notes: body.notes ?? "—" })
+                  : item.body;
+            const Icon = event === "OVERTIME_REJECTED" ? XCircle : event === "OVERTIME_APPROVED" ? CheckCheck : Clock3;
+            const tone = event === "OVERTIME_REJECTED" ? "text-destructive bg-destructive/10" : event === "OVERTIME_APPROVED" ? "text-emerald-700 bg-emerald-50" : "text-[#0b5cab] bg-[#1e88e5]/10";
+            return (
+              <li key={item.id}>
+                <form action={openNotificationAction}>
+                  <input type="hidden" name="id" value={item.id} />
+                  <button
+                    type="submit"
+                    className={`flex w-full items-start gap-3 rounded-2xl border p-4 text-start shadow-[var(--shadow-card)] transition-colors hover:bg-muted/50 ${item.isRead ? "border-border/70 bg-card" : "border-[#1e88e5]/35 bg-[#1e88e5]/[0.04]"}`}
+                  >
+                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${tone}`}><Icon className="h-5 w-5" /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <span className="text-[15px] font-bold text-foreground">{title}</span>
+                        {!item.isRead ? <span className="rounded-full bg-destructive px-2 py-0.5 text-[11px] font-bold text-white">{t("unread")}</span> : null}
+                      </span>
+                      <span className="mt-0.5 block text-sm text-muted-foreground">{detail}</span>
+                      <span className="mt-1 block text-xs text-muted-foreground">{formatDateTime(item.createdAt, locale === "ar" ? "ar-EG" : "en-GB", timeZone)}</span>
+                    </span>
+                    {item.link ? <ChevronLeft className="mt-2 h-4 w-4 shrink-0 text-muted-foreground ltr:rotate-180" aria-label={t("open")} /> : null}
+                  </button>
+                </form>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}

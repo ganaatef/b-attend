@@ -21,6 +21,7 @@ const SHOW_DEMO_BANNER = isDemoMode();
 export interface AppShellSession extends SidebarUser {
   subscriptionStatus?: string;
   trialEndsAt?: string | null;
+  unreadNotifications?: number;
 }
 
 export function AppShell({ session, children }: { session: AppShellSession; children: React.ReactNode }) {
@@ -51,7 +52,7 @@ export function AppShell({ session, children }: { session: AppShellSession; chil
             {session.subscriptionStatus && session.subscriptionStatus !== "ACTIVE" && (
               <SubscriptionBanner status={session.subscriptionStatus} trialEndsAt={session.trialEndsAt} />
             )}
-            <Header user={session} onLogout={handleLogout} />
+            <Header user={session} onLogout={handleLogout} unreadNotifications={session.unreadNotifications ?? 0} />
             {SHOW_DEMO_BANNER ? <DemoBanner /> : null}
           </div>
           <main className="flex-1 px-4 py-6 pb-28 sm:px-6 md:pb-6 print:p-0">{children}</main>

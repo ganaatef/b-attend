@@ -1171,4 +1171,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get update_OTHER => 'Request updated';
+
+  @override
+  String get update_OVERTIME_APPROVED => 'Overtime approved';
+
+  @override
+  String get update_OVERTIME_REJECTED => 'Overtime rejected';
 }

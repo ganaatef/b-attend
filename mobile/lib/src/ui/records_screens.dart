@@ -573,6 +573,19 @@ class UpdatesScreen extends StatelessWidget {
                 ? _red
                 : _slate,
           ),
+          'OVERTIME' => (
+            approved
+                ? l.update_OVERTIME_APPROVED
+                : rejected
+                ? l.update_OVERTIME_REJECTED
+                : l.update_OTHER,
+            Icons.more_time,
+            approved
+                ? _green
+                : rejected
+                ? _red
+                : _slate,
+          ),
           'WARNING' => (l.update_WARNING, Icons.report_gmailerrorred, _red),
           'TRAINING' => (l.update_TRAINING, Icons.school_outlined, _cyan),
           'ASSET' => (l.update_ASSET, Icons.inventory_2_outlined, _cyan),
@@ -581,6 +594,7 @@ class UpdatesScreen extends StatelessWidget {
         final detail = [
           if (item.title != null && item.title!.isNotEmpty) item.title!,
           if (item.amount != null) formatMoney(l, item.amount!),
+          if (item.minutes != null) l.minutesValue(item.minutes!),
           if (item.date != null && item.kind != 'WARNING')
             formatDate(locale, item.date),
         ].join(' · ');

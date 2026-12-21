@@ -18,6 +18,14 @@ import { manualPunchInstant } from "@/lib/attendance/clock-rules";
 import { addDaysYmd, dayKeyFromYmd, isYmd, normalizeDayKey, tenantDayKey, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { loadHolidayYmds } from "@/lib/attendance/holidays";
+import { decideOvertimeRequest } from "@/lib/attendance/overtime-decisions";
+import {
+  employeeLoginUserIds,
+  notifyApproversOfOvertime,
+  overtimeDedupeKey,
+  overtimeRequestPolicy,
+  shiftUsesRequests,
+} from "@/lib/attendance/overtime-requests";
 
 async function requireTenant() {
   const s = await getSession();
@@ -116,6 +124,56 @@ export async function submitRequestAction(prev: any, formData: FormData) {
       };
     }
 
+    if (d.type === "OVERTIME") {
+      const settings = await db.companySettings.findUnique({ where: { companyId: s.tenantId } });
+      const policy = overtimeRequestPolicy(settings);
+      if (policy.active) {
+        const dayKey = dayKeyFromYmd(d.date);
+        const day = await db.attendanceDay.findUnique({
+          where: { companyId_employeeId_date: { companyId: s.tenantId, employeeId: employee.id, date: dayKey } },
+        });
+        if (!day || !day.actualClockOut || !shiftUsesRequests(policy, day)) {
+          return { ok: false, errorCode: "OVERTIME_NO_DAY", error: "No recorded overtime for that day" };
+        }
+        if (day.overtimeMinutes <= 0 || day.overtimeMinutes < policy.minMinutes) {
+          return { ok: false, errorCode: "OVERTIME_BELOW_MINIMUM", error: "Overtime is below the company minimum" };
+        }
+        try {
+          const created = await db.approvalRequest.create({
+            data: {
+              companyId: s.tenantId,
+              employeeId: employee.id,
+              branchId: day.branchId ?? employee.branchId,
+              date: dayKey,
+              type: "OVERTIME",
+              status: "PENDING",
+              reason: d.reason,
+              scheduleId: day.scheduleId,
+              dedupeKey: overtimeDedupeKey(employee.id, dayKey),
+              proposedMinutes: day.overtimeMinutes,
+              requestedData: JSON.stringify({
+                source: "MANUAL",
+                shiftEnd: day.scheduledEnd?.toISOString() ?? null,
+                clockOut: day.actualClockOut.toISOString(),
+                proposedMinutes: day.overtimeMinutes,
+              }),
+              requestedById: s.sub,
+            },
+          });
+          await notifyApproversOfOvertime({ companyId: s.tenantId, employeeId: employee.id, requestId: created.id, minutes: day.overtimeMinutes, level: policy.level });
+          await logTenantEvent({ companyId: s.tenantId, actorId: s.sub, actorEmail: s.email, action: "APPROVAL_SUBMITTED", entityType: "ApprovalRequest", entityId: created.id, reason: "OVERTIME" });
+        } catch (error) {
+          if ((error as { code?: string })?.code === "P2002") {
+            return { ok: false, errorCode: "OVERTIME_DUPLICATE", error: "There is already an overtime request for that day" };
+          }
+          throw error;
+        }
+        revalidatePath("/approvals");
+        revalidatePath("/requests");
+        return { ok: true };
+      }
+    }
+
     const requestedData: any = {};
     if (d.requestedClockIn) requestedData.clockIn = d.requestedClockIn;
     if (d.requestedClockOut) requestedData.clockOut = d.requestedClockOut;
@@ -174,7 +232,32 @@ export async function decideRequestAction(prev: any, formData: FormData) {
 
     // Four-eyes rule: nobody may approve or reject their own request.
     if (req.requestedById === s.sub) {
-      return { ok: false, error: "You cannot approve or reject your own request" };
+      return { ok: false, errorCode: "OWN_REQUEST", error: "You cannot approve or reject your own request" };
+    }
+
+    if (req.type === "OVERTIME") {
+      const result = await decideOvertimeRequest({
+        companyId: s.tenantId,
+        actor: { userId: s.sub, role: s.role, email: s.email },
+        requestId,
+        decision,
+        notes: managerNotes,
+      });
+      if (!result.ok) {
+        const messages: Record<string, string> = {
+          NOT_FOUND: "Request not found",
+          NOT_PENDING: "Request is no longer pending",
+          OWN_REQUEST: "You cannot approve or reject your own request",
+          OUT_OF_SCOPE: "This request is outside the scope you can approve",
+          REASON_REQUIRED: "Write the reason for rejecting",
+        };
+        return { ok: false, errorCode: result.error, error: messages[result.error] };
+      }
+      revalidatePath("/approvals");
+      revalidatePath(`/approvals/${requestId}`);
+      revalidatePath("/requests");
+      revalidatePath("/notifications");
+      return { ok: true };
     }
 
     const employee = await db.employee.findFirst({
@@ -182,6 +265,9 @@ export async function decideRequestAction(prev: any, formData: FormData) {
       select: { id: true, branchId: true, departmentId: true, userId: true },
     });
     if (!employee) return { ok: false, error: "Employee not found" };
+    if ((await employeeLoginUserIds(s.tenantId, employee.id, employee.userId)).includes(s.sub)) {
+      return { ok: false, errorCode: "OWN_REQUEST", error: "You cannot approve or reject your own request" };
+    }
 
     const authorization = await evaluatePermission({
       companyId: s.tenantId,
@@ -363,7 +449,7 @@ export async function cancelRequestAction(requestId: string) {
       if (!authorization.allowed) return { ok: false, error: "You do not have permission to cancel this request" };
     }
 
-    await db.approvalRequest.update({ where: { id: requestId }, data: { status: "CANCELLED" } });
+    await db.approvalRequest.update({ where: { id: requestId }, data: { status: "CANCELLED", dedupeKey: null } });
     await logTenantEvent({ companyId: s.tenantId, actorId: s.sub, actorEmail: s.email, action: "APPROVAL_REJECTED", entityType: "ApprovalRequest", entityId: requestId, reason: "Cancelled by user" });
     revalidatePath("/approvals");
     revalidatePath("/requests");

@@ -68,9 +68,16 @@ export default async function RequestsPage() {
                     <span className="font-medium text-foreground">{displayApprovalType(r.type, locale)}</span>
                     <Badge variant={r.status === "PENDING" ? "secondary" : r.status === "APPROVED" ? "default" : r.status === "REJECTED" ? "destructive" : "outline"} className={r.status === "PENDING" ? "border-amber-600/25 bg-amber-50 text-amber-900" : r.status === "APPROVED" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : "text-xs"}>{getStatusLabel(r.status, locale)}</Badge>
                   </div>
-                  <p className="mt-1 text-xs text-muted-foreground">{r.reason}</p>
-                  {r.date && <p className="text-xs text-muted-foreground">{t("for")} <bdi dir="ltr">{formatDayKey(r.date, locale === "ar" ? "ar-EG" : "en-US", { year: "numeric", month: "numeric", day: "numeric" })}</bdi></p>}
-                  {r.managerNotes && <p className="mt-1 text-xs text-foreground">{t("manager")} {r.managerNotes}</p>}
+                  {r.reason ? <p className="mt-1 text-xs text-muted-foreground">{r.reason}</p> : null}
+                  {r.type === "OVERTIME" && r.proposedMinutes != null ? (
+                    <p className="mt-1 text-xs font-semibold text-foreground">
+                      {r.status === "APPROVED"
+                        ? t("otApprovedMinutes", { minutes: r.approvedMinutes ?? 0 })
+                        : t("otProposedMinutes", { minutes: r.proposedMinutes })}
+                    </p>
+                  ) : null}
+                  {r.date && <p className="text-xs text-muted-foreground">{t("for")} <bdi dir="ltr">{formatDayKey(r.date, locale === "ar" ? "ar-EG" : "en-GB", { year: "numeric", month: "long", day: "numeric" })}</bdi></p>}
+                  {r.managerNotes && <p className="mt-1 text-xs text-foreground">{r.status === "REJECTED" ? t("rejectReason") : t("manager")} {r.managerNotes}</p>}
                 </div>
               ))}
             </div>
