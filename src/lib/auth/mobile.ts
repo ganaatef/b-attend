@@ -25,20 +25,31 @@ function getBearerToken(request: NextRequest) {
   return authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : null;
 }
 
+/**
+ * Logins that may use the staff app: employee logins, and legacy branch-manager
+ * logins that are linked to their own employee record (they clock in like any
+ * employee and see the manager screens for the branches they manage).
+ */
+export const STAFF_APP_ROLES = ["EMPLOYEE", "BRANCH_MANAGER"] as const;
+
+export function isStaffAppRole(role: string | null | undefined): boolean {
+  return (STAFF_APP_ROLES as readonly string[]).includes(role ?? "");
+}
+
 /** Resolves a native token to an active employee belonging to an operational tenant. */
 export async function requireMobileEmployee(request: NextRequest): Promise<MobileEmployeeContext | null> {
   const token = getBearerToken(request);
   if (!token) return null;
 
   const session = await verifyMobileSessionToken(token);
-  if (!session || session.kind !== "tenant" || session.role !== "EMPLOYEE" || !session.tenantId) return null;
+  if (!session || session.kind !== "tenant" || !isStaffAppRole(session.role) || !session.tenantId) return null;
 
   const [user, operational] = await Promise.all([
     db.user.findFirst({
       where: {
         id: session.sub,
         companyId: session.tenantId,
-        role: "EMPLOYEE",
+        role: session.role as (typeof STAFF_APP_ROLES)[number],
         status: "ACTIVE",
         forcePasswordChange: false,
         deletedAt: null,

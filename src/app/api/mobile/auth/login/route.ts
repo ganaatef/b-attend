@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { createMobileSessionToken } from "@/lib/auth/session";
+import { STAFF_APP_ROLES } from "@/lib/auth/mobile";
 import { requireActiveSubscription } from "@/lib/auth/tenant";
 
 import { normalizeEgyptianMobile } from "@/lib/auth/egypt-mobile-number";
@@ -31,7 +32,9 @@ export async function POST(request: NextRequest) {
   const candidates = await db.user.findMany({
     where: {
       ...(phone ? { mobileLoginPhone: phone, mobilePhoneBoundAt: { not: null } } : { email: parsed.data.email, mobilePhoneOnly: false, forcePasswordChange: false }),
-      role: "EMPLOYEE",
+      // Phone logins are employee accounts; email logins may also be a branch
+      // manager's own login when it is linked to their employee record.
+      role: phone ? "EMPLOYEE" : { in: [...STAFF_APP_ROLES] },
       status: "ACTIVE",
       deletedAt: null,
       employeeId: { not: null },

@@ -11,6 +11,8 @@ import { GET as getInbox, POST as postInbox } from "@/app/api/mobile/manager/inb
 import { GET as getEmployees } from "@/app/api/mobile/manager/employees/route";
 import { GET as getEmployee } from "@/app/api/mobile/manager/employees/[id]/route";
 import { createMobileSessionToken } from "@/lib/auth/session";
+import { POST as login } from "@/app/api/mobile/auth/login/route";
+import { hashPassword } from "@/lib/auth/password";
 import { dayKeyFromYmd } from "@/lib/time/tenant-time";
 
 const SECRET = "battend-test-secret-1234567890-abcdefgh";
@@ -126,5 +128,33 @@ describe("staff app manager screens", () => {
     expect(body.basic.name).toBe("cook");
     const other = await call("boss", getEmployee, `/api/mobile/manager/employees/${emp.waiter}`, undefined, { params: Promise.resolve({ id: emp.waiter }) });
     expect(other.status).toBe(404);
+  });
+
+  it("a legacy branch manager linked to an employee record signs in and manages only their branch", async () => {
+    const password = `QA-${suffix}`;
+    const branchB = (await db.employee.findUniqueOrThrow({ where: { id: emp.waiter } })).branchId!;
+    const e = await db.employee.create({ data: { companyId, employeeCode: `old-${suffix}`, fullName: "old manager", branchId: branchB, status: "ACTIVE" } });
+    const u = await db.user.create({ data: { companyId, name: "old manager", email: `old-${suffix}@mgr.test`, passwordHash: await hashPassword(password), role: "BRANCH_MANAGER", status: "ACTIVE", employeeId: e.id } });
+    await db.employee.update({ where: { id: e.id }, data: { userId: u.id } });
+    await db.branch.update({ where: { id: branchB }, data: { managerId: u.id } });
+    const res = await login(new NextRequest("http://localhost/api/mobile/auth/login", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "10.9.9.9" }, body: JSON.stringify({ email: `old-${suffix}@mgr.test`, password }) }));
+    expect(res.status).toBe(200);
+    token.old = (await res.json()).token;
+    const summary = await (await call("old", getManager, "/api/mobile/manager")).json();
+    expect(summary.isManager).toBe(true);
+    const { items } = await (await call("old", getInbox, "/api/mobile/manager/inbox")).json();
+    const ids = items.map((i: { id: string }) => i.id);
+    expect(ids).toContain(req.waiterOt);
+    expect(ids).not.toContain(req.bossOt);
+  });
+
+  it("a branch manager login with no employee record, and HR/owner logins, still cannot use the app", async () => {
+    const password = `QA-${suffix}-2`;
+    for (const role of ["BRANCH_MANAGER", "HR_ADMIN", "COMPANY_OWNER"] as const) {
+      const email = `${role.toLowerCase()}-${suffix}@mgr.test`;
+      await db.user.create({ data: { companyId, name: role, email, passwordHash: await hashPassword(password), role, status: "ACTIVE" } });
+      const res = await login(new NextRequest("http://localhost/api/mobile/auth/login", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "10.9.9.8" }, body: JSON.stringify({ email, password }) }));
+      expect(res.status, role).toBe(401);
+    }
   });
 });
