@@ -509,6 +509,18 @@ export const auditActionLabelsAr: Record<string, string> = {
   MISSION_CANCELLED: "إلغاء مأمورية",
   ATTENDANCE_RECORDED_BY_MANAGER: "تسجيل حضور بواسطة المدير",
   WORK_PAY_RULES_UPDATED: "تعديل قواعد الأوفر تايم وأجر الإجازات",
+  ATTENDANCE_RULE_CREATED: "إضافة بند في لائحة الجزاءات والحوافز",
+  ATTENDANCE_RULE_ENABLED: "تفعيل بند في لائحة الجزاءات والحوافز",
+  ATTENDANCE_RULE_DISABLED: "إيقاف بند في لائحة الجزاءات والحوافز",
+  ATTENDANCE_RULE_DELETED: "حذف بند من لائحة الجزاءات والحوافز",
+  ATTENDANCE_RULE_TEMPLATE_ADDED: "إضافة اللائحة المصرية المقترحة",
+  SHIFT_SWAP_REQUESTED: "طلب تبديل وردية",
+  SHIFT_SWAP_ACCEPTED: "زميل قبل تبديل وردية",
+  SHIFT_SWAP_DECLINED: "زميل رفض تبديل وردية",
+  SHIFT_SWAP_APPROVED: "اعتماد تبديل وردية",
+  SHIFT_SWAP_REJECTED: "رفض تبديل وردية",
+  SHIFT_SWAP_CANCELLED: "إلغاء طلب تبديل وردية",
+  PUSH_DEVICE_REGISTERED: "تسجيل جهاز للإشعارات",
 };
 
 export const auditActionLabelsEn: Record<string, string> = {
@@ -540,6 +552,18 @@ export const auditActionLabelsEn: Record<string, string> = {
   MISSION_CANCELLED: "Mission cancelled",
   ATTENDANCE_RECORDED_BY_MANAGER: "Attendance recorded by manager",
   WORK_PAY_RULES_UPDATED: "Overtime and holiday pay rules updated",
+  ATTENDANCE_RULE_CREATED: "Penalty / incentive rule added",
+  ATTENDANCE_RULE_ENABLED: "Penalty / incentive rule turned on",
+  ATTENDANCE_RULE_DISABLED: "Penalty / incentive rule turned off",
+  ATTENDANCE_RULE_DELETED: "Penalty / incentive rule deleted",
+  ATTENDANCE_RULE_TEMPLATE_ADDED: "Suggested Egyptian rules added",
+  SHIFT_SWAP_REQUESTED: "Shift swap requested",
+  SHIFT_SWAP_ACCEPTED: "Colleague accepted a shift swap",
+  SHIFT_SWAP_DECLINED: "Colleague declined a shift swap",
+  SHIFT_SWAP_APPROVED: "Shift swap approved",
+  SHIFT_SWAP_REJECTED: "Shift swap rejected",
+  SHIFT_SWAP_CANCELLED: "Shift swap cancelled",
+  PUSH_DEVICE_REGISTERED: "Device registered for notifications",
 };
 
 /** "BRANCH_CREATED" -> "Branch created", for actions without an explicit label. */

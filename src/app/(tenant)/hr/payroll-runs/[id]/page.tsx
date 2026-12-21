@@ -138,8 +138,8 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
   const Icon = cfg.icon;
 
   const totalBaseSalary = run.lines.reduce((s, l) => s + l.baseSalary, 0);
-  const totalGrossAdditions = run.lines.reduce((s, l) => s + l.grossAdditions, 0);
-  const totalGrossDeductions = run.lines.reduce((s, l) => s + l.grossDeductions, 0);
+  const totalGrossAdditions = run.lines.reduce((s, l) => s + l.grossAdditions + l.ruleIncentives, 0);
+  const totalGrossDeductions = run.lines.reduce((s, l) => s + l.grossDeductions + l.ruleDeductions, 0);
   const totalNetAmount = run.lines.reduce((s, l) => s + l.netAmount, 0);
   const totalOvertimeHours = run.lines.reduce((s, l) => s + l.overtimeHours, 0);
 
@@ -402,10 +402,10 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
                       <td className="py-2 pe-4 text-end tabular-nums">{line.lateMinutes}</td>
                       <td className="py-2 pe-4 text-end tabular-nums">{formatCurrency(line.baseSalary)}</td>
                       <td className="py-2 pe-4 text-end tabular-nums text-brand-success">
-                        {line.grossAdditions > 0 ? formatCurrency(line.grossAdditions) : "—"}
+                        {line.grossAdditions + line.ruleIncentives > 0 ? <span title={line.ruleIncentives > 0 ? `${t("ruleIncentives")}: ${line.ruleIncentives}` : undefined}>{formatCurrency(line.grossAdditions + line.ruleIncentives)}</span> : "—"}
                       </td>
                       <td className="py-2 pe-4 text-end tabular-nums text-destructive">
-                        {line.grossDeductions > 0 ? formatCurrency(line.grossDeductions) : "—"}
+                        {line.grossDeductions + line.ruleDeductions > 0 ? <span title={line.ruleDeductions > 0 ? `${t("ruleDeductions")}: ${line.ruleDeductions}` : undefined}>{formatCurrency(line.grossDeductions + line.ruleDeductions)}</span> : "—"}
                       </td>
                       <td
                         className="py-2 text-end tabular-nums font-medium"

@@ -8,6 +8,8 @@
  * All outputs require accountant review before real salary payment.
  */
 
+import { dayPayFor } from "./attendance-rules";
+import { employeeRuleOutcome, loadActiveAttendanceRules } from "./attendance-rules-db";
 import { db } from "@/lib/db";
 import { monthKeyBounds } from "@/lib/time/tenant-time";
 import type { Prisma } from "@prisma/client";
@@ -66,6 +68,9 @@ export interface PayrollCalcResult {
   advanceDeduction: number;
   absenceDeduction: number;
   lateDeduction: number;
+  /** Company penalty / incentive rules (src/lib/hr/attendance-rules.ts). */
+  ruleDeductions: number;
+  ruleIncentives: number;
   insuranceEmployee: number;
   insuranceEmployer: number;
   incomeTax: number;
@@ -400,6 +405,8 @@ export async function calculatePayrollLine(
       advanceDeduction: 0,
       absenceDeduction: 0,
       lateDeduction: 0,
+      ruleDeductions: 0,
+      ruleIncentives: 0,
       insuranceEmployee: 0,
       insuranceEmployer: 0,
       incomeTax: 0,
@@ -471,7 +478,25 @@ export async function calculatePayrollLine(
   }
   overtimePay += premium.restDayPay + premium.holidayPay;
   const absenceDeduction = calculateAbsenceDeduction(profile, summary.absentDays, notes);
-  const lateDeduction = calculateLateDeduction(profile, summary.lateMinutes, notes);
+
+  // Company penalty / incentive rules (opt-in). When the company has its own
+  // lateness rules, they replace the per-minute late deduction so lateness is
+  // never charged twice.
+  const attendanceRules = await loadActiveAttendanceRules(companyId, client);
+  const lateByRules = attendanceRules.some((rule) => rule.kind === "PENALTY" && rule.trigger === "LATE");
+  let lateDeduction: number;
+  if (lateByRules) {
+    lateDeduction = 0;
+    if (summary.lateMinutes > 0) notes.push(`Late minutes: ${summary.lateMinutes} (handled by the company's penalty rules)`);
+  } else {
+    lateDeduction = calculateLateDeduction(profile, summary.lateMinutes, notes);
+  }
+  const ruleOutcome = await employeeRuleOutcome({ companyId, employeeId, year, month, rules: attendanceRules, dayPay: dayPayFor(profile), client });
+  const ruleDeductions = ruleOutcome.deductions;
+  const ruleIncentives = ruleOutcome.incentives;
+  if (ruleOutcome.hits.length > 0) {
+    notes.push(`Company rules: penalties -${ruleDeductions} (${ruleOutcome.hits.filter((h) => h.kind === "PENALTY").length}, ${ruleOutcome.warnings} warning-only), incentives +${ruleIncentives}`);
+  }
 
   // Only approved adjustments explicitly linked to this run count. Adjustments
   // with no run are not applied, so they cannot leak into every month.
@@ -505,7 +530,7 @@ export async function calculatePayrollLine(
   let incomeTax = 0;
   let martyrsFund = 0;
   let needsAccountant = overtimeFlag;
-  const grossEarnings = basePay + overtimePay + grossAdditions - absenceDeduction - lateDeduction;
+  const grossEarnings = basePay + overtimePay + grossAdditions + ruleIncentives - absenceDeduction - lateDeduction - ruleDeductions;
   const p = profile as typeof profile & { statutoryEnabled?: boolean; insuranceEnrolled?: boolean; insurableWage?: number | null };
   if (p.statutoryEnabled) {
     const [insR, taxR, mfR] = await Promise.all([
@@ -546,6 +571,8 @@ export async function calculatePayrollLine(
     advanceDeduction,
     absenceDeduction,
     lateDeduction,
+    ruleDeductions,
+    ruleIncentives,
     insuranceEmployee,
     insuranceEmployer,
     incomeTax,
@@ -651,6 +678,8 @@ async function generatePayrollRunInTransaction(
     overtimePay: number;
     absenceDeduction: number;
     lateDeduction: number;
+    ruleDeductions: number;
+    ruleIncentives: number;
     insuranceEmployee: number;
     insuranceEmployer: number;
     incomeTax: number;
@@ -692,6 +721,8 @@ async function generatePayrollRunInTransaction(
       overtimePay: calc.overtimePay,
       absenceDeduction: calc.absenceDeduction,
       lateDeduction: calc.lateDeduction,
+      ruleDeductions: calc.ruleDeductions,
+      ruleIncentives: calc.ruleIncentives,
       insuranceEmployee: calc.insuranceEmployee,
       insuranceEmployer: calc.insuranceEmployer,
       incomeTax: calc.incomeTax,
@@ -749,6 +780,8 @@ export async function recalculateSingleLine(
       overtimePay: calc.overtimePay,
       absenceDeduction: calc.absenceDeduction,
       lateDeduction: calc.lateDeduction,
+      ruleDeductions: calc.ruleDeductions,
+      ruleIncentives: calc.ruleIncentives,
       insuranceEmployee: calc.insuranceEmployee,
       insuranceEmployer: calc.insuranceEmployer,
       incomeTax: calc.incomeTax,

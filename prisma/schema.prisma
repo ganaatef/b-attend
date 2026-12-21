@@ -446,6 +446,7 @@ model Tenant {
   salaryAdvances                   SalaryAdvance[]
   publicHolidays                   PublicHoliday[]
   missionRequests                  MissionRequest[]
+  attendanceRules                  AttendanceRule[]
 
   @@index([status])
   @@index([businessType])
@@ -1574,6 +1575,49 @@ enum LeaveRequestStatus {
   CANCELLED
 }
 
+enum AttendanceRuleKind {
+  PENALTY
+  INCENTIVE
+}
+
+enum AttendanceRuleTrigger {
+  LATE
+  EARLY_LEAVE
+  ABSENT
+  MISSING_CLOCK_OUT
+  PERFECT_ATTENDANCE
+}
+
+enum AttendanceRuleAmountType {
+  DAY_FRACTION
+  FIXED
+}
+
+/// A company penalty or incentive rule payroll applies from attendance
+/// (src/lib/hr/attendance-rules.ts). Counts only days from effectiveFrom
+/// (the day after it was last switched on); never retroactive.
+model AttendanceRule {
+  id             String                   @id @default(cuid())
+  companyId      String
+  tenant         Tenant                   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  kind           AttendanceRuleKind
+  trigger        AttendanceRuleTrigger
+  minMinutes     Int                      @default(0)
+  maxMinutes     Int?
+  fromOccurrence Int                      @default(1)
+  toOccurrence   Int?
+  amountType     AttendanceRuleAmountType @default(DAY_FRACTION)
+  value          Float                    @default(0)
+  active         Boolean                  @default(false)
+  effectiveFrom  DateTime?
+  createdById    String?
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+
+  @@index([companyId])
+  @@index([companyId, active])
+}
+
 enum WarningType {
   ATTENDANCE
   BEHAVIOR
@@ -2139,6 +2183,9 @@ model PayrollRunLine {
   needsAccountant   Boolean              @default(false)
   grossAdditions    Int                  @default(0)
   grossDeductions   Int                  @default(0)
+  /// Company penalty / incentive rules applied from attendance.
+  ruleDeductions    Int                  @default(0)
+  ruleIncentives    Int                  @default(0)
   netAmount         Int                  @default(0)
   notes             String?
   status            PayrollRunLineStatus @default(DRAFT)

@@ -38,6 +38,7 @@ import {
   Shield,
   HandCoins,
   CalendarHeart,
+  Scale,
   Plane,
 } from "lucide-react";
 import { PLATFORM_PAGE_ROLES } from "@/lib/auth/platform-pages";
@@ -111,6 +112,7 @@ export const tenantManagementNavKeys: NavItem[] = [
   { href: "/approvals", labelKey: "approvals", icon: CheckSquare, permission: "attendance.approve", group: "attendance" },
   { href: "/missions", labelKey: "missions", icon: Plane, permission: "attendance.approve", group: "attendance" },
   { href: "/settings/work-rules", labelKey: "workRules", icon: CalendarHeart, permission: "company.settings.manage", group: "attendance" },
+  { href: "/settings/attendance-rules", labelKey: "attendanceRules", icon: Scale, permission: "company.settings.manage", group: "attendance" },
   { href: "/kiosk", labelKey: "kiosk", icon: TabletSmartphone, permission: "kiosk.manage", group: "attendance" },
   { href: "/hr", labelKey: "hrDashboard", icon: Briefcase, permission: "employees.view", group: "hr" },
   { href: "/hr/leaves", labelKey: "leaveManagement", icon: CalendarDays, permission: "leave.team.view", group: "hr" },

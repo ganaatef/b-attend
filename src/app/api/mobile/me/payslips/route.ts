@@ -39,6 +39,8 @@ export async function GET(request: NextRequest) {
       overtimePay: true,
       absenceDeduction: true,
       lateDeduction: true,
+      ruleDeductions: true,
+      ruleIncentives: true,
       insuranceEmployee: true,
       incomeTax: true,
       martyrsFund: true,
