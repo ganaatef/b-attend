@@ -49,3 +49,6 @@ app.*.map.json
 
 # The repository root ignores any "test" path; keep the Flutter tests.
 !/test/
+
+# Firebase Android configuration is supplied out of band for push-enabled builds.
+/android/app/google-services.json

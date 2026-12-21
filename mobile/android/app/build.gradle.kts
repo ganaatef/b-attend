@@ -1,10 +1,24 @@
 import java.io.FileInputStream
 import java.util.Properties
 
+// Only a push-enabled build with a Firebase Android config needs the
+// Google Services Gradle plugin on its build classpath.
+buildscript {
+    if (project.file("google-services.json").isFile) {
+        repositories { google(); mavenCentral() }
+        dependencies { classpath("com.google.gms:google-services:4.4.4") }
+    }
+}
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Normal pilot builds do not need a Firebase project or Google config.
+if (file("google-services.json").isFile) {
+    apply(plugin = "com.google.gms.google-services")
 }
 
 // Single source of truth for the Android package / Play Store application id.

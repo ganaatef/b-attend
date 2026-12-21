@@ -12,7 +12,9 @@ import 'src/clock/integrity_service.dart';
 import 'src/clock/location_service.dart';
 import 'src/config.dart';
 import 'src/locale_controller.dart';
+import 'src/push/push_registration.dart';
 import 'src/ui/app.dart';
+import 'src/ui/records_screens.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -41,5 +43,41 @@ Future<void> main() async {
   await auth.restore();
   unawaited(integrity.warmUp());
 
-  runApp(BAttendApp(api: api, auth: auth, clock: clock, locale: locale));
+  final navigatorKey = GlobalKey<NavigatorState>();
+  runApp(
+    BAttendApp(
+      api: api,
+      auth: auth,
+      clock: clock,
+      locale: locale,
+      navigatorKey: navigatorKey,
+    ),
+  );
+
+  if (const bool.fromEnvironment('FCM_PUSH_ENABLED')) {
+    bool openingUpdates = false;
+    final push = PushRegistration(
+      auth: auth,
+      baseUrl: config.apiBaseUrl,
+      onOpenUpdates: () {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (openingUpdates || auth.status != AuthStatus.signedIn) return;
+          final navigator = navigatorKey.currentState;
+          if (navigator == null) return;
+          openingUpdates = true;
+          unawaited(
+            navigator
+                .push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const UpdatesScreen(),
+                  ),
+                )
+                .whenComplete(() => openingUpdates = false),
+          );
+        });
+        WidgetsBinding.instance.ensureVisualUpdate();
+      },
+    );
+    unawaited(push.start());
+  }
 }

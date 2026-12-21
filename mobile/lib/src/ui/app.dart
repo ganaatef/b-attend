@@ -24,12 +24,14 @@ class BAttendApp extends StatelessWidget {
     required this.auth,
     required this.clock,
     required this.locale,
+    this.navigatorKey,
   });
 
   final BAttendApi api;
   final AuthController auth;
   final ClockService clock;
   final LocaleController locale;
+  final GlobalKey<NavigatorState>? navigatorKey;
 
   @override
   Widget build(BuildContext context) => AppScope(
@@ -37,12 +39,14 @@ class BAttendApp extends StatelessWidget {
     auth: auth,
     clock: clock,
     locale: locale,
-    child: const _LocalizedApp(),
+    child: _LocalizedApp(navigatorKey: navigatorKey),
   );
 }
 
 class _LocalizedApp extends StatelessWidget {
-  const _LocalizedApp();
+  const _LocalizedApp({required this.navigatorKey});
+
+  final GlobalKey<NavigatorState>? navigatorKey;
 
   // Built once: a new ThemeData on every rebuild would make MaterialApp
   // animate between two equal themes.
@@ -55,6 +59,7 @@ class _LocalizedApp extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([scope.locale, scope.auth]),
       builder: (context, _) => MaterialApp(
+        navigatorKey: navigatorKey,
         onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
         debugShowCheckedModeBanner: false,
         locale: scope.locale.locale,

@@ -706,6 +706,7 @@ model User {
   mobileLoginPhone     String?              @db.VarChar(16)
   mobilePhoneBoundAt   DateTime?
   passwordResetTokens  PasswordResetToken[]
+  mobilePushDevices    MobilePushDevice[]
   roleAssignments      UserRoleAssignment[]
   biometricVerificationSessions BiometricVerificationSession[]
   createdAt            DateTime             @default(now())
@@ -718,6 +719,17 @@ model User {
   @@index([companyId])
   @@index([role])
   @@index([status])
+}
+
+/// Firebase device token owned by exactly one mobile identity. Never log the token.
+model MobilePushDevice {
+  token       String   @id @db.VarChar(512)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyId   String
+  refreshedAt DateTime @default(now())
+
+  @@index([companyId, userId, refreshedAt])
 }
 
 /// Short-lived, mobile-only verification request. Never stores a one-time code.
