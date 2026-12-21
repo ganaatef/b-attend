@@ -3,7 +3,9 @@
 /**
  * /kiosk — Kiosk mode for shared tablets.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ServerError } from "@/components/forms/ServerError";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -22,6 +24,9 @@ import { TabletSmartphone } from "lucide-react";
 interface KioskProps {
   branches: Branch[];
   deviceIdentifier?: string;
+  /** Branch the registered device belongs to, preselected. */
+  deviceBranchId?: string;
+  canManageDevices?: boolean;
 }
 
 const DEVICE_STORAGE_KEY = "battend_kiosk_device";
@@ -45,6 +50,13 @@ function getDeviceIdentifier(prop?: string): string {
 
 function getDeviceSecret(): string {
   try {
+    // A setup link from "Attendance devices" carries the secret in #s=…
+    const match = window.location.hash.match(/(?:^#|&)s=([^&]+)/);
+    if (match) {
+      const secret = decodeURIComponent(match[1]);
+      setDeviceSecret(secret);
+      return secret;
+    }
     return window.localStorage.getItem(DEVICE_SECRET_STORAGE_KEY) ?? "";
   } catch {
     return "";
@@ -59,10 +71,11 @@ function setDeviceSecret(secret: string): void {
   }
 }
 
-export function KioskPage({ branches, deviceIdentifier: deviceProp }: KioskProps) {
+export function KioskPage({ branches, deviceIdentifier: deviceProp, deviceBranchId, canManageDevices }: KioskProps) {
   const locale = useLocale();
   const t = useTranslations("kiosk");
-  const [branchId, setBranchId] = useState(branches[0]?.id ?? "");
+  const tDevices = useTranslations("kioskDevices");
+  const [branchId, setBranchId] = useState(deviceBranchId ?? branches[0]?.id ?? "");
   const [lookup, setLookup] = useState<{ ok: boolean; error?: string; employee?: any; schedule?: any; lastPunch?: any; nextAction?: string; timeZone?: string } | null>(null);
   const [pending, setPending] = useState(false);
   const [clockResult, setClockResult] = useState<{ ok: boolean; error?: string; insideGeofence?: boolean; distanceMeters?: number; type?: string } | null>(null);
@@ -70,6 +83,13 @@ export function KioskPage({ branches, deviceIdentifier: deviceProp }: KioskProps
   const [pin, setPin] = useState("");
   const [deviceIdentifier] = useState(() => getDeviceIdentifier(deviceProp));
   const [deviceSecret, setDeviceSecretState] = useState(() => getDeviceSecret());
+
+  // The setup link's secret (#s=…) was saved by getDeviceSecret; drop it from the address bar.
+  useEffect(() => {
+    if (/(?:^#|&)s=/.test(window.location.hash)) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+  }, []);
 
   function handleDeviceSecretChange(v: string) {
     setDeviceSecretState(v);
@@ -125,7 +145,12 @@ export function KioskPage({ branches, deviceIdentifier: deviceProp }: KioskProps
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <PageHeader title={t("kioskMode")} description={t("description")} icon={TabletSmartphone} />
+      <PageHeader
+        title={t("kioskMode")}
+        description={t("description")}
+        icon={TabletSmartphone}
+        actions={canManageDevices ? <Link href="/kiosk/devices" className="ba-action">{tDevices("manageDevices")}</Link> : undefined}
+      />
 
       <Card>
         <CardContent className="pt-6">
@@ -153,7 +178,7 @@ export function KioskPage({ branches, deviceIdentifier: deviceProp }: KioskProps
               </div>
               {!deviceIdentifier && <p className="text-sm text-destructive text-center">{t("deviceMissing")}</p>}
               {!deviceSecret && <p className="text-sm text-destructive text-center">{t("deviceSecretMissing")}</p>}
-              {lookup?.error && <p className="text-sm text-destructive text-center">{lookup.error}</p>}
+              {lookup?.error && <p className="text-sm text-destructive text-center"><ServerError message={lookup.error} /></p>}
               <Button type="submit" size="lg" className="w-full h-14 text-base" disabled={pending || !branchId || !code || !pin || !deviceIdentifier || !deviceSecret}>
                 {pending ? <Loader2 className="h-5 w-5 animate-spin" /> : <><Search className="me-2 h-5 w-5" /> {t("findEmployee")}</>}
               </Button>
@@ -191,7 +216,7 @@ export function KioskPage({ branches, deviceIdentifier: deviceProp }: KioskProps
                 </Button>
               )}
 
-              {clockResult?.error && <p className="text-sm text-destructive text-center">{clockResult.error}</p>}
+              {clockResult?.error && <p className="text-sm text-destructive text-center"><ServerError message={clockResult.error} /></p>}
 
               <Button variant="ghost" size="sm" onClick={reset} className="w-full">
                 <RotateCcw className="me-1.5 h-3.5 w-3.5" /> {t("cancel")}

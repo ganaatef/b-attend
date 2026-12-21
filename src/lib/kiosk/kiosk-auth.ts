@@ -75,6 +75,7 @@ export async function validateKioskDevice(input: {
   if (device.branchId !== input.branchId) return { ok: false, code: "REJECTED" };
   if (device.status !== "ACTIVE") return { ok: false, code: "REJECTED" };
   if (device.revokedAt) return { ok: false, code: "REJECTED" };
+  if (device.enabled === false) return { ok: false, code: "REJECTED" };
 
   const secretOk = await verifyDeviceSecret(input.deviceSecret, device.secretHash);
   if (!secretOk) return { ok: false, code: "REJECTED" };

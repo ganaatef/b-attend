@@ -2372,6 +2372,8 @@ model KioskDevice {
   deviceIdentifier  String            @unique
   secretHash        String
   status            KioskDeviceStatus @default(ACTIVE)
+  /// Switched off from the admin page (kept registered, can be turned back on).
+  enabled           Boolean           @default(true)
   activatedAt       DateTime?
   revokedAt         DateTime?
   rotatedAt         DateTime?

@@ -1,6 +1,7 @@
 /** /kiosk — server entry */
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
+import { evaluatePermission } from "@/lib/auth/authorization";
 import { KioskPage } from "./KioskPage";
 import { NoAccess } from "@/components/ui-empty/NoAccess";
 
@@ -19,5 +20,9 @@ export default async function KioskRoute({
     where: { companyId: session.tenantId, deletedAt: null, status: "ACTIVE" },
     orderBy: { name: "asc" },
   });
-  return <KioskPage branches={branches} deviceIdentifier={deviceIdentifier} />;
+  const device = deviceIdentifier
+    ? await db.kioskDevice.findFirst({ where: { deviceIdentifier, companyId: session.tenantId, status: "ACTIVE" }, select: { branchId: true } })
+    : null;
+  const manage = await evaluatePermission({ companyId: session.tenantId, userId: session.sub, legacyRole: session.role, permission: "kiosk.manage" });
+  return <KioskPage branches={branches} deviceIdentifier={deviceIdentifier} deviceBranchId={device?.branchId} canManageDevices={manage.allowed} />;
 }
