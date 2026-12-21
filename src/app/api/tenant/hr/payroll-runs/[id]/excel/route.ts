@@ -43,6 +43,7 @@ const ARABIC_COLUMNS: Record<string, string> = {
   "Income Tax": "ضريبة الدخل",
   "Martyrs Fund": "صندوق الشهداء",
   "Employer Insurance": "تأمينات صاحب العمل",
+  "Paid by Company (insurance/tax)": "دفعته الشركة عن الموظف (تأمينات/ضرايب)",
   "Needs Accountant": "يتطلب مراجعة المحاسب",
   "Net Amount": "صافي المبلغ",
   "Status": "الحالة",

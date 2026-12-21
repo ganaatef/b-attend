@@ -2611,7 +2611,8 @@
     "otPendingMinutes": "{minutes} min",
     "otOpenRequest": "Open request",
     "ruleIncentives": "Company incentives",
-    "ruleDeductions": "Company penalties"
+    "ruleDeductions": "Company penalties",
+    "bankFile": "Salary payment file (bank/wallet/cash)"
   },
   "hrAdvances": {
     "title": "Salary Advances",

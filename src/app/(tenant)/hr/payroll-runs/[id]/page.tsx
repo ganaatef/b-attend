@@ -26,7 +26,7 @@ import {
 } from "../../actions";
 import { getLocale, getTranslations } from "next-intl/server";
 import { formatMoney } from "@/lib/money";
-import { CreditCard, Lock, CheckCircle, Clock, XCircle, Eye, Download, Info } from "lucide-react";
+import { CreditCard, Lock, CheckCircle, Clock, XCircle, Eye, Download, Info, Landmark } from "lucide-react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Banknote } from "lucide-react";
 import { StatCard, StatGrid } from "@/components/app/StatCard";
@@ -343,14 +343,21 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
         <StatCard label={t("netAmountMetric")} value={formatCurrency(totalNetAmount)} icon={WalletIcon} />
       </StatGrid>
 
-      {run.status === "LOCKED" && (
-        <div className="flex items-center gap-2">
-          <Link
-            href={`/api/tenant/hr/payroll-runs/${run.id}/excel`}
-            className="ba-action ba-action--ghost"
-          >
-            <Download className="h-3.5 w-3.5" /> {t("exportExcel")}
-          </Link>
+      {(run.status === "LOCKED" || (canManage && run.status === "APPROVED")) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {run.status === "LOCKED" && (
+            <Link
+              href={`/api/tenant/hr/payroll-runs/${run.id}/excel`}
+              className="ba-action ba-action--ghost"
+            >
+              <Download className="h-3.5 w-3.5" /> {t("exportExcel")}
+            </Link>
+          )}
+          {canManage && (
+            <a href={`/api/tenant/hr/payroll-runs/${run.id}/bank-file`} className="ba-action ba-action--ghost">
+              <Landmark className="h-3.5 w-3.5" /> {t("bankFile")}
+            </a>
+          )}
         </div>
       )}
 

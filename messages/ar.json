@@ -2611,7 +2611,8 @@
     "otPendingMinutes": "{minutes} دقيقة",
     "otOpenRequest": "فتح الطلب",
     "ruleIncentives": "حوافز اللائحة",
-    "ruleDeductions": "جزاءات اللائحة"
+    "ruleDeductions": "جزاءات اللائحة",
+    "bankFile": "ملف صرف المرتبات (بنك/محافظ/كاش)"
   },
   "hrAdvances": {
     "title": "السلف",
