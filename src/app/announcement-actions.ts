@@ -5,9 +5,10 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
+import { pushNotificationRows } from "@/lib/notifications/push";
 import { getSession } from "@/lib/auth/session";
 import { evaluatePermission } from "@/lib/auth/authorization";
-import { ANNOUNCEMENT_EVENTS, ANNOUNCEMENT_LIMIT, announcementAudience, announcementFingerprint, announcementManagerSelect, canManageAnnouncements, type AnnouncementKind } from "@/lib/notifications/announcements";
+import { ANNOUNCEMENT_EVENTS, ANNOUNCEMENT_LIMIT, announcementAudience, announcementFingerprint, announcementManagerSelect, canManageAnnouncements, type AnnouncementKind, type AnnouncementRecipient } from "@/lib/notifications/announcements";
 
 const audienceSchema = z.object({
   target: z.string().regex(/^[a-zA-Z0-9_-]+$/).max(100),
@@ -75,7 +76,7 @@ export async function sendAnnouncement(kind: AnnouncementKind, data: unknown, co
     if (!timingSafeEqual(Buffer.from(proof.signature, "hex"), Buffer.from(previewSignature(kind, actor.sub, proof), "hex"))) return fail("changed");
     const eventType = kind === "tenant" ? ANNOUNCEMENT_EVENTS[0] : ANNOUNCEMENT_EVENTS[1];
     const logId = `announcement_${id}`;
-    const result = await db.$transaction(async (tx): Promise<Result> => {
+    const committed = await db.$transaction(async (tx): Promise<Result & { newRecipients?: AnnouncementRecipient[] }> => {
       const now = new Date();
       const payloadHash = announcementFingerprint(kind, actor.sub, target, title, body, []);
       if (kind === "tenant") {
@@ -115,8 +116,27 @@ export async function sendAnnouncement(kind: AnnouncementKind, data: unknown, co
           companyId, userId, title, body, eventType, channel: "IN_APP", link: null,
         })),
       });
-      return { ok: true, count: users.length, id, fingerprint, expiresAt: proof.expiresAt, signature: proof.signature };
+      return { ok: true, count: users.length, id, fingerprint, expiresAt: proof.expiresAt, signature: proof.signature, newRecipients: users };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    const { newRecipients, ...result } = committed;
+    // Push is best effort and happens only after commit. In-app rows remain
+    // authoritative. Keep announcement content out of the lock-screen payload.
+    if (newRecipients?.length) {
+      const byCompany = new Map<string, AnnouncementRecipient[]>();
+      for (const recipient of newRecipients) {
+        const group = byCompany.get(recipient.companyId) ?? [];
+        group.push(recipient);
+        byCompany.set(recipient.companyId, group);
+      }
+      for (const [companyId, recipients] of byCompany) {
+        try {
+          pushNotificationRows(companyId, recipients.map(({ id: userId }) => ({ userId, eventType: "GENERIC", link: "/updates" })));
+        } catch {
+          // A blocked or misconfigured push worker must not turn a committed
+          // announcement into a reported failure or cause the batch to retry.
+        }
+      }
+    }
     if (result.ok) revalidatePath("/notifications");
     return result;
   } catch {
