@@ -1,8 +1,9 @@
 /** /hr/documents — Employee Documents list with CRUD + Excel export */
+import { addDocumentTypeAction, removeDocumentTypeAction } from "../actions";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
@@ -57,6 +58,7 @@ export default async function HrDocumentsPage() {
   });
 
   const expiringDocs = documents.filter((d) => d.status === "VALID" && d.expiryDate && new Date(d.expiryDate) <= thirtyDays);
+  const ownTypes = await db.companyDocumentType.findMany({ where: { companyId: session.tenantId! }, orderBy: { createdAt: "asc" } });
   const expiredDocs = documents.filter((d) => d.status === "EXPIRED");
   const missingDocs = documents.filter((d) => d.status === "MISSING");
 
@@ -101,6 +103,29 @@ export default async function HrDocumentsPage() {
         <StatCard label={t("missingDocuments")} value={missingDocs.length} icon={FileTextIcon} />
       </StatGrid>
 
+      {canManage && (
+        <Card className="border-border">
+          <CardContent className="space-y-3 p-4">
+            <div>
+              <p className="text-sm font-bold text-foreground">{t("ownTypesTitle")}</p>
+              <p className="text-xs text-muted-foreground">{t("ownTypesHint")}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {ownTypes.map((x) => (
+                <form key={x.id} action={removeDocumentTypeAction} className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/40 ps-3 text-sm">
+                  <input type="hidden" name="id" value={x.id} />{x.name}
+                  <button type="submit" aria-label={`${t("ownTypesRemove")} ${x.name}`} className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:text-destructive">×</button>
+                </form>
+              ))}
+            </div>
+            <form action={addDocumentTypeAction} className="flex max-w-md gap-2">
+              <input name="name" required minLength={2} maxLength={80} placeholder={t("ownTypesPlaceholder")} aria-label={t("ownTypesPlaceholder")} className="h-10 min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-sm" />
+              <button type="submit" className="ba-action">{t("ownTypesAdd")}</button>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
       <Card className="border-border">
         {documents.length === 0 ? (
           <EmptyState title={t("noDocuments")} description={t("emptyDescription")} icon={FileText} />
@@ -115,7 +140,7 @@ export default async function HrDocumentsPage() {
                       <FileText className={`h-4 w-4 ${isExpiring ? "text-amber-700" : "text-muted-foreground"}`} />
                     </div>
                     <div>
-                      <p className="font-medium text-foreground">{displayDocumentType(d.documentType, locale)}</p>
+                      <p className="font-medium text-foreground">{displayDocumentType(d.documentType, locale, d.customName)}</p>
                       <p className="text-xs text-muted-foreground">
                         {d.employee.fullName} ({d.employee.employeeCode}) · {d.documentNumber ?? "—"}
                         {d.employee.branch ? ` · ${d.employee.branch.name}` : ""}

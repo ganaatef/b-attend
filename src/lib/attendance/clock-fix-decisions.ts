@@ -82,14 +82,14 @@ export async function decideClockFixRequest(params: {
   if (req.requestedById === actor.userId) return { ok: false, error: "OWN_REQUEST" };
   const employee = await db.employee.findFirst({
     where: { id: req.employeeId, companyId, deletedAt: null },
-    select: { id: true, branchId: true, departmentId: true, userId: true },
+    select: { id: true, branchId: true, departmentId: true, userId: true, divisionId: true },
   });
   if (!employee) return { ok: false, error: "NOT_FOUND" };
   if ((await employeeLoginUserIds(companyId, employee.id, employee.userId)).includes(actor.userId)) return { ok: false, error: "OWN_REQUEST" };
   const branchId = req.branchId ?? employee.branchId;
   const authorization = await evaluatePermission({
     companyId, userId: actor.userId, legacyRole: actor.role, permission: "attendance.approve",
-    scope: { branchId, departmentId: employee.departmentId, targetUserId: employee.userId },
+    scope: { branchId, departmentId: employee.departmentId, targetUserId: employee.userId, divisionId: employee.divisionId },
   });
   if (!authorization.allowed) return { ok: false, error: "OUT_OF_SCOPE" };
   if (authorization.source === "legacy" && actor.role === "BRANCH_MANAGER") {

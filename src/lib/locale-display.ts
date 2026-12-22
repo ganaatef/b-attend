@@ -188,30 +188,47 @@ export function displayEmploymentType(type: string, locale?: string): string {
 
 /* ── Document type labels ── */
 export const documentTypeLabelsAr: Record<string, string> = {
-  NATIONAL_ID: "رقم الهوية",
+  NATIONAL_ID: "صورة البطاقة الشخصية",
+  BIRTH_CERTIFICATE: "شهادة الميلاد",
+  EDUCATION_CERTIFICATE: "شهادة المؤهل الدراسي",
+  MILITARY_STATUS: "موقف التجنيد",
+  CRIMINAL_RECORD: "صحيفة الحالة الجنائية (فيش وتشبيه)",
+  PERSONAL_PHOTOS: "صور شخصية",
+  WORK_STUB: "كعب العمل",
+  INSURANCE_PRINT: "برنت التأمينات",
+  INSURANCE_FORM: "استمارة التأمينات",
+  SKILL_CERTIFICATE: "شهادة قياس مستوى المهارة",
+  HEALTH_CERTIFICATE: "الشهادة الصحية",
+  MEDICAL_CERTIFICATE: "كشف طبي",
+  CONTRACT: "عقد العمل",
+  FOOD_SAFETY_CERTIFICATE: "شهادة سلامة غذاء",
+  WORK_PERMIT: "تصريح عمل (للأجانب)",
   PASSPORT: "جواز السفر",
-  WORK_PERMIT: "تصريح العمل",
-  HEALTH_CERTIFICATE: "شهادة صحية",
-  FOOD_SAFETY: "شهادة سلامة غذائية",
-  CONTRACT_DOC: "عقد",
-  INSURANCE: "استمارة التأمين",
-  MEDICAL: "شهادة طبية",
-  OTHER: "أخرى",
+  OTHER: "مستند تاني",
 };
 
 export const documentTypeLabelsEn: Record<string, string> = {
-  NATIONAL_ID: "National ID",
+  NATIONAL_ID: "National ID copy",
+  BIRTH_CERTIFICATE: "Birth certificate",
+  EDUCATION_CERTIFICATE: "Education certificate",
+  MILITARY_STATUS: "Military service status",
+  CRIMINAL_RECORD: "Criminal record certificate",
+  PERSONAL_PHOTOS: "Personal photos",
+  WORK_STUB: "Labour office work stub",
+  INSURANCE_PRINT: "Social insurance statement",
+  INSURANCE_FORM: "Social insurance form",
+  SKILL_CERTIFICATE: "Skill level certificate",
+  HEALTH_CERTIFICATE: "Health certificate",
+  MEDICAL_CERTIFICATE: "Medical check",
+  CONTRACT: "Employment contract",
+  FOOD_SAFETY_CERTIFICATE: "Food safety certificate",
+  WORK_PERMIT: "Work permit (non-Egyptians)",
   PASSPORT: "Passport",
-  WORK_PERMIT: "Work Permit",
-  HEALTH_CERTIFICATE: "Health Certificate",
-  FOOD_SAFETY: "Food Safety Certificate",
-  CONTRACT_DOC: "Contract",
-  INSURANCE: "Insurance Form",
-  MEDICAL: "Medical Certificate",
-  OTHER: "Other",
+  OTHER: "Another document",
 };
 
-export function displayDocumentType(type: string, locale?: string): string {
+export function displayDocumentType(type: string, locale?: string, customName?: string | null): string {
+  if (customName) return customName;
   if (locale === "ar") return documentTypeLabelsAr[type] ?? type.replace(/_/g, " ");
   return documentTypeLabelsEn[type] ?? type.replace(/_/g, " ");
 }
@@ -454,6 +471,17 @@ export const auditActionLabelsAr: Record<string, string> = {
   TASK_RECURRENCE_RESUMED: "تشغيل مهمة متكررة",
   TASK_TEMPLATE_CREATED: "إنشاء قالب مهمة",
   TASK_TEMPLATE_DELETED: "حذف قالب مهمة",
+  PENALTY_CASE_CREATED: "تسجيل مخالفة",
+  PENALTY_STATEMENT_GIVEN: "أقوال الموظف في مخالفة",
+  PENALTY_CASE_APPROVED: "اعتماد جزاء",
+  PENALTY_CASE_REJECTED: "رفض جزاء",
+  PENALTY_CASE_DEDUCTED: "خصم جزاء في مسير مرتبات",
+  PENALTY_POLICY_REPLACED: "تحديث لائحة الجزاءات",
+  PENALTY_POLICY_ITEM_SAVED: "تعديل بند في لائحة الجزاءات",
+  PENALTY_POLICY_ITEM_DELETED: "حذف بند من لائحة الجزاءات",
+  PENALTY_POLICY_FILE_UPLOADED: "رفع لائحة الجزاءات المعتمدة",
+  DOCUMENT_TYPE_ADDED: "إضافة مستند مطلوب",
+  DOCUMENT_TYPE_REMOVED: "حذف مستند مطلوب",
   EMPLOYEE_TRANSFERRED: "نقل موظف (فرع/قسم/إدارة)",
   TASK_REPORT_EXPORTED: "تصدير تقرير المهام",
   DIVISION_CREATED: "إنشاء إدارة",

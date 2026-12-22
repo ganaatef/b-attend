@@ -128,7 +128,7 @@ export default async function DashboardPage() {
   const displayName = locale === "ar" ? (currentUser?.name || session.name) : session.name;
 
   const canOpenLive = hasAnyScope(attendanceScopes);
-  const canReviewMissions = approvalScopes.tenant || approvalScopes.branchIds.length > 0 || approvalScopes.departmentIds.length > 0;
+  const canReviewMissions = hasAnyScope({ ...approvalScopes, self: false });
   // The approvals inbox still uses legacy role/managed-branch filtering. Only
   // link it here when the queue and the dashboard's approval scope coincide.
   const canOpenApprovalInbox = session.role === "COMPANY_OWNER" && approvalScopes.tenant;

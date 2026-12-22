@@ -18,6 +18,8 @@ export const ATTACHMENT_PURPOSE = {
   PAYMENT_RECEIPT: "PAYMENT_RECEIPT",
   /** A task brief from the manager or a completion file from the assignee. */
   TASK_FILE: "TASK_FILE",
+  /** The company's own penalty policy, readable by everyone who works there. */
+  COMPANY_POLICY: "COMPANY_POLICY",
 } as const;
 
 export type UploadError = "FILE_MISSING" | "FILE_TOO_LARGE" | "FILE_TYPE_NOT_ALLOWED";

@@ -129,9 +129,11 @@ export function overtimeDedupeKey(employeeId: string, dayKey: Date) {
 export function scopesAllowDecision(
   scopes: PermissionAccessScopes,
   level: OvertimeApproverLevel,
-  target: { branchId: string | null; departmentId: string | null },
+  target: { branchId: string | null; departmentId: string | null; divisionId?: string | null },
 ): boolean {
   if (scopes.tenant) return true;
+  // The manager of the employee's directorate counts as their direct manager.
+  if (level !== "HR" && target.divisionId && scopes.divisionIds?.includes(target.divisionId)) return true;
   if (level === "BRANCH") return Boolean(target.branchId && scopes.branchIds.includes(target.branchId));
   if (level === "DEPARTMENT") return Boolean(target.departmentId && scopes.departmentIds.includes(target.departmentId));
   return false;
@@ -148,6 +150,10 @@ export async function employeeLoginUserIds(companyId: string, employeeId: string
   const ids = new Set(linked.map((user) => user.id));
   if (employeeUserId) ids.add(employeeUserId);
   return [...ids];
+}
+
+async function employeeDivisionId(companyId: string, employeeId: string): Promise<string | null> {
+  return (await db.employee.findFirst({ where: { id: employeeId, companyId }, select: { divisionId: true } }))?.divisionId ?? null;
 }
 
 export async function overtimeDecisionBlock(params: {
@@ -168,7 +174,7 @@ export async function overtimeDecisionBlock(params: {
     legacyRole: params.actorRole,
     permission: "attendance.approve",
   });
-  const target = { branchId: params.requestBranchId ?? params.employee.branchId, departmentId: params.employee.departmentId };
+  const target = { branchId: params.requestBranchId ?? params.employee.branchId, departmentId: params.employee.departmentId, divisionId: await employeeDivisionId(params.companyId, params.employee.id) };
   return scopesAllowDecision(scopes, params.level, target) ? null : "OUT_OF_SCOPE";
 }
 
@@ -204,7 +210,7 @@ export async function overtimeDeciderRole(params: {
   });
   if (scopes.tenant) return { ok: true, role: "HR" };
   if (params.policy.steps === 2 && params.step >= 2) return { ok: false, block: "WAITING_FOR_HR" };
-  const target = { branchId: params.requestBranchId ?? params.employee.branchId, departmentId: params.employee.departmentId };
+  const target = { branchId: params.requestBranchId ?? params.employee.branchId, departmentId: params.employee.departmentId, divisionId: await employeeDivisionId(params.companyId, params.employee.id) };
   return scopesAllowDecision(scopes, params.policy.level, target) ? { ok: true, role: "MANAGER" } : { ok: false, block: "OUT_OF_SCOPE" };
 }
 
@@ -229,19 +235,21 @@ export async function overtimeApproverUserIds(params: {
   employee: { id: string; userId: string | null; branchId: string | null; departmentId: string | null };
 }): Promise<string[]> {
   const own = new Set(await employeeLoginUserIds(params.companyId, params.employee.id, params.employee.userId));
+  // Directorate managers may be plain employees with no role of their own.
+  const divisionManagerIds = (await db.division.findMany({ where: { companyId: params.companyId, active: true, managerUserId: { not: null } }, select: { managerUserId: true } })).flatMap((d) => d.managerUserId ?? []);
   const candidates = await db.user.findMany({
     where: {
       companyId: params.companyId,
       status: "ACTIVE",
       deletedAt: null,
-      OR: [{ role: { not: "EMPLOYEE" } }, { roleAssignments: { some: {} } }],
+      OR: [{ role: { not: "EMPLOYEE" } }, { roleAssignments: { some: {} } }, ...(divisionManagerIds.length ? [{ id: { in: divisionManagerIds } }] : [])],
     },
     select: { id: true, role: true },
     take: 500,
   });
   const levelMatch: string[] = [];
   const tenantWide: string[] = [];
-  const target = { branchId: params.employee.branchId, departmentId: params.employee.departmentId };
+  const target = { branchId: params.employee.branchId, departmentId: params.employee.departmentId, divisionId: await employeeDivisionId(params.companyId, params.employee.id) };
   for (const user of candidates) {
     if (own.has(user.id)) continue;
     const scopes = await getPermissionAccessScopes({

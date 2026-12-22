@@ -13,7 +13,7 @@ import { getSession } from "@/lib/auth/session";
 import { evaluatePermission } from "@/lib/auth/authorization";
 import { logTenantEvent } from "@/lib/auth/audit";
 import { canApproveAttendanceFor } from "@/lib/attendance/attendance-authz";
-import { createMissionRequest, MISSION_ERROR_MESSAGES } from "@/lib/attendance/missions";
+import { createMissionRequest, decideMission, MISSION_ERROR_MESSAGES } from "@/lib/attendance/missions";
 import { canCancelMission } from "@/lib/attendance/mission-rules";
 import { tenantYmd, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
@@ -91,7 +91,7 @@ export async function cancelMissionAction(missionId: string): Promise<MissionAct
     const s = await requireTenant();
     const mission = await db.missionRequest.findFirst({
       where: { id: missionId, companyId: s.tenantId },
-      include: { employee: { select: { userId: true, branchId: true, departmentId: true } } },
+      include: { employee: { select: { userId: true, branchId: true, departmentId: true, divisionId: true } } },
     });
     if (!mission) return { ok: false, errorCode: "NOT_FOUND", error: "Mission not found" };
     const isOwn = mission.employee.userId === s.sub;
@@ -124,29 +124,11 @@ export async function decideMissionAction(missionId: string, _prev: MissionActio
     const s = await requireTenant();
     const parsed = DecideSchema.safeParse({ decision: formData.get("decision"), notes: (formData.get("notes") as string | null) || undefined });
     if (!parsed.success) return { ok: false, errorCode: "INVALID", error: "Invalid decision" };
-    const mission = await db.missionRequest.findFirst({
-      where: { id: missionId, companyId: s.tenantId },
-      include: { employee: { select: { userId: true, branchId: true, departmentId: true } } },
-    });
-    if (!mission) return { ok: false, errorCode: "NOT_FOUND", error: "Mission not found" };
-    if (mission.status !== "PENDING") return { ok: false, errorCode: "NOT_PENDING", error: "Request is not pending" };
-    // Four-eyes: nobody decides their own mission.
-    if (mission.requestedById === s.sub || mission.employee.userId === s.sub) {
-      return { ok: false, errorCode: "OWN_REQUEST", error: "You cannot approve or reject your own request" };
+    const result = await decideMission({ companyId: s.tenantId, actor: { userId: s.sub, role: s.role, email: s.email }, missionId, approve: parsed.data.decision === "APPROVED", notes: parsed.data.notes || null });
+    if (!result.ok) {
+      const messages = { NOT_FOUND: "Mission not found", NOT_PENDING: "Request is not pending", OWN_REQUEST: "You cannot approve or reject your own request", OUT_OF_SCOPE: "You do not have permission to approve or reject this request" };
+      return { ok: false, errorCode: result.error === "OUT_OF_SCOPE" ? "FORBIDDEN" : result.error, error: messages[result.error] };
     }
-    if (!(await canApproveAttendanceFor({ companyId: s.tenantId, userId: s.sub, legacyRole: s.role, employee: mission.employee }))) {
-      return { ok: false, errorCode: "FORBIDDEN", error: "You do not have permission to approve or reject this request" };
-    }
-    const updated = await db.missionRequest.updateMany({
-      where: { id: mission.id, status: "PENDING" },
-      data: { status: parsed.data.decision, decidedById: s.sub, decidedAt: new Date(), decisionNotes: parsed.data.notes ?? null },
-    });
-    if (updated.count !== 1) return { ok: false, errorCode: "NOT_PENDING", error: "Request is not pending" };
-    await logTenantEvent({
-      companyId: s.tenantId, actorId: s.sub, actorEmail: s.email,
-      action: parsed.data.decision === "APPROVED" ? "MISSION_APPROVED" : "MISSION_REJECTED",
-      entityType: "MissionRequest", entityId: mission.id, reason: parsed.data.notes,
-    });
     revalidateMissions();
     return { ok: true };
   } catch (e) {

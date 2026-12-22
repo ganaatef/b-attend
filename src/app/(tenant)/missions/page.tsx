@@ -1,4 +1,5 @@
 /** /missions — off-site work days (مأمورية): employees ask, managers decide. */
+import { hasTeamAccess, teamEmployeeScopeWhere } from "@/lib/auth/employee-directory-scope";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { Prisma } from "@prisma/client";
@@ -50,14 +51,12 @@ export default async function MissionsPage({ searchParams }: { searchParams: Pro
       : Promise.resolve({ allowed: false }),
     getPermissionAccessScopes({ companyId: tid, userId: session.sub, legacyRole: session.role, permission: "attendance.approve" }),
   ]);
-  const canDecide = scopes.tenant || scopes.branchIds.length > 0 || scopes.departmentIds.length > 0;
+  const canDecide = hasTeamAccess(scopes);
 
   // Missions this user may decide: their approval scope, never their own.
   let teamWhere: Prisma.MissionRequestWhereInput | null = null;
   if (canDecide) {
-    const scopeFilter: Prisma.EmployeeWhereInput = scopes.tenant
-      ? {}
-      : { OR: [{ branchId: { in: scopes.branchIds } }, { departmentId: { in: scopes.departmentIds } }] };
+    const scopeFilter: Prisma.EmployeeWhereInput = teamEmployeeScopeWhere(scopes);
     teamWhere = {
       companyId: tid,
       status: status as (typeof STATUSES)[number],

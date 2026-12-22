@@ -4,6 +4,9 @@
  */
 
 import { db } from "@/lib/db";
+import { logTenantEvent } from "@/lib/auth/audit";
+import { notifyRequestCreated, notifyRequestDecided } from "@/lib/notifications/request-events";
+import { canApproveAttendanceFor } from "./attendance-authz";
 import { dayKeyFromYmd, normalizeDayKey, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { validateMissionDates, type MissionDateError } from "./mission-rules";
 
@@ -65,7 +68,41 @@ export async function createMissionRequest(input: {
       requestedById: input.requestedById,
     },
   });
+  await notifyRequestCreated({ companyId: input.companyId, employeeId: input.employeeId, kind: "MISSION", facts: { date: dates.startYmd, endDate: dates.endYmd, title: mission.location }, exclude: input.requestedById });
   return { ok: true as const, mission };
+}
+
+export type DecideMissionError = "NOT_FOUND" | "NOT_PENDING" | "OWN_REQUEST" | "OUT_OF_SCOPE";
+
+/** A manager approves or rejects a pending mission (website and staff app). */
+export async function decideMission(input: {
+  companyId: string;
+  actor: { userId: string; role: string; email: string };
+  missionId: string;
+  approve: boolean;
+  notes: string | null;
+}): Promise<{ ok: true } | { ok: false; error: DecideMissionError }> {
+  const { companyId, actor } = input;
+  const mission = await db.missionRequest.findFirst({
+    where: { id: input.missionId, companyId },
+    include: { employee: { select: { userId: true, branchId: true, departmentId: true, divisionId: true } } },
+  });
+  if (!mission) return { ok: false, error: "NOT_FOUND" };
+  if (mission.status !== "PENDING") return { ok: false, error: "NOT_PENDING" };
+  // Four-eyes: nobody decides their own mission.
+  if (mission.requestedById === actor.userId || mission.employee.userId === actor.userId) return { ok: false, error: "OWN_REQUEST" };
+  if (!(await canApproveAttendanceFor({ companyId, userId: actor.userId, legacyRole: actor.role, employee: mission.employee }))) return { ok: false, error: "OUT_OF_SCOPE" };
+  const updated = await db.missionRequest.updateMany({
+    where: { id: mission.id, companyId, status: "PENDING" },
+    data: { status: input.approve ? "APPROVED" : "REJECTED", decidedById: actor.userId, decidedAt: new Date(), decisionNotes: input.notes },
+  });
+  if (updated.count !== 1) return { ok: false, error: "NOT_PENDING" };
+  await logTenantEvent({
+    companyId, actorId: actor.userId, actorEmail: actor.email, action: input.approve ? "MISSION_APPROVED" : "MISSION_REJECTED",
+    entityType: "MissionRequest", entityId: mission.id, reason: input.notes ?? undefined,
+  });
+  await notifyRequestDecided({ companyId, employeeId: mission.employeeId, kind: "MISSION", approved: input.approve, facts: { date: ymdFromDayKey(mission.date), notes: input.notes } });
+  return { ok: true };
 }
 
 /** API / page shape of a mission. */

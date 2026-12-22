@@ -64,7 +64,7 @@ export default async function DocumentDetailPage({ params }: { params: Promise<{
         <Link href="/hr/documents" className="text-xs text-muted-foreground hover:text-foreground">{t("backToDocuments")}</Link>
         <div className="mt-1 flex items-center justify-between">
           <PageHeader
-            title={displayDocumentType(doc.documentType, locale)}
+            title={displayDocumentType(doc.documentType, locale, doc.customName)}
             description={<>{doc.employee.fullName} ({doc.employee.employeeCode})</>}
             icon={PageIcon}
           />

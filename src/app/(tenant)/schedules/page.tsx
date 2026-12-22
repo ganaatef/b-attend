@@ -1,4 +1,6 @@
 /** /schedules */
+import { hasTeamAccess, teamEmployeeScopeWhere } from "@/lib/auth/employee-directory-scope";
+import { getPermissionAccessScopes } from "@/lib/auth/authorization";
 import { getStatusLabel } from "@/lib/status-labels";
 import Link from "next/link";
 import { db } from "@/lib/db";
@@ -27,7 +29,11 @@ export default async function SchedulesPage({ searchParams }: { searchParams: Pr
   const tSwaps = await getTranslations("shiftSwaps");
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
-  if (session.role === "EMPLOYEE") return <NoAccess />;
+  // Plain employees get here only as a directorate manager, for their own people.
+  const teamScope = session.role === "EMPLOYEE"
+    ? await getPermissionAccessScopes({ companyId: session.tenantId, userId: session.sub, legacyRole: session.role, permission: "schedules.manage" })
+    : null;
+  if (teamScope && !hasTeamAccess(teamScope)) return <NoAccess />;
   const params = await searchParams;
   const timeZone = await getCompanyTimeZone(session.tenantId);
   const dayStr = params.date && isYmd(params.date) ? params.date : tenantYmd(new Date(), timeZone);
@@ -41,12 +47,14 @@ export default async function SchedulesPage({ searchParams }: { searchParams: Pr
 
   const scheduleWhere: any = { companyId: session.tenantId, date: { gte: date, lt: next } };
   if (isBranchManager) scheduleWhere.branchId = { in: managedBranchIds };
+  if (teamScope) scheduleWhere.employee = teamEmployeeScopeWhere(teamScope);
 
   const branchWhere: any = { companyId: session.tenantId, deletedAt: null };
   if (isBranchManager) branchWhere.id = { in: managedBranchIds };
 
   const empWhere: any = { companyId: session.tenantId, deletedAt: null };
   if (isBranchManager) empWhere.branchId = { in: managedBranchIds };
+  if (teamScope) Object.assign(empWhere, teamEmployeeScopeWhere(teamScope));
 
   const [schedules, branches, employees, policies, holiday] = await Promise.all([
     db.schedule.findMany({
@@ -77,7 +85,7 @@ export default async function SchedulesPage({ searchParams }: { searchParams: Pr
         actions={
           <>
             <Link href="/schedules/swaps" className="ba-action"><Repeat className="h-3.5 w-3.5" /> {tSwaps("linkLabel")}{pendingSwaps > 0 ? <span className="ms-1 rounded-full bg-amber-500 px-1.5 text-[11px] font-bold text-white">{pendingSwaps}</span> : null}</Link>
-            {!isBranchManager && <Link href="/schedules/bulk" className="ba-action"><Plus className="h-3.5 w-3.5" /> {t("bulkGenerate")}</Link>}
+            {!isBranchManager && !teamScope && <Link href="/schedules/bulk" className="ba-action"><Plus className="h-3.5 w-3.5" /> {t("bulkGenerate")}</Link>}
           </>
         }
       />

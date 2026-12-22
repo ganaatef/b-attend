@@ -21,3 +21,14 @@ export function hasEmployeeCreationScope(scopes: PermissionAccessScopes): boolea
   // A new employee does not have a target user yet: SELF cannot authorize creation.
   return scopes.tenant || scopes.branchIds.length > 0 || scopes.departmentIds.length > 0;
 }
+
+/** True when the scope reaches other people (SELF alone does not). */
+export function hasTeamAccess(scopes: PermissionAccessScopes): boolean {
+  return scopes.tenant || scopes.branchIds.length > 0 || scopes.departmentIds.length > 0 || (scopes.divisionIds?.length ?? 0) > 0;
+}
+
+/** Employees a team scope reaches: its branches, departments and directorates. */
+export function teamEmployeeScopeWhere(scopes: PermissionAccessScopes): Prisma.EmployeeWhereInput {
+  if (scopes.tenant) return {};
+  return { OR: [{ branchId: { in: scopes.branchIds } }, { departmentId: { in: scopes.departmentIds } }, { divisionId: { in: scopes.divisionIds ?? [] } }] };
+}

@@ -44,6 +44,7 @@ import {
   Shield,
   HandCoins,
   CalendarHeart,
+  Gavel,
   Scale,
   Plane,
 } from "lucide-react";
@@ -129,6 +130,7 @@ export const tenantManagementNavKeys: NavItem[] = [
   { href: "/hr/leaves", labelKey: "leaveManagement", icon: CalendarDays, permission: "leave.team.view", group: "hr" },
   { href: "/hr/contracts", labelKey: "contracts", icon: FileText, permission: "documents.manage", group: "hr" },
   { href: "/hr/documents", labelKey: "documents", icon: ClipboardList, permission: "documents.manage", group: "hr" },
+  { href: "/hr/penalties", hiddenForRoles: ["EMPLOYEE", "BRANCH_MANAGER"], labelKey: "penalties", icon: Gavel, permission: "payroll.manage", group: "hr" },
   { href: "/hr/warnings", hiddenForRoles: ["EMPLOYEE", "BRANCH_MANAGER"], labelKey: "warnings", icon: AlertTriangle, permission: "employees.edit", group: "hr" },
   { href: "/hr/training", labelKey: "training", icon: GraduationCap, permission: "training.manage", group: "hr" },
   { href: "/hr/assets", labelKey: "assets", icon: Package, permission: "assets.manage", group: "hr" },

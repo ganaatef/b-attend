@@ -5,6 +5,7 @@
  *  - an employee document (ID, contract…): someone who manages documents or
  *    may see that employee's sensitive data;
  *  - a task file: anyone who may see that task (see src/lib/tasks/access.ts).
+ *  - the company's penalty policy: anyone in the company.
  * All checks use the employee's branch/department scope. Everyone else gets
  * "not found".
  */
@@ -25,14 +26,15 @@ export async function canViewAttachment(viewer: AttachmentViewer, attachment: { 
   if (attachment.companyId !== viewer.companyId) return false;
   if (attachment.uploadedById && attachment.uploadedById === viewer.userId) return true;
   if (attachment.purpose === ATTACHMENT_PURPOSE.TASK_FILE) return attachment.id ? canViewTaskFile(viewer, attachment.id) : false;
+  if (attachment.purpose === ATTACHMENT_PURPOSE.COMPANY_POLICY) return true;
   if (!attachment.employeeId) return false;
   const employee = await db.employee.findFirst({
     where: { id: attachment.employeeId, companyId: viewer.companyId },
-    select: { branchId: true, departmentId: true, userId: true },
+    select: { branchId: true, departmentId: true, userId: true, divisionId: true },
   });
   if (!employee) return false;
   if (employee.userId && employee.userId === viewer.userId) return true;
-  const scope = { branchId: employee.branchId, departmentId: employee.departmentId, targetUserId: employee.userId };
+  const scope = { branchId: employee.branchId, departmentId: employee.departmentId, targetUserId: employee.userId, divisionId: employee.divisionId };
   const check = (permission: Parameters<typeof evaluatePermission>[0]["permission"]) =>
     evaluatePermission({ companyId: viewer.companyId, userId: viewer.userId, legacyRole: viewer.role, permission, scope });
   let decision;

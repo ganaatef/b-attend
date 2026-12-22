@@ -318,7 +318,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                   {documents.map((d) => (
                     <div key={d.id} className="ba-row flex items-center justify-between px-3 py-2 text-xs">
                       <div>
-                        <Link href={`/hr/documents/${d.id}`} className="font-medium text-foreground hover:underline">{displayDocumentType(d.documentType, locale)}</Link>
+                        <Link href={`/hr/documents/${d.id}`} className="font-medium text-foreground hover:underline">{displayDocumentType(d.documentType, locale, d.customName)}</Link>
                         <p className="text-muted-foreground">{d.documentNumber ?? "—"} {d.expiryDate ? `· ${tDocs("expiresLabel", { date: new Date(d.expiryDate).toLocaleDateString(dateLocale(locale)) })}` : ""}</p>
                         {d.attachmentId && <DocumentLink id={d.attachmentId} label={td("view")} />}
                       </div>

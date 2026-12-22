@@ -12,14 +12,16 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { markAllNotificationsReadAction, openNotificationAction } from "./actions";
 import { AnnouncementComposer } from "@/components/notifications/AnnouncementComposer";
+import { REQUEST_EVENTS } from "@/lib/notifications/request-events";
+import { penaltyLabel } from "@/lib/hr/penalty-policy";
 import { evaluatePermission } from "@/lib/auth/authorization";
 import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
-const KNOWN = new Set(["CLOCK_OUT_REQUESTED", "CLOCK_FIX_APPROVED", "CLOCK_FIX_REJECTED", "OVERTIME_REQUESTED", "OVERTIME_AWAITING_HR", "OVERTIME_APPROVED", "OVERTIME_REJECTED", "SHIFT_SWAP_ASKED", "SHIFT_SWAP_ACCEPTED", "SHIFT_SWAP_DECLINED", "SHIFT_SWAP_TO_APPROVE", "SHIFT_SWAP_APPROVED", "SHIFT_SWAP_REJECTED", "TASK_ASSIGNED", "TASK_DUE_SOON", "TASK_SUBMITTED", "TASK_CHANGES_REQUESTED", "TASK_APPROVED", "TASK_CLOSED_NOT_DONE", "TASK_CANCELLED"]);
+const KNOWN = new Set(["PENALTY_STATEMENT_ASKED", ...REQUEST_EVENTS, "CLOCK_OUT_REQUESTED", "CLOCK_FIX_APPROVED", "CLOCK_FIX_REJECTED", "OVERTIME_REQUESTED", "OVERTIME_AWAITING_HR", "OVERTIME_APPROVED", "OVERTIME_REJECTED", "SHIFT_SWAP_ASKED", "SHIFT_SWAP_ACCEPTED", "SHIFT_SWAP_DECLINED", "SHIFT_SWAP_TO_APPROVE", "SHIFT_SWAP_APPROVED", "SHIFT_SWAP_REJECTED", "TASK_ASSIGNED", "TASK_DUE_SOON", "TASK_SUBMITTED", "TASK_CHANGES_REQUESTED", "TASK_APPROVED", "TASK_CLOSED_NOT_DONE", "TASK_CANCELLED"]);
 
-function parseBody(body: string): { minutes?: number; notes?: string | null; comment?: string; date?: string; time?: string } {
+function parseBody(body: string): { minutes?: number; notes?: string | null; comment?: string; date?: string; time?: string; endDate?: string; days?: number; amount?: number; title?: string } {
   try {
     const value = JSON.parse(body);
     return value && typeof value === "object" ? value : {};
@@ -47,6 +49,16 @@ export default async function NotificationsPage() {
     where: { companyId: session.tenantId, deletedAt: null, status: "ACTIVE" },
     select: { id: true, name: true }, orderBy: { name: "asc" },
   }) : [];
+  const shortDay = (ymd?: string) => (ymd ? formatDayKey(dayKeyFromYmd(ymd), dtLocale, { day: "numeric", month: "long" }) : null);
+  // Requests: who (for the decider), what, when and the reason given.
+  const requestLine = (event: string, who: string, body: ReturnType<typeof parseBody>) => [
+    event.endsWith("_REQUESTED") || event === "PENALTY_STATEMENT_ASKED" ? who : null,
+    body.title,
+    body.endDate && body.endDate !== body.date ? `${shortDay(body.date)} ← ${shortDay(body.endDate)}` : shortDay(body.date),
+    event.startsWith("PENALTY_") && body.days !== undefined ? penaltyLabel(body.days, locale === "ar") : null,
+    body.amount ? body.amount.toLocaleString(dtLocale) : null,
+    body.notes,
+  ].filter(Boolean).join(" · ") || null;
   const unread = items.filter((item) => !item.isRead).length;
 
   return (
@@ -78,11 +90,12 @@ export default async function NotificationsPage() {
                     : event?.startsWith("TASK_") ? [item.title, body.comment].filter(Boolean).join(" — ")
                     : event === "CLOCK_OUT_REQUESTED"
                       ? t("CLOCK_OUT_REQUESTED_BODY", { name: item.title, date: body.date ? formatDayKey(dayKeyFromYmd(body.date), dtLocale, { day: "numeric", month: "long" }) : "—", time: wallTime(body.time, dtLocale) })
+                      : event && (event === "PENALTY_STATEMENT_ASKED" || (REQUEST_EVENTS as readonly string[]).includes(event)) ? requestLine(event, item.title, body)
                       : event?.startsWith("CLOCK_FIX_") ? null
                         // Data saved for the app is never shown as text.
                         : item.body.trim().startsWith("{") ? null : item.body;
-            const bad = event === "CLOCK_FIX_REJECTED" || event === "OVERTIME_REJECTED" || event === "TASK_CHANGES_REQUESTED" || event === "TASK_CANCELLED" || event === "TASK_CLOSED_NOT_DONE";
-            const good = event === "CLOCK_FIX_APPROVED" || event === "OVERTIME_APPROVED" || event === "TASK_APPROVED";
+            const bad = Boolean(event?.endsWith("_REJECTED")) || event === "PENALTY_APPROVED" || event === "CLOCK_FIX_REJECTED" || event === "OVERTIME_REJECTED" || event === "TASK_CHANGES_REQUESTED" || event === "TASK_CANCELLED" || event === "TASK_CLOSED_NOT_DONE";
+            const good = (Boolean(event?.endsWith("_APPROVED")) && event !== "PENALTY_APPROVED") || event === "CLOCK_FIX_APPROVED" || event === "OVERTIME_APPROVED" || event === "TASK_APPROVED";
             const Icon = bad ? XCircle : good ? CheckCheck : Clock3;
             const tone = bad ? "text-destructive bg-destructive/10" : good ? "text-emerald-700 bg-emerald-50" : "text-[#0b5cab] bg-[#1e88e5]/10";
             return (

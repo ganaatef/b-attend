@@ -60,7 +60,9 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
     );
   }
 
-  const canApprove = await hasHrPermission("APPROVE_LEAVE");
+  // A directorate manager decides for their people, never for themselves.
+  const canApprove = directorateFilter ? true : await hasHrPermission("APPROVE_LEAVE");
+  const self = await db.employee.findFirst({ where: { companyId: tid, userId: session.sub }, select: { id: true } });
   const canManageTypes = await hasHrPermission("MANAGE_LEAVE_TYPES");
   const canExport = await hasHrPermission("EXPORT_HR_EXCEL");
   const isBranchManager = session.role === "BRANCH_MANAGER";
@@ -186,7 +188,7 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge variant={lr.status === "APPROVED" ? "default" : "outline"} className={`text-xs ${requestStatusColor(lr.status)}`}>{getStatusLabel(lr.status, statusLocale)}</Badge>
-                        {canApprove && lr.status === "PENDING" && (
+                        {canApprove && lr.status === "PENDING" && lr.employee.id !== self?.id && (
                           <div className="flex gap-1">
                             <form action={async () => { "use server"; await approveLeaveRequestAction(lr.id); }}>
                               <button type="submit" className="inline-flex items-center gap-1 rounded-md bg-brand-success px-2 py-1 text-xs font-medium text-white hover:bg-brand-success/90">

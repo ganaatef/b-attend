@@ -12,6 +12,7 @@ import { applyLeaveBalanceChange, checkLeaveBalance, ensureLeaveBalances } from 
 import { leaveDayKeys, leaveYear } from "@/lib/hr/leave-rules";
 import { LEAVE_REQUEST_ERROR_MESSAGES } from "@/lib/hr/leave-requests";
 import { ymdFromDayKey } from "@/lib/time/tenant-time";
+import { notifyRequestDecided } from "@/lib/notifications/request-events";
 
 type Actor = { tenantId: string; userId: string; role: string; email: string };
 type Result = { ok: true; employeeId: string } | { ok: false; error: string };
@@ -21,7 +22,7 @@ export async function approveLeaveRequest(s: Actor, leaveRequestId: string): Pro
   if (!lr) return { ok: false, error: "Leave request not found" };
   const targetEmployee = await db.employee.findFirst({
     where: { id: lr.employeeId, companyId: s.tenantId, deletedAt: null },
-    select: { branchId: true, departmentId: true, userId: true },
+    select: { branchId: true, departmentId: true, userId: true, divisionId: true },
   });
   if (!targetEmployee) return { ok: false, error: "Employee not found" };
   const authorization = await evaluatePermission({
@@ -33,6 +34,7 @@ export async function approveLeaveRequest(s: Actor, leaveRequestId: string): Pro
       branchId: targetEmployee.branchId,
       departmentId: targetEmployee.departmentId,
       targetUserId: targetEmployee.userId,
+      divisionId: targetEmployee.divisionId,
     },
   });
   if (!authorization.allowed) return { ok: false, error: "Permission denied" };
@@ -84,6 +86,7 @@ export async function approveLeaveRequest(s: Actor, leaveRequestId: string): Pro
   if (!approved) return { ok: false, error: "Request is not pending" };
 
   await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "LEAVE_REQUEST_APPROVED", entityType: "LeaveRequest", entityId: leaveRequestId, reason: `${lr.daysCount} days approved` });
+  await notifyRequestDecided({ companyId: s.tenantId, employeeId: lr.employeeId, kind: "LEAVE", approved: true, facts: { date: ymdFromDayKey(lr.startDate), endDate: ymdFromDayKey(lr.endDate), days: lr.daysCount } });
   return { ok: true, employeeId: lr.employeeId };
 }
 
@@ -92,7 +95,7 @@ export async function rejectLeaveRequest(s: Actor, leaveRequestId: string, manag
   if (!lr) return { ok: false, error: "Leave request not found" };
   const targetEmployee = await db.employee.findFirst({
     where: { id: lr.employeeId, companyId: s.tenantId, deletedAt: null },
-    select: { branchId: true, departmentId: true, userId: true },
+    select: { branchId: true, departmentId: true, userId: true, divisionId: true },
   });
   if (!targetEmployee) return { ok: false, error: "Employee not found" };
   const authorization = await evaluatePermission({
@@ -104,6 +107,7 @@ export async function rejectLeaveRequest(s: Actor, leaveRequestId: string, manag
       branchId: targetEmployee.branchId,
       departmentId: targetEmployee.departmentId,
       targetUserId: targetEmployee.userId,
+      divisionId: targetEmployee.divisionId,
     },
   });
   if (!authorization.allowed) return { ok: false, error: "Permission denied" };
@@ -128,5 +132,6 @@ export async function rejectLeaveRequest(s: Actor, leaveRequestId: string, manag
   });
 
   await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "LEAVE_REQUEST_REJECTED", entityType: "LeaveRequest", entityId: leaveRequestId, reason: managerNotes || "Rejected" });
+  await notifyRequestDecided({ companyId: s.tenantId, employeeId: lr.employeeId, kind: "LEAVE", approved: false, facts: { date: ymdFromDayKey(lr.startDate), endDate: ymdFromDayKey(lr.endDate), days: lr.daysCount, notes: managerNotes || null } });
   return { ok: true, employeeId: lr.employeeId };
 }

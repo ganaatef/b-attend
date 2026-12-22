@@ -322,7 +322,7 @@ describe("directorates", () => {
     expect(attendance.departmentIds).not.toContain(ids.deptSales);
     expect((await evaluatePermission({ ...who, permission: "attendance.team.view", scope: { departmentId: ids.deptOps, targetUserId: ids.carol } })).allowed).toBe(true);
     expect((await evaluatePermission({ ...who, permission: "attendance.team.view", scope: { departmentId: ids.deptSales, targetUserId: ids.outsider } })).allowed).toBe(false);
-    expect((await evaluatePermission({ ...who, permission: "leave.approve", scope: { departmentId: ids.deptOps, targetUserId: ids.carol } })).allowed).toBe(false);
+    expect((await evaluatePermission({ ...who, permission: "leave.approve", scope: { departmentId: ids.deptOps, targetUserId: ids.carol } })).allowed).toBe(true);
     // Someone added to the directorate directly (no department in it) is covered by person.
     expect((await setDivisionMembers(ids.tenant, ids.division, [ids.outsiderEmp], [])).ok).toBe(true);
     expect((await evaluatePermission({ ...who, permission: "employees.view", scope: { departmentId: ids.deptSales, targetUserId: ids.outsider } })).allowed).toBe(true);
@@ -331,10 +331,10 @@ describe("directorates", () => {
     expect(viewScope.divisionIds).toEqual([ids.division]);
     const listed = await db.employee.findMany({ where: employeeDirectoryWhere(ids.tenant, ids.bassem, viewScope)!, select: { id: true } });
     expect(listed.map((e) => e.id)).toEqual(expect.arrayContaining([ids.outsiderEmp, ids.carolEmp, ids.amiraEmp]));
-    expect((await getPermissionAccessScopes({ ...who, permission: "leave.approve" })).divisionIds ?? []).toEqual([]);
+    expect((await getPermissionAccessScopes({ ...who, permission: "payroll.manage" })).divisionIds ?? []).toEqual([]);
     await setDivisionMembers(ids.tenant, ids.division, [], [ids.outsiderEmp]);
     expect(await getEffectivePermissions(who)).toEqual(expect.arrayContaining(["tasks.view", "attendance.team.view"]));
-    expect(await getEffectivePermissions(who)).not.toContain("leave.approve");
+    expect(await getEffectivePermissions(who)).not.toContain("payroll.manage");
     // Switching the directorate off removes the manager's reach.
     await updateDivision(ids.tenant, ids.division, { active: false });
     expect(await createTask(actors.bassem, { title: "x", assigneeEmployeeId: ids.carolEmp })).toEqual({ ok: false, error: "OUT_OF_SCOPE" });

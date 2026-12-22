@@ -11,7 +11,7 @@ import { NoAccess } from "@/components/ui-empty/NoAccess";
 import { DocumentLink } from "@/components/forms/DocumentLink";
 import { getStatusLabel } from "@/lib/status-labels";
 import { displayDocumentType, dateLocale } from "@/lib/locale-display";
-import { EMPLOYEE_DOCUMENT_TYPES } from "@/lib/hr/employee-documents";
+import { documentChoices } from "@/lib/hr/employee-documents";
 import { UploadForm } from "./UploadForm";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +38,7 @@ export default async function MyDocumentsPage() {
     where: { companyId: session.tenantId, employeeId: user.employeeId },
     orderBy: { createdAt: "desc" },
   });
-  const types = EMPLOYEE_DOCUMENT_TYPES.map((value) => ({ value, label: displayDocumentType(value, locale) }));
+  const types = (await documentChoices(session.tenantId)).map((x) => ({ value: x.value, label: locale === "ar" ? x.ar : x.en }));
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -59,7 +59,7 @@ export default async function MyDocumentsPage() {
                 <div key={d.id} className="space-y-2 py-3">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <p className="font-medium text-foreground">{displayDocumentType(d.documentType, locale)}</p>
+                      <p className="font-medium text-foreground">{displayDocumentType(d.documentType, locale, d.customName)}</p>
                       <p className="text-xs text-muted-foreground">
                         {d.documentNumber ?? "—"}
                         {d.expiryDate ? ` · ${new Date(d.expiryDate).toLocaleDateString(dateLocale(locale))}` : ""}

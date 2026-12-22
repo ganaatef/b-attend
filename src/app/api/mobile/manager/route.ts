@@ -8,6 +8,7 @@ import { requireMobileEmployee } from "@/lib/auth/mobile";
 import { hasTeam, managerActor, managerInbox, managerScopes } from "@/lib/mobile/manager";
 import { hasTeamScope, loadTaskScopes, teamTaskWhere } from "@/lib/tasks/access";
 import { db } from "@/lib/db";
+import { getPermissionAccessScopes } from "@/lib/auth/authorization";
 
 export async function GET(request: NextRequest) {
   const context = await requireMobileEmployee(request);
@@ -15,6 +16,7 @@ export async function GET(request: NextRequest) {
   const actor = await managerActor(context);
   if (!actor) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   const scopes = await managerScopes(actor);
+  const attendance = await getPermissionAccessScopes({ companyId: actor.companyId, userId: actor.userId, legacyRole: actor.role, permission: "attendance.team.view" });
   const can = {
     overtime: hasTeam(scopes.overtime),
     leave: hasTeam(scopes.leave),
@@ -22,6 +24,10 @@ export async function GET(request: NextRequest) {
     swaps: hasTeam(scopes.swaps),
     employees: hasTeam(scopes.employees),
     tasks: false,
+    // The team tab: today's attendance, the week's shifts, penalties.
+    today: hasTeam(attendance),
+    schedule: hasTeam(scopes.swaps),
+    penalties: hasTeam(scopes.overtime),
   };
   // Tasks: anyone who may assign/review tasks (branch, department or directorate managers, HR, owner).
   const taskScopes = await loadTaskScopes(actor);

@@ -12,14 +12,14 @@ export async function canApproveAttendanceFor(input: {
   companyId: string;
   userId: string;
   legacyRole: string;
-  employee: { branchId: string | null; departmentId: string | null; userId: string | null };
+  employee: { branchId: string | null; departmentId: string | null; userId: string | null; divisionId?: string | null };
 }): Promise<boolean> {
   const decision = await evaluatePermission({
     companyId: input.companyId,
     userId: input.userId,
     legacyRole: input.legacyRole,
     permission: "attendance.approve",
-    scope: { branchId: input.employee.branchId, departmentId: input.employee.departmentId, targetUserId: input.employee.userId },
+    scope: { branchId: input.employee.branchId, departmentId: input.employee.departmentId, targetUserId: input.employee.userId, divisionId: input.employee.divisionId },
   });
   if (!decision.allowed) return false;
   if (decision.source === "legacy" && input.legacyRole === "BRANCH_MANAGER") {

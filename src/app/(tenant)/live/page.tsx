@@ -1,4 +1,5 @@
 /** /live — Live attendance feed for today. */
+import { hasTeamAccess, teamEmployeeScopeWhere } from "@/lib/auth/employee-directory-scope";
 import { getStatusLabel } from "@/lib/status-labels";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
@@ -127,7 +128,7 @@ export default async function LivePage() {
     legacyRole: session.role,
     permission: "attendance.approve",
   });
-  const canRecord = approveScopes.tenant || approveScopes.branchIds.length > 0 || approveScopes.departmentIds.length > 0;
+  const canRecord = hasTeamAccess(approveScopes);
   const [recordEmployees, recordBranches] = canRecord
     ? await Promise.all([
         db.employee.findMany({
@@ -136,7 +137,7 @@ export default async function LivePage() {
             deletedAt: null,
             status: "ACTIVE",
             NOT: { userId: session.sub },
-            ...(approveScopes.tenant ? {} : { OR: [{ branchId: { in: approveScopes.branchIds } }, { departmentId: { in: approveScopes.departmentIds } }] }),
+            ...teamEmployeeScopeWhere(approveScopes),
           },
           select: { id: true, fullName: true, arabicName: true, employeeCode: true, branchId: true },
           orderBy: { fullName: "asc" },

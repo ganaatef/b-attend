@@ -6,6 +6,7 @@
 
 import type { Prisma, PrismaClient, SalaryAdvanceStatus } from "@prisma/client";
 import { db } from "@/lib/db";
+import { notifyRequestCreated, notifyRequestDecided } from "@/lib/notifications/request-events";
 import { monthKeyBounds } from "@/lib/time/tenant-time";
 import { checkAdvanceAmount, monthlySalaryBasis } from "./salary-advance-rules";
 
@@ -78,6 +79,9 @@ export async function createSalaryAdvance(input: CreateAdvanceInput) {
         : { status: "PENDING" as const }),
     },
   });
+  if (advance.status === "PENDING") {
+    await notifyRequestCreated({ companyId: input.companyId, employeeId: input.employeeId, kind: "ADVANCE", facts: { amount: advance.amount }, exclude: input.requestedById });
+  }
   return { ok: true as const, advance };
 }
 
@@ -100,6 +104,10 @@ export async function decideSalaryAdvance(input: {
       deductMonth: input.decision === "APPROVED" ? input.deductMonth ?? null : null,
     },
   });
+  if (result.count === 1) {
+    const advance = await db.salaryAdvance.findFirst({ where: { id: input.advanceId, companyId: input.companyId }, select: { employeeId: true, amount: true } });
+    if (advance) await notifyRequestDecided({ companyId: input.companyId, employeeId: advance.employeeId, kind: "ADVANCE", approved: input.decision === "APPROVED", facts: { amount: advance.amount, notes: input.decisionNote?.trim() || null } });
+  }
   return result.count === 1;
 }
 

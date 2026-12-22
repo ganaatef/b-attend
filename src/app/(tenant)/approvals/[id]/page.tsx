@@ -17,6 +17,7 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { CLOCK_FIX_TYPES, resolveClockFix } from "@/lib/attendance/clock-fix-decisions";
 import { overtimeDeciderRole, overtimeRequestPolicy } from "@/lib/attendance/overtime-requests";
 import { CheckSquare as PageIcon } from "lucide-react";
+import { canApproveAttendanceFor } from "@/lib/attendance/attendance-authz";
 import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +34,9 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
     include: { employee: { include: { branch: true } }, branch: true },
   });
   if (!req) notFound();
+  // Only the person it is about and those who may decide it can open it.
+  const inScope = req.employee ? await canApproveAttendanceFor({ companyId: session.tenantId, userId: session.sub, legacyRole: session.role, employee: req.employee }) : false;
+  if (!inScope && req.requestedById !== session.sub && req.employee?.userId !== session.sub) notFound();
 
   const isOvertime = req.type === "OVERTIME";
   const overtimeSettings = isOvertime
@@ -55,7 +59,7 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
   const twoStep = isOvertime && overtimePolicy.steps === 2;
   const canDecide = isOvertime
     ? overtimeDecider?.ok === true
-    : (session.role === "COMPANY_OWNER" || session.role === "HR_ADMIN" || session.role === "BRANCH_MANAGER") && req.employee?.userId !== session.sub;
+    : inScope && req.employee?.userId !== session.sub;
   const deciderId = req.approvedById ?? req.rejectedById;
   const [requester, decider, firstApprover] = await Promise.all([
     req.requestedById ? db.user.findFirst({ where: { id: req.requestedById, companyId: session.tenantId }, select: { name: true } }) : null,

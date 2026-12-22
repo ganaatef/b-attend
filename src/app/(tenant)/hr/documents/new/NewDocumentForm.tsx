@@ -17,7 +17,7 @@ import { ServerError } from "@/components/forms/ServerError";
 
 type EmployeeOption = { id: string; label: string };
 
-export default function NewDocumentForm({ employees, defaultEmployeeId }: { employees: EmployeeOption[]; defaultEmployeeId?: string }) {
+export default function NewDocumentForm({ employees, types, defaultEmployeeId }: { employees: EmployeeOption[]; types: Array<{ value: string; label: string }>; defaultEmployeeId?: string }) {
   const router = useRouter();
   const t = useTranslations("hrDocuments");
   const tc = useTranslations("common");
@@ -63,15 +63,7 @@ export default function NewDocumentForm({ employees, defaultEmployeeId }: { empl
               <div className="space-y-1.5">
                 <Label htmlFor="documentType">{t("documentTypeLabel")}</Label>
                 <select id="documentType" name="documentType" className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm" required>
-                  <option value="NATIONAL_ID">{t("nationalId")}</option>
-                  <option value="PASSPORT">{t("passport")}</option>
-                  <option value="WORK_PERMIT">{t("workPermit")}</option>
-                  <option value="HEALTH_CERTIFICATE">{t("healthCertificate")}</option>
-                  <option value="FOOD_SAFETY_CERTIFICATE">{t("foodSafetyCertificate")}</option>
-                  <option value="CONTRACT">{t("contract")}</option>
-                  <option value="INSURANCE_FORM">{t("insuranceForm")}</option>
-                  <option value="MEDICAL_CERTIFICATE">{t("medicalCertificate")}</option>
-                  <option value="OTHER">{t("other")}</option>
+                  {types.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
                 </select>
               </div>
             </div>

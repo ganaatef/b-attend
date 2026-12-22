@@ -403,34 +403,37 @@ model PlatformUser {
 }
 
 model Tenant {
-  fileAttachments FileAttachment[]
-  tasks           Task[]
-  divisions       Division[]
-  taskTemplates   TaskTemplate[]
-  taskRecurrences TaskRecurrence[]
-  id              String           @id @default(cuid())
-  name            String
-  nameAr          String?
-  slug            String           @unique
-  ownerEmail      String
-  ownerName       String
-  ownerPhone      String
-  businessType    BusinessType     @default(OTHER)
-  employeesCount  Int              @default(0)
-  branchesCount   Int              @default(0)
-  city            String?
-  status          TenantStatus     @default(PENDING_ACTIVATION)
-  preferredPlanId String?
-  preferredPlan   Plan?            @relation("TenantPreferredPlan", fields: [preferredPlanId], references: [id])
-  billingCycle    BillingCycle     @default(MONTHLY)
-  message         String?
-  activatedAt     DateTime?
-  suspendedAt     DateTime?
-  cancelledAt     DateTime?
-  rejectedAt      DateTime?
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
-  deletedAt       DateTime?
+  fileAttachments      FileAttachment[]
+  tasks                Task[]
+  divisions            Division[]
+  taskTemplates        TaskTemplate[]
+  taskRecurrences      TaskRecurrence[]
+  penaltyPolicyItems   PenaltyPolicyItem[]
+  penaltyCases         PenaltyCase[]
+  documentRequirements CompanyDocumentType[]
+  id                   String                @id @default(cuid())
+  name                 String
+  nameAr               String?
+  slug                 String                @unique
+  ownerEmail           String
+  ownerName            String
+  ownerPhone           String
+  businessType         BusinessType          @default(OTHER)
+  employeesCount       Int                   @default(0)
+  branchesCount        Int                   @default(0)
+  city                 String?
+  status               TenantStatus          @default(PENDING_ACTIVATION)
+  preferredPlanId      String?
+  preferredPlan        Plan?                 @relation("TenantPreferredPlan", fields: [preferredPlanId], references: [id])
+  billingCycle         BillingCycle          @default(MONTHLY)
+  message              String?
+  activatedAt          DateTime?
+  suspendedAt          DateTime?
+  cancelledAt          DateTime?
+  rejectedAt           DateTime?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  deletedAt            DateTime?
 
   subscription Subscription?
   invoices     Invoice[]
@@ -813,6 +816,8 @@ model MobilePhoneChallenge {
 }
 
 model CompanySettings {
+  /// The company's own signed penalty policy (PDF or photo), readable by its staff.
+  penaltyPolicyFileId             String?
   /// This company's statutory payroll setup (JSON, see src/lib/hr/statutory-config.ts). Null = not set up.
   statutoryConfig                 String?
   id                              String                @id @default(cuid())
@@ -1020,6 +1025,7 @@ model Employee {
   payrollAdjustments               PayrollAdjustment[]
   salaryAdvances                   SalaryAdvance[]
   missionRequests                  MissionRequest[]
+  penaltyCases                     PenaltyCase[]
   assignedTasks                    Task[]
 
   @@unique([companyId, employeeCode])
@@ -1641,6 +1647,14 @@ enum DocumentType {
   INSURANCE_FORM
   MEDICAL_CERTIFICATE
   OTHER
+  BIRTH_CERTIFICATE
+  EDUCATION_CERTIFICATE
+  MILITARY_STATUS
+  CRIMINAL_RECORD
+  PERSONAL_PHOTOS
+  WORK_STUB
+  INSURANCE_PRINT
+  SKILL_CERTIFICATE
 }
 
 enum DocumentStatus {
@@ -1885,6 +1899,8 @@ model EmployeeDocument {
   employeeId     String
   employee       Employee        @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   documentType   DocumentType
+  /// The company's own document name (documentType is then OTHER).
+  customName     String?
   documentNumber String?
   issueDate      DateTime?
   expiryDate     DateTime?
@@ -2864,4 +2880,71 @@ model TaskRecurrence {
   updatedAt           DateTime      @updatedAt
 
   @@index([companyId, active])
+}
+
+/// A hiring document one company asks for, on top of the usual Egyptian ones.
+model CompanyDocumentType {
+  id        String   @id @default(cuid())
+  companyId String
+  tenant    Tenant   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name      String
+  createdAt DateTime @default(now())
+
+  @@unique([companyId, name])
+}
+
+/// One violation in the company's penalty policy and what it costs each time
+/// it is repeated within a year. Lateness and absence stay in AttendanceRule.
+model PenaltyPolicyItem {
+  id        String        @id @default(cuid())
+  companyId String
+  tenant    Tenant        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  category  String
+  title     String
+  /// Days of basic pay for the 1st, 2nd, 3rd… time (0 = written warning).
+  steps     Float[]
+  sortOrder Int           @default(0)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  cases     PenaltyCase[]
+
+  @@unique([companyId, title])
+  @@index([companyId, sortOrder])
+}
+
+enum PenaltyCaseStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// A manager's penalty proposal for one employee. The employee writes their
+/// statement, HR decides, and pay changes only through the linked adjustment.
+model PenaltyCase {
+  id                String             @id @default(cuid())
+  companyId         String
+  tenant            Tenant             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  employeeId        String
+  employee          Employee           @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  policyItemId      String?
+  policyItem        PenaltyPolicyItem? @relation(fields: [policyItemId], references: [id], onDelete: SetNull)
+  title             String
+  details           String?
+  occurredOn        DateTime
+  occurrence        Int                @default(1)
+  days              Float              @default(0)
+  employeeStatement String?
+  statementAt       DateTime?
+  status            PenaltyCaseStatus  @default(PENDING)
+  requestedById     String
+  decidedById       String?
+  decidedAt         DateTime?
+  decisionNotes     String?
+  warningId         String?
+  adjustmentId      String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([companyId, status])
+  @@index([companyId, employeeId, occurredOn])
 }

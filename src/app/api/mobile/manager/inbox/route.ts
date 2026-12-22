@@ -1,16 +1,17 @@
 /**
  * B-Attend Staff (managers): requests waiting for me.
- * GET  — overtime, leave, salary advances and shift swaps in my scope (never my own).
+ * GET ?view=history — decisions of the last 60 days on my team's requests.
+ * GET  — overtime, clock fixes, missions, leave, salary advances and shift swaps in my scope (never my own).
  * POST — decide one: { kind, id, decision: "APPROVE" | "REJECT", notes?, minutes? }.
  *        A rejection needs a reason; minutes (overtime) can only be lowered.
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { requireMobileEmployee } from "@/lib/auth/mobile";
-import { managerActor, managerDecide, managerInbox, managerScopes } from "@/lib/mobile/manager";
+import { managerActor, managerDecide, managerHistory, managerInbox, managerScopes } from "@/lib/mobile/manager";
 
 const Body = z.object({
-  kind: z.enum(["OVERTIME", "LEAVE", "ADVANCE", "SWAP", "CLOCK_FIX"]),
+  kind: z.enum(["OVERTIME", "LEAVE", "ADVANCE", "SWAP", "CLOCK_FIX", "MISSION"]),
   id: z.string().min(1),
   decision: z.enum(["APPROVE", "REJECT"]),
   notes: z.string().trim().max(500).nullish(),
@@ -22,7 +23,9 @@ export async function GET(request: NextRequest) {
   if (!context) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   const actor = await managerActor(context);
   if (!actor) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
-  return NextResponse.json({ items: await managerInbox(actor, await managerScopes(actor)) });
+  const scopes = await managerScopes(actor);
+  if (request.nextUrl.searchParams.get("view") === "history") return NextResponse.json({ items: await managerHistory(actor, scopes) });
+  return NextResponse.json({ items: await managerInbox(actor, scopes) });
 }
 
 export async function POST(request: NextRequest) {

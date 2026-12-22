@@ -10,6 +10,7 @@
  * All actions enforce HR permissions + tenant session + companyId scoping.
  */
 
+import { resolveDocumentChoice } from "@/lib/hr/employee-documents";
 import { revalidatePath } from "next/cache";
 import { addDaysYmd, dayKeyFromYmd, monthKeyBounds, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { loadHolidayYmds } from "@/lib/attendance/holidays";
@@ -413,7 +414,7 @@ export async function terminateContractAction(contractId: string, reason?: strin
 
 const DocumentSchema = z.object({
   employeeId: z.string().min(1, "Employee is required"),
-  documentType: z.enum(["NATIONAL_ID", "PASSPORT", "WORK_PERMIT", "HEALTH_CERTIFICATE", "FOOD_SAFETY_CERTIFICATE", "CONTRACT", "INSURANCE_FORM", "MEDICAL_CERTIFICATE", "OTHER"]),
+  documentType: z.string().min(1).max(200),
   documentNumber: z.string().optional(),
   issueDate: z.string().optional(),
   expiryDate: z.string().optional(),
@@ -438,6 +439,8 @@ export async function createDocumentAction(prev: any, formData: FormData) {
     if (!emp) return { ok: false, error: "Employee not found" };
     if (!await hasPermission(s, "MANAGE_DOCUMENTS", { branchId: emp.branchId, departmentId: emp.departmentId, targetUserId: emp.userId })) return { ok: false, error: "Permission denied" };
 
+    const choice = await resolveDocumentChoice(s.tenantId, parsed.data.documentType);
+    if (!choice) return { ok: false, error: "Invalid data" };
     const upload = await documentFromForm(formData);
     if (!upload.ok) return { ok: false, error: UPLOAD_ERROR_MESSAGES[upload.code] };
     const doc = await db.$transaction(async (tx) => {
@@ -448,7 +451,7 @@ export async function createDocumentAction(prev: any, formData: FormData) {
         data: {
           companyId: s.tenantId,
           employeeId: parsed.data.employeeId,
-          documentType: parsed.data.documentType,
+          ...choice,
           documentNumber: parsed.data.documentNumber || null,
           issueDate: parsed.data.issueDate ? new Date(parsed.data.issueDate) : null,
           expiryDate: parsed.data.expiryDate ? new Date(parsed.data.expiryDate) : null,
@@ -2276,4 +2279,24 @@ export async function cancelPayrollAdjustmentAction(adjustmentId: string) {
     console.error("[actions] cancelPayrollAdjustmentAction failed:", e);
     return { ok: false, error: "An unexpected error occurred. Please try again." };
   }
+}
+
+/** Documents this company asks new hires for, on top of the built-in list. */
+export async function addDocumentTypeAction(formData: FormData): Promise<void> {
+  const s = await requireHrSession();
+  if (!await hasPermission(s, "MANAGE_DOCUMENTS")) return;
+  const name = String(formData.get("name") ?? "").trim().slice(0, 80);
+  if (name.length < 2 || (await db.companyDocumentType.count({ where: { companyId: s.tenantId } })) >= 50) return;
+  await db.companyDocumentType.upsert({ where: { companyId_name: { companyId: s.tenantId, name } }, create: { companyId: s.tenantId, name }, update: {} });
+  await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "DOCUMENT_TYPE_ADDED", entityType: "CompanyDocumentType", reason: name });
+  revalidatePath("/hr/documents");
+}
+
+/** Documents already uploaded under it keep their name. */
+export async function removeDocumentTypeAction(formData: FormData): Promise<void> {
+  const s = await requireHrSession();
+  if (!await hasPermission(s, "MANAGE_DOCUMENTS")) return;
+  const removed = await db.companyDocumentType.deleteMany({ where: { id: String(formData.get("id") ?? ""), companyId: s.tenantId } });
+  if (removed.count) await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "DOCUMENT_TYPE_REMOVED", entityType: "CompanyDocumentType" });
+  revalidatePath("/hr/documents");
 }

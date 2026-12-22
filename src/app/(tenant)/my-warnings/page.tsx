@@ -1,4 +1,8 @@
+import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
+import { submitPenaltyStatement } from "@/lib/hr/penalty-cases";
+import { penaltyLabel } from "@/lib/hr/penalty-policy";
+import { formatDayKey } from "@/lib/time/tenant-time";
 import { getSession } from "@/lib/auth/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -53,6 +57,8 @@ export default async function MyWarningsPage() {
     orderBy: { date: "desc" },
   });
 
+  const [tp, openCases] = await Promise.all([getTranslations("penalties"), db.penaltyCase.findMany({ where: { companyId: session.tenantId, employeeId, status: "PENDING" }, orderBy: { createdAt: "desc" } })]);
+
   const statusBadge = (status: string) => {
     switch (status) {
       case "OPEN":
@@ -90,6 +96,32 @@ export default async function MyWarningsPage() {
         description={t("myWarningsSubtitle")}
         icon={PageIcon}
       />
+
+      {openCases.map((c) => (
+        <Card key={c.id} className="border-amber-300/70">
+          <CardContent className="space-y-3 p-5">
+            <div>
+              <p className="text-xs font-semibold text-amber-800">{tp("yourSideTitle")}</p>
+              <p className="font-bold text-foreground">{c.title}</p>
+              <p className="text-xs text-muted-foreground">{formatDayKey(c.occurredOn, locale === "ar" ? "ar-EG" : "en-GB", { weekday: "long", day: "numeric", month: "long" })} · {penaltyLabel(c.days, locale === "ar")}</p>
+              {c.details && <p className="mt-1 text-sm">{c.details}</p>}
+            </div>
+            <form action={async (formData: FormData) => {
+              "use server";
+              const s = await getSession();
+              if (!s?.tenantId || s.kind !== "tenant") return;
+              const me = await db.user.findUnique({ where: { id: s.sub }, select: { employeeId: true } });
+              if (!me?.employeeId) return;
+              await submitPenaltyStatement({ companyId: s.tenantId, employeeId: me.employeeId, caseId: String(formData.get("id") ?? ""), statement: String(formData.get("statement") ?? ""), userId: s.sub, email: s.email });
+              revalidatePath("/my-warnings");
+            }} className="space-y-2">
+              <input type="hidden" name="id" value={c.id} />
+              <textarea name="statement" required minLength={3} maxLength={2000} rows={3} defaultValue={c.employeeStatement ?? ""} placeholder={tp("yourSideHint")} aria-label={tp("yourSideHint")} className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm" />
+              <button type="submit" className="ba-action">{c.employeeStatement ? tp("yourSideUpdate") : tp("yourSideSend")}</button>
+            </form>
+          </CardContent>
+        </Card>
+      ))}
 
       <Card className="border-border">
         <CardHeader className="pb-3">

@@ -9,11 +9,11 @@ import { db } from "@/lib/db";
 import { requireMobileEmployee } from "@/lib/auth/mobile";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { prepareUpload } from "@/lib/files/attachments";
-import { EMPLOYEE_DOCUMENT_TYPES as DOCUMENT_TYPES, uploadOwnDocument } from "@/lib/hr/employee-documents";
+import { EMPLOYEE_DOCUMENT_TYPES as DOCUMENT_TYPES, documentChoices, uploadOwnDocument } from "@/lib/hr/employee-documents";
 
 const UploadSchema = z.object({
   documentId: z.string().min(1).optional(),
-  documentType: z.enum(DOCUMENT_TYPES).optional(),
+  documentType: z.string().min(1).max(200).optional(),
   documentNumber: z.string().trim().max(60).optional(),
   expiryDate: z.string().date().optional(),
 }).refine((v) => v.documentId || v.documentType, { message: "documentId or documentType" });
@@ -31,9 +31,12 @@ export async function GET(request: NextRequest) {
   });
   return NextResponse.json({
     types: DOCUMENT_TYPES,
+    // Labelled choices, with the documents this company added itself.
+    choices: await documentChoices(context.employee.companyId),
     documents: documents.map((d) => ({
       id: d.id,
       type: d.documentType,
+      customName: d.customName,
       number: d.documentNumber,
       expiryDate: day(d.expiryDate),
       status: d.status,

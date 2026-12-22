@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { prepareUpload, UPLOAD_ERROR_MESSAGES } from "@/lib/files/attachments";
-import { EMPLOYEE_DOCUMENT_TYPES, uploadOwnDocument, type EmployeeDocumentType } from "@/lib/hr/employee-documents";
+import { uploadOwnDocument } from "@/lib/hr/employee-documents";
 
 export type MyDocumentState = { ok: boolean; error: string };
 
@@ -34,7 +34,7 @@ export async function uploadMyDocumentAction(_prev: MyDocumentState, formData: F
     userId: s.sub,
     userEmail: user.email,
     documentId: String(formData.get("documentId") ?? "") || undefined,
-    documentType: (EMPLOYEE_DOCUMENT_TYPES as readonly string[]).includes(type) ? (type as EmployeeDocumentType) : undefined,
+    documentType: type || undefined,
     documentNumber: String(formData.get("documentNumber") ?? "").trim().slice(0, 60) || undefined,
     expiryYmd: /^\d{4}-\d{2}-\d{2}$/.test(expiry) ? expiry : undefined,
     file: upload.file,

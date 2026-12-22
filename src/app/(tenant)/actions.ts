@@ -770,7 +770,7 @@ export async function createScheduleAction(prev: any, formData: FormData) {
       userId: s.sub,
       legacyRole: s.role,
       permission: "schedules.manage",
-      scope: { branchId: d.branchId, departmentId: employee.departmentId, targetUserId: employee.userId },
+      scope: { branchId: d.branchId, departmentId: employee.departmentId, targetUserId: employee.userId, divisionId: employee.divisionId },
     });
     if (!authorization.allowed) return { ok: false, error: "Permission denied" };
 
@@ -827,7 +827,7 @@ export async function updateScheduleAction(scheduleId: string, data: { shiftPoli
     if (!schedule) return { ok: false, error: "Schedule not found" };
     const employee = await db.employee.findFirst({
       where: { id: schedule.employeeId, companyId: s.tenantId, deletedAt: null },
-      select: { branchId: true, departmentId: true, userId: true },
+      select: { branchId: true, departmentId: true, userId: true, divisionId: true },
     });
     if (!employee) return { ok: false, error: "Employee not found" };
     const authorization = await evaluatePermission({
@@ -835,7 +835,7 @@ export async function updateScheduleAction(scheduleId: string, data: { shiftPoli
       userId: s.sub,
       legacyRole: s.role,
       permission: "schedules.manage",
-      scope: { branchId: schedule.branchId ?? employee.branchId, departmentId: employee.departmentId, targetUserId: employee.userId },
+      scope: { branchId: schedule.branchId ?? employee.branchId, departmentId: employee.departmentId, targetUserId: employee.userId, divisionId: employee.divisionId },
     });
     if (!authorization.allowed) return { ok: false, error: "Permission denied" };
 
@@ -979,7 +979,7 @@ export async function deleteScheduleAction(scheduleId: string) {
     if (!schedule) return { ok: false, error: "Schedule not found" };
     const employee = await db.employee.findFirst({
       where: { id: schedule.employeeId, companyId: s.tenantId, deletedAt: null },
-      select: { branchId: true, departmentId: true, userId: true },
+      select: { branchId: true, departmentId: true, userId: true, divisionId: true },
     });
     if (!employee) return { ok: false, error: "Employee not found" };
     const authorization = await evaluatePermission({
@@ -987,7 +987,7 @@ export async function deleteScheduleAction(scheduleId: string) {
       userId: s.sub,
       legacyRole: s.role,
       permission: "schedules.manage",
-      scope: { branchId: schedule.branchId ?? employee.branchId, departmentId: employee.departmentId, targetUserId: employee.userId },
+      scope: { branchId: schedule.branchId ?? employee.branchId, departmentId: employee.departmentId, targetUserId: employee.userId, divisionId: employee.divisionId },
     });
     if (!authorization.allowed) return { ok: false, error: "Permission denied" };
     if (authorization.source === "legacy" && typeof s.role === "string" && isManager(s.role) && schedule.branchId) {

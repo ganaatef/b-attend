@@ -16,6 +16,8 @@ export type AuthorizationScope = {
   branchId?: string | null;
   departmentId?: string | null;
   targetUserId?: string | null;
+  /** The target employee's directorate (its manager may act on them). */
+  divisionId?: string | null;
 };
 
 export type AuthorizationDecision = {
@@ -39,13 +41,19 @@ export type PermissionAccessScopes = {
 
 /**
  * What a directorate (Division) manager may do for the people of their
- * directorate, on top of their own role: view only, plus giving and reviewing
- * tasks. Approving leave or overtime (which affects pay) is not included.
+ * directorate, on top of their own role: see the team, plan its shifts, decide
+ * its requests (overtime follows the company's approval steps, so with two
+ * steps HR still has the final word), and give and review tasks. Salaries,
+ * advances, payroll and employee files are not included.
  */
 export const DIVISION_MANAGER_PERMISSIONS: readonly PermissionKey[] = [
   "employees.view",
   "attendance.team.view",
   "leave.team.view",
+  "schedules.team.view",
+  "attendance.approve",
+  "leave.approve",
+  "schedules.manage",
   "tasks.view",
   "tasks.manage",
 ];
@@ -278,10 +286,13 @@ export async function evaluatePermission(input: {
   const decision = await baseEvaluatePermission(input);
   if (decision.allowed || !DIVISION_MANAGER_PERMISSIONS.includes(input.permission) || !input.scope) return decision;
   // A directorate manager, for someone in their directorate (by department, or
-  // the target person's own directorate).
+  // the target person's own directorate). Never to decide or plan for
+  // themselves, even when they sit inside the directorate they manage.
+  if (input.scope.targetUserId === input.userId && !input.permission.endsWith(".view")) return decision;
   const division = await managedDivisionScope(input.companyId, input.userId);
   if (division.divisionIds.length === 0) return decision;
   let covered = Boolean(input.scope.departmentId && division.departmentIds.includes(input.scope.departmentId));
+  if (!covered && input.scope.divisionId) covered = division.divisionIds.includes(input.scope.divisionId);
   if (!covered && input.scope.targetUserId) {
     const target = await db.employee.findFirst({ where: { companyId: input.companyId, userId: input.scope.targetUserId, deletedAt: null }, select: { divisionId: true } });
     covered = Boolean(target?.divisionId && division.divisionIds.includes(target.divisionId));

@@ -12,6 +12,8 @@ import { logTenantEvent } from "@/lib/auth/audit";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { decideOvertimeRequest } from "@/lib/attendance/overtime-decisions";
 import { CLOCK_FIX_TYPES, decideClockFixRequest, resolveClockFix } from "@/lib/attendance/clock-fix-decisions";
+import { decideMission } from "@/lib/attendance/missions";
+import { overtimeRequestPolicy } from "@/lib/attendance/overtime-requests";
 import { decideShiftSwap } from "@/lib/schedules/shift-swaps";
 import { approveLeaveRequest, rejectLeaveRequest } from "@/lib/hr/leave-decisions";
 import { leaveTypeArabicName } from "@/lib/hr/leave-rules";
@@ -72,7 +74,7 @@ export function scopeWhere(scope: PermissionAccessScopes) {
 }
 
 export type InboxItem = {
-  kind: "OVERTIME" | "LEAVE" | "ADVANCE" | "SWAP" | "CLOCK_FIX";
+  kind: "OVERTIME" | "LEAVE" | "ADVANCE" | "SWAP" | "CLOCK_FIX" | "MISSION";
   /** CLOCK_FIX: which punch and the time the employee asks for (HH:mm). */
   fix?: { type: string; time: string | null; at?: string | null; clockIn: string | null };
   id: string;
@@ -92,17 +94,24 @@ export type InboxItem = {
   currency?: string;
   reason: string | null;
   swap?: { colleague: string | null; exchange: boolean };
+  /** OVERTIME: that day's punches and shift, so the decision needs no other screen. */
+  day?: { clockIn: string | null; clockOut: string | null; shiftStart: string | null; shiftEnd: string | null };
+  /** OVERTIME: approval steps in this company (1 or 2). */
+  steps?: number;
+  /** OVERTIME step 2: who approved first. */
+  firstApprover?: string | null;
+  location?: string | null;
 };
 
 export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): Promise<InboxItem[]> {
   const companyId = actor.companyId;
-  const people = new Map<string, { id: string; fullName: string; arabicName: string | null; jobTitle: string | null; branchId: string | null; departmentId: string | null }>();
+  const people = new Map<string, { id: string; fullName: string; arabicName: string | null; jobTitle: string | null; branchId: string | null; departmentId: string | null; divisionId: string | null }>();
   const loadPeople = async (ids: string[]) => {
     const missing = ids.filter((id) => !people.has(id));
     if (missing.length === 0) return;
     const rows = await db.employee.findMany({
       where: { companyId, id: { in: missing } },
-      select: { id: true, fullName: true, arabicName: true, jobTitle: true, branchId: true, departmentId: true },
+      select: { id: true, fullName: true, arabicName: true, jobTitle: true, branchId: true, departmentId: true, divisionId: true },
     });
     for (const row of rows) people.set(row.id, row);
   };
@@ -116,12 +125,22 @@ export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): 
   if (hasTeam(scopes.overtime)) {
     const rows = await db.approvalRequest.findMany({ where: { companyId, type: "OVERTIME", status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 100 });
     await loadPeople(rows.map((r) => r.employeeId));
+    const [settings, otDays, approvers] = await Promise.all([
+      db.companySettings.findUnique({ where: { companyId }, select: { overtimeApprovalSteps: true, overtimeApproverLevel: true } }),
+      rows.length ? db.attendanceDay.findMany({ where: { companyId, OR: rows.filter((r) => r.date).map((r) => ({ employeeId: r.employeeId, date: r.date! })) }, select: { employeeId: true, date: true, actualClockIn: true, actualClockOut: true, scheduledStart: true, scheduledEnd: true } }) : [],
+      db.user.findMany({ where: { companyId, id: { in: rows.flatMap((r) => r.firstApprovedById ?? []) } }, select: { id: true, name: true } }),
+    ]);
+    const steps = overtimeRequestPolicy(settings).steps;
     for (const r of rows) {
       const p = people.get(r.employeeId);
-      if (!p || !notMine(r.employeeId) || !inScope(scopes.overtime, { branchId: r.branchId ?? p.branchId, departmentId: p.departmentId })) continue;
+      const d = otDays.find((x) => x.employeeId === r.employeeId && r.date && x.date.getTime() === r.date.getTime());
+      if (!p || !notMine(r.employeeId) || !inScope(scopes.overtime, { branchId: r.branchId ?? p.branchId, departmentId: p.departmentId, divisionId: p.divisionId })) continue;
       // Step 2 waits for HR (tenant scope) only.
       if (r.approvalStep >= 2 && !scopes.overtime.tenant) continue;
-      items.push({ kind: "OVERTIME", id: r.id, employee: person(r.employeeId), createdAt: r.createdAt.toISOString(), date: r.date ? ymdFromDayKey(r.date) : null, minutes: r.proposedMinutes, step: r.approvalStep, reason: r.reason });
+      items.push({ kind: "OVERTIME", id: r.id, employee: person(r.employeeId), createdAt: r.createdAt.toISOString(), date: r.date ? ymdFromDayKey(r.date) : null, minutes: r.firstApprovedMinutes ?? r.proposedMinutes, step: r.approvalStep, steps, reason: r.reason,
+        firstApprover: approvers.find((u) => u.id === r.firstApprovedById)?.name ?? null,
+        day: { clockIn: d?.actualClockIn?.toISOString() ?? null, clockOut: d?.actualClockOut?.toISOString() ?? null, shiftStart: d?.scheduledStart?.toISOString() ?? null, shiftEnd: d?.scheduledEnd?.toISOString() ?? null },
+      });
     }
   }
   if (hasTeam(scopes.overtime)) {
@@ -141,6 +160,16 @@ export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): 
         kind: "CLOCK_FIX", id: r.id, employee: person(r.employeeId), createdAt: r.createdAt.toISOString(), date: r.date ? ymdFromDayKey(r.date) : null, reason: r.reason,
         fix: { type: r.type, time: (r.type === "MANUAL_CLOCK_IN" ? data.clockIn : data.clockOut) ?? null, at: resolved.at?.toISOString() ?? null, clockIn: day?.actualClockIn?.toISOString() ?? null },
       });
+    }
+  }
+
+  if (hasTeam(scopes.overtime)) {
+    const rows = await db.missionRequest.findMany({ where: { companyId, status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 100 });
+    await loadPeople(rows.map((r) => r.employeeId));
+    for (const r of rows) {
+      const p = people.get(r.employeeId);
+      if (!p || !notMine(r.employeeId) || r.requestedById === actor.userId || !inScope(scopes.overtime, p)) continue;
+      items.push({ kind: "MISSION", id: r.id, employee: person(r.employeeId), createdAt: r.createdAt.toISOString(), date: ymdFromDayKey(r.date), endDate: r.endDate ? ymdFromDayKey(r.endDate) : null, location: r.location, reason: r.reason });
     }
   }
 
@@ -190,6 +219,10 @@ export async function managerDecide(actor: ManagerActor, input: DecideInput): Pr
       const result = await decideClockFixRequest({ companyId: actor.companyId, actor: { userId: actor.userId, role: actor.role, email: actor.email }, requestId: input.id, approve: input.approve, notes });
       return result.ok ? { ok: true } : { ok: false, error: result.error };
     }
+    case "MISSION": {
+      const result = await decideMission({ companyId: actor.companyId, actor: { userId: actor.userId, role: actor.role, email: actor.email }, missionId: input.id, approve: input.approve, notes });
+      return result.ok ? { ok: true } : { ok: false, error: result.error };
+    }
     case "OVERTIME": {
       const result = await decideOvertimeRequest({ companyId: actor.companyId, actor: { userId: actor.userId, role: actor.role, email: actor.email }, requestId: input.id, decision: input.approve ? "APPROVED" : "REJECTED", notes, minutes: input.minutes ?? null });
       return result.ok ? { ok: true } : { ok: false, error: result.error };
@@ -231,4 +264,29 @@ export async function managerDecide(actor: ManagerActor, input: DecideInput): Pr
       return { ok: true };
     }
   }
+}
+
+export type HistoryItem = { id: string; kind: "OVERTIME" | "CLOCK_FIX" | "LEAVE" | "MISSION"; status: "APPROVED" | "REJECTED"; employee: { id: string; name: string; arabicName: string | null }; date: string | null; endDate: string | null; decidedAt: string; decidedBy: string | null; minutes: number | null; days: number | null; notes: string | null };
+
+/** Decisions of the last 60 days on my team's requests, newest first. */
+export async function managerHistory(actor: ManagerActor, scopes: ManagerScopes): Promise<HistoryItem[]> {
+  const { companyId } = actor;
+  const since = new Date(Date.now() - 60 * 86_400_000);
+  const decided = { OR: [{ approvedAt: { gte: since } }, { rejectedAt: { gte: since } }], status: { in: ["APPROVED", "REJECTED"] as Array<"APPROVED" | "REJECTED"> } };
+  const person = { select: { id: true, fullName: true, arabicName: true } };
+  const team = (scope: PermissionAccessScopes) => ({ id: { not: actor.employeeId }, ...scopeWhere(scope) });
+  const [requests, leaves, missions] = await Promise.all([
+    hasTeam(scopes.overtime) ? db.approvalRequest.findMany({ where: { companyId, type: { in: ["OVERTIME", ...CLOCK_FIX_TYPES] }, employee: team(scopes.overtime), ...decided }, include: { employee: person }, orderBy: { updatedAt: "desc" }, take: 100 }) : [],
+    hasTeam(scopes.leave) ? db.leaveRequest.findMany({ where: { companyId, employee: team(scopes.leave), ...decided }, include: { employee: person }, orderBy: { updatedAt: "desc" }, take: 100 }) : [],
+    hasTeam(scopes.overtime) ? db.missionRequest.findMany({ where: { companyId, employee: team(scopes.overtime), decidedAt: { gte: since }, status: { in: ["APPROVED", "REJECTED"] } }, include: { employee: person }, orderBy: { decidedAt: "desc" }, take: 100 }) : [],
+  ]);
+  const deciders = await db.user.findMany({ where: { companyId, id: { in: [...requests.flatMap((r) => r.approvedById ?? r.rejectedById ?? []), ...leaves.flatMap((r) => r.approvedById ?? r.rejectedById ?? []), ...missions.flatMap((r) => r.decidedById ?? [])] } }, select: { id: true, name: true } });
+  const by = (id: string | null) => deciders.find((u) => u.id === id)?.name ?? null;
+  const who = (e: { id: string; fullName: string; arabicName: string | null }) => ({ id: e.id, name: e.fullName, arabicName: e.arabicName });
+  const items: HistoryItem[] = [
+    ...requests.map((r) => ({ id: r.id, kind: r.type === "OVERTIME" ? "OVERTIME" as const : "CLOCK_FIX" as const, status: r.status as "APPROVED" | "REJECTED", employee: who(r.employee), date: r.date ? ymdFromDayKey(r.date) : null, endDate: null, decidedAt: (r.approvedAt ?? r.rejectedAt)!.toISOString(), decidedBy: by(r.approvedById ?? r.rejectedById), minutes: r.type === "OVERTIME" ? r.approvedMinutes ?? r.proposedMinutes : null, days: null, notes: r.managerNotes })),
+    ...leaves.map((r) => ({ id: r.id, kind: "LEAVE" as const, status: r.status as "APPROVED" | "REJECTED", employee: who(r.employee), date: ymdFromDayKey(r.startDate), endDate: ymdFromDayKey(r.endDate), decidedAt: (r.approvedAt ?? r.rejectedAt)!.toISOString(), decidedBy: by(r.approvedById ?? r.rejectedById), minutes: null, days: r.daysCount, notes: r.managerNotes })),
+    ...missions.map((r) => ({ id: r.id, kind: "MISSION" as const, status: r.status as "APPROVED" | "REJECTED", employee: who(r.employee), date: ymdFromDayKey(r.date), endDate: r.endDate ? ymdFromDayKey(r.endDate) : null, decidedAt: r.decidedAt!.toISOString(), decidedBy: by(r.decidedById), minutes: null, days: null, notes: r.decisionNotes })),
+  ];
+  return items.sort((a, b) => b.decidedAt.localeCompare(a.decidedAt)).slice(0, 150);
 }

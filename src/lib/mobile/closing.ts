@@ -45,7 +45,7 @@ export async function closingList(actor: ManagerActor, scopes: ManagerScopes, ye
   const todayKey = dayKeyFromYmd(tenantToday(await getCompanyTimeZone(companyId)).ymd);
   const employees = await db.employee.findMany({
     where: { companyId, deletedAt: null, status: "ACTIVE", id: { not: actor.employeeId }, ...scopeWhere(scope), ...(branchId ? { branchId } : {}) },
-    select: { id: true, fullName: true, arabicName: true, employeeCode: true, jobTitle: true, branchId: true, departmentId: true, branch: { select: { name: true } } },
+    select: { id: true, fullName: true, arabicName: true, employeeCode: true, jobTitle: true, branchId: true, departmentId: true, divisionId: true, branch: { select: { name: true } } },
     take: 2000,
   });
   const ids = employees.map((e) => e.id);
@@ -97,7 +97,7 @@ export async function closingDetail(actor: ManagerActor, scopes: ManagerScopes, 
   const { companyId } = actor;
   const e = await db.employee.findFirst({
     where: { id: employeeId, companyId, deletedAt: null },
-    select: { id: true, fullName: true, arabicName: true, employeeCode: true, jobTitle: true, branchId: true, departmentId: true, branch: { select: { name: true } } },
+    select: { id: true, fullName: true, arabicName: true, employeeCode: true, jobTitle: true, branchId: true, departmentId: true, divisionId: true, branch: { select: { name: true } } },
   });
   if (!e || e.id === actor.employeeId || !inScope(scopes.overtime, e)) return null;
   const { start, end } = monthKeyBounds(year, month);
@@ -130,7 +130,7 @@ export type AbsenceAction = { mode: "LEAVE"; leaveTypeId: string } | { mode: "DA
 /** Turns absent days into an approved leave (one day each) or a day off. Returns per-day results. */
 export async function settleAbsences(actor: ManagerActor, scopes: ManagerScopes, employeeId: string, dates: string[], how: AbsenceAction) {
   const { companyId } = actor;
-  const e = await db.employee.findFirst({ where: { id: employeeId, companyId, deletedAt: null }, select: { id: true, branchId: true, departmentId: true, userId: true } });
+  const e = await db.employee.findFirst({ where: { id: employeeId, companyId, deletedAt: null }, select: { id: true, branchId: true, departmentId: true, divisionId: true, userId: true } });
   if (!e || e.id === actor.employeeId || !inScope(scopes.overtime, e)) return { ok: false as const, error: "OUT_OF_SCOPE" };
   const unique = [...new Set(dates)].filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(0, 62);
   const days = await db.attendanceDay.findMany({ where: { companyId, employeeId, status: "ABSENT", date: { in: unique.map(dayKeyFromYmd) } }, select: { date: true } });

@@ -10,6 +10,7 @@ import { dayKeyFromYmd, isYmd } from "@/lib/time/tenant-time";
 import { applyLeaveBalanceChange, checkLeaveBalance, ensureDefaultLeaveTypes } from "./leave-balances";
 import { leaveDaysCount, leaveYear } from "./leave-rules";
 import { countNonHolidayDays, loadHolidayYmds } from "@/lib/attendance/holidays";
+import { notifyRequestCreated } from "@/lib/notifications/request-events";
 import { ATTACHMENT_PURPOSE, type PreparedFile } from "@/lib/files/attachments";
 
 /** Longest single leave request, in days. */
@@ -114,6 +115,10 @@ export async function createLeaveRequest(input: CreateLeaveRequestInput) {
     return created;
   });
 
+  // Only a self-service request waits for someone (HR's own entry does not).
+  if (request.status === "PENDING") {
+    await notifyRequestCreated({ companyId: input.companyId, employeeId: input.employeeId, kind: "LEAVE", facts: { date: input.startYmd, endDate: input.endYmd, days: daysCount }, exclude: input.requestedById });
+  }
   return { ok: true as const, request, leaveType };
 }
 

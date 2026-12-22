@@ -6,6 +6,7 @@
  * Employee submits request → authorized manager/HR approves/rejects → side effects on AttendanceDay.
  */
 
+import { managerDecide } from "@/lib/mobile/manager";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -413,4 +414,22 @@ export async function cancelRequestAction(requestId: string) {
     console.error("[actions] cancelRequestAction failed:", e);
     return { ok: false, error: "An unexpected error occurred. Please try again." };
   }
+}
+
+export type InboxDecision = { kind: "OVERTIME" | "LEAVE" | "ADVANCE" | "SWAP" | "CLOCK_FIX" | "MISSION"; id: string };
+
+/** Decides one or several waiting requests; each goes through its own rules. */
+export async function decideInboxAction(items: InboxDecision[], approve: boolean, notes?: string): Promise<{ ok: number; failed: Array<{ id: string; error: string }> }> {
+  const s = await requireTenant();
+  const self = await db.employee.findFirst({ where: { companyId: s.tenantId, userId: s.sub, deletedAt: null }, select: { id: true } });
+  const actor = { companyId: s.tenantId!, userId: s.sub, role: s.role!, email: s.email, employeeId: self?.id ?? "" };
+  let ok = 0;
+  const failed: Array<{ id: string; error: string }> = [];
+  for (const item of items.slice(0, 100)) {
+    const result = await managerDecide(actor, { kind: item.kind, id: item.id, approve, notes }).catch(() => ({ ok: false as const, error: "UNEXPECTED" }));
+    if (result.ok) ok++;
+    else failed.push({ id: item.id, error: result.error });
+  }
+  for (const path of ["/approvals", "/hr/leaves", "/hr/advances", "/missions", "/schedules/swaps", "/dashboard"]) revalidatePath(path);
+  return { ok, failed };
 }
