@@ -74,7 +74,7 @@ export function scopeWhere(scope: PermissionAccessScopes) {
 export type InboxItem = {
   kind: "OVERTIME" | "LEAVE" | "ADVANCE" | "SWAP" | "CLOCK_FIX";
   /** CLOCK_FIX: which punch and the time the employee asks for (HH:mm). */
-  fix?: { type: string; time: string | null; clockIn: string | null };
+  fix?: { type: string; time: string | null; at?: string | null; clockIn: string | null };
   id: string;
   employee: { id: string; name: string; arabicName: string | null; jobTitle: string | null };
   createdAt: string;
