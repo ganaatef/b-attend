@@ -689,5 +689,35 @@
   "update_TASK_DUE_SOON": "موعد مهمة قرب",
   "update_TASK_APPROVED": "مهمتك اتعمدت",
   "update_TASK_CHANGES_REQUESTED": "مطلوب تعديل على مهمة",
-  "update_TASK_CANCELLED": "مهمة اتلغت"
+  "update_TASK_CANCELLED": "مهمة اتلغت",
+  "taskStatus_NOT_COMPLETED": "ما تمتش",
+  "taskEvent_CHECKLIST": "علّم على خطوة",
+  "taskErrChecklist": "لسه فيه خطوات ما خلصتش. خلّصها أو اختار «ما تمتش».",
+  "taskErrPhoto": "المهمة دي محتاجة صورة للإنجاز.",
+  "taskErrTooManyFiles": "الحد 5 ملفات.",
+  "taskReportTitle": "تقرير الإنجاز",
+  "taskOutcomeDone": "تمت",
+  "taskOutcomeNotDone": "ما تمتش",
+  "taskOpenStepsHint": "{count, plural, =1{باقي خطوة واحدة} other{باقي {count} خطوات}} لازم تتعلّم عشان تقول «تمت».",
+  "@taskOpenStepsHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "taskChecklistProgress": "الخطوات: {done} من {total}",
+  "@taskChecklistProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "taskRemoveFile": "شيل الملف",
+  "taskProofRequired": "صورة للإنجاز (مطلوبة لو تمت)",
+  "update_TASK_CLOSED_NOT_DONE": "مهمة اتقفلت: ما تمتش"
 }

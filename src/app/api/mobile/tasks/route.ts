@@ -10,6 +10,6 @@ export async function GET(request: NextRequest) {
   const actor = { companyId: context.user.companyId, userId: context.user.id, role: context.user.role, email: context.user.email };
   const { open, closed } = await listMyTasks(actor);
   remindDueTasksSoon(actor.companyId);
-  const shape = (task: (typeof open)[number]) => ({ id: task.id, title: task.title, priority: task.priority, status: task.status, dueAt: task.dueAt, overdue: task.overdue, updatedAt: task.updatedAt });
+  const shape = (task: (typeof open)[number]) => ({ id: task.id, title: task.title, priority: task.priority, status: task.status, dueAt: task.dueAt, overdue: task.overdue, updatedAt: task.updatedAt, checklistDone: task.checklistDone, checklistTotal: task.checklistTotal });
   return NextResponse.json({ open: open.map(shape), closed: closed.map(shape) });
 }

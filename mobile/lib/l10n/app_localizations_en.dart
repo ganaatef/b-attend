@@ -2192,4 +2192,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get update_TASK_CANCELLED => 'A task was cancelled';
+
+  @override
+  String get taskStatus_NOT_COMPLETED => 'Not done';
+
+  @override
+  String get taskEvent_CHECKLIST => 'ticked a step';
+
+  @override
+  String get taskErrChecklist =>
+      'Some steps aren\'t done. Finish them or report “Not done”.';
+
+  @override
+  String get taskErrPhoto => 'This task needs a photo of the work.';
+
+  @override
+  String get taskErrTooManyFiles => 'Up to 5 files.';
+
+  @override
+  String get taskReportTitle => 'Completion report';
+
+  @override
+  String get taskOutcomeDone => 'Done';
+
+  @override
+  String get taskOutcomeNotDone => 'Not done';
+
+  @override
+  String taskOpenStepsHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count steps',
+      one: '1 step',
+    );
+    return '$_temp0 left to tick before reporting “Done”.';
+  }
+
+  @override
+  String taskChecklistProgress(int done, int total) {
+    return 'Steps: $done of $total';
+  }
+
+  @override
+  String get taskRemoveFile => 'Remove file';
+
+  @override
+  String get taskProofRequired => 'Photo of the work (required when done)';
+
+  @override
+  String get update_TASK_CLOSED_NOT_DONE => 'Task closed as not done';
 }

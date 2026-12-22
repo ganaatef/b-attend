@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { availableActions, canTransition, isOverdue, TASK_TRANSITIONS } from "@/lib/tasks/workflow";
+import { approvalTarget, availableActions, canEditChecklist, canTransition, isOverdue, TASK_TRANSITIONS } from "@/lib/tasks/workflow";
+import { parseChecklist } from "@/lib/tasks/service";
 import { relationTo, scopeCovers, teamTaskWhere } from "@/lib/tasks/access";
 
-const none = { tenant: false, branchIds: [], departmentIds: [], self: false };
+const none = { tenant: false, branchIds: [] as string[], departmentIds: [] as string[], divisionIds: [] as string[], self: false };
 
 describe("task workflow", () => {
   it("follows Assigned → In progress → Submitted → Completed", () => {
@@ -32,6 +33,18 @@ describe("task workflow", () => {
     expect(availableActions("SUBMITTED", { assignee: true, reviewer: false })).toEqual([]);
     expect(availableActions("SUBMITTED", { assignee: false, reviewer: true }).sort()).toEqual(["approve", "cancel", "request_changes"]);
   });
+  it("closes a 'not done' report as not completed", () => {
+    expect(approvalTarget("DONE")).toBe("COMPLETED");
+    expect(approvalTarget("NOT_DONE")).toBe("NOT_COMPLETED");
+    expect(canEditChecklist("IN_PROGRESS")).toBe(true);
+    expect(canEditChecklist("SUBMITTED")).toBe(false);
+  });
+
+  it("reads checklist steps one per line, dropping bullets and blanks", () => {
+    expect(parseChecklist("- Open the store\n\n• Count boxes \n")).toEqual(["Open the store", "Count boxes"]);
+    expect(parseChecklist(Array.from({ length: 31 }, (_, i) => `s${i}`))).toBe("too_long");
+  });
+
   it("counts as overdue only while work is still owed", () => {
     const past = new Date(Date.now() - 60_000);
     expect(isOverdue({ status: "IN_PROGRESS", dueAt: past })).toBe(true);
@@ -49,6 +62,13 @@ describe("task scope", () => {
     expect(teamTaskWhere(none)).toBeNull();
     expect(teamTaskWhere({ ...none, tenant: true })).toEqual({});
   });
+  it("a directorate manager covers the directorate across branches and departments", () => {
+    const scope = { ...none, divisionIds: ["v1"] };
+    expect(scopeCovers(scope, { divisionId: "v1", branchId: "b9", departmentId: "d9" })).toBe(true);
+    expect(scopeCovers(scope, { divisionId: "v2", branchId: "b9", departmentId: "d9" })).toBe(false);
+    expect(teamTaskWhere(scope)).toEqual({ OR: [{ divisionId: { in: ["v1"] } }] });
+  });
+
   it("never lets someone review their own task", () => {
     const scopes = { view: { ...none, tenant: true }, manage: { ...none, tenant: true } };
     const actor = { companyId: "c", userId: "u1", role: "HR_ADMIN", email: "" };

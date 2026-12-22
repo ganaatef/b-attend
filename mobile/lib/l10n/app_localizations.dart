@@ -3964,6 +3964,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A task was cancelled'**
   String get update_TASK_CANCELLED;
+
+  /// No description provided for @taskStatus_NOT_COMPLETED.
+  ///
+  /// In en, this message translates to:
+  /// **'Not done'**
+  String get taskStatus_NOT_COMPLETED;
+
+  /// No description provided for @taskEvent_CHECKLIST.
+  ///
+  /// In en, this message translates to:
+  /// **'ticked a step'**
+  String get taskEvent_CHECKLIST;
+
+  /// No description provided for @taskErrChecklist.
+  ///
+  /// In en, this message translates to:
+  /// **'Some steps aren\'t done. Finish them or report “Not done”.'**
+  String get taskErrChecklist;
+
+  /// No description provided for @taskErrPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'This task needs a photo of the work.'**
+  String get taskErrPhoto;
+
+  /// No description provided for @taskErrTooManyFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 5 files.'**
+  String get taskErrTooManyFiles;
+
+  /// No description provided for @taskReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Completion report'**
+  String get taskReportTitle;
+
+  /// No description provided for @taskOutcomeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get taskOutcomeDone;
+
+  /// No description provided for @taskOutcomeNotDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not done'**
+  String get taskOutcomeNotDone;
+
+  /// No description provided for @taskOpenStepsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 step} other{{count} steps}} left to tick before reporting “Done”.'**
+  String taskOpenStepsHint(int count);
+
+  /// No description provided for @taskChecklistProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps: {done} of {total}'**
+  String taskChecklistProgress(int done, int total);
+
+  /// No description provided for @taskRemoveFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove file'**
+  String get taskRemoveFile;
+
+  /// No description provided for @taskProofRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo of the work (required when done)'**
+  String get taskProofRequired;
+
+  /// No description provided for @update_TASK_CLOSED_NOT_DONE.
+  ///
+  /// In en, this message translates to:
+  /// **'Task closed as not done'**
+  String get update_TASK_CLOSED_NOT_DONE;
 }
 
 class _AppLocalizationsDelegate

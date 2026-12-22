@@ -121,6 +121,32 @@ class ApiClient {
     }, auth: true);
   }
 
+  /// Multipart POST: [fields] plus several files, all under [fileField].
+  Future<Map<String, dynamic>> postMultipartFiles(
+    String path,
+    Map<String, String> fields, {
+    required String fileField,
+    required List<({List<int> bytes, String name})> files,
+  }) async {
+    return _send(() async {
+      final headers = await _headers(auth: true)
+        ..remove('content-type');
+      final request = http.MultipartRequest('POST', _uri(path))
+        ..headers.addAll(headers)
+        ..fields.addAll(fields);
+      for (final file in files) {
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            fileField,
+            file.bytes,
+            filename: file.name,
+          ),
+        );
+      }
+      return http.Response.fromStream(await _http.send(request));
+    }, auth: true);
+  }
+
   /// Raw bytes of an authenticated GET (images, PDFs).
   Future<({List<int> bytes, String contentType})> getBytes(String path) async {
     http.Response response;

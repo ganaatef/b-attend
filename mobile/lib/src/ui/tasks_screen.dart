@@ -14,6 +14,7 @@ String taskStatusLabel(AppLocalizations l, String? code) => switch (code) {
   'SUBMITTED' => l.taskStatus_SUBMITTED,
   'CHANGES_REQUESTED' => l.taskStatus_CHANGES_REQUESTED,
   'COMPLETED' => l.taskStatus_COMPLETED,
+  'NOT_COMPLETED' => l.taskStatus_NOT_COMPLETED,
   'CANCELLED' => l.taskStatus_CANCELLED,
   _ => l.taskStatus_ASSIGNED,
 };
@@ -33,6 +34,7 @@ String taskEventLabel(AppLocalizations l, String? code) => switch (code) {
   'CHANGES_REQUESTED' => l.taskEvent_CHANGES_REQUESTED,
   'CANCELLED' => l.taskEvent_CANCELLED,
   'REMINDED' => l.taskEvent_REMINDED,
+  'CHECKLIST' => l.taskEvent_CHECKLIST,
   _ => l.taskEvent_COMMENTED,
 };
 
@@ -41,6 +43,12 @@ String taskErrorText(AppLocalizations l, Object error) {
     switch (error.code) {
       case 'COMMENT_REQUIRED':
         return l.taskErrCommentRequired;
+      case 'CHECKLIST_INCOMPLETE':
+        return l.taskErrChecklist;
+      case 'PHOTO_REQUIRED':
+        return l.taskErrPhoto;
+      case 'TOO_MANY_FILES':
+        return l.taskErrTooManyFiles;
       case 'INVALID_TRANSITION':
       case 'CONFLICT':
         return l.taskErrChanged;
@@ -54,6 +62,7 @@ String taskErrorText(AppLocalizations l, Object error) {
 Color _statusColor(BuildContext context, String? status) => switch (status) {
   'COMPLETED' => approvedColor(context),
   'SUBMITTED' || 'CHANGES_REQUESTED' => pendingColor(context),
+  'NOT_COMPLETED' => Theme.of(context).colorScheme.error,
   'CANCELLED' => Theme.of(context).colorScheme.outline,
   _ => Theme.of(context).colorScheme.primary,
 };
@@ -153,6 +162,12 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                                 label: l.taskOverdue,
                                 color: Theme.of(context).colorScheme.error,
                               ),
+                            if ((task['checklistTotal'] as num? ?? 0) > 0)
+                              Pill(
+                                icon: Icons.checklist,
+                                label:
+                                    '${task['checklistDone']}/${task['checklistTotal']}',
+                              ),
                           ],
                         ),
                         const SizedBox(height: Gap.s),
@@ -229,7 +244,9 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   Future<Map<String, dynamic>>? _future;
   final _note = TextEditingController();
   final _comment = TextEditingController();
-  PickedDocument? _proof;
+  final List<PickedDocument> _proofs = [];
+  String _outcome = 'DONE';
+  static const _maxProofs = 5;
   bool _busy = false;
   String? _error;
 
@@ -265,7 +282,8 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
       await call(client);
       _note.clear();
       _comment.clear();
-      _proof = null;
+      _proofs.clear();
+      _outcome = 'DONE';
       if (mounted) await _reload();
     } on Object catch (error) {
       if (mounted) setState(() => _error = taskErrorText(l, error));
@@ -284,19 +302,24 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
       setState(() => _error = l.taskErrCommentRequired);
       return;
     }
-    final proof = _proof;
+    final proofs = List<PickedDocument>.of(_proofs);
+    final fields = {'action': 'submit', 'comment': note, 'outcome': _outcome};
     await _run(
-      (client) => proof == null
-          ? client.post(_path, {'action': 'submit', 'comment': note})
-          : client.postMultipart(
+      (client) => proofs.isEmpty
+          ? client.post(_path, fields)
+          : client.postMultipartFiles(
               _path,
-              {'action': 'submit', 'comment': note},
-              fileField: 'document',
-              fileBytes: proof.bytes,
-              fileName: proof.name,
+              fields,
+              fileField: 'documents',
+              files: proofs,
             ),
     );
   }
+
+  Future<void> _check(String itemId, bool done) => _run(
+    (client) =>
+        client.post(_path, {'action': 'check', 'itemId': itemId, 'done': done}),
+  );
 
   Future<void> _postComment() async {
     final text = _comment.text.trim();
@@ -329,7 +352,14 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
               .toList();
           final due = _date(task['dueAt']);
           final overdue = task['overdue'] == true;
-          final brief = task['attachment'];
+          final briefFiles = (task['files'] as List? ?? [])
+              .whereType<Map<String, dynamic>>()
+              .toList();
+          final checklist = (task['checklist'] as List? ?? [])
+              .whereType<Map<String, dynamic>>()
+              .toList();
+          final canChecklist = task['canChecklist'] == true;
+          final openSteps = checklist.where((i) => i['done'] != true).length;
           final closed =
               task['status'] == 'COMPLETED' || task['status'] == 'CANCELLED';
 
@@ -397,20 +427,50 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                           const SizedBox(height: Gap.m),
                           Text(task['description'] as String),
                         ],
-                        if (brief is Map)
-                          TextButton.icon(
-                            onPressed: () => showDocument(
-                              context,
-                              brief['id'] as String,
-                              brief['mimeType'] as String? ?? '',
-                            ),
-                            icon: const Icon(Icons.attach_file),
-                            label: Text(l.docView),
-                          ),
+                        _FileButtons(files: briefFiles),
                       ],
                     ),
                   ),
                 ),
+                if (checklist.isNotEmpty) ...[
+                  const SizedBox(height: Gap.m),
+                  SurfaceCard(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: Gap.s),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: Gap.m,
+                            ),
+                            child: Text(
+                              l.taskChecklistProgress(
+                                checklist.length - openSteps,
+                                checklist.length,
+                              ),
+                              style: theme.textTheme.titleSmall,
+                            ),
+                          ),
+                          for (final item in checklist)
+                            CheckboxListTile(
+                              key: Key('task.check.${item['id']}'),
+                              dense: true,
+                              controlAffinity: ListTileControlAffinity.leading,
+                              value: item['done'] == true,
+                              onChanged: canChecklist && !_busy
+                                  ? (value) => _check(
+                                      item['id'] as String,
+                                      value ?? false,
+                                    )
+                                  : null,
+                              title: Text(item['label'] as String? ?? ''),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: Gap.m),
                 if (actions.contains('start'))
                   FilledButton.icon(
@@ -421,6 +481,37 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                   ),
                 if (actions.contains('submit')) ...[
                   const SizedBox(height: Gap.m),
+                  Text(l.taskReportTitle, style: theme.textTheme.titleSmall),
+                  const SizedBox(height: Gap.s),
+                  SegmentedButton<String>(
+                    key: const Key('task.outcome'),
+                    segments: [
+                      ButtonSegment(
+                        value: 'DONE',
+                        icon: const Icon(Icons.check_circle_outline),
+                        label: Text(l.taskOutcomeDone),
+                      ),
+                      ButtonSegment(
+                        value: 'NOT_DONE',
+                        icon: const Icon(Icons.cancel_outlined),
+                        label: Text(l.taskOutcomeNotDone),
+                      ),
+                    ],
+                    selected: {_outcome},
+                    onSelectionChanged: (value) =>
+                        setState(() => _outcome = value.first),
+                  ),
+                  if (_outcome == 'DONE' && openSteps > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: Gap.xs),
+                      child: Text(
+                        l.taskOpenStepsHint(openSteps),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: pendingColor(context),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: Gap.s),
                   TextField(
                     key: const Key('task.note'),
                     controller: _note,
@@ -431,13 +522,31 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                       hintText: l.taskCompletionHint,
                     ),
                   ),
-                  DocumentPickerCard(
-                    title: l.taskProof,
-                    required: false,
-                    value: _proof,
-                    onChanged: (value) => setState(() => _proof = value),
-                    onError: (message) => setState(() => _error = message),
-                  ),
+                  for (final (index, proof) in _proofs.indexed)
+                    ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.image_outlined),
+                      title: Text(proof.name, overflow: TextOverflow.ellipsis),
+                      trailing: IconButton(
+                        tooltip: l.taskRemoveFile,
+                        icon: const Icon(Icons.close),
+                        onPressed: () =>
+                            setState(() => _proofs.removeAt(index)),
+                      ),
+                    ),
+                  if (_proofs.length < _maxProofs)
+                    DocumentPickerCard(
+                      key: ValueKey('proof-${_proofs.length}'),
+                      title: task['requiresPhoto'] == true
+                          ? l.taskProofRequired
+                          : l.taskProof,
+                      required: false,
+                      value: null,
+                      onChanged: (value) {
+                        if (value != null) setState(() => _proofs.add(value));
+                      },
+                      onError: (message) => setState(() => _error = message),
+                    ),
                   const SizedBox(height: Gap.s),
                   FilledButton.icon(
                     key: const Key('task.submit'),
@@ -507,6 +616,10 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                       : (event['actor'] as String? ??
                                             l.taskSystem),
                                   taskEventLabel(l, event['type'] as String?),
+                                  if (event['outcome'] == 'DONE')
+                                    l.taskOutcomeDone,
+                                  if (event['outcome'] == 'NOT_DONE')
+                                    l.taskOutcomeNotDone,
                                 ].join(' · '),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w600,
@@ -515,19 +628,11 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                               if ((event['comment'] as String?)?.isNotEmpty ==
                                   true)
                                 Text(event['comment'] as String),
-                              if (event['attachment'] is Map)
-                                TextButton.icon(
-                                  onPressed: () => showDocument(
-                                    context,
-                                    (event['attachment'] as Map)['id']
-                                        as String,
-                                    (event['attachment'] as Map)['mimeType']
-                                            as String? ??
-                                        '',
-                                  ),
-                                  icon: const Icon(Icons.attach_file),
-                                  label: Text(l.docView),
-                                ),
+                              _FileButtons(
+                                files: (event['files'] as List? ?? [])
+                                    .whereType<Map<String, dynamic>>()
+                                    .toList(),
+                              ),
                               Text(
                                 formatDateTime(locale, _date(event['at'])),
                                 style: theme.textTheme.bodySmall,
@@ -543,6 +648,40 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
           );
         },
       ),
+    );
+  }
+}
+
+/// Buttons that open a task's photos or files.
+class _FileButtons extends StatelessWidget {
+  const _FileButtons({required this.files});
+
+  final List<Map<String, dynamic>> files;
+
+  @override
+  Widget build(BuildContext context) {
+    if (files.isEmpty) return const SizedBox.shrink();
+    final l = AppLocalizations.of(context);
+    return Wrap(
+      spacing: Gap.xs,
+      children: [
+        for (final (index, file) in files.indexed)
+          TextButton.icon(
+            onPressed: () => showDocument(
+              context,
+              file['id'] as String,
+              file['mimeType'] as String? ?? '',
+            ),
+            icon: Icon(
+              (file['mimeType'] as String? ?? '').startsWith('image/')
+                  ? Icons.image_outlined
+                  : Icons.attach_file,
+            ),
+            label: Text(
+              files.length > 1 ? '${l.docView} ${index + 1}' : l.docView,
+            ),
+          ),
+      ],
     );
   }
 }

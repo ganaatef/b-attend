@@ -7,6 +7,7 @@ const STATUS_CLASS: Record<string, string> = {
   SUBMITTED: "border-amber-200 bg-amber-50 text-amber-800",
   CHANGES_REQUESTED: "border-orange-200 bg-orange-50 text-orange-800",
   COMPLETED: "border-emerald-600/20 bg-emerald-50 text-emerald-800",
+  NOT_COMPLETED: "border-orange-300 bg-orange-50 text-orange-900",
   CANCELLED: "border-border bg-muted text-muted-foreground",
 };
 
@@ -30,4 +31,10 @@ export function TaskPriorityBadge({ priority }: { priority: string }) {
 export function OverdueBadge() {
   const t = useTranslations("tasks");
   return <Badge variant="outline" className="border-destructive/30 bg-destructive/10 text-xs text-destructive">{t("overdue")}</Badge>;
+}
+
+export function OutcomeBadge({ outcome }: { outcome: string }) {
+  const t = useTranslations("tasks");
+  const done = outcome === "DONE";
+  return <Badge variant="outline" className={`text-xs ${done ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : "border-orange-200 bg-orange-50 text-orange-800"}`}>{t(`outcome_${done ? "DONE" : "NOT_DONE"}`)}</Badge>;
 }

@@ -1,12 +1,13 @@
 /**
- * GET  /api/mobile/tasks/[id] — one of the employee's own tasks with its history.
- * POST /api/mobile/tasks/[id] — start, submit (note + optional photo/file) or comment.
- *   JSON { action, comment } or multipart (action, comment, document).
- * Only the assignee's actions are offered here; reviewing stays on the web.
+ * GET  /api/mobile/tasks/[id] — one of the employee's own tasks with its checklist and history.
+ * POST /api/mobile/tasks/[id] — the assignee's actions:
+ *   start · submit (outcome DONE / NOT_DONE, comment, up to 5 files) · check (itemId, done) · comment.
+ *   JSON { action, … } or multipart (action, outcome, comment, documents[]).
+ * Reviewing stays on the web.
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { requireMobileEmployee } from "@/lib/auth/mobile";
-import { commentOnTask, getTask, transitionTask } from "@/lib/tasks/service";
+import { commentOnTask, getTask, setChecklistItem, transitionTask } from "@/lib/tasks/service";
 
 const STATUS: Record<string, number> = { NOT_FOUND: 404, FORBIDDEN: 403, INVALID_TRANSITION: 409, CONFLICT: 409 };
 
@@ -15,6 +16,8 @@ async function actorFor(request: NextRequest) {
   if (!context) return null;
   return { companyId: context.user.companyId, userId: context.user.id, role: context.user.role, email: context.user.email };
 }
+
+const fileJson = (f: { attachment: { id: string; fileName: string; mimeType: string } }) => ({ id: f.attachment.id, fileName: f.attachment.fileName, mimeType: f.attachment.mimeType });
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const actor = await actorFor(request);
@@ -31,16 +34,24 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       status: task.status,
       dueAt: task.dueAt,
       overdue: task.overdue,
+      requiresPhoto: task.requiresPhoto,
+      lastOutcome: task.lastOutcome,
       assignedBy: names[task.createdByUserId] ?? null,
-      attachment: task.attachment ? { id: task.attachment.id, fileName: task.attachment.fileName, mimeType: task.attachment.mimeType } : null,
+      files: task.files.map(fileJson),
+      // Kept for app 1.0.8, which shows one brief file.
+      attachment: task.files[0] ? fileJson(task.files[0]) : null,
+      checklist: task.checklist.map((item) => ({ id: item.id, label: item.label, done: item.done })),
+      canChecklist: detail.canChecklist,
       actions: detail.actions.filter((action) => action === "start" || action === "submit"),
       events: task.events.map((event) => ({
         id: event.id,
         type: event.type,
         actor: event.actorUserId ? names[event.actorUserId] ?? null : null,
         mine: event.actorUserId === actor.userId,
+        outcome: event.outcome,
         comment: event.comment,
-        attachment: event.attachment ? { id: event.attachment.id, fileName: event.attachment.fileName, mimeType: event.attachment.mimeType } : null,
+        files: event.files.map(fileJson),
+        attachment: event.files[0] ? fileJson(event.files[0]) : null,
         at: event.createdAt,
       })),
     },
@@ -52,27 +63,24 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!actor) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   const taskId = (await params).id;
   const multipart = (request.headers.get("content-type") ?? "").startsWith("multipart/form-data");
-  let action = "";
-  let comment: unknown = null;
-  let file: unknown = null;
+  let body: Record<string, unknown> = {};
+  let files: unknown[] = [];
   if (multipart) {
     const form = await request.formData().catch(() => null);
     if (!form) return NextResponse.json({ error: "INVALID_BODY" }, { status: 400 });
-    action = String(form.get("action") ?? "");
-    comment = form.get("comment");
-    file = form.get("document");
+    body = { action: form.get("action"), outcome: form.get("outcome"), comment: form.get("comment") };
+    files = [...form.getAll("documents"), ...form.getAll("document")];
   } else {
-    const body = await request.json().catch(() => null);
-    if (!body || typeof body !== "object") return NextResponse.json({ error: "INVALID_BODY" }, { status: 400 });
-    action = String((body as Record<string, unknown>).action ?? "");
-    comment = (body as Record<string, unknown>).comment;
+    const json = await request.json().catch(() => null);
+    if (!json || typeof json !== "object") return NextResponse.json({ error: "INVALID_BODY" }, { status: 400 });
+    body = json as Record<string, unknown>;
   }
-
-  const result = action === "comment"
-    ? await commentOnTask(actor, taskId, comment)
-    : action === "start" || action === "submit"
-      ? await transitionTask(actor, taskId, { action, comment, file })
-      : { ok: false as const, error: "INVALID_TRANSITION" as const };
+  const action = String(body.action ?? "");
+  const result =
+    action === "comment" ? await commentOnTask(actor, taskId, body.comment)
+    : action === "check" ? await setChecklistItem(actor, taskId, String(body.itemId ?? ""), body.done === true)
+    : action === "start" || action === "submit" ? await transitionTask(actor, taskId, { action, comment: body.comment, outcome: body.outcome, files })
+    : { ok: false as const, error: "INVALID_TRANSITION" as const };
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: STATUS[result.error] ?? 422 });
   return NextResponse.json({ ok: true });
 }

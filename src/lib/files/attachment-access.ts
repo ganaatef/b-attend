@@ -56,8 +56,8 @@ export async function canViewAttachment(viewer: AttachmentViewer, attachment: { 
 /** A task file is visible to whoever may see the task it belongs to. */
 async function canViewTaskFile(viewer: AttachmentViewer, attachmentId: string) {
   const task = await db.task.findFirst({
-    where: { companyId: viewer.companyId, OR: [{ attachmentId }, { events: { some: { attachmentId } } }] },
-    select: { assigneeUserId: true, branchId: true, departmentId: true },
+    where: { companyId: viewer.companyId, files: { some: { attachmentId } } },
+    select: { assigneeUserId: true, divisionId: true, branchId: true, departmentId: true },
   });
   if (!task) return false;
   const actor = { companyId: viewer.companyId, userId: viewer.userId, role: viewer.role, email: "" };

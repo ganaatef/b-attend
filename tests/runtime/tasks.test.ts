@@ -11,7 +11,9 @@ import { NextRequest } from "next/server";
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 
-import { commentOnTask, createTask, getTask, listMyTasks, listTeamTasks, sendDueTaskReminders, transitionTask } from "@/lib/tasks/service";
+import { commentOnTask, createTask, createTasks, getTask, listMyTasks, listTeamTasks, sendDueTaskReminders, setChecklistItem, transitionTask } from "@/lib/tasks/service";
+import { taskReport } from "@/lib/tasks/report";
+import { createDivision, setDivisionMembers, updateDivision } from "@/lib/org/divisions";
 import { canViewAttachment } from "@/lib/files/attachment-access";
 import { GET as mobileTask, POST as mobileTaskPost } from "@/app/api/mobile/tasks/[id]/route";
 import { createMobileSessionToken } from "@/lib/auth/session";
@@ -78,6 +80,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   for (const tenantId of [ids.tenant, ids.other].filter(Boolean)) {
+    await db.taskFile.deleteMany({ where: { companyId: tenantId } });
+    await db.taskChecklistItem.deleteMany({ where: { companyId: tenantId } });
     await db.taskEvent.deleteMany({ where: { companyId: tenantId } });
     await db.task.deleteMany({ where: { companyId: tenantId } });
     await db.fileAttachment.deleteMany({ where: { companyId: tenantId } });
@@ -90,6 +94,8 @@ afterAll(async () => {
     await db.user.deleteMany({ where: { companyId: tenantId } });
     await db.employee.deleteMany({ where: { companyId: tenantId } });
     await db.department.deleteMany({ where: { companyId: tenantId } });
+    await db.divisionBranch.deleteMany({ where: { companyId: tenantId } });
+    await db.division.deleteMany({ where: { companyId: tenantId } });
     await db.branch.deleteMany({ where: { companyId: tenantId } });
     await db.subscription.deleteMany({ where: { tenantId } });
     await db.tenant.delete({ where: { id: tenantId } });
@@ -181,9 +187,9 @@ describe("working and reviewing", () => {
   });
 
   it("the submitted file is visible to the task's people only", async () => {
-    const event = await db.taskEvent.findFirstOrThrow({ where: { taskId: ids.task1, type: "SUBMITTED" } });
-    expect(event.attachmentId).toBeTruthy();
-    const meta = await db.fileAttachment.findUniqueOrThrow({ where: { id: event.attachmentId! }, select: { id: true, companyId: true, employeeId: true, uploadedById: true, purpose: true } });
+    const event = await db.taskEvent.findFirstOrThrow({ where: { taskId: ids.task1, type: "SUBMITTED" }, include: { files: true } });
+    expect(event.files).toHaveLength(1);
+    const meta = await db.fileAttachment.findUniqueOrThrow({ where: { id: event.files[0].attachmentId }, select: { id: true, companyId: true, employeeId: true, uploadedById: true, purpose: true } });
     const viewer = (key: string) => ({ companyId: actors[key].companyId, userId: actors[key].userId, role: actors[key].role });
     expect(await canViewAttachment(viewer("bm"), meta)).toBe(true);
     expect(await canViewAttachment(viewer("hr"), meta)).toBe(true);
@@ -270,5 +276,91 @@ describe("isolation from attendance and payroll", () => {
     expect(await db.attendanceDay.count({ where: { companyId } })).toBe(0);
     expect(await db.payrollRunLine.count({ where: { companyId } })).toBe(0);
     expect(await db.payrollAdjustment.count({ where: { companyId } })).toBe(0);
+  });
+});
+
+
+describe("directorates", () => {
+  it("a directorate manager assigns and reviews across its branches and departments only", async () => {
+    const created = await createDivision(ids.tenant, { name: `Operations ${unique}` });
+    expect(created.ok).toBe(true);
+    ids.division = created.ok ? created.id : "";
+    // Ops department moves in (Amira and Carol follow it); Bassem (Sales) is added directly.
+    const updated = await updateDivision(ids.tenant, ids.division, { managerUserId: ids.bassem, branchIds: [ids.branchA, ids.branchB], departmentIds: [ids.deptOps] });
+    expect(updated.ok).toBe(true);
+    expect((await db.employee.findUniqueOrThrow({ where: { id: ids.carolEmp } })).divisionId).toBe(ids.division);
+    // An employee whose department sits in a directorate cannot be pulled out directly.
+    expect(await setDivisionMembers(ids.tenant, ids.division, [], [ids.carolEmp])).toMatchObject({ ok: false, error: "IN_DEPARTMENT_OF_DIVISION" });
+    // Bassem (an EMPLOYEE in Sales) now manages the directorate.
+
+    const inDivision = await createTask(actors.bassem, { title: "Division work", assigneeEmployeeId: ids.carolEmp });
+    expect(inDivision.ok).toBe(true);
+    // Branch A's manager still cannot reach Carol (branch B).
+    expect((await listTeamTasks(actors.bm))!.tasks.map((t) => t.id)).not.toContain(inDivision.ok ? inDivision.id : "");
+    // Outside the directorate: refused.
+    await makeUser(ids.tenant, "outsider", "EMPLOYEE", { branchId: ids.branchB, departmentId: ids.deptSales });
+    expect(await createTask(actors.bassem, { title: "x", assigneeEmployeeId: ids.outsiderEmp })).toEqual({ ok: false, error: "OUT_OF_SCOPE" });
+    // Switching the directorate off removes the manager's reach.
+    await updateDivision(ids.tenant, ids.division, { active: false });
+    expect(await createTask(actors.bassem, { title: "x", assigneeEmployeeId: ids.carolEmp })).toEqual({ ok: false, error: "OUT_OF_SCOPE" });
+    await updateDivision(ids.tenant, ids.division, { active: true });
+  });
+});
+
+describe("stronger reports", () => {
+  it("assigns one task per person in a batch, sharing the brief file", async () => {
+    const brief = new File([PNG], "plan.png", { type: "image/png" });
+    const result = await createTasks(actors.hr, { title: "Weekly cleaning", assigneeEmployeeIds: [ids.amiraEmp, ids.carolEmp], checklist: "Floor\nFridge", requiresPhoto: "on", files: [brief] });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.ids).toHaveLength(2);
+    const tasks = await db.task.findMany({ where: { id: { in: result.ids } }, include: { files: true, checklist: true } });
+    expect(new Set(tasks.map((t) => t.batchId)).size).toBe(1);
+    expect(new Set(tasks.flatMap((t) => t.files.map((f) => f.attachmentId))).size).toBe(1);
+    expect(tasks.every((t) => t.checklist.length === 2 && t.requiresPhoto)).toBe(true);
+    ids.batchTask = tasks.find((t) => t.assigneeEmployeeId === ids.amiraEmp)!.id;
+    // A batch with one person out of scope is refused as a whole.
+    expect(await createTasks(actors.bm, { title: "x", assigneeEmployeeIds: [ids.amiraEmp, ids.bassemEmp] })).toEqual({ ok: false, error: "OUT_OF_SCOPE" });
+  });
+
+  it("'done' needs every step ticked and a photo; 'not done' closes as not completed", async () => {
+    const id = ids.batchTask;
+    await transitionTask(actors.amira, id, { action: "start" });
+    expect(await transitionTask(actors.amira, id, { action: "submit", comment: "done", outcome: "DONE" })).toEqual({ ok: false, error: "CHECKLIST_INCOMPLETE" });
+    const steps = await db.taskChecklistItem.findMany({ where: { taskId: id }, orderBy: { position: "asc" } });
+    expect(await setChecklistItem(actors.outsider, id, steps[0].id, true)).toEqual({ ok: false, error: "NOT_FOUND" });
+    expect(await setChecklistItem(actors.hr, id, steps[0].id, true)).toEqual({ ok: false, error: "FORBIDDEN" });
+    for (const step of steps) expect((await setChecklistItem(actors.amira, id, step.id, true)).ok).toBe(true);
+    expect(await transitionTask(actors.amira, id, { action: "submit", comment: "done", outcome: "DONE" })).toEqual({ ok: false, error: "PHOTO_REQUIRED" });
+    // Reporting "not done" is always possible, with the reason.
+    expect(await transitionTask(actors.amira, id, { action: "submit", comment: "Fridge broken", outcome: "NOT_DONE" })).toMatchObject({ ok: true, status: "SUBMITTED" });
+    expect(await transitionTask(actors.hr, id, { action: "approve" })).toMatchObject({ ok: true, status: "NOT_COMPLETED" });
+    expect(await db.notification.count({ where: { userId: ids.amira, eventType: "TASK_CLOSED_NOT_DONE" } })).toBe(1);
+    const report = await db.taskEvent.findFirstOrThrow({ where: { taskId: id, type: "SUBMITTED" } });
+    expect(report.outcome).toBe("NOT_DONE");
+  });
+
+  it("accepts up to five photos with a 'done' report", async () => {
+    const created = await createTask(actors.hr, { title: "Photos", requiresPhoto: true, assigneeEmployeeId: ids.carolEmp });
+    const id = created.ok ? created.id : "";
+    await transitionTask(actors.carol, id, { action: "start" });
+    const photo = (n: number) => new File([PNG], `p${n}.png`, { type: "image/png" });
+    expect(await transitionTask(actors.carol, id, { action: "submit", comment: "x", files: [1, 2, 3, 4, 5, 6].map(photo) })).toEqual({ ok: false, error: "TOO_MANY_FILES" });
+    expect(await transitionTask(actors.carol, id, { action: "submit", comment: "All clean", outcome: "DONE", files: [1, 2, 3].map(photo) })).toMatchObject({ ok: true });
+    expect(await db.taskFile.count({ where: { taskId: id, eventId: { not: null } } })).toBe(3);
+  });
+
+  it("the report counts done, not done and rates within the viewer's scope", async () => {
+    const report = await taskReport(actors.hr, { groupBy: "employee" });
+    expect(report).not.toBeNull();
+    const amira = report!.rows.find((row) => row.key === ids.amiraEmp)!;
+    expect(amira.completed).toBeGreaterThanOrEqual(1);
+    expect(amira.notCompleted).toBe(1);
+    expect(amira.changesRequested).toBe(1);
+    expect(report!.total.assigned).toBeGreaterThanOrEqual(report!.rows.reduce((n, r) => n + r.assigned, 0));
+    // A branch manager's report only has their branch's people.
+    const bm = await taskReport(actors.bm, { groupBy: "employee" });
+    expect(bm!.rows.every((row) => row.key === ids.amiraEmp || row.key === ids.nologinEmp)).toBe(true);
+    expect(await taskReport(actors.amira, {})).toBeNull();
   });
 });

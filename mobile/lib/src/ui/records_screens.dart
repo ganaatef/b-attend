@@ -633,13 +633,15 @@ class UpdatesScreen extends StatelessWidget {
               'TASK_APPROVED' => l.update_TASK_APPROVED,
               'TASK_CHANGES_REQUESTED' => l.update_TASK_CHANGES_REQUESTED,
               'TASK_CANCELLED' => l.update_TASK_CANCELLED,
+              'TASK_CLOSED_NOT_DONE' => l.update_TASK_CLOSED_NOT_DONE,
               _ => l.update_OTHER,
             },
             Icons.task_alt,
             item.status == 'TASK_APPROVED'
                 ? _green
                 : item.status == 'TASK_CHANGES_REQUESTED' ||
-                      item.status == 'TASK_CANCELLED'
+                      item.status == 'TASK_CANCELLED' ||
+                      item.status == 'TASK_CLOSED_NOT_DONE'
                 ? _red
                 : _cyan,
           ),

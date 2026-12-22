@@ -3,6 +3,7 @@
  * scope reviews it. Completed and cancelled tasks are final.
  *
  *   ASSIGNED ──start──▶ IN_PROGRESS ──submit──▶ SUBMITTED ──approve──▶ COMPLETED
+ *                                                     (reported "not done" ──approve──▶ NOT_COMPLETED)
  *                            ▲                      │
  *                            └──start── CHANGES_REQUESTED ◀──request changes
  *   (CHANGES_REQUESTED can also be submitted again directly.)
@@ -12,7 +13,8 @@
  */
 import type { TaskEventType, TaskPriority, TaskStatus } from "@prisma/client";
 
-export const TASK_STATUSES = ["ASSIGNED", "IN_PROGRESS", "SUBMITTED", "CHANGES_REQUESTED", "COMPLETED", "CANCELLED"] as const satisfies readonly TaskStatus[];
+export const TASK_STATUSES = ["ASSIGNED", "IN_PROGRESS", "SUBMITTED", "CHANGES_REQUESTED", "COMPLETED", "NOT_COMPLETED", "CANCELLED"] as const satisfies readonly TaskStatus[];
+export const CLOSED_TASK_STATUSES = ["COMPLETED", "NOT_COMPLETED", "CANCELLED"] as const satisfies readonly TaskStatus[];
 export const TASK_PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"] as const satisfies readonly TaskPriority[];
 export const OPEN_TASK_STATUSES = ["ASSIGNED", "IN_PROGRESS", "SUBMITTED", "CHANGES_REQUESTED"] as const satisfies readonly TaskStatus[];
 /** Statuses where the assignee still owes work (used for overdue and reminders). */
@@ -31,6 +33,19 @@ export const TASK_TRANSITIONS: Record<TaskAction, Transition> = {
   cancel: { from: ["ASSIGNED", "IN_PROGRESS", "SUBMITTED", "CHANGES_REQUESTED"], to: "CANCELLED", by: "reviewer", event: "CANCELLED" },
 };
 
+/**
+ * Where an approval lands: a report of "done" closes the task as completed;
+ * a report of "not done" is closed as not completed (the reason stays on record).
+ */
+export function approvalTarget(lastOutcome: "DONE" | "NOT_DONE" | null | undefined): TaskStatus {
+  return lastOutcome === "NOT_DONE" ? "NOT_COMPLETED" : "COMPLETED";
+}
+
+/** The assignee may tick checklist steps while the work is theirs. */
+export function canEditChecklist(status: TaskStatus) {
+  return (WORKING_TASK_STATUSES as readonly string[]).includes(status);
+}
+
 export function canTransition(action: TaskAction, from: TaskStatus, as: TaskActorRole): boolean {
   const rule = TASK_TRANSITIONS[action];
   return rule.by === as && rule.from.includes(from);
@@ -47,6 +62,6 @@ export function isOverdue(task: { status: TaskStatus; dueAt: Date | null }, now:
   return Boolean(task.dueAt && task.dueAt.getTime() < now.getTime() && (WORKING_TASK_STATUSES as readonly string[]).includes(task.status));
 }
 
-export const TASK_LIMITS = { title: 160, description: 4000, comment: 2000 } as const;
+export const TASK_LIMITS = { title: 160, description: 4000, comment: 2000, checklistItems: 30, checklistLabel: 200, filesPerReport: 5, assigneesPerBatch: 100 } as const;
 /** Reminder goes out once, this long before the due time. */
 export const TASK_REMINDER_LEAD_MS = 24 * 60 * 60 * 1000;

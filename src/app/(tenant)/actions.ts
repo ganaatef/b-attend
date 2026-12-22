@@ -10,6 +10,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { divisionForEmployee } from "@/lib/org/divisions";
 import { getSession } from "@/lib/auth/session";
 import { evaluatePermission, requirePermission } from "@/lib/auth/authorization";
 import { logTenantEvent } from "@/lib/auth/audit";
@@ -512,6 +513,8 @@ export async function createEmployeeAction(prev: any, formData: FormData): Promi
       jobTitle: d.jobTitle || null,
       branchId: d.branchId,
       departmentId: d.departmentId || null,
+      // The department's directorate wins; otherwise the one picked on the form.
+      divisionId: await divisionForEmployee(companyId, d.departmentId || null, String(formData.get("divisionId") ?? "") || null),
       employmentType: d.employmentType,
       defaultShiftPolicyId: d.defaultShiftPolicyId || null,
       dailyWorkMinutes: pattern.dailyWorkMinutes,

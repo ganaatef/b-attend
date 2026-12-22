@@ -2,6 +2,7 @@
  * Navigation items shared by the desktop sidebar and the phone menu.
  */
 import {
+  Network,
   ListChecks,
   ListTodo,
   FolderOpen,
@@ -112,6 +113,7 @@ export const tenantManagementNavKeys: NavItem[] = [
   { href: "/clock", labelKey: "clockInOut", icon: Clock, permission: "attendance.self.clock", group: "attendance" },
   { href: "/branches", labelKey: "branches", icon: Building2, permission: "branches.view", group: "company" },
   { href: "/employees", labelKey: "employees", icon: Users, permission: "employees.view", group: "company" },
+  { href: "/hr/divisions", hiddenForRoles: ["EMPLOYEE"], labelKey: "divisions", icon: Network, permission: "departments.manage", group: "company" },
   { href: "/hr/departments", hiddenForRoles: ["EMPLOYEE"], labelKey: "departments", icon: FolderTree, permission: "employees.view", group: "company" },
   { href: "/hr/job-titles", hiddenForRoles: ["EMPLOYEE"], labelKey: "jobTitles", icon: Award, permission: "employees.view", group: "company" },
   { href: "/access", labelKey: "users", icon: ShieldCheck, permission: "users.view", group: "company" },
@@ -167,6 +169,7 @@ export const tenantEmployeeNavKeys: NavItem[] = [
 ];
 
 const MANAGEMENT_PERMISSIONS = new Set([
+  "tasks.view",
   "users.view",
   "employees.view",
   "branches.view",

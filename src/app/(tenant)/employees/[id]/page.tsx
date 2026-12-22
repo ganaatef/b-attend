@@ -61,7 +61,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
 
   const employee = await db.employee.findFirst({
     where: { ...where, id },
-    include: { branch: true, department: true, jobTitleRef: true, defaultShiftPolicy: true },
+    include: { branch: true, department: true, division: { select: { name: true } }, jobTitleRef: true, defaultShiftPolicy: true },
   });
   if (!employee) notFound();
   const timeZone = await getTenantTimeZone(tid);
@@ -209,6 +209,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                 {canViewSensitive && employee.nationalId && <div><span className="text-muted-foreground">{t("nationalIdLabel")}</span> <span className="font-medium">{employee.nationalId}</span></div>}
                 <div><span className="text-muted-foreground">{t("branch")}</span> <span className="font-medium">{employee.branch?.name ?? "—"}</span></div>
                 <div><span className="text-muted-foreground">{t("department")}</span> <span className="font-medium">{employee.department?.name ?? "—"}</span></div>
+                {employee.division && <div><span className="text-muted-foreground">{t("division")}</span> <span className="font-medium">{employee.division.name}</span></div>}
                 <div><span className="text-muted-foreground">{t("jobTitleLabel")}</span> <span className="font-medium">{employee.jobTitleRef?.title ?? employee.jobTitle ?? "—"}</span></div>
                 <div><span className="text-muted-foreground">{t("employmentTypeLabel")}</span> <span className="font-medium">{displayEmploymentType(employee.employmentType, locale)}</span></div>
                 <div><span className="text-muted-foreground">{t("startDateLabel")}</span> <span className="font-medium">{employee.startDate ? new Date(employee.startDate).toLocaleDateString(dateLocale(locale)) : "—"}</span></div>

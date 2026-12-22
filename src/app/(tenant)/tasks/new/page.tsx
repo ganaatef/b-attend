@@ -30,7 +30,11 @@ export default async function NewTaskPage({ searchParams }: { searchParams: Prom
   }
   const options = employees.map((e) => ({
     id: e.id,
-    label: `${(locale === "ar" && e.arabicName) || e.fullName} · #${e.employeeCode}${e.branch ? ` · ${e.branch.name}` : ""}${e.department ? ` · ${e.department.name}` : ""}`,
+    name: (locale === "ar" && e.arabicName) || e.fullName,
+    code: e.employeeCode,
+    division: e.division?.name ?? null,
+    branch: e.branch?.name ?? null,
+    department: e.department?.name ?? null,
   }));
   const today = tenantToday(await getCompanyTimeZone(session.tenantId)).ymd;
   const preselect = (await searchParams).employee;

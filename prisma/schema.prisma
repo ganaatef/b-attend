@@ -405,6 +405,7 @@ model PlatformUser {
 model Tenant {
   fileAttachments FileAttachment[]
   tasks           Task[]
+  divisions       Division[]
   id              String           @id @default(cuid())
   name            String
   nameAr          String?
@@ -894,6 +895,7 @@ model Branch {
   teamCoachSnapshots TeamCoachSnapshot[]
   schedules          Schedule[]
   employees          Employee[]
+  divisions          DivisionBranch[]
   kioskDevices       KioskDevice[]
 
   @@unique([companyId, code])
@@ -921,6 +923,9 @@ model Department {
   active              Boolean    @default(true)
   employees           Employee[]
   jobTitles           JobTitle[]
+  /// The directorate (إدارة) this department sits in, if any.
+  divisionId          String?
+  division            Division?  @relation(fields: [divisionId], references: [id], onDelete: SetNull)
   createdAt           DateTime   @default(now())
   updatedAt           DateTime   @updatedAt
 
@@ -951,6 +956,10 @@ model Employee {
   grade                 String?
   departmentId          String?
   department            Department?    @relation(fields: [departmentId], references: [id])
+  /// The directorate (إدارة) the employee works under. When the department
+  /// belongs to a directorate, this follows it.
+  divisionId            String?
+  division              Division?      @relation(fields: [divisionId], references: [id], onDelete: SetNull)
   branchId              String?
   branch                Branch?        @relation(fields: [branchId], references: [id])
   managerId             String?
@@ -2604,17 +2613,55 @@ model FileAttachment {
   leaveRequest     LeaveRequest?
   employeeDocument EmployeeDocument?
   payment          Payment?
-  taskBrief        Task?
-  taskEvent        TaskEvent?
+  taskFiles        TaskFile[]
 
   @@index([companyId])
   @@index([employeeId])
 }
 
+// ─── Directorates (إدارات) ───────────────────────────────────────────────
+// A company-defined level above departments: Production, Fleet, Warehouses…
+// A directorate can hold departments, run in several branches, and has a
+// manager who can give tasks to everyone in it.
+
+model Division {
+  id            String           @id @default(cuid())
+  companyId     String
+  tenant        Tenant           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name          String
+  code          String?
+  description   String?
+  /// The directorate manager (a user of the same company).
+  managerUserId String?
+  active        Boolean          @default(true)
+  departments   Department[]
+  employees     Employee[]
+  branches      DivisionBranch[]
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@unique([companyId, name])
+  @@index([companyId])
+  @@index([companyId, managerUserId])
+}
+
+/// Branches a directorate operates in (Operations: branch A, B, C…).
+model DivisionBranch {
+  companyId  String
+  divisionId String
+  division   Division @relation(fields: [divisionId], references: [id], onDelete: Cascade)
+  branchId   String
+  branch     Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@id([divisionId, branchId])
+  @@index([companyId, branchId])
+}
+
 // ─── Tasks ───────────────────────────────────────────────────────────────
-// A manager gives one employee a piece of work, the employee reports back,
-// the manager approves it or asks for changes. Tasks never touch attendance,
-// payroll or deductions.
+// A manager gives one employee a piece of work, the employee reports back
+// (done or not done, how, with photos/files), the manager approves it or asks
+// for changes. Tasks never touch attendance, payroll or deductions.
 
 enum TaskStatus {
   ASSIGNED
@@ -2622,6 +2669,8 @@ enum TaskStatus {
   SUBMITTED
   CHANGES_REQUESTED
   COMPLETED
+  /// Closed by the manager after the employee reported it could not be done.
+  NOT_COMPLETED
   CANCELLED
 }
 
@@ -2630,6 +2679,12 @@ enum TaskPriority {
   MEDIUM
   HIGH
   URGENT
+}
+
+/// What the employee reported when submitting.
+enum TaskOutcome {
+  DONE
+  NOT_DONE
 }
 
 enum TaskEventType {
@@ -2641,29 +2696,34 @@ enum TaskEventType {
   CANCELLED
   COMMENTED
   REMINDED
+  CHECKLIST
 }
 
 model Task {
-  id                 String          @id @default(cuid())
+  id                 String              @id @default(cuid())
   companyId          String
-  tenant             Tenant          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  tenant             Tenant              @relation(fields: [companyId], references: [id], onDelete: Cascade)
   title              String
   description        String?
-  priority           TaskPriority    @default(MEDIUM)
-  status             TaskStatus      @default(ASSIGNED)
+  priority           TaskPriority        @default(MEDIUM)
+  status             TaskStatus          @default(ASSIGNED)
   dueAt              DateTime?
+  /// The report must include at least one photo when reported as done.
+  requiresPhoto      Boolean             @default(false)
   assigneeEmployeeId String
-  assignee           Employee        @relation(fields: [assigneeEmployeeId], references: [id], onDelete: Restrict)
+  assignee           Employee            @relation(fields: [assigneeEmployeeId], references: [id], onDelete: Restrict)
   /// The assignee's user at assignment time (who sees it in "My tasks").
   assigneeUserId     String?
-  /// The assignee's branch and department when the task was created: the
-  /// scope managers are checked against.
+  /// The assignee's directorate, branch and department when the task was
+  /// created: the scope managers are checked against.
+  divisionId         String?
   branchId           String?
   departmentId       String?
   createdByUserId    String
-  /// Brief attached by the manager (photo or PDF).
-  attachmentId       String?         @unique
-  attachment         FileAttachment? @relation(fields: [attachmentId], references: [id], onDelete: SetNull)
+  /// Several tasks created together (one per employee) share a batch id.
+  batchId            String?
+  /// Outcome of the latest report (DONE / NOT_DONE).
+  lastOutcome        TaskOutcome?
   submittedAt        DateTime?
   reviewedByUserId   String?
   reviewedAt         DateTime?
@@ -2671,35 +2731,71 @@ model Task {
   cancelledAt        DateTime?
   /// Set once the "due soon" reminder was sent, so it is sent only once.
   reminderSentAt     DateTime?
-  createdAt          DateTime        @default(now())
-  updatedAt          DateTime        @updatedAt
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
   events             TaskEvent[]
+  files              TaskFile[]
+  checklist          TaskChecklistItem[]
 
   @@index([companyId, status, dueAt])
   @@index([companyId, assigneeEmployeeId, status])
   @@index([companyId, assigneeUserId])
+  @@index([companyId, divisionId])
   @@index([companyId, branchId])
   @@index([companyId, departmentId])
   @@index([companyId, createdAt])
+  @@index([companyId, batchId])
 }
 
-/// Append-only history of a task: assignment, status changes, submissions,
-/// review decisions and comments.
+/// Append-only history of a task: assignment, status changes, reports,
+/// review decisions, checklist ticks and comments.
 model TaskEvent {
-  id           String          @id @default(cuid())
-  companyId    String
-  taskId       String
-  task         Task            @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  type         TaskEventType
-  actorUserId  String?
-  fromStatus   TaskStatus?
-  toStatus     TaskStatus?
-  comment      String?
-  /// File sent with a submission or comment.
-  attachmentId String?         @unique
-  attachment   FileAttachment? @relation(fields: [attachmentId], references: [id], onDelete: SetNull)
-  createdAt    DateTime        @default(now())
+  id          String        @id @default(cuid())
+  companyId   String
+  taskId      String
+  task        Task          @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  type        TaskEventType
+  actorUserId String?
+  fromStatus  TaskStatus?
+  toStatus    TaskStatus?
+  outcome     TaskOutcome?
+  comment     String?
+  files       TaskFile[]
+  createdAt   DateTime      @default(now())
 
   @@index([taskId, createdAt])
   @@index([companyId, createdAt])
+}
+
+/// A file on a task: the manager's brief (no event) or proof sent with a report.
+model TaskFile {
+  id           String         @id @default(cuid())
+  companyId    String
+  taskId       String
+  task         Task           @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  eventId      String?
+  event        TaskEvent?     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  /// Not unique: one brief file is shared by every task of a batch.
+  attachmentId String
+  attachment   FileAttachment @relation(fields: [attachmentId], references: [id], onDelete: Cascade)
+  createdAt    DateTime       @default(now())
+
+  @@index([taskId])
+  @@index([eventId])
+  @@index([attachmentId])
+}
+
+/// Steps the employee ticks off (Asana-style subtasks, kept simple).
+model TaskChecklistItem {
+  id           String    @id @default(cuid())
+  companyId    String
+  taskId       String
+  task         Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  position     Int
+  label        String
+  done         Boolean   @default(false)
+  doneAt       DateTime?
+  doneByUserId String?
+
+  @@index([taskId, position])
 }

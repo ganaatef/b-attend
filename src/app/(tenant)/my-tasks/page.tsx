@@ -31,6 +31,7 @@ export default async function MyTasksPage() {
           <TaskStatusBadge status={task.status} />
           <TaskPriorityBadge priority={task.priority} />
           {task.overdue && <OverdueBadge />}
+          {task.checklistTotal > 0 && <span className="text-xs tabular-nums text-muted-foreground">☑ {task.checklistDone}/{task.checklistTotal}</span>}
         </div>
         <p className="font-semibold text-foreground">{task.title}</p>
         <p className={`mt-1 text-xs ${task.overdue ? "font-semibold text-destructive" : "text-muted-foreground"}`}>

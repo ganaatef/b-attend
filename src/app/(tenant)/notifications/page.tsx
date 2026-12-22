@@ -16,7 +16,7 @@ import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
-const KNOWN = new Set(["OVERTIME_REQUESTED", "OVERTIME_AWAITING_HR", "OVERTIME_APPROVED", "OVERTIME_REJECTED", "SHIFT_SWAP_ASKED", "SHIFT_SWAP_ACCEPTED", "SHIFT_SWAP_DECLINED", "SHIFT_SWAP_TO_APPROVE", "SHIFT_SWAP_APPROVED", "SHIFT_SWAP_REJECTED", "TASK_ASSIGNED", "TASK_DUE_SOON", "TASK_SUBMITTED", "TASK_CHANGES_REQUESTED", "TASK_APPROVED", "TASK_CANCELLED"]);
+const KNOWN = new Set(["OVERTIME_REQUESTED", "OVERTIME_AWAITING_HR", "OVERTIME_APPROVED", "OVERTIME_REJECTED", "SHIFT_SWAP_ASKED", "SHIFT_SWAP_ACCEPTED", "SHIFT_SWAP_DECLINED", "SHIFT_SWAP_TO_APPROVE", "SHIFT_SWAP_APPROVED", "SHIFT_SWAP_REJECTED", "TASK_ASSIGNED", "TASK_DUE_SOON", "TASK_SUBMITTED", "TASK_CHANGES_REQUESTED", "TASK_APPROVED", "TASK_CLOSED_NOT_DONE", "TASK_CANCELLED"]);
 
 function parseBody(body: string): { minutes?: number; notes?: string | null; comment?: string } {
   try {
@@ -75,7 +75,7 @@ export default async function NotificationsPage() {
                     // Tasks: the task title, plus the reviewer's or assignee's comment.
                     : event?.startsWith("TASK_") ? [item.title, body.comment].filter(Boolean).join(" — ")
                     : item.body;
-            const bad = event === "OVERTIME_REJECTED" || event === "TASK_CHANGES_REQUESTED" || event === "TASK_CANCELLED";
+            const bad = event === "OVERTIME_REJECTED" || event === "TASK_CHANGES_REQUESTED" || event === "TASK_CANCELLED" || event === "TASK_CLOSED_NOT_DONE";
             const good = event === "OVERTIME_APPROVED" || event === "TASK_APPROVED";
             const Icon = bad ? XCircle : good ? CheckCheck : Clock3;
             const tone = bad ? "text-destructive bg-destructive/10" : good ? "text-emerald-700 bg-emerald-50" : "text-[#0b5cab] bg-[#1e88e5]/10";

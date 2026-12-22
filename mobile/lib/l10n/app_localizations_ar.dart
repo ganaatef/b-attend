@@ -2169,4 +2169,54 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get update_TASK_CANCELLED => 'مهمة اتلغت';
+
+  @override
+  String get taskStatus_NOT_COMPLETED => 'ما تمتش';
+
+  @override
+  String get taskEvent_CHECKLIST => 'علّم على خطوة';
+
+  @override
+  String get taskErrChecklist =>
+      'لسه فيه خطوات ما خلصتش. خلّصها أو اختار «ما تمتش».';
+
+  @override
+  String get taskErrPhoto => 'المهمة دي محتاجة صورة للإنجاز.';
+
+  @override
+  String get taskErrTooManyFiles => 'الحد 5 ملفات.';
+
+  @override
+  String get taskReportTitle => 'تقرير الإنجاز';
+
+  @override
+  String get taskOutcomeDone => 'تمت';
+
+  @override
+  String get taskOutcomeNotDone => 'ما تمتش';
+
+  @override
+  String taskOpenStepsHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'باقي $count خطوات',
+      one: 'باقي خطوة واحدة',
+    );
+    return '$_temp0 لازم تتعلّم عشان تقول «تمت».';
+  }
+
+  @override
+  String taskChecklistProgress(int done, int total) {
+    return 'الخطوات: $done من $total';
+  }
+
+  @override
+  String get taskRemoveFile => 'شيل الملف';
+
+  @override
+  String get taskProofRequired => 'صورة للإنجاز (مطلوبة لو تمت)';
+
+  @override
+  String get update_TASK_CLOSED_NOT_DONE => 'مهمة اتقفلت: ما تمتش';
 }

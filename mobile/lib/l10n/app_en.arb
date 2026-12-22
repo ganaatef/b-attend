@@ -1103,5 +1103,35 @@
   "update_TASK_DUE_SOON": "Task due soon",
   "update_TASK_APPROVED": "Your task was approved",
   "update_TASK_CHANGES_REQUESTED": "Changes requested on a task",
-  "update_TASK_CANCELLED": "A task was cancelled"
+  "update_TASK_CANCELLED": "A task was cancelled",
+  "taskStatus_NOT_COMPLETED": "Not done",
+  "taskEvent_CHECKLIST": "ticked a step",
+  "taskErrChecklist": "Some steps aren't done. Finish them or report “Not done”.",
+  "taskErrPhoto": "This task needs a photo of the work.",
+  "taskErrTooManyFiles": "Up to 5 files.",
+  "taskReportTitle": "Completion report",
+  "taskOutcomeDone": "Done",
+  "taskOutcomeNotDone": "Not done",
+  "taskOpenStepsHint": "{count, plural, =1{1 step} other{{count} steps}} left to tick before reporting “Done”.",
+  "@taskOpenStepsHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "taskChecklistProgress": "Steps: {done} of {total}",
+  "@taskChecklistProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "taskRemoveFile": "Remove file",
+  "taskProofRequired": "Photo of the work (required when done)",
+  "update_TASK_CLOSED_NOT_DONE": "Task closed as not done"
 }

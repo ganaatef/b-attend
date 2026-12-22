@@ -16,7 +16,10 @@ export function EmployeeForm({
   departments,
   policies,
   nextCodes = {},
+  divisions = [],
 }: {
+  /** Directorates; a department that sits in one decides it. */
+  divisions?: Array<{ id: string; name: string }>;
   branches: Branch[];
   departments: Department[];
   policies: ShiftPolicy[];
@@ -91,6 +94,13 @@ export function EmployeeForm({
         <Label htmlFor="departmentId">{t("departmentLabel")}</Label>
         <Select name="departmentId" value={departmentId} onValueChange={(v) => { setDepartmentId(v); if (typedCode === "") setTypedCode(null); }}><SelectTrigger id="departmentId"><SelectValue placeholder="—" /></SelectTrigger><SelectContent>{departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select>
       </div>
+      {divisions.length > 0 && (
+        <div>
+          <Label htmlFor="divisionId">{t("divisionLabel")}</Label>
+          <Select name="divisionId"><SelectTrigger id="divisionId"><SelectValue placeholder="—" /></SelectTrigger><SelectContent>{divisions.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select>
+          <p className="mt-0.5 text-xs text-muted-foreground">{t("divisionHint")}</p>
+        </div>
+      )}
       <div>
         <Label htmlFor="employmentType">{t("employmentTypeLabel")}</Label>
         <Select name="employmentType" defaultValue="FULL_TIME"><SelectTrigger id="employmentType"><SelectValue /></SelectTrigger><SelectContent>
