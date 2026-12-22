@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import 'app_scope.dart';
+import 'attendance_screen.dart' show hoursText;
 import 'messages.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -71,6 +72,29 @@ class _ForgotClockOutSheetState extends State<_ForgotClockOutSheet> {
   void dispose() {
     _reason.dispose();
     super.dispose();
+  }
+
+  /// Same rule as the server: a time before the clock-in is the next day.
+  DateTime? get _leftAt {
+    final time = _time;
+    if (time == null) return null;
+    final start = widget.day.clockIn;
+    final sameDay = DateTime(
+      start.year,
+      start.month,
+      start.day,
+      time.hour,
+      time.minute,
+    );
+    return sameDay.isAfter(start)
+        ? sameDay
+        : DateTime(
+            start.year,
+            start.month,
+            start.day + 1,
+            time.hour,
+            time.minute,
+          );
   }
 
   Future<void> _submit() async {
@@ -146,6 +170,18 @@ class _ForgotClockOutSheetState extends State<_ForgotClockOutSheet> {
               _time == null ? l.forgotOutTimeLabel : _time!.format(context),
             ),
           ),
+          // The full date and length make an AM/PM slip obvious before sending.
+          if (_leftAt case final leftAt?) ...[
+            const SizedBox(height: Gap.s),
+            Text(
+              l.forgotOutPreview(
+                formatDateTime(locale, leftAt),
+                hoursText(l, leftAt.difference(widget.day.clockIn).inMinutes),
+              ),
+              key: const Key('forgotOut.preview'),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ],
           const SizedBox(height: Gap.m),
           TextField(
             key: const Key('forgotOut.reason'),

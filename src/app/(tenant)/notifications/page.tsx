@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { formatDateTime } from "@/lib/utils";
+import { dayKeyFromYmd, formatDayKey, wallTime } from "@/lib/time/tenant-time";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -16,9 +17,9 @@ import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
-const KNOWN = new Set(["OVERTIME_REQUESTED", "OVERTIME_AWAITING_HR", "OVERTIME_APPROVED", "OVERTIME_REJECTED", "SHIFT_SWAP_ASKED", "SHIFT_SWAP_ACCEPTED", "SHIFT_SWAP_DECLINED", "SHIFT_SWAP_TO_APPROVE", "SHIFT_SWAP_APPROVED", "SHIFT_SWAP_REJECTED", "TASK_ASSIGNED", "TASK_DUE_SOON", "TASK_SUBMITTED", "TASK_CHANGES_REQUESTED", "TASK_APPROVED", "TASK_CLOSED_NOT_DONE", "TASK_CANCELLED"]);
+const KNOWN = new Set(["CLOCK_OUT_REQUESTED", "CLOCK_FIX_APPROVED", "CLOCK_FIX_REJECTED", "OVERTIME_REQUESTED", "OVERTIME_AWAITING_HR", "OVERTIME_APPROVED", "OVERTIME_REJECTED", "SHIFT_SWAP_ASKED", "SHIFT_SWAP_ACCEPTED", "SHIFT_SWAP_DECLINED", "SHIFT_SWAP_TO_APPROVE", "SHIFT_SWAP_APPROVED", "SHIFT_SWAP_REJECTED", "TASK_ASSIGNED", "TASK_DUE_SOON", "TASK_SUBMITTED", "TASK_CHANGES_REQUESTED", "TASK_APPROVED", "TASK_CLOSED_NOT_DONE", "TASK_CANCELLED"]);
 
-function parseBody(body: string): { minutes?: number; notes?: string | null; comment?: string } {
+function parseBody(body: string): { minutes?: number; notes?: string | null; comment?: string; date?: string; time?: string } {
   try {
     const value = JSON.parse(body);
     return value && typeof value === "object" ? value : {};
@@ -32,6 +33,7 @@ export default async function NotificationsPage() {
   if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const t = await getTranslations("notifications");
   const locale = await getLocale();
+  const dtLocale = locale === "ar" ? "ar-EG" : "en-GB";
   const timeZone = await getCompanyTimeZone(session.tenantId);
   const items = await db.notification.findMany({
     where: { companyId: session.tenantId, userId: session.sub, channel: "IN_APP" },
@@ -74,9 +76,13 @@ export default async function NotificationsPage() {
                   : event?.startsWith("SHIFT_SWAP") ? null
                     // Tasks: the task title, plus the reviewer's or assignee's comment.
                     : event?.startsWith("TASK_") ? [item.title, body.comment].filter(Boolean).join(" — ")
-                    : item.body;
-            const bad = event === "OVERTIME_REJECTED" || event === "TASK_CHANGES_REQUESTED" || event === "TASK_CANCELLED" || event === "TASK_CLOSED_NOT_DONE";
-            const good = event === "OVERTIME_APPROVED" || event === "TASK_APPROVED";
+                    : event === "CLOCK_OUT_REQUESTED"
+                      ? t("CLOCK_OUT_REQUESTED_BODY", { name: item.title, date: body.date ? formatDayKey(dayKeyFromYmd(body.date), dtLocale, { day: "numeric", month: "long" }) : "—", time: wallTime(body.time, dtLocale) })
+                      : event?.startsWith("CLOCK_FIX_") ? null
+                        // Data saved for the app is never shown as text.
+                        : item.body.trim().startsWith("{") ? null : item.body;
+            const bad = event === "CLOCK_FIX_REJECTED" || event === "OVERTIME_REJECTED" || event === "TASK_CHANGES_REQUESTED" || event === "TASK_CANCELLED" || event === "TASK_CLOSED_NOT_DONE";
+            const good = event === "CLOCK_FIX_APPROVED" || event === "OVERTIME_APPROVED" || event === "TASK_APPROVED";
             const Icon = bad ? XCircle : good ? CheckCheck : Clock3;
             const tone = bad ? "text-destructive bg-destructive/10" : good ? "text-emerald-700 bg-emerald-50" : "text-[#0b5cab] bg-[#1e88e5]/10";
             return (

@@ -4138,6 +4138,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The employee reported it could not be done. Close it, or ask them to finish it.'**
   String get teamTaskNotDoneHint;
+
+  /// No description provided for @forgotOutPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock-out will be recorded as {when} ({duration} after clock-in)'**
+  String forgotOutPreview(String when, String duration);
 }
 
 class _AppLocalizationsDelegate

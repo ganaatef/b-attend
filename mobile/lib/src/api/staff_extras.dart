@@ -431,6 +431,7 @@ class InboxItem {
     this.exchange = false,
     this.fixType,
     this.fixTime,
+    this.fixAt,
   });
 
   factory InboxItem.fromJson(Map<String, dynamic> j) => InboxItem(
@@ -453,6 +454,7 @@ class InboxItem {
     exchange: _map(j['swap'])['exchange'] == true,
     fixType: _str(_map(j['fix'])['type']),
     fixTime: _str(_map(j['fix'])['time']),
+    fixAt: DateTime.tryParse(_str(_map(j['fix'])['at']) ?? '')?.toLocal(),
   );
 
   final String kind;
@@ -478,6 +480,9 @@ class InboxItem {
   /// CLOCK_FIX: MANUAL_CLOCK_IN / MANUAL_CLOCK_OUT / MISSING_CLOCK_OUT and the asked time (HH:mm).
   final String? fixType;
   final String? fixTime;
+
+  /// The full date and time approving would record.
+  final DateTime? fixAt;
 }
 
 class TeamMember {

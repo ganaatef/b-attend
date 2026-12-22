@@ -1034,7 +1034,13 @@
     "otOverrideHint": "إنت بتقرّر مباشرة كـHR، وخطوة المدير هتتعدّى.",
     "otApproveAndSend": "موافقة وإرسال لـHR",
     "otNotesLabel": "ملاحظات (مطلوبة في حالة الرفض)",
-    "otReasonRequired": "اكتب سبب الرفض."
+    "otReasonRequired": "اكتب سبب الرفض.",
+    "fixClockIn": "الحضور المطلوب تسجيله",
+    "fixClockOut": "الانصراف المطلوب تسجيله",
+    "fixDuration": "من الحضور للانصراف: {hours} ساعة و{minutes} دقيقة",
+    "requestedUntil": "لحد {date}",
+    "requestedFrom": "من {time}",
+    "requestedTo": "إلى {time}"
   },
   "attendance": {
     "title": "الحضور",
@@ -3820,7 +3826,8 @@
     "TASK_CHANGES_REQUESTED": "مطلوب تعديل على مهمة",
     "TASK_APPROVED": "مهمتك اتعمدت",
     "TASK_CANCELLED": "مهمة اتلغت",
-    "TASK_CLOSED_NOT_DONE": "مهمة اتقفلت: ما تمتش"
+    "TASK_CLOSED_NOT_DONE": "مهمة اتقفلت: ما تمتش",
+    "CLOCK_OUT_REQUESTED_BODY": "{name} · حضور يوم {date} · انصراف الساعة {time}"
   },
   "attendanceRules": {
     "title": "الجزاءات والحوافز",

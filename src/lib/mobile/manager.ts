@@ -11,7 +11,7 @@ import { getPermissionAccessScopes, evaluatePermission, type PermissionAccessSco
 import { logTenantEvent } from "@/lib/auth/audit";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { decideOvertimeRequest } from "@/lib/attendance/overtime-decisions";
-import { CLOCK_FIX_TYPES, decideClockFixRequest } from "@/lib/attendance/clock-fix-decisions";
+import { CLOCK_FIX_TYPES, decideClockFixRequest, resolveClockFix } from "@/lib/attendance/clock-fix-decisions";
 import { decideShiftSwap } from "@/lib/schedules/shift-swaps";
 import { approveLeaveRequest, rejectLeaveRequest } from "@/lib/hr/leave-decisions";
 import { leaveTypeArabicName } from "@/lib/hr/leave-rules";
@@ -127,6 +127,7 @@ export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): 
   if (hasTeam(scopes.overtime)) {
     const rows = await db.approvalRequest.findMany({ where: { companyId, type: { in: [...CLOCK_FIX_TYPES] }, status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 100 });
     await loadPeople(rows.map((r) => r.employeeId));
+    const fixTimeZone = await getCompanyTimeZone(companyId);
     const days = rows.length
       ? await db.attendanceDay.findMany({ where: { companyId, OR: rows.filter((r) => r.date).map((r) => ({ employeeId: r.employeeId, date: r.date! })) }, select: { employeeId: true, date: true, actualClockIn: true } })
       : [];
@@ -134,10 +135,11 @@ export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): 
       const p = people.get(r.employeeId);
       if (!p || !notMine(r.employeeId) || r.requestedById === actor.userId || !inScope(scopes.overtime, p)) continue;
       const data = r.requestedData ? JSON.parse(r.requestedData) : {};
+      const resolved = await resolveClockFix({ companyId, request: r, timeZone: fixTimeZone });
       const day = days.find((d) => d.employeeId === r.employeeId && r.date && d.date.getTime() === r.date.getTime());
       items.push({
         kind: "CLOCK_FIX", id: r.id, employee: person(r.employeeId), createdAt: r.createdAt.toISOString(), date: r.date ? ymdFromDayKey(r.date) : null, reason: r.reason,
-        fix: { type: r.type, time: (r.type === "MANUAL_CLOCK_IN" ? data.clockIn : data.clockOut) ?? null, clockIn: day?.actualClockIn?.toISOString() ?? null },
+        fix: { type: r.type, time: (r.type === "MANUAL_CLOCK_IN" ? data.clockIn : data.clockOut) ?? null, at: resolved.at?.toISOString() ?? null, clockIn: day?.actualClockIn?.toISOString() ?? null },
       });
     }
   }

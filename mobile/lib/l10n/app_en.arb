@@ -1156,5 +1156,16 @@
   "teamTaskApprove": "Approve as done",
   "teamTaskCloseNotDone": "Close as not done",
   "teamTaskRequestChanges": "Request changes",
-  "teamTaskNotDoneHint": "The employee reported it could not be done. Close it, or ask them to finish it."
+  "teamTaskNotDoneHint": "The employee reported it could not be done. Close it, or ask them to finish it.",
+  "forgotOutPreview": "Clock-out will be recorded as {when} ({duration} after clock-in)",
+  "@forgotOutPreview": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  }
 }

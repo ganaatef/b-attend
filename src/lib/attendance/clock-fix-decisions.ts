@@ -17,6 +17,41 @@ import { notifyUsers } from "@/lib/notifications/push";
 
 export const CLOCK_FIX_TYPES = ["MANUAL_CLOCK_IN", "MANUAL_CLOCK_OUT", "MISSING_CLOCK_OUT"] as const;
 
+/**
+ * The punch a clock-fix request asks for, and the time an overnight clock-out
+ * is judged against. The approval page shows this same instant, so what the
+ * manager reads is what approving records.
+ */
+export async function resolveClockFix(params: {
+  companyId: string;
+  request: { type: string; employeeId: string; date: Date | null; requestedData: string | null };
+  timeZone: string;
+}) {
+  const { companyId, request: req, timeZone } = params;
+  const dayStart = req.date ? normalizeDayKey(req.date) : tenantDayKey(new Date(), timeZone);
+  const type = req.type === "MANUAL_CLOCK_IN" ? "CLOCK_IN" as const : "CLOCK_OUT" as const;
+  const data = req.requestedData ? JSON.parse(req.requestedData) : {};
+  const hm: unknown = type === "CLOCK_IN" ? data.clockIn : data.clockOut;
+  // The punch is stamped with that day's schedule so the recalc finds it even
+  // outside the shift window; an overnight clock-out goes on the next morning.
+  const where = { companyId_employeeId_date: { companyId, employeeId: req.employeeId, date: dayStart } };
+  const [schedule, day] = await Promise.all([
+    db.schedule.findUnique({ where, select: { id: true, expectedStart: true } }),
+    db.attendanceDay.findUnique({ where, select: { actualClockIn: true } }),
+  ]);
+  const clockIn = day?.actualClockIn ?? null;
+  const reference = schedule?.expectedStart ?? (type === "CLOCK_OUT" ? clockIn : null);
+  let at: Date | null = null;
+  if (typeof hm === "string" && hm) {
+    try {
+      at = manualPunchInstant({ type, ymd: ymdFromDayKey(dayStart), hm, timeZone, reference });
+    } catch {
+      // A malformed legacy time: the approval instant is used instead.
+    }
+  }
+  return { type, at, clockIn, dayStart, scheduleId: schedule?.id ?? null };
+}
+
 /** Adds the punch an approved clock-fix request asks for and recalculates the day. */
 export async function applyApprovedClockFix(params: {
   companyId: string;
@@ -24,34 +59,9 @@ export async function applyApprovedClockFix(params: {
   timeZone: string;
 }) {
   const { companyId, request: req, timeZone } = params;
-  const dayStart = req.date ? normalizeDayKey(req.date) : tenantDayKey(new Date(), timeZone);
-  const dayYmd = ymdFromDayKey(dayStart);
-  const type = req.type === "MANUAL_CLOCK_IN" ? "CLOCK_IN" as const : "CLOCK_OUT" as const;
-  const data = req.requestedData ? JSON.parse(req.requestedData) : {};
-  const hm: unknown = type === "CLOCK_IN" ? data.clockIn : data.clockOut;
-  // The punch is stamped with that day's schedule so the recalc finds it even
-  // outside the shift window; an overnight clock-out goes on the next morning.
-  const schedule = await db.schedule.findUnique({
-    where: { companyId_employeeId_date: { companyId, employeeId: req.employeeId, date: dayStart } },
-    select: { id: true, expectedStart: true },
-  });
-  let reference: Date | null = schedule?.expectedStart ?? null;
-  if (!reference && type === "CLOCK_OUT") {
-    const day = await db.attendanceDay.findUnique({
-      where: { companyId_employeeId_date: { companyId, employeeId: req.employeeId, date: dayStart } },
-      select: { actualClockIn: true },
-    });
-    reference = day?.actualClockIn ?? null;
-  }
-  let ts = new Date();
-  if (typeof hm === "string" && hm) {
-    try {
-      ts = manualPunchInstant({ type, ymd: dayYmd, hm, timeZone, reference });
-    } catch {
-      // A malformed legacy time falls back to the approval instant.
-    }
-  }
-  await db.punch.create({ data: { companyId, employeeId: req.employeeId, branchId: req.branchId, scheduleId: schedule?.id ?? null, type, timestamp: ts, source: "MANUAL_ADJUSTMENT", status: "ACCEPTED", insideGeofence: true, distanceMeters: 0 } });
+  const { type, at, dayStart, scheduleId } = await resolveClockFix({ companyId, request: req, timeZone });
+  const ts = at ?? new Date();
+  await db.punch.create({ data: { companyId, employeeId: req.employeeId, branchId: req.branchId, scheduleId, type, timestamp: ts, source: "MANUAL_ADJUSTMENT", status: "ACCEPTED", insideGeofence: true, distanceMeters: 0 } });
   await recalculateAttendanceDay({ employeeId: req.employeeId, date: dayStart, timeZone });
 }
 

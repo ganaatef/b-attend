@@ -742,5 +742,16 @@
   "teamTaskApprove": "اعتماد: خلصت",
   "teamTaskCloseNotDone": "قفلها: ما تمتش",
   "teamTaskRequestChanges": "اطلب تعديل",
-  "teamTaskNotDoneHint": "الموظف قال إنها ما تمتش. تقدر تقفلها كده أو تطلب تكملتها."
+  "teamTaskNotDoneHint": "الموظف قال إنها ما تمتش. تقدر تقفلها كده أو تطلب تكملتها.",
+  "forgotOutPreview": "الانصراف هيتسجل: {when} (بعد الحضور بـ {duration})",
+  "@forgotOutPreview": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -2,7 +2,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import { findDayMissingClockOut, submitForgotClockOut } from "@/lib/attendance/forgot-clock-out";
-import { dayKeyFromYmd, zonedDateTime } from "@/lib/time/tenant-time";
+import { resolveClockFix } from "@/lib/attendance/clock-fix-decisions";
+import { dayKeyFromYmd, wallTime, zonedDateTime } from "@/lib/time/tenant-time";
 
 const db = new PrismaClient();
 const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -49,5 +50,15 @@ describe("forgot clock-out request", () => {
     expect(await submitForgotClockOut({ ...base(), hm: "23:45" })).toEqual({ ok: false, code: "ALREADY_REQUESTED" });
     const day = await findDayMissingClockOut(companyId, employee.id);
     expect(day).toMatchObject({ ymd, pendingRequestId: req.id });
+  });
+
+  it("shows the manager the exact instant approving would record", async () => {
+    const fix = await resolveClockFix({ companyId, timeZone: "Africa/Cairo", request: { type: "MANUAL_CLOCK_OUT", employeeId: employee.id, date: dayKeyFromYmd(ymd), requestedData: JSON.stringify({ clockOut: "07:24" }) } });
+    // Clocked in 19:37, left 07:24: the next morning, 11h 47m later.
+    expect(fix.at).toEqual(zonedDateTime("2026-12-22", "07:24", "Africa/Cairo"));
+    expect((fix.at!.getTime() - fix.clockIn!.getTime()) / 60_000).toBe(11 * 60 + 47);
+    expect(wallTime("07:24", "en-US")).toMatch(/7:24\sAM/);
+    expect(wallTime("19:24", "en-US")).toMatch(/7:24\sPM/);
+    expect(wallTime("bad", "ar-EG")).toBe("—");
   });
 });

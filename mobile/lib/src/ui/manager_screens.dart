@@ -220,8 +220,22 @@ class InboxItemCard extends StatelessWidget {
     'CLOCK_FIX' => [
       formatDate(locale, item.date),
       item.fixType == 'MANUAL_CLOCK_IN'
-          ? l.teamFixIn(item.fixTime ?? '—')
-          : l.teamFixOut(item.fixTime ?? '—'),
+          ? l.teamFixIn(
+              item.fixAt == null
+                  ? (item.fixTime ?? '—')
+                  : formatDateTime(
+                      Localizations.localeOf(context).toLanguageTag(),
+                      item.fixAt,
+                    ),
+            )
+          : l.teamFixOut(
+              item.fixAt == null
+                  ? (item.fixTime ?? '—')
+                  : formatDateTime(
+                      Localizations.localeOf(context).toLanguageTag(),
+                      item.fixAt,
+                    ),
+            ),
     ].join(' · '),
     _ =>
       '${formatDate(locale, item.date)} · ${l.teamSwapWith(item.colleague ?? '')}',

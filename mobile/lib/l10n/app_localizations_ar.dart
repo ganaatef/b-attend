@@ -2271,4 +2271,9 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get teamTaskNotDoneHint =>
       'الموظف قال إنها ما تمتش. تقدر تقفلها كده أو تطلب تكملتها.';
+
+  @override
+  String forgotOutPreview(String when, String duration) {
+    return 'الانصراف هيتسجل: $when (بعد الحضور بـ $duration)';
+  }
 }

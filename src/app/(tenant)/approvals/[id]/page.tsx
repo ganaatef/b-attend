@@ -9,11 +9,12 @@ import { DecideForm } from "./DecideForm";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { formatDateTime } from "@/lib/utils";
 import { getTenantTimeZone } from "@/lib/auth/tenant";
-import { formatDayKey, formatTenantTime, normalizeDayKey, shiftPunchWindow, tenantDayBounds, tenantToday, ymdFromDayKey } from "@/lib/time/tenant-time";
+import { formatDayKey, formatTenantTime, normalizeDayKey, shiftPunchWindow, tenantDayBounds, tenantToday, wallTime, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
 import { displayApprovalType, displayPunchType } from "@/lib/locale-display";
 import { PageHeader } from "@/components/app/PageHeader";
+import { CLOCK_FIX_TYPES, resolveClockFix } from "@/lib/attendance/clock-fix-decisions";
 import { overtimeDeciderRole, overtimeRequestPolicy } from "@/lib/attendance/overtime-requests";
 import { CheckSquare as PageIcon } from "lucide-react";
 import { NoAccess } from "@/components/ui-empty/NoAccess";
@@ -84,6 +85,21 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
     }
   }
   const timeOf = (iso: string | null) => (iso ? formatTenantTime(new Date(iso), timeZone, locale === "ar" ? "ar-EG" : "en-GB") : "—");
+  // What approving would record: the full date and time, and the hours since clock-in.
+  const clockFix = (CLOCK_FIX_TYPES as readonly string[]).includes(req.type)
+    ? await resolveClockFix({ companyId: session.tenantId, request: req, timeZone }).catch(() => null)
+    : null;
+  const claimedMinutes = clockFix?.type === "CLOCK_OUT" && clockFix.at && clockFix.clockIn
+    ? Math.round((clockFix.at.getTime() - clockFix.clockIn.getTime()) / 60_000) : null;
+  let requested: Record<string, unknown> = {};
+  if (req.requestedData && !isOvertime && !clockFix) {
+    try { requested = JSON.parse(req.requestedData) ?? {}; } catch { /* legacy text */ }
+  }
+  const requestedLines = [
+    typeof requested.dateTo === "string" ? t("requestedUntil", { date: requested.dateTo }) : null,
+    typeof requested.fromTime === "string" ? t("requestedFrom", { time: wallTime(requested.fromTime, dtLocale) }) : null,
+    typeof requested.toTime === "string" ? t("requestedTo", { time: wallTime(requested.toTime, dtLocale) }) : null,
+  ].filter(Boolean);
   // The request's attendance day: the shift's punch window when that day has a
   // timed schedule (so a night shift's next-morning clock-out shows), else the
   // tenant's local day.
@@ -131,7 +147,14 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
             <div><span className="text-muted-foreground">{t("otApproved")}</span> <span className="font-semibold text-foreground">{t("otMinutes", { minutes: req.approvedMinutes ?? 0 })}</span></div>
           ) : null}
           {req.reason ? <div><span className="text-muted-foreground">{t("reasonLabel")}</span> <span className="text-foreground">{req.reason}</span></div> : null}
-          {req.requestedData && !isOvertime && <div><span className="text-muted-foreground">{t("requestedLabel")}</span> <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{req.requestedData}</code></div>}
+          {clockFix?.at ? (
+            <div className="rounded-xl border border-border/70 bg-muted/30 p-3">
+              <p className="text-xs text-muted-foreground">{t(clockFix.type === "CLOCK_IN" ? "fixClockIn" : "fixClockOut")}</p>
+              <p className="text-base font-bold text-foreground">{new Intl.DateTimeFormat(dtLocale, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", hour12: true, timeZone }).format(clockFix.at)}</p>
+              {claimedMinutes !== null && claimedMinutes > 0 ? <p className="text-xs text-muted-foreground">{t("fixDuration", { hours: Math.floor(claimedMinutes / 60), minutes: claimedMinutes % 60 })}</p> : null}
+            </div>
+          ) : null}
+          {requestedLines.length > 0 ? <div><span className="text-muted-foreground">{t("requestedLabel")}</span> <span className="text-foreground">{requestedLines.join(" · ")}</span></div> : null}
           <div><span className="text-muted-foreground">{t("requestedByLabel")}</span> <span className="text-foreground">{requester?.name ?? (isOvertime && overtime.source === "AUTO" ? t("otAutoSource") : "—")}</span></div>
           <div><span className="text-muted-foreground">{t("createdLabel")}</span> <span className="text-foreground">{formatDateTime(req.createdAt, locale === "ar" ? "ar-EG" : "en-GB", timeZone)}</span></div>
           {decider && decidedAt ? (

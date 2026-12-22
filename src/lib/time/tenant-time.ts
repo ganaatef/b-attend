@@ -340,3 +340,9 @@ export function tenantDateRange(
   const toYmd = isYmd(toInput) ? toInput : todayYmd;
   return { fromYmd, toYmd, fromKey: dayKeyFromYmd(fromYmd), toKeyExclusive: dayKeyFromYmd(addDaysYmd(toYmd, 1)) };
 }
+
+/** A stored wall time ("19:24") as people read it: "٧:٢٤ م". */
+export function wallTime(hm: string | null | undefined, locale: string): string {
+  if (!hm || !/^([01]\d|2[0-3]):[0-5]\d$/.test(hm)) return "—";
+  return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "UTC" }).format(new Date(`1970-01-01T${hm}:00Z`));
+}

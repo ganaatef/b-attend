@@ -2294,4 +2294,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get teamTaskNotDoneHint =>
       'The employee reported it could not be done. Close it, or ask them to finish it.';
+
+  @override
+  String forgotOutPreview(String when, String duration) {
+    return 'Clock-out will be recorded as $when ($duration after clock-in)';
+  }
 }

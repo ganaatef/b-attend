@@ -1034,7 +1034,13 @@
     "otOverrideHint": "You are deciding directly as HR. The manager step will be skipped.",
     "otApproveAndSend": "Approve and send to HR",
     "otNotesLabel": "Notes (required to reject)",
-    "otReasonRequired": "Write the reason for rejecting."
+    "otReasonRequired": "Write the reason for rejecting.",
+    "fixClockIn": "Clock-in to record",
+    "fixClockOut": "Clock-out to record",
+    "fixDuration": "Clock-in to clock-out: {hours}h {minutes}m",
+    "requestedUntil": "until {date}",
+    "requestedFrom": "from {time}",
+    "requestedTo": "to {time}"
   },
   "attendance": {
     "title": "Attendance",
@@ -3820,7 +3826,8 @@
     "TASK_CHANGES_REQUESTED": "Changes requested on a task",
     "TASK_APPROVED": "Your task was approved",
     "TASK_CANCELLED": "A task was cancelled",
-    "TASK_CLOSED_NOT_DONE": "Task closed as not done"
+    "TASK_CLOSED_NOT_DONE": "Task closed as not done",
+    "CLOCK_OUT_REQUESTED_BODY": "{name} · clocked in {date} · left at {time}"
   },
   "attendanceRules": {
     "title": "Penalties and incentives",
