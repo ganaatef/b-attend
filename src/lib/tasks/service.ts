@@ -170,7 +170,14 @@ export interface CreateTaskInput {
   files?: unknown;
 }
 
-export async function createTasks(actor: TaskActor, input: CreateTaskInput, now: Date = new Date()): Promise<TaskResult<{ ids: string[]; id: string }>> {
+/** Internal: used when a recurring schedule generates the day's tasks. */
+export interface CreateTaskOptions {
+  recurrenceId?: string;
+  /** A schedule run late in the day may create a task whose due time has passed. */
+  allowPastDue?: boolean;
+}
+
+export async function createTasks(actor: TaskActor, input: CreateTaskInput, now: Date = new Date(), options: CreateTaskOptions = {}): Promise<TaskResult<{ ids: string[]; id: string }>> {
   const title = cleanText(input.title);
   const description = cleanText(input.description);
   if (!title) return fail("TITLE_REQUIRED");
@@ -181,7 +188,7 @@ export async function createTasks(actor: TaskActor, input: CreateTaskInput, now:
   const dueAt = parseDue(input.dueAt);
   if (dueAt === "invalid") return fail("INVALID_DUE");
   // A few minutes of slack for slow forms; a due time clearly in the past is a mistake.
-  if (dueAt && dueAt.getTime() < now.getTime() - 5 * 60_000) return fail("DUE_IN_PAST");
+  if (dueAt && !options.allowPastDue && dueAt.getTime() < now.getTime() - 5 * 60_000) return fail("DUE_IN_PAST");
   const checklist = parseChecklist(input.checklist);
   if (checklist === "too_long") return fail("CHECKLIST_TOO_LONG");
   const requiresPhoto = input.requiresPhoto === true || input.requiresPhoto === "on" || input.requiresPhoto === "true";
@@ -232,6 +239,7 @@ export async function createTasks(actor: TaskActor, input: CreateTaskInput, now:
           departmentId: employee.departmentId,
           createdByUserId: actor.userId,
           batchId,
+          recurrenceId: options.recurrenceId ?? null,
           checklist: { create: checklist.map((label, position) => ({ companyId: actor.companyId, label, position })) },
           files: { create: attachmentIds.map((attachmentId) => ({ companyId: actor.companyId, attachmentId })) },
         },

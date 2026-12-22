@@ -1004,3 +1004,54 @@ export async function deleteScheduleAction(scheduleId: string) {
     return { ok: false, error: "An unexpected error occurred. Please try again." };
   }
 }
+
+export type PlacementFormState = { ok: boolean; errorCode?: "FORBIDDEN" | "NOT_FOUND" | "BRANCH_REQUIRED" | "BRANCH_NOT_FOUND" | "DEPARTMENT_NOT_FOUND" | "DIVISION_NOT_FOUND" } | null;
+
+/**
+ * Moves an employee to another branch / department / directorate. The editor
+ * needs employees.edit both where the employee is now and where they go, so
+ * nobody can move people into (or out of) a team they don't manage. A
+ * department that sits in a directorate decides the directorate. Past
+ * attendance, payroll and tasks stay where they were recorded.
+ */
+export async function updateEmployeePlacementAction(employeeId: string, _prev: PlacementFormState, formData: FormData): Promise<PlacementFormState> {
+  try {
+    const base = await requireTenant();
+    const emp = await db.employee.findFirst({ where: { id: employeeId, companyId: base.tenantId, deletedAt: null } });
+    if (!emp) return { ok: false, errorCode: "NOT_FOUND" };
+    const branchId = String(formData.get("branchId") ?? "");
+    const departmentId = String(formData.get("departmentId") ?? "") || null;
+    const requestedDivision = String(formData.get("divisionId") ?? "") || null;
+    if (!branchId) return { ok: false, errorCode: "BRANCH_REQUIRED" };
+    const [branch, department] = await Promise.all([
+      db.branch.findFirst({ where: { id: branchId, companyId: base.tenantId, deletedAt: null }, select: { id: true } }),
+      departmentId ? db.department.findFirst({ where: { id: departmentId, companyId: base.tenantId }, select: { id: true } }) : Promise.resolve(null),
+    ]);
+    if (!branch) return { ok: false, errorCode: "BRANCH_NOT_FOUND" };
+    if (departmentId && !department) return { ok: false, errorCode: "DEPARTMENT_NOT_FOUND" };
+    if (requestedDivision && !(await db.division.findFirst({ where: { id: requestedDivision, companyId: base.tenantId, active: true }, select: { id: true } }))) return { ok: false, errorCode: "DIVISION_NOT_FOUND" };
+
+    const check = async (scope: { branchId: string | null; departmentId: string | null; targetUserId?: string | null }) => {
+      const decision = await evaluatePermission({ companyId: base.tenantId, userId: base.sub, legacyRole: base.role, permission: "employees.edit", scope });
+      if (!decision.allowed) return false;
+      if (decision.source === "legacy" && isManager(base.role)) {
+        return !!scope.branchId && (await getManagedBranchIds(base.sub, base.tenantId)).includes(scope.branchId);
+      }
+      return true;
+    };
+    if (!(await check({ branchId: emp.branchId, departmentId: emp.departmentId, targetUserId: emp.userId }))) return { ok: false, errorCode: "FORBIDDEN" };
+    if (!(await check({ branchId, departmentId }))) return { ok: false, errorCode: "FORBIDDEN" };
+
+    const divisionId = await divisionForEmployee(base.tenantId, departmentId, requestedDivision);
+    const before = { branchId: emp.branchId, departmentId: emp.departmentId, divisionId: emp.divisionId };
+    const after = { branchId, departmentId, divisionId };
+    await db.employee.update({ where: { id: employeeId, companyId: base.tenantId }, data: after });
+    await logTenantEvent({ companyId: base.tenantId, actorId: base.sub, actorEmail: base.email, action: "EMPLOYEE_TRANSFERRED", entityType: "Employee", entityId: employeeId, beforeData: before, afterData: after });
+    revalidatePath(`/employees/${employeeId}`);
+    revalidatePath("/employees");
+    return { ok: true };
+  } catch (e) {
+    console.error("[actions] updateEmployeePlacementAction failed:", e);
+    return { ok: false, errorCode: "FORBIDDEN" };
+  }
+}

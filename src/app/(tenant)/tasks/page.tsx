@@ -1,7 +1,7 @@
 /** /tasks — managers: team tasks with counts, overdue, and filters. */
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { AlarmClock, BarChart3, CheckCircle2, ClipboardCheck, ListChecks, Plus, RotateCcw, Timer, XCircle } from "lucide-react";
+import { AlarmClock, BarChart3, Repeat, CheckCircle2, ClipboardCheck, ListChecks, Plus, RotateCcw, Timer, XCircle } from "lucide-react";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { listTeamTasks } from "@/lib/tasks/service";
@@ -61,6 +61,9 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-5">
       <PageHeader title={t("title")} description={t("subtitle")} icon={ListChecks}>
+        <Link href="/tasks/recurring" className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-semibold hover:bg-muted">
+          <Repeat className="h-4 w-4" />{t("recurringLink")}
+        </Link>
         <Link href="/tasks/reports" className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-semibold hover:bg-muted">
           <BarChart3 className="h-4 w-4" />{t("reportsLink")}
         </Link>

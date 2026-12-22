@@ -21,7 +21,7 @@ import { NoAccess } from "@/components/ui-empty/NoAccess";
 export const dynamic = "force-dynamic";
 
 function hasAnyScope(scopes: PermissionAccessScopes) {
-  return scopes.tenant || scopes.self || scopes.branchIds.length > 0 || scopes.departmentIds.length > 0;
+  return scopes.tenant || scopes.self || scopes.branchIds.length > 0 || scopes.departmentIds.length > 0 || (scopes.divisionIds?.length ?? 0) > 0;
 }
 
 function employeeScopeFilter(scopes: PermissionAccessScopes, userId: string): any {
@@ -29,6 +29,7 @@ function employeeScopeFilter(scopes: PermissionAccessScopes, userId: string): an
   const or: any[] = [];
   if (scopes.branchIds.length > 0) or.push({ branchId: { in: scopes.branchIds } });
   if (scopes.departmentIds.length > 0) or.push({ departmentId: { in: scopes.departmentIds } });
+  if (scopes.divisionIds?.length) or.push({ divisionId: { in: scopes.divisionIds } });
   if (scopes.self) or.push({ userId });
   return or.length > 0 ? { OR: or } : { id: "__no_access__" };
 }
@@ -38,6 +39,7 @@ function employeeRelationScopeFilter(scopes: PermissionAccessScopes, userId: str
   const or: any[] = [];
   if (scopes.branchIds.length > 0) or.push({ branchId: { in: scopes.branchIds } });
   if (scopes.departmentIds.length > 0) or.push({ employee: { departmentId: { in: scopes.departmentIds } } });
+  if (scopes.divisionIds?.length) or.push({ employee: { divisionId: { in: scopes.divisionIds } } });
   if (scopes.self) or.push({ employee: { userId } });
   return or.length > 0 ? { OR: or } : { id: "__no_access__" };
 }

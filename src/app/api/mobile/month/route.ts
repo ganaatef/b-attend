@@ -65,12 +65,18 @@ export async function GET(request: NextRequest) {
   const counts = { attendance: 0, absence: 0, restDays: 0, extraDays: 0, leaveDays: 0, lateDays: 0, lateMinutes: 0 };
   const absenceDates: string[] = [];
   const extraDates: string[] = [];
+  // Why each extra day counts: worked on the weekly rest day, or on a public holiday.
+  const extraItems: Array<{ date: string; kind: "REST_DAY" | "HOLIDAY"; open: boolean }> = [];
   for (const day of days) {
     if (!NOT_WORKED.has(day.status) && day.actualClockIn) counts.attendance++;
     if (day.status === "ABSENT") { counts.absence++; absenceDates.push(ymdFromDayKey(day.date)); }
     if (day.status === "OFF") counts.restDays++;
     if (day.status === "LEAVE") counts.leaveDays++;
-    if (day.status === "REST_DAY_WORK" || (day.status === "HOLIDAY" && day.actualClockIn)) { counts.extraDays++; extraDates.push(ymdFromDayKey(day.date)); }
+    if (day.status === "REST_DAY_WORK" || (day.status === "HOLIDAY" && day.actualClockIn)) {
+      counts.extraDays++;
+      extraDates.push(ymdFromDayKey(day.date));
+      extraItems.push({ date: ymdFromDayKey(day.date), kind: day.status === "HOLIDAY" ? "HOLIDAY" : "REST_DAY", open: !day.actualClockOut });
+    }
     if (day.lateMinutes > 0) { counts.lateDays++; counts.lateMinutes += day.lateMinutes; }
   }
 
@@ -130,7 +136,7 @@ export async function GET(request: NextRequest) {
       },
       overtime: { approvedMinutes: overtimeApproved, pendingMinutes: overtimePending, requestsActive: policy.active },
       restDays: { days: counts.restDays },
-      extraDays: { days: counts.extraDays, dates: extraDates },
+      extraDays: { days: counts.extraDays, dates: extraDates, items: extraItems },
       permissions: {
         count: permissions.filter((p) => p.status !== "CANCELLED" && p.status !== "REJECTED").length,
         pending: permissions.filter((p) => p.status === "PENDING").length,

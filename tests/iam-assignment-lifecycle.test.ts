@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { findMany } = vi.hoisted(() => ({ findMany: vi.fn() }));
-vi.mock("@/lib/db", () => ({ db: { userRoleAssignment: { findMany } } }));
+vi.mock("@/lib/db", () => ({ db: { userRoleAssignment: { findMany }, division: { findMany: vi.fn().mockResolvedValue([]) }, employee: { findFirst: vi.fn().mockResolvedValue(null) } } }));
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));
 vi.mock("@/lib/auth/tenant", () => ({ canUseFeature: vi.fn() }));
 

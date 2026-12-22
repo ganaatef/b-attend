@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { requireMobileEmployee } from "@/lib/auth/mobile";
+import { remindDueTasksSoon } from "@/lib/tasks/reminders-trigger";
 import { resolveClockContext } from "@/lib/attendance/clock-context";
 import { SHIFT_WINDOW, dayKeyFromYmd, tenantToday } from "@/lib/time/tenant-time";
 import { clocksAtAnyBranch } from "@/lib/attendance/branch-geofence";
@@ -9,6 +10,8 @@ import { findApprovedMission } from "@/lib/attendance/missions";
 export async function GET(request: NextRequest) {
   const context = await requireMobileEmployee(request);
   if (!context) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+  // Today's recurring tasks and due-soon reminders, after the response.
+  remindDueTasksSoon(context.employee.companyId);
 
   const [settings, clock, recentPunches] = await Promise.all([
     db.companySettings.findUnique({ where: { companyId: context.employee.companyId } }),

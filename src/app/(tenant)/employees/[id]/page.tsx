@@ -26,6 +26,7 @@ import { ensureLeaveBalances } from "@/lib/hr/leave-balances";
 import { leaveTypeDisplayName } from "@/lib/hr/leave-rules";
 import { formatDayKey, tenantToday } from "@/lib/time/tenant-time";
 import { WorkRulesCard } from "./WorkRulesCard";
+import { PlacementCard } from "./PlacementCard";
 import { parseWeekendDays } from "@/lib/weekdays";
 import { whatsappLink, whatsappNumber } from "@/lib/share/whatsapp";
 import { resolveWeeklyDaysOff } from "@/lib/attendance/work-rules";
@@ -85,6 +86,15 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
     employee.userId ? db.user.findFirst({ where: { id: employee.userId, companyId: tid }, select: { role: true } }) : Promise.resolve(null),
   ]);
   const isManagerByRole = !!employeeLogin && employeeLogin.role !== "EMPLOYEE";
+  // Choices for moving the employee (the action re-checks the destination scope).
+  const placementOptions = workRulesAccess.allowed ? await (async () => {
+    const [branches, departments, divisions] = await Promise.all([
+      db.branch.findMany({ where: { companyId: tid, deletedAt: null }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+      db.department.findMany({ where: { companyId: tid, active: true }, select: { id: true, name: true, division: { select: { name: true } } }, orderBy: { name: "asc" } }),
+      db.division.findMany({ where: { companyId: tid, active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    ]);
+    return { branches, departments: departments.map((d) => ({ id: d.id, name: d.name, divisionName: d.division?.name ?? null })), divisions };
+  })() : null;
   const isSelf = session.sub === employee.userId;
   const isBranchManager = role === "BRANCH_MANAGER";
   const isOwnerOrHr = role === "COMPANY_OWNER" || role === "HR_ADMIN";
@@ -231,6 +241,18 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                 })}
               </p>
             </CardHeader>
+            {workRulesAccess.allowed && placementOptions && (
+              <CardContent className="border-b border-border pb-4">
+                <p className="mb-2 text-sm font-semibold text-foreground">{t("placementTitle")}</p>
+                <PlacementCard
+                  employeeId={employee.id}
+                  branchId={employee.branchId}
+                  departmentId={employee.departmentId}
+                  divisionId={employee.divisionId}
+                  {...placementOptions}
+                />
+              </CardContent>
+            )}
             {workRulesAccess.allowed && (
               <CardContent>
                 <WorkRulesCard

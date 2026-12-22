@@ -12,6 +12,7 @@ export function employeeDirectoryWhere(
   const or: Prisma.EmployeeWhereInput[] = [];
   if (scopes.branchIds.length) or.push({ branchId: { in: scopes.branchIds } });
   if (scopes.departmentIds.length) or.push({ departmentId: { in: scopes.departmentIds } });
+  if (scopes.divisionIds?.length) or.push({ divisionId: { in: scopes.divisionIds } });
   if (scopes.self) or.push({ userId });
   return or.length ? { ...base, OR: or } : null;
 }

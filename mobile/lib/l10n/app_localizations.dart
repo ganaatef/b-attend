@@ -2228,7 +2228,7 @@ abstract class AppLocalizations {
   /// No description provided for @monthExtraDays.
   ///
   /// In en, this message translates to:
-  /// **'Extra days'**
+  /// **'Rest-day work'**
   String get monthExtraDays;
 
   /// No description provided for @monthPermissions.
@@ -4042,6 +4042,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Task closed as not done'**
   String get update_TASK_CLOSED_NOT_DONE;
+
+  /// No description provided for @monthExtraExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Days you worked on your weekly rest day or a public holiday. Counted per company policy.'**
+  String get monthExtraExplain;
+
+  /// No description provided for @monthExtraRestDay.
+  ///
+  /// In en, this message translates to:
+  /// **'your rest day'**
+  String get monthExtraRestDay;
+
+  /// No description provided for @monthExtraHoliday.
+  ///
+  /// In en, this message translates to:
+  /// **'public holiday'**
+  String get monthExtraHoliday;
+
+  /// No description provided for @monthExtraOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'clock-out not recorded yet'**
+  String get monthExtraOpen;
+
+  /// No description provided for @teamTasksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Team tasks'**
+  String get teamTasksTitle;
+
+  /// No description provided for @teamTasksCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Team tasks ({count} to review)'**
+  String teamTasksCount(int count);
+
+  /// No description provided for @teamTasksReview.
+  ///
+  /// In en, this message translates to:
+  /// **'To review'**
+  String get teamTasksReview;
+
+  /// No description provided for @teamTasksOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get teamTasksOpen;
+
+  /// No description provided for @teamTasksOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get teamTasksOverdue;
+
+  /// No description provided for @teamTasksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here.'**
+  String get teamTasksEmpty;
+
+  /// No description provided for @teamTaskComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Your comment (required to request changes)'**
+  String get teamTaskComment;
+
+  /// No description provided for @teamTaskCommentNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Write what needs changing.'**
+  String get teamTaskCommentNeeded;
+
+  /// No description provided for @teamTaskApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve as done'**
+  String get teamTaskApprove;
+
+  /// No description provided for @teamTaskCloseNotDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Close as not done'**
+  String get teamTaskCloseNotDone;
+
+  /// No description provided for @teamTaskRequestChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Request changes'**
+  String get teamTaskRequestChanges;
+
+  /// No description provided for @teamTaskNotDoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The employee reported it could not be done. Close it, or ask them to finish it.'**
+  String get teamTaskNotDoneHint;
 }
 
 class _AppLocalizationsDelegate

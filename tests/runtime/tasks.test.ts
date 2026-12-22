@@ -4,6 +4,8 @@
  * between tenants, branches, departments and employees. Also checks that a
  * task never touches attendance or payroll.
  */
+import { createRecurrence, createTemplate, deleteTemplate, generateRecurringTasks, listRecurrences, setRecurrenceActive } from "@/lib/tasks/recurrence";
+import { employeeDirectoryWhere } from "@/lib/auth/employee-directory-scope";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import { NextRequest } from "next/server";
@@ -14,8 +16,11 @@ vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 import { commentOnTask, createTask, createTasks, getTask, listMyTasks, listTeamTasks, sendDueTaskReminders, setChecklistItem, transitionTask } from "@/lib/tasks/service";
 import { taskReport } from "@/lib/tasks/report";
 import { createDivision, setDivisionMembers, updateDivision } from "@/lib/org/divisions";
+import { evaluatePermission, getEffectivePermissions, getPermissionAccessScopes } from "@/lib/auth/authorization";
 import { canViewAttachment } from "@/lib/files/attachment-access";
 import { GET as mobileTask, POST as mobileTaskPost } from "@/app/api/mobile/tasks/[id]/route";
+import { GET as managerTasks } from "@/app/api/mobile/manager/tasks/route";
+import { POST as managerDecide } from "@/app/api/mobile/manager/tasks/[id]/route";
 import { createMobileSessionToken } from "@/lib/auth/session";
 import type { TaskActor } from "@/lib/tasks/access";
 
@@ -81,9 +86,11 @@ beforeAll(async () => {
 afterAll(async () => {
   for (const tenantId of [ids.tenant, ids.other].filter(Boolean)) {
     await db.taskFile.deleteMany({ where: { companyId: tenantId } });
+    await db.taskTemplate.deleteMany({ where: { companyId: tenantId } });
     await db.taskChecklistItem.deleteMany({ where: { companyId: tenantId } });
     await db.taskEvent.deleteMany({ where: { companyId: tenantId } });
     await db.task.deleteMany({ where: { companyId: tenantId } });
+    await db.taskRecurrence.deleteMany({ where: { companyId: tenantId } });
     await db.fileAttachment.deleteMany({ where: { companyId: tenantId } });
     await db.notification.deleteMany({ where: { companyId: tenantId } });
     await db.auditLog.deleteMany({ where: { companyId: tenantId } });
@@ -266,6 +273,14 @@ describe("staff app API", () => {
     expect((await call("amira", "POST", { action: "approve" })).status).toBe(409);
     expect((await call("amira", "POST", { action: "submit", comment: "Done from the app" })).status).toBe(200);
     expect((await db.task.findUniqueOrThrow({ where: { id: taskId } })).status).toBe("SUBMITTED");
+    // The branch manager reviews it from the app; an employee cannot.
+    const list = await managerTasks(new NextRequest("http://localhost/api/mobile/manager/tasks?view=review", { headers: { authorization: `Bearer ${await token("bm")}` } }));
+    expect((await list.json()).tasks.map((t: { id: string }) => t.id)).toContain(taskId);
+    const decide = async (key: string, body: unknown) => managerDecide(new NextRequest(`http://localhost/api/mobile/manager/tasks/${taskId}`, { method: "POST", headers: { authorization: `Bearer ${await token(key)}`, "content-type": "application/json" }, body: JSON.stringify(body) }), { params: Promise.resolve({ id: taskId }) });
+    expect((await decide("amira", { action: "approve" })).status).toBe(403);
+    expect((await decide("bm", { action: "request_changes", comment: "" })).status).toBe(422);
+    expect((await decide("bm", { action: "approve" })).status).toBe(200);
+    expect((await db.task.findUniqueOrThrow({ where: { id: taskId } })).status).toBe("COMPLETED");
   });
 });
 
@@ -300,6 +315,26 @@ describe("directorates", () => {
     // Outside the directorate: refused.
     await makeUser(ids.tenant, "outsider", "EMPLOYEE", { branchId: ids.branchB, departmentId: ids.deptSales });
     expect(await createTask(actors.bassem, { title: "x", assigneeEmployeeId: ids.outsiderEmp })).toEqual({ ok: false, error: "OUT_OF_SCOPE" });
+    // View access to the directorate's people, nothing more.
+    const who = { companyId: ids.tenant, userId: ids.bassem, legacyRole: "EMPLOYEE" };
+    const attendance = await getPermissionAccessScopes({ ...who, permission: "attendance.team.view" });
+    expect(attendance.departmentIds).toContain(ids.deptOps);
+    expect(attendance.departmentIds).not.toContain(ids.deptSales);
+    expect((await evaluatePermission({ ...who, permission: "attendance.team.view", scope: { departmentId: ids.deptOps, targetUserId: ids.carol } })).allowed).toBe(true);
+    expect((await evaluatePermission({ ...who, permission: "attendance.team.view", scope: { departmentId: ids.deptSales, targetUserId: ids.outsider } })).allowed).toBe(false);
+    expect((await evaluatePermission({ ...who, permission: "leave.approve", scope: { departmentId: ids.deptOps, targetUserId: ids.carol } })).allowed).toBe(false);
+    // Someone added to the directorate directly (no department in it) is covered by person.
+    expect((await setDivisionMembers(ids.tenant, ids.division, [ids.outsiderEmp], [])).ok).toBe(true);
+    expect((await evaluatePermission({ ...who, permission: "employees.view", scope: { departmentId: ids.deptSales, targetUserId: ids.outsider } })).allowed).toBe(true);
+    // …and appears in the employee list and live pages' filter.
+    const viewScope = await getPermissionAccessScopes({ ...who, permission: "employees.view" });
+    expect(viewScope.divisionIds).toEqual([ids.division]);
+    const listed = await db.employee.findMany({ where: employeeDirectoryWhere(ids.tenant, ids.bassem, viewScope)!, select: { id: true } });
+    expect(listed.map((e) => e.id)).toEqual(expect.arrayContaining([ids.outsiderEmp, ids.carolEmp, ids.amiraEmp]));
+    expect((await getPermissionAccessScopes({ ...who, permission: "leave.approve" })).divisionIds ?? []).toEqual([]);
+    await setDivisionMembers(ids.tenant, ids.division, [], [ids.outsiderEmp]);
+    expect(await getEffectivePermissions(who)).toEqual(expect.arrayContaining(["tasks.view", "attendance.team.view"]));
+    expect(await getEffectivePermissions(who)).not.toContain("leave.approve");
     // Switching the directorate off removes the manager's reach.
     await updateDivision(ids.tenant, ids.division, { active: false });
     expect(await createTask(actors.bassem, { title: "x", assigneeEmployeeId: ids.carolEmp })).toEqual({ ok: false, error: "OUT_OF_SCOPE" });
@@ -362,5 +397,73 @@ describe("stronger reports", () => {
     const bm = await taskReport(actors.bm, { groupBy: "employee" });
     expect(bm!.rows.every((row) => row.key === ids.amiraEmp || row.key === ids.nologinEmp)).toBe(true);
     expect(await taskReport(actors.amira, {})).toBeNull();
+  });
+});
+
+describe("recurring tasks and templates", () => {
+  // 2030-01-07 is a Monday.
+  const at = (ymd: string, hm = "08:00") => new Date(`${ymd}T${hm}:00Z`);
+  const count = (recurrenceId: string) => db.task.count({ where: { recurrenceId } });
+
+  it("creates the task on each chosen weekday, once a day, in the manager's name", async () => {
+    const result = await createRecurrence(actors.bm, { title: "Open the shop checklist", checklist: "Lights\nCash drawer", assigneeEmployeeIds: [ids.amiraEmp], frequency: "WEEKLY", weekdays: ["MONDAY", "WEDNESDAY"], dueTime: "10:00" }, at("2030-01-07"));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    ids.rec = result.id;
+    expect(await count(result.id)).toBe(1); // today's, right away
+    const task = await db.task.findFirstOrThrow({ where: { recurrenceId: result.id } });
+    expect(task).toMatchObject({ assigneeUserId: ids.amira, createdByUserId: ids.bm, status: "ASSIGNED" });
+    expect(await db.taskChecklistItem.count({ where: { taskId: task.id } })).toBe(2);
+
+    await generateRecurringTasks({ companyId: ids.tenant, now: at("2030-01-07", "15:00") });
+    await Promise.all([generateRecurringTasks({ companyId: ids.tenant, now: at("2030-01-07", "16:00") }), generateRecurringTasks({ companyId: ids.tenant, now: at("2030-01-07", "16:00") })]);
+    expect(await count(result.id)).toBe(1);
+    await generateRecurringTasks({ companyId: ids.tenant, now: at("2030-01-08") }); // Tuesday
+    expect(await count(result.id)).toBe(1);
+    await generateRecurringTasks({ companyId: ids.tenant, now: at("2030-01-09") }); // Wednesday
+    expect(await count(result.id)).toBe(2);
+  });
+
+  it("validates the schedule and the manager's scope", async () => {
+    const base = { title: "X", assigneeEmployeeIds: [ids.amiraEmp] };
+    expect(await createRecurrence(actors.bm, { ...base, frequency: "WEEKLY" }, at("2030-01-07"))).toEqual({ ok: false, error: "WEEKDAYS_REQUIRED" });
+    expect(await createRecurrence(actors.bm, { ...base, frequency: "MONTHLY", monthDay: 31 }, at("2030-01-07"))).toEqual({ ok: false, error: "INVALID_MONTH_DAY" });
+    expect(await createRecurrence(actors.bm, { ...base, frequency: "HOURLY" }, at("2030-01-07"))).toEqual({ ok: false, error: "INVALID_FREQUENCY" });
+    expect(await createRecurrence(actors.bm, { ...base, frequency: "DAILY", startYmd: "2030-01-01" }, at("2030-01-07"))).toEqual({ ok: false, error: "INVALID_DATES" });
+    expect(await createRecurrence(actors.bm, { ...base, frequency: "DAILY", assigneeEmployeeIds: [ids.bassemEmp] }, at("2030-01-07"))).toEqual({ ok: false, error: "OUT_OF_SCOPE" });
+    expect(await createRecurrence(actors.amira, { ...base, frequency: "DAILY" }, at("2030-01-07"))).toEqual({ ok: false, error: "OUT_OF_SCOPE" });
+  });
+
+  it("a paused schedule creates nothing; only its people's managers see and pause it", async () => {
+    expect(await setRecurrenceActive(actors.amira, ids.rec, false)).toEqual({ ok: false, error: "FORBIDDEN" });
+    expect((await listRecurrences(actors.carol)).some((r) => r.id === ids.rec)).toBe(false);
+    expect((await listRecurrences(actors.lead)).some((r) => r.id === ids.rec)).toBe(true); // Ops lead: amira is in Ops
+    expect((await listRecurrences(actors.hr)).some((r) => r.id === ids.rec)).toBe(true);
+    expect((await setRecurrenceActive(actors.bm, ids.rec, false)).ok).toBe(true);
+    await generateRecurringTasks({ companyId: ids.tenant, now: at("2030-01-14") });
+    expect(await count(ids.rec)).toBe(2);
+    expect(await db.auditLog.count({ where: { companyId: ids.tenant, action: { in: ["TASK_RECURRENCE_CREATED", "TASK_RECURRENCE_PAUSED"] }, entityId: ids.rec } })).toBe(2);
+  });
+
+  it("stops when its manager's account is no longer active", async () => {
+    const result = await createRecurrence(actors.lead, { title: "Daily ops note", assigneeEmployeeIds: [ids.carolEmp], frequency: "DAILY", startYmd: "2030-02-01" }, at("2030-01-07"));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    await db.user.update({ where: { id: ids.lead }, data: { status: "SUSPENDED" } });
+    await generateRecurringTasks({ companyId: ids.tenant, now: at("2030-02-01") });
+    await db.user.update({ where: { id: ids.lead }, data: { status: "ACTIVE" } });
+    expect(await count(result.id)).toBe(0);
+    expect((await db.taskRecurrence.findUniqueOrThrow({ where: { id: result.id } })).lastError).toBe("MANAGER_INACTIVE");
+  });
+
+  it("templates: unique names, deleted by their creator or a company-wide manager", async () => {
+    const made = await createTemplate(actors.bm, { name: "Closing", title: "Close the shop", checklist: "Lock\nAlarm", requiresPhoto: true });
+    expect(made.ok).toBe(true);
+    if (!made.ok) return;
+    expect(await createTemplate(actors.lead, { name: "Closing", title: "Other" })).toEqual({ ok: false, error: "NAME_TAKEN" });
+    expect(await createTemplate(actors.bm, { name: "", title: "x" })).toEqual({ ok: false, error: "NAME_REQUIRED" });
+    expect(await db.taskTemplate.findUniqueOrThrow({ where: { id: made.id } })).toMatchObject({ checklist: ["Lock", "Alarm"], requiresPhoto: true });
+    expect(await deleteTemplate(actors.lead, made.id)).toEqual({ ok: false, error: "FORBIDDEN" });
+    expect((await deleteTemplate(actors.owner, made.id)).ok).toBe(true);
   });
 });

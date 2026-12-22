@@ -8,7 +8,6 @@
  */
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { managesDivision } from "@/lib/org/divisions";
 import { getSubscriptionBannerStatus } from "@/lib/auth/subscription-state";
 import { getSessionAllowInactive } from "@/lib/auth/session";
 import { getEffectivePermissions } from "@/lib/auth/authorization";
@@ -34,7 +33,7 @@ export default async function TenantLayout({ children }: { children: React.React
   });
   if (!tenant) redirect("/login?next=/dashboard");
 
-  const [currentUser, basePermissions, unreadNotifications, isDivisionManager] = await Promise.all([
+  const [currentUser, permissions, unreadNotifications] = await Promise.all([
     db.user.findUnique({ where: { id: session.sub } }),
     getEffectivePermissions({
       companyId: session.tenantId,
@@ -42,11 +41,7 @@ export default async function TenantLayout({ children }: { children: React.React
       legacyRole: session.role,
     }),
     db.notification.count({ where: { companyId: session.tenantId, userId: session.sub, isRead: false, channel: "IN_APP" } }),
-    managesDivision(session.tenantId, session.sub),
   ]);
-  // A directorate manager gives and reviews tasks for their directorate (checked
-  // on the server in src/lib/tasks/access.ts); here it only shows the menu.
-  const permissions = isDivisionManager ? [...new Set([...basePermissions, "tasks.view", "tasks.manage"] as typeof basePermissions)] : basePermissions;
 
   if (tenant.status === "REJECTED") {
     return (

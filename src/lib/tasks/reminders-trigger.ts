@@ -1,15 +1,17 @@
 /**
- * Until the deployment has a scheduler, due-soon reminders are sent when task
- * lists are opened (after the response, never blocking it). Each reminder is
- * sent once per task, so repeated runs are harmless.
+ * Until the deployment has a scheduler, recurring tasks are generated and
+ * due-soon reminders sent when task lists or the staff app open (after the
+ * response, never blocking it). Both are safe to run any number of times.
  */
 import { after } from "next/server";
 import { sendDueTaskReminders } from "./service";
+import { generateRecurringTasks } from "./recurrence";
 
 export function remindDueTasksSoon(companyId: string) {
   try {
     after(async () => {
       try {
+        await generateRecurringTasks({ companyId });
         await sendDueTaskReminders({ companyId });
       } catch (error) {
         console.error("[tasks] due reminders failed", error);

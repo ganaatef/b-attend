@@ -202,7 +202,15 @@ class _Grid extends StatelessWidget {
         l.monthExtraDays,
         l.monthDays(data.extraDays),
         brand.success,
-        const [],
+        [
+          if (data.extraDays > 0) l.monthExtraExplain,
+          for (final item in data.extraItems)
+            [
+              formatDate(locale, item.date),
+              item.holiday ? l.monthExtraHoliday : l.monthExtraRestDay,
+              if (item.open) l.monthExtraOpen,
+            ].join(' · '),
+        ],
       ),
       _Tile(
         'permissions',

@@ -1,8 +1,9 @@
-/** /tasks/new — give a task to one employee in the manager's scope. */
+/** /tasks/new — give a task (once or on a schedule) to employees in the manager's scope. */
 import { getLocale, getTranslations } from "next-intl/server";
 import { ListPlus } from "lucide-react";
 import { getSession } from "@/lib/auth/session";
 import { assignableEmployees } from "@/lib/tasks/service";
+import { listTemplates } from "@/lib/tasks/recurrence";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
@@ -41,7 +42,7 @@ export default async function NewTaskPage({ searchParams }: { searchParams: Prom
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <PageHeader title={t("newTask")} description={t("newTaskSubtitle")} icon={ListPlus} />
-      <Card><CardContent className="pt-5"><NewTaskForm employees={options} minDate={today} preselect={options.some((o) => o.id === preselect) ? preselect : undefined} /></CardContent></Card>
+      <Card><CardContent className="pt-5"><NewTaskForm templates={(await listTemplates(session.tenantId)).map((tp) => ({ id: tp.id, name: tp.name, title: tp.title, description: tp.description ?? "", priority: tp.priority, checklist: tp.checklist.join("\n"), requiresPhoto: tp.requiresPhoto }))} employees={options} minDate={today} preselect={options.some((o) => o.id === preselect) ? preselect : undefined} /></CardContent></Card>
     </div>
   );
 }

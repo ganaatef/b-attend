@@ -53,21 +53,22 @@ export async function managerScopes(actor: ManagerActor): Promise<ManagerScopes>
 
 /** Team scope only: a SELF scope does not make anyone a manager. */
 export function hasTeam(scope: PermissionAccessScopes) {
-  return scope.tenant || scope.branchIds.length > 0 || scope.departmentIds.length > 0;
+  return scope.tenant || scope.branchIds.length > 0 || scope.departmentIds.length > 0 || (scope.divisionIds?.length ?? 0) > 0;
 }
 
-export function inScope(scope: PermissionAccessScopes, employee: { branchId: string | null; departmentId: string | null }) {
+export function inScope(scope: PermissionAccessScopes, employee: { branchId: string | null; departmentId: string | null; divisionId?: string | null }) {
   if (scope.tenant) return true;
   return Boolean(
     (employee.branchId && scope.branchIds.includes(employee.branchId)) ||
-    (employee.departmentId && scope.departmentIds.includes(employee.departmentId)),
+    (employee.departmentId && scope.departmentIds.includes(employee.departmentId)) ||
+    (employee.divisionId && scope.divisionIds?.includes(employee.divisionId)),
   );
 }
 
 /** Prisma filter for employees in a scope. */
 export function scopeWhere(scope: PermissionAccessScopes) {
   if (scope.tenant) return {};
-  return { OR: [{ branchId: { in: scope.branchIds } }, { departmentId: { in: scope.departmentIds } }] };
+  return { OR: [{ branchId: { in: scope.branchIds } }, { departmentId: { in: scope.departmentIds } }, { divisionId: { in: scope.divisionIds ?? [] } }] };
 }
 
 export type InboxItem = {

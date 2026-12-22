@@ -70,6 +70,7 @@ class MonthTracker {
     required this.overtimePending,
     required this.restDays,
     required this.extraDays,
+    this.extraItems = const [],
     required this.permissions,
     required this.permissionsPending,
     this.incentives,
@@ -101,6 +102,20 @@ class MonthTracker {
       overtimePending: _int(_map(t['overtime'])['pendingMinutes']),
       restDays: _int(_map(t['restDays'])['days']),
       extraDays: _int(_map(t['extraDays'])['days']),
+      extraItems: _list(_map(t['extraDays'])['items'])
+          .map(
+            (item) => (
+              date: _day(item['date']),
+              holiday: item['kind'] == 'HOLIDAY',
+              open: item['open'] == true,
+            ),
+          )
+          .where((item) => item.date != null)
+          .map(
+            (item) =>
+                (date: item.date!, holiday: item.holiday, open: item.open),
+          )
+          .toList(),
       permissions: _int(_map(t['permissions'])['count']),
       permissionsPending: _int(_map(t['permissions'])['pending']),
       incentives: _intOrNull(j['incentives']),
@@ -128,6 +143,10 @@ class MonthTracker {
   final int overtimePending;
   final int restDays;
   final int extraDays;
+
+  /// Each extra day: worked on the weekly rest day or a public holiday, and
+  /// whether its clock-out is still missing.
+  final List<({DateTime date, bool holiday, bool open})> extraItems;
   final int permissions;
   final int permissionsPending;
   final int? incentives;
@@ -373,17 +392,22 @@ class ManagerSummary {
     required this.isManager,
     required this.can,
     required this.pending,
+    this.tasksToReview = 0,
   });
 
   factory ManagerSummary.fromJson(Map<String, dynamic> j) => ManagerSummary(
     isManager: j['isManager'] == true,
     can: _map(j['can']).map((k, v) => MapEntry(k, v == true)),
     pending: _int(j['pending']),
+    tasksToReview: _int(j['tasksToReview']),
   );
 
   final bool isManager;
   final Map<String, bool> can;
   final int pending;
+
+  /// Team task reports waiting for this manager's decision.
+  final int tasksToReview;
 }
 
 class InboxItem {

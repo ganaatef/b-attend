@@ -1191,7 +1191,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get monthRestDays => 'يوم راحة';
 
   @override
-  String get monthExtraDays => 'يوم إضافي';
+  String get monthExtraDays => 'شغل يوم راحة';
 
   @override
   String get monthPermissions => 'أذونات';
@@ -2219,4 +2219,56 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get update_TASK_CLOSED_NOT_DONE => 'مهمة اتقفلت: ما تمتش';
+
+  @override
+  String get monthExtraExplain =>
+      'أيام اشتغلت فيها في يوم راحتك الأسبوعي أو في إجازة رسمية. بتتحسب حسب سياسة الشركة.';
+
+  @override
+  String get monthExtraRestDay => 'يوم راحتك';
+
+  @override
+  String get monthExtraHoliday => 'إجازة رسمية';
+
+  @override
+  String get monthExtraOpen => 'الانصراف لسه ما اتسجلش';
+
+  @override
+  String get teamTasksTitle => 'مهام الفريق';
+
+  @override
+  String teamTasksCount(int count) {
+    return 'مهام الفريق ($count مستنية مراجعة)';
+  }
+
+  @override
+  String get teamTasksReview => 'للمراجعة';
+
+  @override
+  String get teamTasksOpen => 'مفتوحة';
+
+  @override
+  String get teamTasksOverdue => 'متأخرة';
+
+  @override
+  String get teamTasksEmpty => 'مفيش مهام هنا.';
+
+  @override
+  String get teamTaskComment => 'تعليقك (مطلوب لو هتطلب تعديل)';
+
+  @override
+  String get teamTaskCommentNeeded => 'اكتب المطلوب تعديله.';
+
+  @override
+  String get teamTaskApprove => 'اعتماد: خلصت';
+
+  @override
+  String get teamTaskCloseNotDone => 'قفلها: ما تمتش';
+
+  @override
+  String get teamTaskRequestChanges => 'اطلب تعديل';
+
+  @override
+  String get teamTaskNotDoneHint =>
+      'الموظف قال إنها ما تمتش. تقدر تقفلها كده أو تطلب تكملتها.';
 }

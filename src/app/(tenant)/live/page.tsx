@@ -80,6 +80,7 @@ export default async function LivePage() {
   const scopedOr: any[] = [];
   if (scopes.branchIds.length > 0) scopedOr.push({ branchId: { in: scopes.branchIds } });
   if (scopes.departmentIds.length > 0) scopedOr.push({ employee: { departmentId: { in: scopes.departmentIds } } });
+  if (scopes.divisionIds?.length) scopedOr.push({ employee: { divisionId: { in: scopes.divisionIds } } });
   if (scopes.self) scopedOr.push({ employee: { userId: session.sub } });
   if (!scopes.tenant && scopedOr.length === 0) return <NoAccess />;
   const accessFilter: any = scopes.tenant ? {} : { OR: scopedOr };

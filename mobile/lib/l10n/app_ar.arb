@@ -355,7 +355,7 @@
   "monthDeductions": "خصومات",
   "monthOvertime": "وقت إضافي",
   "monthRestDays": "يوم راحة",
-  "monthExtraDays": "يوم إضافي",
+  "monthExtraDays": "شغل يوم راحة",
   "monthPermissions": "أذونات",
   "monthDays": "{count} يوم",
   "monthTimes": "{count} مرة",
@@ -719,5 +719,28 @@
   },
   "taskRemoveFile": "شيل الملف",
   "taskProofRequired": "صورة للإنجاز (مطلوبة لو تمت)",
-  "update_TASK_CLOSED_NOT_DONE": "مهمة اتقفلت: ما تمتش"
+  "update_TASK_CLOSED_NOT_DONE": "مهمة اتقفلت: ما تمتش",
+  "monthExtraExplain": "أيام اشتغلت فيها في يوم راحتك الأسبوعي أو في إجازة رسمية. بتتحسب حسب سياسة الشركة.",
+  "monthExtraRestDay": "يوم راحتك",
+  "monthExtraHoliday": "إجازة رسمية",
+  "monthExtraOpen": "الانصراف لسه ما اتسجلش",
+  "teamTasksTitle": "مهام الفريق",
+  "teamTasksCount": "مهام الفريق ({count} مستنية مراجعة)",
+  "@teamTasksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "teamTasksReview": "للمراجعة",
+  "teamTasksOpen": "مفتوحة",
+  "teamTasksOverdue": "متأخرة",
+  "teamTasksEmpty": "مفيش مهام هنا.",
+  "teamTaskComment": "تعليقك (مطلوب لو هتطلب تعديل)",
+  "teamTaskCommentNeeded": "اكتب المطلوب تعديله.",
+  "teamTaskApprove": "اعتماد: خلصت",
+  "teamTaskCloseNotDone": "قفلها: ما تمتش",
+  "teamTaskRequestChanges": "اطلب تعديل",
+  "teamTaskNotDoneHint": "الموظف قال إنها ما تمتش. تقدر تقفلها كده أو تطلب تكملتها."
 }

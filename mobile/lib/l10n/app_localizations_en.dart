@@ -1206,7 +1206,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get monthRestDays => 'Rest days';
 
   @override
-  String get monthExtraDays => 'Extra days';
+  String get monthExtraDays => 'Rest-day work';
 
   @override
   String get monthPermissions => 'Permissions';
@@ -2242,4 +2242,56 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get update_TASK_CLOSED_NOT_DONE => 'Task closed as not done';
+
+  @override
+  String get monthExtraExplain =>
+      'Days you worked on your weekly rest day or a public holiday. Counted per company policy.';
+
+  @override
+  String get monthExtraRestDay => 'your rest day';
+
+  @override
+  String get monthExtraHoliday => 'public holiday';
+
+  @override
+  String get monthExtraOpen => 'clock-out not recorded yet';
+
+  @override
+  String get teamTasksTitle => 'Team tasks';
+
+  @override
+  String teamTasksCount(int count) {
+    return 'Team tasks ($count to review)';
+  }
+
+  @override
+  String get teamTasksReview => 'To review';
+
+  @override
+  String get teamTasksOpen => 'Open';
+
+  @override
+  String get teamTasksOverdue => 'Overdue';
+
+  @override
+  String get teamTasksEmpty => 'Nothing here.';
+
+  @override
+  String get teamTaskComment => 'Your comment (required to request changes)';
+
+  @override
+  String get teamTaskCommentNeeded => 'Write what needs changing.';
+
+  @override
+  String get teamTaskApprove => 'Approve as done';
+
+  @override
+  String get teamTaskCloseNotDone => 'Close as not done';
+
+  @override
+  String get teamTaskRequestChanges => 'Request changes';
+
+  @override
+  String get teamTaskNotDoneHint =>
+      'The employee reported it could not be done. Close it, or ask them to finish it.';
 }

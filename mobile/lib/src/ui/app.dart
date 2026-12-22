@@ -268,6 +268,19 @@ class MoreScreen extends StatelessWidget {
                       ),
                     ),
                   ),
+                if (summary.can['tasks'] ?? false)
+                  item(
+                    const Key('more.teamTasks'),
+                    Icons.assignment_turned_in_outlined,
+                    summary.tasksToReview > 0
+                        ? l.teamTasksCount(summary.tasksToReview)
+                        : l.teamTasksTitle,
+                    () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const TeamTasksScreen(),
+                      ),
+                    ),
+                  ),
                 if (summary.can['employees'] ?? false)
                   item(
                     const Key('more.team'),

@@ -612,7 +612,7 @@
   "monthDeductions": "Deductions",
   "monthOvertime": "Overtime",
   "monthRestDays": "Rest days",
-  "monthExtraDays": "Extra days",
+  "monthExtraDays": "Rest-day work",
   "monthPermissions": "Permissions",
   "monthDays": "{count} days",
   "@monthDays": {
@@ -1133,5 +1133,28 @@
   },
   "taskRemoveFile": "Remove file",
   "taskProofRequired": "Photo of the work (required when done)",
-  "update_TASK_CLOSED_NOT_DONE": "Task closed as not done"
+  "update_TASK_CLOSED_NOT_DONE": "Task closed as not done",
+  "monthExtraExplain": "Days you worked on your weekly rest day or a public holiday. Counted per company policy.",
+  "monthExtraRestDay": "your rest day",
+  "monthExtraHoliday": "public holiday",
+  "monthExtraOpen": "clock-out not recorded yet",
+  "teamTasksTitle": "Team tasks",
+  "teamTasksCount": "Team tasks ({count} to review)",
+  "@teamTasksCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "teamTasksReview": "To review",
+  "teamTasksOpen": "Open",
+  "teamTasksOverdue": "Overdue",
+  "teamTasksEmpty": "Nothing here.",
+  "teamTaskComment": "Your comment (required to request changes)",
+  "teamTaskCommentNeeded": "Write what needs changing.",
+  "teamTaskApprove": "Approve as done",
+  "teamTaskCloseNotDone": "Close as not done",
+  "teamTaskRequestChanges": "Request changes",
+  "teamTaskNotDoneHint": "The employee reported it could not be done. Close it, or ask them to finish it."
 }

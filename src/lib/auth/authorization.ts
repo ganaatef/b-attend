@@ -21,7 +21,7 @@ export type AuthorizationScope = {
 export type AuthorizationDecision = {
   allowed: boolean;
   permission: PermissionKey;
-  source: "owner" | "assignment" | "legacy" | "none" | "entitlement";
+  source: "owner" | "assignment" | "legacy" | "none" | "entitlement" | "division";
   matchedRoleCode?: string;
   matchedScopeType?: AccessScopeType;
   matchedScopeId?: string | null;
@@ -33,7 +33,31 @@ export type PermissionAccessScopes = {
   branchIds: string[];
   departmentIds: string[];
   self: boolean;
+  /** Directorates the user manages: everyone whose employee record is in one. */
+  divisionIds?: string[];
 };
+
+/**
+ * What a directorate (Division) manager may do for the people of their
+ * directorate, on top of their own role: view only, plus giving and reviewing
+ * tasks. Approving leave or overtime (which affects pay) is not included.
+ */
+export const DIVISION_MANAGER_PERMISSIONS: readonly PermissionKey[] = [
+  "employees.view",
+  "attendance.team.view",
+  "leave.team.view",
+  "tasks.view",
+  "tasks.manage",
+];
+
+/** Active directorates the user manages, and the departments inside them. */
+export async function managedDivisionScope(companyId: string, userId: string): Promise<{ divisionIds: string[]; departmentIds: string[] }> {
+  const divisions = await db.division.findMany({
+    where: { companyId, managerUserId: userId, active: true },
+    select: { id: true, departments: { select: { id: true } } },
+  });
+  return { divisionIds: divisions.map((d) => d.id), departmentIds: divisions.flatMap((d) => d.departments.map((x) => x.id)) };
+}
 
 function assignmentIsActive(assignment: { expiresAt: Date | null; revokedAt: Date | null }, now: Date) {
   if (assignment.revokedAt) return false;
@@ -190,6 +214,20 @@ export async function getPermissionAccessScopes(input: {
   legacyRole: string;
   permission: PermissionKey;
 }): Promise<PermissionAccessScopes> {
+  const base = await baseAccessScopes(input);
+  if (base.tenant || !DIVISION_MANAGER_PERMISSIONS.includes(input.permission)) return base;
+  // A directorate manager also covers the departments of their directorate.
+  const division = await managedDivisionScope(input.companyId, input.userId);
+  if (division.divisionIds.length === 0) return base;
+  return { ...base, departmentIds: [...new Set([...base.departmentIds, ...division.departmentIds])], divisionIds: division.divisionIds };
+}
+
+async function baseAccessScopes(input: {
+  companyId: string;
+  userId: string;
+  legacyRole: string;
+  permission: PermissionKey;
+}): Promise<PermissionAccessScopes> {
   const empty: PermissionAccessScopes = { tenant: false, branchIds: [], departmentIds: [], self: false };
 
   if (input.legacyRole === "COMPANY_OWNER") return { ...empty, tenant: true };
@@ -231,6 +269,27 @@ export async function getPermissionAccessScopes(input: {
 }
 
 export async function evaluatePermission(input: {
+  companyId: string;
+  userId: string;
+  legacyRole: string;
+  permission: PermissionKey;
+  scope?: AuthorizationScope;
+}): Promise<AuthorizationDecision> {
+  const decision = await baseEvaluatePermission(input);
+  if (decision.allowed || !DIVISION_MANAGER_PERMISSIONS.includes(input.permission) || !input.scope) return decision;
+  // A directorate manager, for someone in their directorate (by department, or
+  // the target person's own directorate).
+  const division = await managedDivisionScope(input.companyId, input.userId);
+  if (division.divisionIds.length === 0) return decision;
+  let covered = Boolean(input.scope.departmentId && division.departmentIds.includes(input.scope.departmentId));
+  if (!covered && input.scope.targetUserId) {
+    const target = await db.employee.findFirst({ where: { companyId: input.companyId, userId: input.scope.targetUserId, deletedAt: null }, select: { divisionId: true } });
+    covered = Boolean(target?.divisionId && division.divisionIds.includes(target.divisionId));
+  }
+  return covered ? { allowed: true, permission: input.permission, source: "division", matchedScopeType: "DEPARTMENT" } : decision;
+}
+
+async function baseEvaluatePermission(input: {
   companyId: string;
   userId: string;
   legacyRole: string;
@@ -322,9 +381,13 @@ export async function getEffectivePermissions(input: {
   legacyRole: string;
 }): Promise<PermissionKey[]> {
   if (input.legacyRole === "COMPANY_OWNER") return [...PERMISSIONS];
-  const { active: assignments, provisioned } = await loadAssignments(input.companyId, input.userId);
-  if (!provisioned) return [...permissionsForLegacyRole(input.legacyRole)];
-  const keys = new Set<PermissionKey>();
+  const [{ active: assignments, provisioned }, division] = await Promise.all([
+    loadAssignments(input.companyId, input.userId),
+    managedDivisionScope(input.companyId, input.userId),
+  ]);
+  const extra = division.divisionIds.length > 0 ? DIVISION_MANAGER_PERMISSIONS : [];
+  if (!provisioned) return [...new Set([...permissionsForLegacyRole(input.legacyRole), ...extra])];
+  const keys = new Set<PermissionKey>(extra);
   for (const assignment of assignments) {
     for (const permission of assignment.role.permissions) {
       if ((PERMISSIONS as readonly string[]).includes(permission.permissionKey)) keys.add(permission.permissionKey as PermissionKey);
