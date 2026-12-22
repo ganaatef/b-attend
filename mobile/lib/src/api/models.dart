@@ -1088,6 +1088,8 @@ class UpdateItem {
     this.date,
     this.amount,
     this.minutes,
+    this.taskId,
+    this.team = false,
   });
 
   factory UpdateItem.fromJson(Map<String, dynamic> json) => UpdateItem(
@@ -1100,7 +1102,13 @@ class UpdateItem {
     date: _date(json['date']),
     amount: _int(json['amount']),
     minutes: _int(json['minutes']),
+    taskId: _string(json['taskId']),
+    team: json['team'] == true,
   );
+
+  /// Tasks: which one, and whether the reader manages it.
+  final String? taskId;
+  final bool team;
 
   final String id;
   final String kind;

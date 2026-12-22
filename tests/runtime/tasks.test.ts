@@ -19,8 +19,12 @@ import { createDivision, setDivisionMembers, updateDivision } from "@/lib/org/di
 import { evaluatePermission, getEffectivePermissions, getPermissionAccessScopes } from "@/lib/auth/authorization";
 import { canViewAttachment } from "@/lib/files/attachment-access";
 import { GET as mobileTask, POST as mobileTaskPost } from "@/app/api/mobile/tasks/[id]/route";
-import { GET as managerTasks } from "@/app/api/mobile/manager/tasks/route";
-import { POST as managerDecide } from "@/app/api/mobile/manager/tasks/[id]/route";
+import { GET as managerTasks, POST as managerCreate } from "@/app/api/mobile/manager/tasks/route";
+import { GET as managerTask, POST as managerDecide } from "@/app/api/mobile/manager/tasks/[id]/route";
+import { GET as taskOptions } from "@/app/api/mobile/manager/tasks/options/route";
+import { GET as mobileProjects, POST as mobileProjectPost } from "@/app/api/mobile/manager/tasks/projects/route";
+import { GET as mobileRecurring, POST as mobileRecurringPost } from "@/app/api/mobile/manager/tasks/recurring/route";
+import { GET as mobileUpdates } from "@/app/api/mobile/me/updates/route";
 import { createMobileSessionToken } from "@/lib/auth/session";
 import type { TaskActor } from "@/lib/tasks/access";
 
@@ -91,6 +95,7 @@ afterAll(async () => {
     await db.taskEvent.deleteMany({ where: { companyId: tenantId } });
     await db.task.deleteMany({ where: { companyId: tenantId } });
     await db.taskRecurrence.deleteMany({ where: { companyId: tenantId } });
+    await db.taskProject.deleteMany({ where: { companyId: tenantId } });
     await db.fileAttachment.deleteMany({ where: { companyId: tenantId } });
     await db.notification.deleteMany({ where: { companyId: tenantId } });
     await db.auditLog.deleteMany({ where: { companyId: tenantId } });
@@ -281,6 +286,87 @@ describe("staff app API", () => {
     expect((await decide("bm", { action: "request_changes", comment: "" })).status).toBe(422);
     expect((await decide("bm", { action: "approve" })).status).toBe(200);
     expect((await db.task.findUniqueOrThrow({ where: { id: taskId } })).status).toBe("COMPLETED");
+  });
+});
+
+describe("managers give tasks from the staff app", () => {
+  const auth = async (key: string) => `Bearer ${await createMobileSessionToken({ sub: ids[key], kind: "tenant", role: actors[key].role, tenantId: actors[key].companyId, name: key, email: actors[key].email })}`;
+  const url = "http://localhost/api/mobile/manager/tasks";
+  const get = async (key: string, path = "") => new NextRequest(url + path, { headers: { authorization: await auth(key) } });
+  const post = async (key: string, body: unknown, path = "") => new NextRequest(url + path, { method: "POST", headers: { authorization: await auth(key), "content-type": "application/json" }, body: JSON.stringify(body) });
+  const tomorrow = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date(Date.now() + 86_400_000));
+
+  it("offers only the manager's own people, and nothing to an employee", async () => {
+    const options = await (await taskOptions(await get("bm", "/options"))).json();
+    const people = options.people.map((p: { id: string }) => p.id);
+    expect(people).toContain(ids.amiraEmp);
+    expect(people).not.toContain(ids.bassemEmp);
+    expect(people).not.toContain(ids.otherempEmp);
+    expect(options.people.find((p: { id: string }) => p.id === ids.nologinEmp).hasLogin).toBe(false);
+    expect((await taskOptions(await get("amira", "/options"))).status).toBe(403);
+    expect((await taskOptions(new NextRequest(url + "/options"))).status).toBe(401);
+  });
+
+  it("creates one with a project, steps and a due time on the company's clock; then edits and comments", async () => {
+    const project = await (await mobileProjectPost(await post("bm", { name: `Opening ${unique}` }, "/projects"))).json();
+    expect(project.ok).toBe(true);
+    const res = await managerCreate(await post("bm", { title: "Open the branch", assigneeEmployeeIds: [ids.amiraEmp], priority: "HIGH", dueYmd: tomorrow, dueTime: "09:30", checklist: ["Lights", "Till"], projectId: project.id, templateName: `Opening ${unique}` }));
+    expect(await res.json()).toEqual({ ok: true, templateSaved: true });
+    const task = await db.task.findFirstOrThrow({ where: { companyId: ids.tenant, title: "Open the branch" }, include: { checklist: true } });
+    expect(task).toMatchObject({ assigneeUserId: ids.amira, createdByUserId: ids.bm, priority: "HIGH", projectId: project.id });
+    expect(task.checklist).toHaveLength(2);
+    const params = { params: Promise.resolve({ id: task.id }) };
+    const detail = (await (await managerTask(await get("bm", `/${task.id}`), params)).json()).task;
+    expect(detail).toMatchObject({ dueYmd: tomorrow, dueTime: "09:30", canEdit: true, project: { id: project.id } });
+    expect((await managerDecide(await post("bm", { action: "comment", comment: "Key is with security" }, `/${task.id}`), params)).status).toBe(200);
+    expect((await managerDecide(await post("bm", { action: "edit", title: "Open the branch early", dueYmd: tomorrow, dueTime: "08:00", priority: "URGENT", projectId: project.id }, `/${task.id}`), params)).status).toBe(200);
+    expect(await db.task.findUniqueOrThrow({ where: { id: task.id } })).toMatchObject({ title: "Open the branch early", priority: "URGENT", assigneeUserId: ids.amira });
+    expect((await managerDecide(await post("amira", { action: "edit", title: "Mine" }, `/${task.id}`), params)).status).toBeGreaterThanOrEqual(403);
+    expect((await (await mobileProjects(await get("bm", "/projects"))).json()).projects.find((p: { id: string }) => p.id === project.id)).toMatchObject({ total: 1, done: 0 });
+    // The employee's updates open "my task".
+    const updates = (await (await mobileUpdates(new NextRequest("http://localhost/api/mobile/me/updates", { headers: { authorization: await auth("amira") } }))).json()).updates;
+    expect(updates.find((u: { taskId?: string; status: string }) => u.taskId === task.id && u.status === "TASK_ASSIGNED")).toMatchObject({ team: false });
+  });
+
+  it("puts requests about other people under the manager's own kind", async () => {
+    await db.notification.createMany({ data: [
+      { companyId: ids.tenant, userId: ids.bm, title: "Emp amira", body: "{}", eventType: "DEVICE_REQUESTED", channel: "IN_APP" },
+      { companyId: ids.tenant, userId: ids.bm, title: "Case", body: "{}", eventType: "INVESTIGATION_OPENED", channel: "IN_APP" },
+    ] });
+    const { updates } = await (await mobileUpdates(new NextRequest("http://localhost/api/mobile/me/updates", { headers: { authorization: await auth("bm") } }))).json();
+    const kind = (status: string) => updates.find((u: { status: string }) => u.status === status)?.kind;
+    expect(kind("DEVICE_REQUESTED")).toBe("MANAGER");
+    expect(kind("INVESTIGATION_OPENED")).toBe("CASE");
+    expect(updates.find((u: { status: string }) => u.status === "TASK_SUBMITTED")).toMatchObject({ team: true });
+  });
+
+  it("takes files with the task", async () => {
+    const form = new FormData();
+    form.set("payload", JSON.stringify({ title: "With a photo", assigneeEmployeeIds: [ids.amiraEmp] }));
+    form.append("documents", new File([PNG], "shelf.png", { type: "image/png" }));
+    const res = await managerCreate(new NextRequest(url, { method: "POST", headers: { authorization: await auth("bm") }, body: form }));
+    expect(res.status).toBe(200);
+    const task = await db.task.findFirstOrThrow({ where: { companyId: ids.tenant, title: "With a photo" }, include: { files: true } });
+    expect(task.files).toHaveLength(1);
+  });
+
+  it("refuses people out of scope, employees and bad dates", async () => {
+    expect((await managerCreate(await post("bm", { title: "x", assigneeEmployeeIds: [ids.bassemEmp] }))).status).toBe(403);
+    expect((await managerCreate(await post("bm", { title: "x", assigneeEmployeeIds: [ids.amiraEmp, ids.otherempEmp] }))).status).toBe(422);
+    expect((await managerCreate(await post("amira", { title: "x", assigneeEmployeeIds: [ids.amiraEmp] }))).status).toBe(403);
+    expect(await (await managerCreate(await post("bm", { title: "x", assigneeEmployeeIds: [ids.amiraEmp], dueYmd: "soon" }))).json()).toEqual({ error: "INVALID_DUE" });
+    expect((await mobileProjectPost(await post("amira", { name: "Mine" }, "/projects"))).status).toBe(403);
+  });
+
+  it("sets a repeating task and pauses it", async () => {
+    expect((await managerCreate(await post("bm", { title: "Clean the fridge", assigneeEmployeeIds: [ids.amiraEmp], dueTime: "23:59", repeat: { frequency: "DAILY" } }))).status).toBe(200);
+    const list = async (key: string) => (await (await mobileRecurring(await get(key, "/recurring"))).json()).items ?? [];
+    const item = (await list("bm")).find((r: { title: string }) => r.title === "Clean the fridge");
+    expect(item).toMatchObject({ frequency: "DAILY", active: true });
+    expect((await list("stranger")).map((r: { id: string }) => r.id)).not.toContain(item.id);
+    expect((await mobileRecurringPost(await post("amira", { id: item.id, active: false }, "/recurring"))).status).toBe(403);
+    expect((await mobileRecurringPost(await post("bm", { id: item.id, active: false }, "/recurring"))).status).toBe(200);
+    expect((await list("bm")).find((r: { id: string }) => r.id === item.id).active).toBe(false);
   });
 });
 

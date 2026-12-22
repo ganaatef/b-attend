@@ -12,7 +12,7 @@ export const AUTH_ERROR_MESSAGES_EN = {
   INVALID_EMAIL: "Enter a valid email address.",
   PASSWORD_REQUIRED: "Password is required.",
   INVALID_CREDENTIALS: "Invalid email or password.",
-  ACCOUNT_LOCKED: "Account temporarily locked. Try again later.",
+  ACCOUNT_LOCKED: "Too many wrong passwords. Wait 15 minutes, or choose “Forgot password” to set a new one and sign in right away.",
   SUBSCRIPTION_INACTIVE: "Your company's subscription is not active. Ask the company owner to complete billing activation.",
   PASSWORD_TOO_SHORT: "Password must be at least 10 characters.",
   PASSWORD_TOO_LONG: "Password is too long.",

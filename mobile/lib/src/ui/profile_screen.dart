@@ -80,11 +80,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             return ListView(
               padding: pagePadding(context),
               children: [
-                FadeSlideIn(
-                  child: _ProfileHeader(profile: profile, arabic: arabic),
-                ),
+                _ProfileHeader(profile: profile, arabic: arabic),
                 const SizedBox(height: Gap.l),
-                SectionHeader(l.profileWorkInfo, icon: Icons.badge_outlined),
+                SectionHeader(l.profileWorkInfo),
                 _InfoCard(
                   rows: [
                     (l.profileCode, profile.employeeCode),
@@ -101,10 +99,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ],
                 ),
-                SectionHeader(
-                  l.profileContact,
-                  icon: Icons.contact_phone_outlined,
-                ),
+                SectionHeader(l.profileContact),
                 _InfoCard(
                   rows: [
                     (l.profilePhone, profile.loginPhone ?? profile.phone),
@@ -123,7 +118,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                 ),
-                SectionHeader(l.myRecords, icon: Icons.folder_shared_outlined),
+                SectionHeader(l.myRecords),
                 SurfaceCard(
                   padding: EdgeInsets.zero,
                   child: Column(
@@ -169,7 +164,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ],
                   ),
                 ),
-                SectionHeader(l.profileSettings, icon: Icons.tune),
+                SectionHeader(l.profileSettings),
                 SurfaceCard(
                   padding: EdgeInsets.zero,
                   child: Column(
@@ -223,97 +218,24 @@ class _ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final name = profile.displayName(arabic: arabic);
-    final initial = name.isEmpty ? '?' : name.characters.first.toUpperCase();
-    return Container(
-      padding: const EdgeInsets.all(Gap.xl),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(Radii.xl),
-        gradient: const LinearGradient(
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-          colors: [
-            BrandColors.navy,
-            BrandColors.blueDeep,
-            BrandColors.glowBlue,
-          ],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: BrandColors.navy.withValues(alpha: 0.28),
-            blurRadius: 28,
-            offset: const Offset(0, 12),
+    final text = Theme.of(context).textTheme;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(profile.displayName(arabic: arabic), style: text.headlineMedium),
+        if (profile.jobTitle != null)
+          Text(
+            profile.jobTitle!,
+            style: text.bodyLarge?.copyWith(color: muted),
           ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.16),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.4),
-                width: 2,
-              ),
-            ),
-            child: Text(
-              initial,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+        if (profile.employeeCode != null)
+          Text(
+            profile.employeeCode!,
+            textDirection: TextDirection.ltr,
+            style: text.bodyMedium?.copyWith(color: muted),
           ),
-          const SizedBox(width: Gap.l),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                if (profile.jobTitle != null)
-                  Text(
-                    profile.jobTitle!,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: Colors.white.withValues(alpha: 0.85),
-                    ),
-                  ),
-                if (profile.employeeCode != null) ...[
-                  const SizedBox(height: Gap.s),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      profile.employeeCode!,
-                      textDirection: TextDirection.ltr,
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
+      ],
     );
   }
 }
@@ -354,7 +276,10 @@ class _InfoCard extends StatelessWidget {
                   Expanded(
                     flex: 3,
                     child: Text(
-                      row.$2!,
+                      // Phone numbers and codes keep their own direction.
+                      RegExp(r'^[+\d]').hasMatch(row.$2!)
+                          ? '\u2066${row.$2!}\u2069'
+                          : row.$2!,
                       textAlign: TextAlign.end,
                       style: theme.textTheme.bodyLarge?.copyWith(
                         fontWeight: FontWeight.w600,
@@ -456,7 +381,7 @@ class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
               Text(
                 l.changePassword,
                 style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: Gap.xs),
@@ -504,17 +429,14 @@ class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
                 onFieldSubmitted: (_) => _busy ? null : _submit(),
               ),
               const SizedBox(height: Gap.xl),
-              GradientButton(
+              SolidButton(
                 key: const Key('password.save'),
                 onPressed: _busy ? null : _submit,
                 child: _busy
                     ? const SizedBox(
                         width: 22,
                         height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          color: Colors.white,
-                        ),
+                        child: CircularProgressIndicator(strokeWidth: 2.5),
                       )
                     : Text(l.save),
               ),

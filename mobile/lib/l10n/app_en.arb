@@ -1569,5 +1569,235 @@
         "type": "String"
       }
     }
+  },
+  "seeAll": "All",
+  "homeTasks": "{count, plural, =1{1 task for you} other{{count} tasks for you}}",
+  "@homeTasks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homePunchIn": "In {time}",
+  "@homePunchIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "homePunchOut": "Out {time}",
+  "@homePunchOut": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "taskNew": "New task",
+  "taskGive": "Give a task",
+  "taskEdit": "Edit task",
+  "taskFromTemplate": "Start from a template",
+  "taskTitleField": "What needs doing?",
+  "taskTitleHint": "e.g. Count the main fridge",
+  "taskWho": "Who?",
+  "taskWhoPick": "Choose people",
+  "taskWhoCount": "{count, plural, =1{1 person} other{{count} people}}",
+  "@taskWhoCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "taskWhoEach": "Each person gets their own copy and closes it themselves.",
+  "taskWhoSearch": "Search by name or code",
+  "taskWhoAll": "Select all",
+  "taskWhoNone": "Clear",
+  "taskWhoNoLogin": "No app account yet",
+  "taskWhoNoLoginHint": "People without an account won't get the task. Invite them first from their file on the website.",
+  "taskWhoDone": "Done ({count})",
+  "@taskWhoDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "taskWhoEmpty": "There is nobody in your scope.",
+  "taskDue": "When is it due?",
+  "taskDueToday": "Today",
+  "taskDueTomorrow": "Tomorrow",
+  "taskDueOther": "Another day",
+  "taskDueTime": "At {time}",
+  "@taskDueTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "taskPriority": "Priority",
+  "taskDetails": "Details",
+  "taskSteps": "Steps",
+  "taskStepField": "Step {n}",
+  "@taskStepField": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "taskStepAdd": "Add a step",
+  "taskNeedsPhoto": "Photo needed to finish",
+  "taskNeedsPhotoHint": "They can't mark it done without a photo.",
+  "taskAttach": "Photo or file with the task",
+  "taskProject": "Project",
+  "taskProjectNone": "No project",
+  "taskAfter": "Starts after another task",
+  "taskAfterNone": "Can start right away",
+  "taskMore": "Repeat, template and project",
+  "taskRepeat": "Repeat",
+  "taskRepeatNone": "Once",
+  "taskRepeatDaily": "Every day",
+  "taskRepeatWeekly": "Every week",
+  "taskRepeatMonthly": "Every month",
+  "taskRepeatMonthDay": "Day {day} of every month",
+  "@taskRepeatMonthDay": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "taskRepeatUntil": "Until {date}",
+  "@taskRepeatUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "taskRepeatForever": "No end date",
+  "taskRepeatNoFiles": "Repeating tasks have no files or project.",
+  "taskSaveTemplate": "Save as a template (name)",
+  "taskTemplateNotSaved": "The task was sent, but the template wasn't saved: that name is taken.",
+  "taskSend": "{count, plural, =0{Give the task} =1{Give the task} other{Give it to {count} people}}",
+  "@taskSend": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "taskSent": "Task sent.",
+  "taskSaved": "Changes saved.",
+  "taskErrTitle": "Write what needs doing.",
+  "taskErrWho": "Choose at least one person.",
+  "taskErrPast": "That time has passed. Choose a later one.",
+  "taskErrScope": "Someone is outside your scope.",
+  "taskErrNoLogin": "Someone has no app account.",
+  "taskErrWeekdays": "Choose the days of the week.",
+  "taskErrTooLong": "The text is too long.",
+  "taskErrDates": "Check the repeat dates.",
+  "taskErrWaiting": "This task waits for another one to finish first.",
+  "taskErrClosed": "This task is closed and can't be changed.",
+  "taskErrProjectName": "Enter a project name that isn't used yet.",
+  "taskEvent_EDITED": "edited the task",
+  "taskCancel": "Cancel task",
+  "taskCancelAsk": "The task will close and the employee will be told it was cancelled.",
+  "taskCancelReason": "Reason (optional)",
+  "taskKeep": "Keep it",
+  "taskWaitsFor": "Waiting for: {title}",
+  "@taskWaitsFor": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "teamTasksDone": "Done",
+  "teamTasksProjects": "Projects",
+  "teamTasksRecurring": "Repeating tasks",
+  "teamTasksEmptyReview": "No reports are waiting for you.",
+  "teamTasksOf": "{name}'s tasks",
+  "@teamTasksOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "projectNew": "New project",
+  "projectName": "Project name",
+  "projectDue": "Due by {date}",
+  "@projectDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "projectNoDue": "No due date",
+  "projectProgress": "{done} of {total} done",
+  "@projectProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "projectOverdue": "{count} overdue",
+  "@projectOverdue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "projectClosed": "Closed",
+  "projectClose": "Close project",
+  "projectReopen": "Reopen",
+  "projectsEmpty": "No projects. A project groups the tasks of one job, like opening a branch.",
+  "recurringEmpty": "No repeating tasks. Choose Repeat when you give a task.",
+  "recurringAt": "At {time}",
+  "@recurringAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "recurringPaused": "Paused",
+  "recurringPause": "Pause",
+  "recurringResume": "Resume",
+  "update_TASK_SUBMITTED": "A task report is waiting for you",
+  "update_LEAVE_REQUESTED": "New leave request",
+  "update_MISSION_REQUESTED": "New mission request",
+  "update_ADVANCE_REQUESTED": "New advance request",
+  "update_OVERTIME_REQUESTED": "Overtime needs your approval",
+  "update_SWAP_REQUESTED": "A shift swap needs your approval",
+  "update_CLOCK_OUT_REQUESTED": "An employee forgot to clock out",
+  "update_DEVICE_REQUESTED": "An employee wants to use a new phone",
+  "update_DEVICE_MISUSE": "Clock-in tried from a colleague's phone",
+  "update_PENALTY_REQUESTED": "A penalty needs your approval",
+  "update_INVESTIGATION_REFERRED": "An employee was referred for investigation",
+  "update_INVESTIGATION_ANSWERED": "An employee answered in an investigation",
+  "teamTools": "Manager tools",
+  "teamTasksWaiting": "{count, plural, =0{No reports to review} =1{1 report to review} other{{count} reports to review}}",
+  "@teamTasksWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "comma": ", ",
+  "@comma": {
+    "description": "Between the parts of one line, e.g. date and time."
   }
 }

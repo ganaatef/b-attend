@@ -38,6 +38,14 @@ export type LaunchLoginState =
   | { ok: true; next?: string; forcePasswordChange?: false }
   | { ok: true; forcePasswordChange: true };
 
+/** Five wrong passwords lock the account for 15 minutes; the next five start from zero. */
+function afterWrongPassword(attemptsBefore: number) {
+  const attempts = attemptsBefore + 1;
+  return attempts >= 5
+    ? { failedLoginAttempts: 0, lockedUntil: new Date(Date.now() + 15 * 60 * 1000) }
+    : { failedLoginAttempts: attempts, lockedUntil: null };
+}
+
 export async function launchLoginAction(
   _prev: LaunchLoginState,
   formData: FormData,
@@ -82,14 +90,7 @@ export async function launchLoginAction(
       redirect(safeRedirectPath(next, "/admin"));
     }
 
-    const attempts = platform.failedLoginAttempts + 1;
-    await db.platformUser.update({
-      where: { id: platform.id },
-      data: {
-        failedLoginAttempts: attempts,
-        lockedUntil: attempts >= 5 ? new Date(Date.now() + 15 * 60 * 1000) : platform.lockedUntil,
-      },
-    });
+    await db.platformUser.update({ where: { id: platform.id }, data: afterWrongPassword(platform.failedLoginAttempts) });
     return authFailure("INVALID_CREDENTIALS");
   }
 
@@ -107,14 +108,7 @@ export async function launchLoginAction(
 
   const passwordOk = await verifyPassword(password, tenantUser.passwordHash);
   if (!passwordOk) {
-    const attempts = tenantUser.failedLoginAttempts + 1;
-    await db.user.update({
-      where: { id: tenantUser.id },
-      data: {
-        failedLoginAttempts: attempts,
-        lockedUntil: attempts >= 5 ? new Date(Date.now() + 15 * 60 * 1000) : tenantUser.lockedUntil,
-      },
-    });
+    await db.user.update({ where: { id: tenantUser.id }, data: afterWrongPassword(tenantUser.failedLoginAttempts) });
     return authFailure("INVALID_CREDENTIALS");
   }
 

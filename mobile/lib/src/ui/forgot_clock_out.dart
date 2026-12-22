@@ -235,8 +235,8 @@ class MissingClockOutBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: day.pending
             ? scheme.surfaceContainerHighest
-            : Colors.amber.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(20),
+            : BrandTheme.of(context).warningContainer,
+        borderRadius: BorderRadius.circular(Radii.m),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -251,7 +251,7 @@ class MissingClockOutBanner extends StatelessWidget {
             const SizedBox(height: Gap.s),
             Align(
               alignment: AlignmentDirectional.centerStart,
-              child: FilledButton.tonalIcon(
+              child: FilledButton.icon(
                 key: const Key('home.forgotOut'),
                 onPressed: onRequest,
                 icon: const Icon(Icons.edit_calendar_outlined),

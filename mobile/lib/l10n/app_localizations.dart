@@ -5152,6 +5152,636 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{from} to {to}'**
   String periodRange(String from, String to);
+
+  /// No description provided for @seeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get seeAll;
+
+  /// No description provided for @homeTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 task for you} other{{count} tasks for you}}'**
+  String homeTasks(int count);
+
+  /// No description provided for @homePunchIn.
+  ///
+  /// In en, this message translates to:
+  /// **'In {time}'**
+  String homePunchIn(String time);
+
+  /// No description provided for @homePunchOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out {time}'**
+  String homePunchOut(String time);
+
+  /// No description provided for @taskNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New task'**
+  String get taskNew;
+
+  /// No description provided for @taskGive.
+  ///
+  /// In en, this message translates to:
+  /// **'Give a task'**
+  String get taskGive;
+
+  /// No description provided for @taskEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit task'**
+  String get taskEdit;
+
+  /// No description provided for @taskFromTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Start from a template'**
+  String get taskFromTemplate;
+
+  /// No description provided for @taskTitleField.
+  ///
+  /// In en, this message translates to:
+  /// **'What needs doing?'**
+  String get taskTitleField;
+
+  /// No description provided for @taskTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Count the main fridge'**
+  String get taskTitleHint;
+
+  /// No description provided for @taskWho.
+  ///
+  /// In en, this message translates to:
+  /// **'Who?'**
+  String get taskWho;
+
+  /// No description provided for @taskWhoPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose people'**
+  String get taskWhoPick;
+
+  /// No description provided for @taskWhoCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}}'**
+  String taskWhoCount(int count);
+
+  /// No description provided for @taskWhoEach.
+  ///
+  /// In en, this message translates to:
+  /// **'Each person gets their own copy and closes it themselves.'**
+  String get taskWhoEach;
+
+  /// No description provided for @taskWhoSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or code'**
+  String get taskWhoSearch;
+
+  /// No description provided for @taskWhoAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get taskWhoAll;
+
+  /// No description provided for @taskWhoNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get taskWhoNone;
+
+  /// No description provided for @taskWhoNoLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'No app account yet'**
+  String get taskWhoNoLogin;
+
+  /// No description provided for @taskWhoNoLoginHint.
+  ///
+  /// In en, this message translates to:
+  /// **'People without an account won\'t get the task. Invite them first from their file on the website.'**
+  String get taskWhoNoLoginHint;
+
+  /// No description provided for @taskWhoDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done ({count})'**
+  String taskWhoDone(int count);
+
+  /// No description provided for @taskWhoEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'There is nobody in your scope.'**
+  String get taskWhoEmpty;
+
+  /// No description provided for @taskDue.
+  ///
+  /// In en, this message translates to:
+  /// **'When is it due?'**
+  String get taskDue;
+
+  /// No description provided for @taskDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get taskDueToday;
+
+  /// No description provided for @taskDueTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get taskDueTomorrow;
+
+  /// No description provided for @taskDueOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Another day'**
+  String get taskDueOther;
+
+  /// No description provided for @taskDueTime.
+  ///
+  /// In en, this message translates to:
+  /// **'At {time}'**
+  String taskDueTime(String time);
+
+  /// No description provided for @taskPriority.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority'**
+  String get taskPriority;
+
+  /// No description provided for @taskDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get taskDetails;
+
+  /// No description provided for @taskSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps'**
+  String get taskSteps;
+
+  /// No description provided for @taskStepField.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {n}'**
+  String taskStepField(int n);
+
+  /// No description provided for @taskStepAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a step'**
+  String get taskStepAdd;
+
+  /// No description provided for @taskNeedsPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo needed to finish'**
+  String get taskNeedsPhoto;
+
+  /// No description provided for @taskNeedsPhotoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'They can\'t mark it done without a photo.'**
+  String get taskNeedsPhotoHint;
+
+  /// No description provided for @taskAttach.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo or file with the task'**
+  String get taskAttach;
+
+  /// No description provided for @taskProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Project'**
+  String get taskProject;
+
+  /// No description provided for @taskProjectNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No project'**
+  String get taskProjectNone;
+
+  /// No description provided for @taskAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts after another task'**
+  String get taskAfter;
+
+  /// No description provided for @taskAfterNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Can start right away'**
+  String get taskAfterNone;
+
+  /// No description provided for @taskMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat, template and project'**
+  String get taskMore;
+
+  /// No description provided for @taskRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat'**
+  String get taskRepeat;
+
+  /// No description provided for @taskRepeatNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Once'**
+  String get taskRepeatNone;
+
+  /// No description provided for @taskRepeatDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get taskRepeatDaily;
+
+  /// No description provided for @taskRepeatWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every week'**
+  String get taskRepeatWeekly;
+
+  /// No description provided for @taskRepeatMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every month'**
+  String get taskRepeatMonthly;
+
+  /// No description provided for @taskRepeatMonthDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day} of every month'**
+  String taskRepeatMonthDay(int day);
+
+  /// No description provided for @taskRepeatUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Until {date}'**
+  String taskRepeatUntil(String date);
+
+  /// No description provided for @taskRepeatForever.
+  ///
+  /// In en, this message translates to:
+  /// **'No end date'**
+  String get taskRepeatForever;
+
+  /// No description provided for @taskRepeatNoFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeating tasks have no files or project.'**
+  String get taskRepeatNoFiles;
+
+  /// No description provided for @taskSaveTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as a template (name)'**
+  String get taskSaveTemplate;
+
+  /// No description provided for @taskTemplateNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The task was sent, but the template wasn\'t saved: that name is taken.'**
+  String get taskTemplateNotSaved;
+
+  /// No description provided for @taskSend.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Give the task} =1{Give the task} other{Give it to {count} people}}'**
+  String taskSend(int count);
+
+  /// No description provided for @taskSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Task sent.'**
+  String get taskSent;
+
+  /// No description provided for @taskSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes saved.'**
+  String get taskSaved;
+
+  /// No description provided for @taskErrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Write what needs doing.'**
+  String get taskErrTitle;
+
+  /// No description provided for @taskErrWho.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one person.'**
+  String get taskErrWho;
+
+  /// No description provided for @taskErrPast.
+  ///
+  /// In en, this message translates to:
+  /// **'That time has passed. Choose a later one.'**
+  String get taskErrPast;
+
+  /// No description provided for @taskErrScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone is outside your scope.'**
+  String get taskErrScope;
+
+  /// No description provided for @taskErrNoLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone has no app account.'**
+  String get taskErrNoLogin;
+
+  /// No description provided for @taskErrWeekdays.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the days of the week.'**
+  String get taskErrWeekdays;
+
+  /// No description provided for @taskErrTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The text is too long.'**
+  String get taskErrTooLong;
+
+  /// No description provided for @taskErrDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the repeat dates.'**
+  String get taskErrDates;
+
+  /// No description provided for @taskErrWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'This task waits for another one to finish first.'**
+  String get taskErrWaiting;
+
+  /// No description provided for @taskErrClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This task is closed and can\'t be changed.'**
+  String get taskErrClosed;
+
+  /// No description provided for @taskErrProjectName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a project name that isn\'t used yet.'**
+  String get taskErrProjectName;
+
+  /// No description provided for @taskEvent_EDITED.
+  ///
+  /// In en, this message translates to:
+  /// **'edited the task'**
+  String get taskEvent_EDITED;
+
+  /// No description provided for @taskCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel task'**
+  String get taskCancel;
+
+  /// No description provided for @taskCancelAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'The task will close and the employee will be told it was cancelled.'**
+  String get taskCancelAsk;
+
+  /// No description provided for @taskCancelReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (optional)'**
+  String get taskCancelReason;
+
+  /// No description provided for @taskKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get taskKeep;
+
+  /// No description provided for @taskWaitsFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for: {title}'**
+  String taskWaitsFor(String title);
+
+  /// No description provided for @teamTasksDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get teamTasksDone;
+
+  /// No description provided for @teamTasksProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects'**
+  String get teamTasksProjects;
+
+  /// No description provided for @teamTasksRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeating tasks'**
+  String get teamTasksRecurring;
+
+  /// No description provided for @teamTasksEmptyReview.
+  ///
+  /// In en, this message translates to:
+  /// **'No reports are waiting for you.'**
+  String get teamTasksEmptyReview;
+
+  /// No description provided for @teamTasksOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s tasks'**
+  String teamTasksOf(String name);
+
+  /// No description provided for @projectNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New project'**
+  String get projectNew;
+
+  /// No description provided for @projectName.
+  ///
+  /// In en, this message translates to:
+  /// **'Project name'**
+  String get projectName;
+
+  /// No description provided for @projectDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due by {date}'**
+  String projectDue(String date);
+
+  /// No description provided for @projectNoDue.
+  ///
+  /// In en, this message translates to:
+  /// **'No due date'**
+  String get projectNoDue;
+
+  /// No description provided for @projectProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} done'**
+  String projectProgress(int done, int total);
+
+  /// No description provided for @projectOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} overdue'**
+  String projectOverdue(int count);
+
+  /// No description provided for @projectClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get projectClosed;
+
+  /// No description provided for @projectClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close project'**
+  String get projectClose;
+
+  /// No description provided for @projectReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen'**
+  String get projectReopen;
+
+  /// No description provided for @projectsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No projects. A project groups the tasks of one job, like opening a branch.'**
+  String get projectsEmpty;
+
+  /// No description provided for @recurringEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeating tasks. Choose Repeat when you give a task.'**
+  String get recurringEmpty;
+
+  /// No description provided for @recurringAt.
+  ///
+  /// In en, this message translates to:
+  /// **'At {time}'**
+  String recurringAt(String time);
+
+  /// No description provided for @recurringPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get recurringPaused;
+
+  /// No description provided for @recurringPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get recurringPause;
+
+  /// No description provided for @recurringResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get recurringResume;
+
+  /// No description provided for @update_TASK_SUBMITTED.
+  ///
+  /// In en, this message translates to:
+  /// **'A task report is waiting for you'**
+  String get update_TASK_SUBMITTED;
+
+  /// No description provided for @update_LEAVE_REQUESTED.
+  ///
+  /// In en, this message translates to:
+  /// **'New leave request'**
+  String get update_LEAVE_REQUESTED;
+
+  /// No description provided for @update_MISSION_REQUESTED.
+  ///
+  /// In en, this message translates to:
+  /// **'New mission request'**
+  String get update_MISSION_REQUESTED;
+
+  /// No description provided for @update_ADVANCE_REQUESTED.
+  ///
+  /// In en, this message translates to:
+  /// **'New advance request'**
+  String get update_ADVANCE_REQUESTED;
+
+  /// No description provided for @update_OVERTIME_REQUESTED.
+  ///
+  /// In en, this message translates to:
+  /// **'Overtime needs your approval'**
+  String get update_OVERTIME_REQUESTED;
+
+  /// No description provided for @update_SWAP_REQUESTED.
+  ///
+  /// In en, this message translates to:
+  /// **'A shift swap needs your approval'**
+  String get update_SWAP_REQUESTED;
+
+  /// No description provided for @update_CLOCK_OUT_REQUESTED.
+  ///
+  /// In en, this message translates to:
+  /// **'An employee forgot to clock out'**
+  String get update_CLOCK_OUT_REQUESTED;
+
+  /// No description provided for @update_DEVICE_REQUESTED.
+  ///
+  /// In en, this message translates to:
+  /// **'An employee wants to use a new phone'**
+  String get update_DEVICE_REQUESTED;
+
+  /// No description provided for @update_DEVICE_MISUSE.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock-in tried from a colleague\'s phone'**
+  String get update_DEVICE_MISUSE;
+
+  /// No description provided for @update_PENALTY_REQUESTED.
+  ///
+  /// In en, this message translates to:
+  /// **'A penalty needs your approval'**
+  String get update_PENALTY_REQUESTED;
+
+  /// No description provided for @update_INVESTIGATION_REFERRED.
+  ///
+  /// In en, this message translates to:
+  /// **'An employee was referred for investigation'**
+  String get update_INVESTIGATION_REFERRED;
+
+  /// No description provided for @update_INVESTIGATION_ANSWERED.
+  ///
+  /// In en, this message translates to:
+  /// **'An employee answered in an investigation'**
+  String get update_INVESTIGATION_ANSWERED;
+
+  /// No description provided for @teamTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Manager tools'**
+  String get teamTools;
+
+  /// No description provided for @teamTasksWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No reports to review} =1{1 report to review} other{{count} reports to review}}'**
+  String teamTasksWaiting(int count);
+
+  /// Between the parts of one line, e.g. date and time.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get comma;
 }
 
 class _AppLocalizationsDelegate

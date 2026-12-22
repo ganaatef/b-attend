@@ -408,6 +408,9 @@ export async function resetPasswordAction(
         passwordHash,
         forcePasswordChange: false,
         lastPasswordChangeAt: new Date(),
+        // A new password from the emailed link also ends a temporary lock.
+        failedLoginAttempts: 0,
+        lockedUntil: null,
       },
     });
 
@@ -441,6 +444,9 @@ export async function resetPasswordAction(
         passwordHash,
         forcePasswordChange: false,
         lastPasswordChangeAt: new Date(),
+        // A new password from the emailed link also ends a temporary lock.
+        failedLoginAttempts: 0,
+        lockedUntil: null,
       },
     });
 

@@ -790,7 +790,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String lateTimes(int count, int minutes) {
-    return '$count مرة · $minutes دقيقة';
+    return '$count مرة، $minutes دقيقة';
   }
 
   @override
@@ -1125,7 +1125,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String payslipDays(int present, int absent, int leave) {
-    return '$present يوم حضور · $absent غياب · $leave إجازة';
+    return '$present يوم حضور، $absent غياب، $leave إجازة';
   }
 
   @override
@@ -2894,4 +2894,392 @@ class AppLocalizationsAr extends AppLocalizations {
   String periodRange(String from, String to) {
     return 'من $from لحد $to';
   }
+
+  @override
+  String get seeAll => 'الكل';
+
+  @override
+  String homeTasks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مهمة مطلوبة منك',
+      few: '$count مهام مطلوبة منك',
+      two: 'مهمتين مطلوبين منك',
+      one: 'مهمة مطلوبة منك',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String homePunchIn(String time) {
+    return 'حضور $time';
+  }
+
+  @override
+  String homePunchOut(String time) {
+    return 'انصراف $time';
+  }
+
+  @override
+  String get taskNew => 'مهمة جديدة';
+
+  @override
+  String get taskGive => 'إدّي مهمة';
+
+  @override
+  String get taskEdit => 'تعديل المهمة';
+
+  @override
+  String get taskFromTemplate => 'ابدأ من قالب جاهز';
+
+  @override
+  String get taskTitleField => 'المطلوب إيه؟';
+
+  @override
+  String get taskTitleHint => 'مثلاً: جرد التلاجة الرئيسية';
+
+  @override
+  String get taskWho => 'لمين؟';
+
+  @override
+  String get taskWhoPick => 'اختار الموظفين';
+
+  @override
+  String taskWhoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count موظف',
+      few: '$count موظفين',
+      two: 'موظفين',
+      one: 'موظف واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get taskWhoEach => 'كل واحد هياخد نسخته من المهمة ويقفلها لوحده.';
+
+  @override
+  String get taskWhoSearch => 'دوّر بالاسم أو الكود';
+
+  @override
+  String get taskWhoAll => 'اختار الكل';
+
+  @override
+  String get taskWhoNone => 'شيل الاختيار';
+
+  @override
+  String get taskWhoNoLogin => 'ملوش حساب على التطبيق لسه';
+
+  @override
+  String get taskWhoNoLoginHint =>
+      'اللي ملوش حساب مش هتوصله المهمة. ابعت له دعوة الأول من ملف الموظف على الموقع.';
+
+  @override
+  String taskWhoDone(int count) {
+    return 'تمام ($count)';
+  }
+
+  @override
+  String get taskWhoEmpty => 'مفيش موظفين في نطاقك.';
+
+  @override
+  String get taskDue => 'مطلوبة إمتى؟';
+
+  @override
+  String get taskDueToday => 'النهارده';
+
+  @override
+  String get taskDueTomorrow => 'بكرة';
+
+  @override
+  String get taskDueOther => 'يوم تاني';
+
+  @override
+  String taskDueTime(String time) {
+    return 'الساعة $time';
+  }
+
+  @override
+  String get taskPriority => 'الأولوية';
+
+  @override
+  String get taskDetails => 'التفاصيل';
+
+  @override
+  String get taskSteps => 'خطوات الشغل';
+
+  @override
+  String taskStepField(int n) {
+    return 'خطوة $n';
+  }
+
+  @override
+  String get taskStepAdd => 'ضيف خطوة';
+
+  @override
+  String get taskNeedsPhoto => 'لازم صورة للإنجاز';
+
+  @override
+  String get taskNeedsPhotoHint => 'الموظف مش هيقدر يقول «تمت» من غير صورة.';
+
+  @override
+  String get taskAttach => 'صورة أو ملف مع المهمة';
+
+  @override
+  String get taskProject => 'المشروع';
+
+  @override
+  String get taskProjectNone => 'من غير مشروع';
+
+  @override
+  String get taskAfter => 'تبدأ بعد مهمة تانية';
+
+  @override
+  String get taskAfterNone => 'تبدأ على طول';
+
+  @override
+  String get taskMore => 'تكرار وقالب ومشروع';
+
+  @override
+  String get taskRepeat => 'التكرار';
+
+  @override
+  String get taskRepeatNone => 'مرة واحدة';
+
+  @override
+  String get taskRepeatDaily => 'كل يوم';
+
+  @override
+  String get taskRepeatWeekly => 'كل أسبوع';
+
+  @override
+  String get taskRepeatMonthly => 'كل شهر';
+
+  @override
+  String taskRepeatMonthDay(int day) {
+    return 'يوم $day من كل شهر';
+  }
+
+  @override
+  String taskRepeatUntil(String date) {
+    return 'لحد $date';
+  }
+
+  @override
+  String get taskRepeatForever => 'من غير نهاية';
+
+  @override
+  String get taskRepeatNoFiles =>
+      'المهمة المتكررة بتتعمل من غير ملفات ولا مشروع.';
+
+  @override
+  String get taskSaveTemplate => 'احفظها كقالب (اسم القالب)';
+
+  @override
+  String get taskTemplateNotSaved =>
+      'المهمة اتبعتت، بس القالب ما اتحفظش: الاسم ده مستخدم.';
+
+  @override
+  String taskSend(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'إدّيها لـ $count موظف',
+      few: 'إدّيها لـ $count موظفين',
+      two: 'إدّيها لموظفين',
+      one: 'إدّي المهمة',
+      zero: 'إدّي المهمة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get taskSent => 'المهمة اتبعتت.';
+
+  @override
+  String get taskSaved => 'التعديل اتحفظ.';
+
+  @override
+  String get taskErrTitle => 'اكتب المطلوب.';
+
+  @override
+  String get taskErrWho => 'اختار موظف واحد على الأقل.';
+
+  @override
+  String get taskErrPast => 'الموعد ده عدّى. اختار وقت جاي.';
+
+  @override
+  String get taskErrScope => 'فيه موظف برّه نطاقك.';
+
+  @override
+  String get taskErrNoLogin => 'فيه موظف ملوش حساب على التطبيق.';
+
+  @override
+  String get taskErrWeekdays => 'اختار أيام الأسبوع.';
+
+  @override
+  String get taskErrTooLong => 'النص أطول من المسموح.';
+
+  @override
+  String get taskErrDates => 'راجع تواريخ التكرار.';
+
+  @override
+  String get taskErrWaiting => 'المهمة دي مستنية مهمة تانية تخلص الأول.';
+
+  @override
+  String get taskErrClosed => 'المهمة اتقفلت ومش هينفع تتعدّل.';
+
+  @override
+  String get taskErrProjectName => 'اكتب اسم للمشروع مش مستخدم قبل كده.';
+
+  @override
+  String get taskEvent_EDITED => 'عدّل المهمة';
+
+  @override
+  String get taskCancel => 'إلغاء المهمة';
+
+  @override
+  String get taskCancelAsk => 'المهمة هتتقفل والموظف هيوصله إنها اتلغت.';
+
+  @override
+  String get taskCancelReason => 'السبب (اختياري)';
+
+  @override
+  String get taskKeep => 'سيبها';
+
+  @override
+  String taskWaitsFor(String title) {
+    return 'مستنية: $title';
+  }
+
+  @override
+  String get teamTasksDone => 'خلصت';
+
+  @override
+  String get teamTasksProjects => 'المشاريع';
+
+  @override
+  String get teamTasksRecurring => 'المهام المتكررة';
+
+  @override
+  String get teamTasksEmptyReview => 'مفيش تقارير مستنية رأيك.';
+
+  @override
+  String teamTasksOf(String name) {
+    return 'مهام $name';
+  }
+
+  @override
+  String get projectNew => 'مشروع جديد';
+
+  @override
+  String get projectName => 'اسم المشروع';
+
+  @override
+  String projectDue(String date) {
+    return 'مطلوب قبل $date';
+  }
+
+  @override
+  String get projectNoDue => 'من غير موعد';
+
+  @override
+  String projectProgress(int done, int total) {
+    return '$done من $total خلصت';
+  }
+
+  @override
+  String projectOverdue(int count) {
+    return '$count متأخرة';
+  }
+
+  @override
+  String get projectClosed => 'مقفول';
+
+  @override
+  String get projectClose => 'اقفل المشروع';
+
+  @override
+  String get projectReopen => 'افتحه تاني';
+
+  @override
+  String get projectsEmpty =>
+      'مفيش مشاريع. المشروع بيجمع مهام شغلانة واحدة، زي افتتاح فرع.';
+
+  @override
+  String get recurringEmpty =>
+      'مفيش مهام متكررة. اختار «التكرار» وإنت بتدّي مهمة.';
+
+  @override
+  String recurringAt(String time) {
+    return 'الساعة $time';
+  }
+
+  @override
+  String get recurringPaused => 'متوقفة';
+
+  @override
+  String get recurringPause => 'وقّفها';
+
+  @override
+  String get recurringResume => 'شغّلها';
+
+  @override
+  String get update_TASK_SUBMITTED => 'تقرير مهمة مستني مراجعتك';
+
+  @override
+  String get update_LEAVE_REQUESTED => 'طلب إجازة جديد';
+
+  @override
+  String get update_MISSION_REQUESTED => 'طلب مأمورية جديد';
+
+  @override
+  String get update_ADVANCE_REQUESTED => 'طلب سلفة جديد';
+
+  @override
+  String get update_OVERTIME_REQUESTED => 'وقت إضافي محتاج موافقتك';
+
+  @override
+  String get update_SWAP_REQUESTED => 'طلب تبديل وردية محتاج موافقتك';
+
+  @override
+  String get update_CLOCK_OUT_REQUESTED => 'موظف نسي يسجّل انصرافه';
+
+  @override
+  String get update_DEVICE_REQUESTED => 'موظف عايز يسجّل من تليفون جديد';
+
+  @override
+  String get update_DEVICE_MISUSE => 'محاولة تسجيل من تليفون زميل';
+
+  @override
+  String get update_PENALTY_REQUESTED => 'جزاء محتاج موافقتك';
+
+  @override
+  String get update_INVESTIGATION_REFERRED => 'موظف اتحوّل للتحقيق';
+
+  @override
+  String get update_INVESTIGATION_ANSWERED => 'موظف ردّ في التحقيق';
+
+  @override
+  String get teamTools => 'أدوات المدير';
+
+  @override
+  String teamTasksWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تقرير مستني مراجعتك',
+      few: '$count تقارير مستنية مراجعتك',
+      two: 'تقريرين مستنيين مراجعتك',
+      one: 'تقرير واحد مستني مراجعتك',
+      zero: 'مفيش تقارير مستنية مراجعتك',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get comma => '، ';
 }

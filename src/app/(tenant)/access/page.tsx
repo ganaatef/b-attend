@@ -13,7 +13,7 @@ import { isMobilePasswordPilotEnabled } from "@/lib/auth/mobile-password-pilot";
 import { isMobilePhoneLoginEnabled } from "@/lib/auth/mobile-sms-provider";
 import { AccessClient } from "./AccessClient";
 import { OwnershipTransferCard } from "./OwnershipTransferCard";
-import { RevokeInvitationAction, UserStatusAction } from "./AccessRowActions";
+import { RevokeInvitationAction, UnlockUserAction, UserStatusAction } from "./AccessRowActions";
 import { legacyRoleDisplayName, permissionLabel, roleDisplayName } from "@/lib/auth/permission-labels";
 import { getStatusLabel } from "@/lib/status-labels";
 
@@ -41,6 +41,7 @@ export default async function AccessPage() {
     return <div className="mx-auto max-w-3xl rounded-lg border border-border p-5" role="alert">{auth("noPermission")}</div>;
   }
 
+  const now = new Date();
   const companyName = (await db.tenant.findUnique({ where: { id: companyId }, select: { name: true } }))?.name ?? "";
   const systemRoleCount = await db.tenantRole.count({ where: { companyId, isSystem: true, deletedAt: null } });
   if (systemRoleCount < 4) await ensureSystemRoles(companyId);
@@ -164,7 +165,7 @@ export default async function AccessPage() {
                       )) : <Badge variant="outline">{legacyRoleDisplayName(user.role, isArabic)} · {isArabic ? "وضع التوافق" : "compatibility mode"}</Badge>}
                     </div>
                   </td>
-                  <td className="px-5 py-4"><Badge variant={user.status === "ACTIVE" ? "default" : "secondary"}>{getStatusLabel(user.status, locale)}</Badge></td>
+                  <td className="px-5 py-4"><Badge variant={user.status === "ACTIVE" ? "default" : "secondary"}>{getStatusLabel(user.status, locale)}</Badge>{canManageUsers && user.role !== "COMPANY_OWNER" && user.lockedUntil && user.lockedUntil > now ? <UnlockUserAction userId={user.id} isArabic={isArabic} /> : null}</td>
                   <td className="px-5 py-4 text-end">
                     {canManageUsers && user.role !== "COMPANY_OWNER" ? <UserStatusAction userId={user.id} suspended={user.status === "SUSPENDED"} isArabic={isArabic} /> : <span className="text-xs text-muted-foreground">—</span>}
                   </td>

@@ -118,7 +118,6 @@ class _TeamInboxScreenState extends State<TeamInboxScreen> {
           actions: [
             TextButton(
               key: const Key('inbox.pick'),
-              style: TextButton.styleFrom(foregroundColor: Colors.white),
               onPressed: () =>
                   setState(() => _picked = _picked == null ? {} : null),
               child: Text(_picked == null ? l.inboxPick : l.cancel),
@@ -164,11 +163,7 @@ class _TeamInboxScreenState extends State<TeamInboxScreen> {
                 child: ListView(
                   padding: pagePadding(context),
                   children: [
-                    if (items.isEmpty)
-                      EmptyState(
-                        icon: Icons.inbox_outlined,
-                        message: l.teamNoRequests,
-                      ),
+                    if (items.isEmpty) EmptyState(message: l.teamNoRequests),
                     if (kinds.length > 1)
                       Padding(
                         padding: const EdgeInsets.only(bottom: Gap.m),
@@ -287,14 +282,14 @@ class _InboxHistoryState extends State<_InboxHistory> {
           padding: pagePadding(context),
           children: [
             if (items.isEmpty)
-              EmptyState(icon: Icons.history, message: l.inboxNoHistory)
+              EmptyState(message: l.inboxNoHistory)
             else
               SurfaceCard(
                 padding: EdgeInsets.zero,
                 child: Column(
                   children: [
                     for (final (index, item) in items.indexed) ...[
-                      if (index > 0) const Divider(height: 1, indent: 72),
+                      if (index > 0) const Divider(height: 1),
                       Builder(
                         builder: (context) {
                           final who = SwapPerson.fromJson(
@@ -320,7 +315,7 @@ class _InboxHistoryState extends State<_InboxHistory> {
                                   minutesText(l, item['minutes'] as int),
                                 if (item['decidedBy'] != null)
                                   l.inboxBy(item['decidedBy'] as String),
-                              ].join(' · '),
+                              ].join(l.comma),
                             ),
                             trailing: Text(
                               ok ? l.inboxApproved : l.inboxRejected,
@@ -500,7 +495,7 @@ class InboxItemCard extends StatelessWidget {
                   children: [
                     Text(name, style: theme.textTheme.titleMedium),
                     Text(
-                      [kind, if (item.date != null) dates].join(' · '),
+                      [kind, if (item.date != null) dates].join(l.comma),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
@@ -514,7 +509,7 @@ class InboxItemCard extends StatelessWidget {
           Text(
             headline,
             style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
           if (showTimes) ...[
@@ -718,14 +713,9 @@ class _TeamScreenState extends State<TeamScreen> {
                 builder: (people) => ListView(
                   padding: pagePadding(context, top: 0),
                   children: [
-                    if (people.isEmpty)
-                      EmptyState(
-                        icon: Icons.people_outline,
-                        message: l.fileNoData,
-                      ),
+                    if (people.isEmpty) EmptyState(message: l.fileNoData),
                     for (final m in people)
                       SurfaceCard(
-                        margin: const EdgeInsets.only(bottom: Gap.s),
                         padding: EdgeInsets.zero,
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
@@ -743,9 +733,9 @@ class _TeamScreenState extends State<TeamScreen> {
                           subtitle: Text(
                             [
                               m.jobTitle,
-                              m.code == null ? null : '#${m.code}',
+                              m.code,
                               m.branch,
-                            ].whereType<String>().join(' · '),
+                            ].whereType<String>().join(l.comma),
                           ),
                           trailing: const Icon(Icons.chevron_right),
                         ),
@@ -834,19 +824,13 @@ class _EmployeeFileScreenState extends State<EmployeeFileScreen> {
                           children: [
                             if (b['code'] != null)
                               Text(
-                                '#${b['code']}',
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  color: Colors.white,
-                                ),
+                                '${b['code']}',
+                                style: const TextStyle(fontSize: 14),
                               ),
                             if (b['jobTitle'] != null)
                               Text(
                                 b['jobTitle'] as String,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  color: Color(0xFFB7C5DB),
-                                ),
+                                style: const TextStyle(fontSize: 14),
                               ),
                           ],
                         ),
@@ -907,7 +891,7 @@ class _Section extends StatelessWidget {
             title,
             style: Theme.of(
               context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
           children: [
             if (note != null)
@@ -1034,7 +1018,7 @@ class _RolesTab extends StatelessWidget {
                 Text(
                   role.name,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: Gap.s),
@@ -1061,12 +1045,7 @@ class _DocsTab extends StatelessWidget {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final docs = file.documents;
     if (docs.isEmpty) {
-      return Center(
-        child: EmptyState(
-          icon: Icons.file_copy_outlined,
-          message: l.fileNoData,
-        ),
-      );
+      return Center(child: EmptyState(message: l.fileNoData));
     }
     return ListView(
       padding: pagePadding(context),
@@ -1089,7 +1068,7 @@ class _DocsTab extends StatelessWidget {
                         DateTime.tryParse(doc['expiryDate'] as String),
                       ),
                     ),
-                ].whereType<String>().join(' · '),
+                ].whereType<String>().join(l.comma),
               ),
               trailing: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -1159,13 +1138,13 @@ class _AdvancesTab extends StatelessWidget {
                         (a['amount'] as num?)?.round() ?? 0,
                         a['currency'] as String? ?? 'EGP',
                       ),
-                      style: const TextStyle(fontWeight: FontWeight.w800),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     subtitle: Text(
                       [
                         a['reason'] as String?,
                         a['deductMonth'] as String?,
-                      ].whereType<String>().join(' · '),
+                      ].whereType<String>().join(l.comma),
                     ),
                   ),
                 ),

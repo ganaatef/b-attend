@@ -35,6 +35,7 @@ String taskEventLabel(AppLocalizations l, String? code) => switch (code) {
   'CANCELLED' => l.taskEvent_CANCELLED,
   'REMINDED' => l.taskEvent_REMINDED,
   'CHECKLIST' => l.taskEvent_CHECKLIST,
+  'EDITED' => l.taskEvent_EDITED,
   _ => l.taskEvent_COMMENTED,
 };
 
@@ -54,21 +55,143 @@ String taskErrorText(AppLocalizations l, Object error) {
         return l.taskErrChanged;
       case 'NOT_FOUND':
         return l.taskErrNotFound;
+      case 'TITLE_REQUIRED':
+        return l.taskErrTitle;
+      case 'NO_ASSIGNEE' || 'EMPLOYEE_NOT_FOUND':
+        return l.taskErrWho;
+      case 'EMPLOYEE_NO_LOGIN':
+        return l.taskErrNoLogin;
+      case 'OUT_OF_SCOPE' || 'FORBIDDEN':
+        return l.taskErrScope;
+      case 'DUE_IN_PAST' || 'INVALID_DUE':
+        return l.taskErrPast;
+      case 'WEEKDAYS_REQUIRED':
+        return l.taskErrWeekdays;
+      case 'INVALID_DATES' || 'INVALID_MONTH_DAY' || 'INVALID_TIME':
+        return l.taskErrDates;
+      case 'TITLE_TOO_LONG' ||
+          'DESCRIPTION_TOO_LONG' ||
+          'COMMENT_TOO_LONG' ||
+          'CHECKLIST_TOO_LONG':
+        return l.taskErrTooLong;
+      case 'TASK_CLOSED':
+        return l.taskErrClosed;
+      case 'WAITING_FOR_OTHER':
+        return l.taskErrWaiting;
+      case 'NAME_REQUIRED' || 'NAME_TAKEN' || 'INVALID_NAME':
+        return l.taskErrProjectName;
     }
   }
   return errorMessage(l, error);
 }
 
-Color _statusColor(BuildContext context, String? status) => switch (status) {
+Color taskStatusColor(BuildContext context, String? status) => switch (status) {
   'COMPLETED' => approvedColor(context),
   'SUBMITTED' || 'CHANGES_REQUESTED' => pendingColor(context),
   'NOT_COMPLETED' => Theme.of(context).colorScheme.error,
   'CANCELLED' => Theme.of(context).colorScheme.outline,
-  _ => Theme.of(context).colorScheme.primary,
+  _ => Theme.of(context).colorScheme.onSurfaceVariant,
 };
 
-DateTime? _date(Object? value) =>
+DateTime? taskDate(Object? value) =>
     value is String ? DateTime.tryParse(value)?.toLocal() : null;
+
+/// One task in a list: what, who (for managers), when, and where it stands.
+class TaskRow extends StatelessWidget {
+  const TaskRow({
+    super.key,
+    required this.task,
+    required this.onTap,
+    this.showAssignee = false,
+  });
+
+  final Map<String, dynamic> task;
+  final VoidCallback onTap;
+  final bool showAssignee;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final overdue = task['overdue'] == true;
+    final due = taskDate(task['dueAt']);
+    final status = task['status'] as String?;
+    final priority = task['priority'] as String?;
+    final steps = (task['checklistTotal'] as num? ?? 0).toInt();
+    final assignee = task['assignee'];
+    final reported = status == 'SUBMITTED' && task['lastOutcome'] == 'NOT_DONE';
+    final muted = theme.textTheme.bodyMedium?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+    return SurfaceCard(
+      accent: overdue ? scheme.error : null,
+      padding: const EdgeInsets.symmetric(vertical: Gap.m),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  task['title'] as String? ?? '',
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+              const SizedBox(width: Gap.m),
+              StatusChip(
+                label: reported
+                    ? l.taskOutcomeNotDone
+                    : taskStatusLabel(l, status),
+                color: reported
+                    ? scheme.error
+                    : taskStatusColor(context, status),
+              ),
+            ],
+          ),
+          if (showAssignee && assignee is Map)
+            Text(
+              '${assignee['name'] ?? ''}',
+              style: theme.textTheme.bodyMedium,
+            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  due == null
+                      ? l.taskNoDue
+                      : l.taskDueOn(formatDateTime(locale, due)),
+                  style: overdue ? muted?.copyWith(color: scheme.error) : muted,
+                ),
+              ),
+              if (priority == 'URGENT' || priority == 'HIGH') ...[
+                const SizedBox(width: Gap.m),
+                Pill(
+                  label: taskPriorityLabel(l, priority),
+                  color: priority == 'URGENT'
+                      ? scheme.error
+                      : BrandTheme.of(context).warning,
+                ),
+              ],
+              if (steps > 0) ...[
+                const SizedBox(width: Gap.m),
+                Pill(
+                  icon: Icons.checklist,
+                  label: '${task['checklistDone']}/$steps',
+                ),
+              ],
+            ],
+          ),
+          if (task['waitingFor'] is String)
+            Text(l.taskWaitsFor(task['waitingFor'] as String), style: muted),
+        ],
+      ),
+    );
+  }
+}
 
 /// The employee's tasks: open first, then the recently closed ones.
 class MyTasksScreen extends StatefulWidget {
@@ -103,7 +226,6 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final locale = Localizations.localeOf(context).toLanguageTag();
     return Scaffold(
       appBar: AppBar(title: Text(l.myTasksTitle)),
       body: FutureBuilder<Map<String, dynamic>>(
@@ -122,79 +244,11 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                   .toList();
           final open = rows('open');
           final closed = rows('closed');
-          Widget card(Map<String, dynamic> task) {
-            final overdue = task['overdue'] == true;
-            final due = _date(task['dueAt']);
-            return Padding(
-              padding: const EdgeInsets.only(bottom: Gap.s),
-              child: SurfaceCard(
-                child: InkWell(
-                  key: Key('task.${task['id']}'),
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => _open(task['id'] as String),
-                  child: Padding(
-                    padding: const EdgeInsets.all(Gap.m),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Wrap(
-                          spacing: Gap.xs,
-                          runSpacing: Gap.xs,
-                          children: [
-                            Pill(
-                              label: taskStatusLabel(
-                                l,
-                                task['status'] as String?,
-                              ),
-                              color: _statusColor(
-                                context,
-                                task['status'] as String?,
-                              ),
-                            ),
-                            Pill(
-                              label: taskPriorityLabel(
-                                l,
-                                task['priority'] as String?,
-                              ),
-                            ),
-                            if (overdue)
-                              Pill(
-                                label: l.taskOverdue,
-                                color: Theme.of(context).colorScheme.error,
-                              ),
-                            if ((task['checklistTotal'] as num? ?? 0) > 0)
-                              Pill(
-                                icon: Icons.checklist,
-                                label:
-                                    '${task['checklistDone']}/${task['checklistTotal']}',
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: Gap.s),
-                        Text(
-                          task['title'] as String? ?? '',
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: Gap.xs),
-                        Text(
-                          due == null
-                              ? l.taskNoDue
-                              : l.taskDueOn(formatDateTime(locale, due)),
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: overdue
-                                    ? Theme.of(context).colorScheme.error
-                                    : null,
-                              ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }
+          Widget card(Map<String, dynamic> task) => TaskRow(
+            key: Key('task.${task['id']}'),
+            task: task,
+            onTap: () => _open(task['id'] as String),
+          );
 
           return RefreshIndicator(
             onRefresh: _reload,
@@ -204,22 +258,13 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                 if (open.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: Gap.xl),
-                    child: EmptyState(
-                      icon: Icons.task_alt,
-                      message: l.myTasksEmpty,
-                    ),
+                    child: EmptyState(message: l.myTasksEmpty),
                   ),
                 for (final task in open) card(task),
                 if (closed.isNotEmpty) ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: Gap.s),
-                    child: Text(
-                      l.myTasksClosed,
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                  ),
-                  for (final task in closed)
-                    Opacity(opacity: .75, child: card(task)),
+                  const SizedBox(height: Gap.xl),
+                  SectionHeader(l.myTasksClosed),
+                  for (final task in closed) card(task),
                 ],
               ],
             ),
@@ -350,7 +395,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
           final events = (task['events'] as List? ?? [])
               .whereType<Map<String, dynamic>>()
               .toList();
-          final due = _date(task['dueAt']);
+          final due = taskDate(task['dueAt']);
           final overdue = task['overdue'] == true;
           final briefFiles = (task['files'] as List? ?? [])
               .whereType<Map<String, dynamic>>()
@@ -370,12 +415,12 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
               children: [
                 SurfaceCard(
                   child: Padding(
-                    padding: const EdgeInsets.all(Gap.m),
+                    padding: EdgeInsets.zero,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Wrap(
-                          spacing: Gap.xs,
+                          spacing: Gap.m,
                           runSpacing: Gap.xs,
                           children: [
                             Pill(
@@ -383,7 +428,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                 l,
                                 task['status'] as String?,
                               ),
-                              color: _statusColor(
+                              color: taskStatusColor(
                                 context,
                                 task['status'] as String?,
                               ),
@@ -405,7 +450,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                         Text(
                           task['title'] as String? ?? '',
                           style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: Gap.xs),
@@ -611,16 +656,12 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                             children: [
                               Text(
                                 [
-                                  event['mine'] == true
-                                      ? l.taskYou
-                                      : (event['actor'] as String? ??
-                                            l.taskSystem),
                                   taskEventLabel(l, event['type'] as String?),
                                   if (event['outcome'] == 'DONE')
                                     l.taskOutcomeDone,
                                   if (event['outcome'] == 'NOT_DONE')
                                     l.taskOutcomeNotDone,
-                                ].join(' · '),
+                                ].join(l.comma),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -634,7 +675,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                                     .toList(),
                               ),
                               Text(
-                                formatDateTime(locale, _date(event['at'])),
+                                [
+                                  event['mine'] == true
+                                      ? l.taskYou
+                                      : (event['actor'] as String? ??
+                                            l.taskSystem),
+                                  formatDateTime(locale, taskDate(event['at'])),
+                                ].join(l.comma),
                                 style: theme.textTheme.bodySmall,
                               ),
                             ],
@@ -682,398 +729,6 @@ class TaskFileButtons extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-/// Managers: the team's tasks, with reports waiting for a decision first.
-class TeamTasksScreen extends StatelessWidget {
-  const TeamTasksScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(l.teamTasksTitle),
-          bottom: TabBar(
-            tabs: [
-              Tab(text: l.teamTasksReview),
-              Tab(text: l.teamTasksOpen),
-              Tab(text: l.teamTasksOverdue),
-            ],
-          ),
-        ),
-        body: const TabBarView(
-          children: [
-            _TeamTaskList(view: 'review'),
-            _TeamTaskList(view: 'open'),
-            _TeamTaskList(view: 'overdue'),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TeamTaskList extends StatefulWidget {
-  const _TeamTaskList({required this.view});
-
-  final String view;
-
-  @override
-  State<_TeamTaskList> createState() => _TeamTaskListState();
-}
-
-class _TeamTaskListState extends State<_TeamTaskList> {
-  Future<Map<String, dynamic>>? _future;
-
-  String get _path => '/api/mobile/manager/tasks?view=${widget.view}';
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _future ??= AppScope.of(context).api.client.get(_path);
-  }
-
-  Future<void> _reload() async {
-    final next = AppScope.of(context).api.client.get(_path);
-    setState(() => _future = next);
-    await next;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final locale = Localizations.localeOf(context).toLanguageTag();
-    final theme = Theme.of(context);
-    return FutureBuilder<Map<String, dynamic>>(
-      future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return Center(child: Text(taskErrorText(l, snapshot.error!)));
-        }
-        final data = snapshot.data;
-        if (data == null) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        final tasks = (data['tasks'] as List? ?? [])
-            .whereType<Map<String, dynamic>>()
-            .toList();
-        return RefreshIndicator(
-          onRefresh: _reload,
-          child: ListView(
-            padding: pagePadding(context),
-            children: [
-              if (tasks.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: Gap.xl),
-                  child: EmptyState(
-                    icon: Icons.task_alt,
-                    message: l.teamTasksEmpty,
-                  ),
-                ),
-              for (final task in tasks)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Gap.s),
-                  child: SurfaceCard(
-                    child: InkWell(
-                      key: Key('teamTask.${task['id']}'),
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () async {
-                        await Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => TeamTaskDetailScreen(
-                              taskId: task['id'] as String,
-                            ),
-                          ),
-                        );
-                        if (mounted) await _reload();
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.all(Gap.m),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Wrap(
-                              spacing: Gap.xs,
-                              runSpacing: Gap.xs,
-                              children: [
-                                Pill(
-                                  label: taskStatusLabel(
-                                    l,
-                                    task['status'] as String?,
-                                  ),
-                                  color: _statusColor(
-                                    context,
-                                    task['status'] as String?,
-                                  ),
-                                ),
-                                if (task['status'] == 'SUBMITTED' &&
-                                    task['lastOutcome'] != null)
-                                  Pill(
-                                    label: task['lastOutcome'] == 'DONE'
-                                        ? l.taskOutcomeDone
-                                        : l.taskOutcomeNotDone,
-                                    color: task['lastOutcome'] == 'DONE'
-                                        ? approvedColor(context)
-                                        : theme.colorScheme.error,
-                                  ),
-                                if (task['overdue'] == true)
-                                  Pill(
-                                    label: l.taskOverdue,
-                                    color: theme.colorScheme.error,
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: Gap.s),
-                            Text(
-                              task['title'] as String? ?? '',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              [
-                                (task['assignee'] as Map?)?['name'] ?? '',
-                                (task['assignee'] as Map?)?['place'] ?? '',
-                              ].where((p) => '$p'.isNotEmpty).join(' · '),
-                              style: theme.textTheme.bodySmall,
-                            ),
-                            if (_date(task['dueAt']) != null)
-                              Text(
-                                l.taskDueOn(
-                                  formatDateTime(locale, _date(task['dueAt'])),
-                                ),
-                                style: theme.textTheme.bodySmall,
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// Managers: one team task — the report, its photos, and the decision.
-class TeamTaskDetailScreen extends StatefulWidget {
-  const TeamTaskDetailScreen({super.key, required this.taskId});
-
-  final String taskId;
-
-  @override
-  State<TeamTaskDetailScreen> createState() => _TeamTaskDetailScreenState();
-}
-
-class _TeamTaskDetailScreenState extends State<TeamTaskDetailScreen> {
-  Future<Map<String, dynamic>>? _future;
-  final _comment = TextEditingController();
-  bool _busy = false;
-  String? _error;
-
-  String get _path => '/api/mobile/manager/tasks/${widget.taskId}';
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _future ??= AppScope.of(context).api.client.get(_path);
-  }
-
-  @override
-  void dispose() {
-    _comment.dispose();
-    super.dispose();
-  }
-
-  Future<void> _decide(String action) async {
-    final l = AppLocalizations.of(context);
-    final comment = _comment.text.trim();
-    if (action == 'request_changes' && comment.isEmpty) {
-      setState(() => _error = l.teamTaskCommentNeeded);
-      return;
-    }
-    final client = AppScope.of(context).api.client;
-    final navigator = Navigator.of(context);
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await client.post(_path, {'action': action, 'comment': comment});
-      navigator.pop();
-    } on Object catch (error) {
-      if (mounted) setState(() => _error = taskErrorText(l, error));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final locale = Localizations.localeOf(context).toLanguageTag();
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(l.taskDetailTitle)),
-      body: FutureBuilder<Map<String, dynamic>>(
-        future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Center(child: Text(taskErrorText(l, snapshot.error!)));
-          }
-          final task = snapshot.data?['task'];
-          if (task is! Map<String, dynamic>) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final actions = (task['actions'] as List? ?? []).cast<Object?>();
-          final checklist = (task['checklist'] as List? ?? [])
-              .whereType<Map<String, dynamic>>()
-              .toList();
-          final events = (task['events'] as List? ?? [])
-              .whereType<Map<String, dynamic>>()
-              .toList();
-          final notDone = task['lastOutcome'] == 'NOT_DONE';
-          final assignee = task['assignee'] as Map? ?? const {};
-          return ListView(
-            padding: pagePadding(context),
-            children: [
-              SurfaceCard(
-                child: Padding(
-                  padding: const EdgeInsets.all(Gap.m),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Pill(
-                        label: taskStatusLabel(l, task['status'] as String?),
-                        color: _statusColor(context, task['status'] as String?),
-                      ),
-                      const SizedBox(height: Gap.s),
-                      Text(
-                        task['title'] as String? ?? '',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      Text(
-                        [
-                          '${assignee['name'] ?? ''}',
-                          '${assignee['place'] ?? ''}',
-                        ].where((p) => p.isNotEmpty).join(' · '),
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      if ((task['description'] as String?)?.isNotEmpty ==
-                          true) ...[
-                        const SizedBox(height: Gap.s),
-                        Text(task['description'] as String),
-                      ],
-                      TaskFileButtons(
-                        files: (task['files'] as List? ?? [])
-                            .whereType<Map<String, dynamic>>()
-                            .toList(),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (checklist.isNotEmpty) ...[
-                const SizedBox(height: Gap.s),
-                for (final item in checklist)
-                  ListTile(
-                    dense: true,
-                    leading: Icon(
-                      item['done'] == true
-                          ? Icons.check_box
-                          : Icons.check_box_outline_blank,
-                      color: item['done'] == true
-                          ? approvedColor(context)
-                          : null,
-                    ),
-                    title: Text(item['label'] as String? ?? ''),
-                  ),
-              ],
-              const SizedBox(height: Gap.m),
-              Text(l.taskHistory, style: theme.textTheme.titleSmall),
-              for (final event in events)
-                ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    [
-                      event['mine'] == true
-                          ? l.taskYou
-                          : (event['actor'] as String? ?? l.taskSystem),
-                      taskEventLabel(l, event['type'] as String?),
-                      if (event['outcome'] == 'DONE') l.taskOutcomeDone,
-                      if (event['outcome'] == 'NOT_DONE') l.taskOutcomeNotDone,
-                    ].join(' · '),
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if ((event['comment'] as String?)?.isNotEmpty == true)
-                        Text(event['comment'] as String),
-                      TaskFileButtons(
-                        files: (event['files'] as List? ?? [])
-                            .whereType<Map<String, dynamic>>()
-                            .toList(),
-                      ),
-                      Text(formatDateTime(locale, _date(event['at']))),
-                    ],
-                  ),
-                ),
-              if (actions.contains('approve')) ...[
-                const SizedBox(height: Gap.m),
-                if (notDone)
-                  Text(
-                    l.teamTaskNotDoneHint,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.error,
-                    ),
-                  ),
-                TextField(
-                  key: const Key('teamTask.comment'),
-                  controller: _comment,
-                  maxLines: 2,
-                  maxLength: 2000,
-                  decoration: InputDecoration(labelText: l.teamTaskComment),
-                ),
-                FilledButton.icon(
-                  key: const Key('teamTask.approve'),
-                  onPressed: _busy ? null : () => _decide('approve'),
-                  icon: const Icon(Icons.check_circle_outline),
-                  label: Text(
-                    notDone ? l.teamTaskCloseNotDone : l.teamTaskApprove,
-                  ),
-                ),
-                const SizedBox(height: Gap.s),
-                OutlinedButton.icon(
-                  key: const Key('teamTask.changes'),
-                  onPressed: _busy ? null : () => _decide('request_changes'),
-                  icon: const Icon(Icons.replay),
-                  label: Text(l.teamTaskRequestChanges),
-                ),
-              ],
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: Gap.s),
-                  child: Text(
-                    _error!,
-                    style: TextStyle(color: theme.colorScheme.error),
-                  ),
-                ),
-            ],
-          );
-        },
-      ),
     );
   }
 }

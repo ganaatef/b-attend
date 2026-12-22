@@ -74,7 +74,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 onNext: _isCurrentMonth ? null : () => _shift(1),
               ),
               const SizedBox(height: Gap.m),
-              FadeSlideIn(child: _TotalsGrid(totals: summary.totals)),
+              _TotalsGrid(totals: summary.totals),
               const SizedBox(height: Gap.s),
               Align(
                 alignment: AlignmentDirectional.centerStart,
@@ -93,22 +93,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 ),
               ),
               const SizedBox(height: Gap.s),
-              SectionHeader(
-                l.daysTitle,
-                icon: Icons.calendar_view_day_outlined,
-              ),
+              SectionHeader(l.daysTitle),
               if (summary.days.isEmpty)
-                EmptyState(
-                  icon: Icons.event_busy_outlined,
-                  message: l.noDaysThisMonth,
-                  compact: true,
-                )
+                EmptyState(message: l.noDaysThisMonth, compact: true)
               else
-                for (final (index, day) in summary.days.reversed.indexed)
-                  FadeSlideIn(
-                    index: index.clamp(0, 6),
-                    child: _DayCard(day: day, locale: locale),
-                  ),
+                for (final day in summary.days.reversed)
+                  _DayCard(day: day, locale: locale),
             ],
           ),
         ),
@@ -181,60 +171,32 @@ class _TotalsGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final tiles = <_Stat>[
-      _Stat(
-        l.statDaysWorked,
-        '${totals.daysWorked}',
-        Icons.event_available,
-        const Color(0xFF15803D),
-      ),
-      _Stat(
-        l.statHours,
-        hoursText(l, totals.workedMinutes),
-        Icons.schedule,
-        BrandColors.glowBlue,
-      ),
+      _Stat(l.statDaysWorked, '${totals.daysWorked}', null),
+      _Stat(l.statHours, hoursText(l, totals.workedMinutes), null),
       _Stat(
         l.statLate,
         '${totals.lateDays}',
-        Icons.timer_outlined,
         const Color(0xFFD97706),
         hint: totals.lateDays > 0
             ? l.lateTimes(totals.lateDays, totals.lateMinutes)
             : null,
       ),
-      _Stat(
-        l.statAbsent,
-        '${totals.absentDays}',
-        Icons.event_busy,
-        const Color(0xFFDC2626),
-      ),
-      _Stat(
-        l.statOvertime,
-        hoursText(l, totals.overtimeMinutes),
-        Icons.more_time,
-        const Color(0xFF7C3AED),
-      ),
+      _Stat(l.statAbsent, '${totals.absentDays}', const Color(0xFFDC2626)),
+      _Stat(l.statOvertime, hoursText(l, totals.overtimeMinutes), null),
       _Stat(
         l.statEarlyLeave,
         '${totals.earlyLeaveDays}',
-        Icons.directions_walk,
-        const Color(0xFFEA580C),
+        null,
         hint: totals.earlyLeaveDays > 0
             ? l.minutesValue(totals.earlyLeaveMinutes)
             : null,
       ),
       if (totals.leaveDays > 0)
-        _Stat(
-          l.statLeaveDays,
-          '${totals.leaveDays}',
-          Icons.beach_access_outlined,
-          const Color(0xFF0891B2),
-        ),
+        _Stat(l.statLeaveDays, '${totals.leaveDays}', null),
       if (totals.missingClockOut > 0)
         _Stat(
           l.statMissingOut,
           '${totals.missingClockOut}',
-          Icons.logout,
           const Color(0xFFB91C1C),
         ),
     ];
@@ -258,11 +220,10 @@ class _TotalsGrid extends StatelessWidget {
 }
 
 class _Stat {
-  const _Stat(this.label, this.value, this.icon, this.color, {this.hint});
+  const _Stat(this.label, this.value, this.color, {this.hint});
   final String label;
   final String value;
-  final IconData icon;
-  final Color color;
+  final Color? color;
   final String? hint;
 }
 
@@ -275,41 +236,27 @@ class _StatTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    // Colour only when there is something to look at.
+    final quiet = RegExp(r'^0(\s|$)').hasMatch(stat.value);
     return SurfaceCard(
-      margin: EdgeInsets.zero,
-      padding: const EdgeInsets.all(Gap.m + 2),
+      padding: const EdgeInsets.symmetric(vertical: Gap.m),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: stat.color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(Radii.s),
-                ),
-                child: Icon(stat.icon, size: 19, color: stat.color),
-              ),
-              const SizedBox(width: Gap.s),
-              Expanded(
-                child: Text(
-                  stat.label,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  maxLines: 2,
-                ),
-              ),
-            ],
+          Text(
+            stat.label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
-          const SizedBox(height: Gap.s),
           Text(
             stat.value,
             style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
+              color: quiet
+                  ? scheme.onSurfaceVariant
+                  : stat.color == null
+                  ? null
+                  : readable(context, stat.color!),
             ),
           ),
           if (stat.hint != null)
@@ -378,7 +325,6 @@ class _DayCard extends StatelessWidget {
     return SurfaceCard(
       accent: color,
       padding: const EdgeInsets.symmetric(horizontal: Gap.m, vertical: Gap.m),
-      margin: const EdgeInsets.only(bottom: Gap.s + 2),
       child: Row(
         children: [
           SizedBox(
@@ -388,7 +334,7 @@ class _DayCard extends StatelessWidget {
                 Text(
                   '${day.date.day}',
                   style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 Text(
@@ -424,7 +370,7 @@ class _DayCard extends StatelessWidget {
                 if (details.isNotEmpty) ...[
                   const SizedBox(height: Gap.xs + 2),
                   Text(
-                    details.join('  ·  '),
+                    details.join(l.comma),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),

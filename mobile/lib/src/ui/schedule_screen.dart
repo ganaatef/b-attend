@@ -73,23 +73,17 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               ),
               const SizedBox(height: Gap.l),
               if (days.isEmpty)
-                EmptyState(
-                  icon: Icons.event_note_outlined,
-                  message: l.noShiftsThisMonth,
-                )
+                EmptyState(message: l.noShiftsThisMonth)
               else
-                for (final (index, day) in days.indexed)
-                  FadeSlideIn(
-                    index: index.clamp(0, 6),
-                    child: _ShiftCard(
-                      day: day,
-                      locale: locale,
-                      isToday:
-                          day.date != null &&
-                          day.date!.year == now.year &&
-                          day.date!.month == now.month &&
-                          day.date!.day == now.day,
-                    ),
+                for (final day in days)
+                  _ShiftCard(
+                    day: day,
+                    locale: locale,
+                    isToday:
+                        day.date != null &&
+                        day.date!.year == now.year &&
+                        day.date!.month == now.month &&
+                        day.date!.day == now.day,
                   ),
             ],
           ),
@@ -117,7 +111,7 @@ class _ShiftCard extends StatelessWidget {
     final scheme = theme.colorScheme;
     final off = day.status == 'OFF';
     final leave = day.status == 'LEAVE';
-    final color = off || leave ? const Color(0xFF0891B2) : scheme.primary;
+    final color = off || leave ? scheme.onSurfaceVariant : scheme.onSurface;
     // Schedule dates are UTC midnight of the tenant day; read the date part.
     final date = day.date == null
         ? null
@@ -134,26 +128,21 @@ class _ShiftCard extends StatelessWidget {
     final subtitle = [
       if (day.shiftName != null && !off && !leave) day.shiftName!,
       if (day.branchName != null && !off && !leave) day.branchName!,
-    ].join(' · ');
+    ].join(l.comma);
     return SurfaceCard(
-      accent: isToday ? BrandColors.glowBlue : null,
+      accent: isToday ? BrandTheme.of(context).now : null,
       padding: const EdgeInsets.symmetric(horizontal: Gap.m, vertical: Gap.m),
-      margin: const EdgeInsets.only(bottom: Gap.s + 2),
       child: Row(
         children: [
-          Container(
-            width: 54,
-            padding: const EdgeInsets.symmetric(vertical: Gap.s),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: isToday ? 0.16 : 0.08),
-              borderRadius: BorderRadius.circular(Radii.m),
-            ),
+          SizedBox(
+            width: 60,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   date == null ? '—' : '${date.day}',
                   style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: color,
                   ),
                 ),
@@ -184,7 +173,10 @@ class _ShiftCard extends StatelessWidget {
                     ),
                     if (isToday) ...[
                       const SizedBox(width: Gap.s),
-                      StatusChip(label: l.today, color: BrandColors.glowBlue),
+                      StatusChip(
+                        label: l.today,
+                        color: BrandTheme.of(context).now,
+                      ),
                     ],
                   ],
                 ),

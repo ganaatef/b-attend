@@ -72,11 +72,7 @@ class _LocalizedApp extends StatelessWidget {
         darkTheme: _dark,
         home: switch (scope.auth.status) {
           AuthStatus.unknown => const Scaffold(
-            body: AuroraBackground(
-              child: Center(
-                child: CircularProgressIndicator(color: Colors.white),
-              ),
-            ),
+            body: Center(child: CircularProgressIndicator()),
           ),
           AuthStatus.signedOut => const LoginScreen(),
           AuthStatus.signedIn => const MainShell(),
@@ -220,7 +216,10 @@ class _MainShellState extends State<MainShell> {
         index: index,
         children: [for (final page in pages) page.$5],
       ),
-      bottomNavigationBar: _NavBarFrame(
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: BrandTheme.of(context).rule)),
+        ),
         child: NavigationBar(
           selectedIndex: index,
           animationDuration: AppMotion.reduced(context)
@@ -268,7 +267,6 @@ class MoreScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
     void go(Widget screen) => Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => screen));
@@ -278,22 +276,24 @@ class MoreScreen extends StatelessWidget {
     ) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (title != null) SectionHeader(title),
+        if (title != null) ...[
+          const SizedBox(height: Gap.m),
+          SectionHeader(title),
+        ],
         SurfaceCard(
           padding: EdgeInsets.zero,
-          margin: const EdgeInsets.only(bottom: Gap.l),
           child: Column(
             children: [
               for (final (index, item) in items.indexed) ...[
-                if (index > 0) const Divider(height: 1, indent: 56),
+                if (index > 0) const Divider(height: 1),
                 ListTile(
                   key: item.$1,
-                  leading: Icon(item.$2, color: scheme.primary),
+                  leading: Icon(item.$2),
                   title: Text(
                     item.$3,
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const Icon(Icons.chevron_right, size: 20),
                   onTap: item.$4,
                 ),
               ],
@@ -365,31 +365,6 @@ class MoreScreen extends StatelessWidget {
           (const Key('more.signOut'), Icons.logout, l.signOut, onSignOut),
         ]),
       ],
-    );
-  }
-}
-
-/// Hairline and soft shadow above the bottom navigation bar.
-class _NavBarFrame extends StatelessWidget {
-  const _NavBarFrame({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final brand = BrandTheme.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: brand.cardBorder)),
-        boxShadow: [
-          BoxShadow(
-            color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.06),
-            blurRadius: 24,
-            offset: const Offset(0, -6),
-          ),
-        ],
-      ),
-      child: child,
     );
   }
 }

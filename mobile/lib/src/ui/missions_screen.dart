@@ -144,54 +144,47 @@ class _MissionsScreenState extends State<MissionsScreen> {
       padding: pagePadding(context, bottom: 96),
       children: [
         if (overview.onMissionToday) ...[
-          FadeSlideIn(
-            child: MissionTodayBanner(mission: overview.missionToday),
-          ),
+          MissionTodayBanner(mission: overview.missionToday),
           const SizedBox(height: Gap.m),
         ],
-        FadeSlideIn(
-          child: Container(
-            padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 14, 12),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainer,
-              borderRadius: BorderRadius.circular(Radii.m),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.info_outline,
-                  size: 20,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: Gap.m),
-                Expanded(
-                  child: Text(
-                    l.missionsIntro,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+        Container(
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 14, 12),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainer,
+            borderRadius: BorderRadius.circular(Radii.m),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.info_outline,
+                size: 20,
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(width: Gap.m),
+              Expanded(
+                child: Text(
+                  l.missionsIntro,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: Gap.xl),
-        SectionHeader(l.myMissions, icon: Icons.business_center_outlined),
+        SectionHeader(l.myMissions),
         if (overview.missions.isEmpty)
-          EmptyState(icon: Icons.map_outlined, message: l.noMissions)
+          EmptyState(message: l.noMissions)
         else
-          for (final (index, mission) in overview.missions.indexed)
-            FadeSlideIn(
-              index: index + 1,
-              child: _MissionCard(
-                mission: mission,
-                busy: _cancelling == mission.id,
-                onCancel: mission.canCancel(today)
-                    ? () => _cancel(mission)
-                    : null,
-              ),
+          for (final mission in overview.missions)
+            _MissionCard(
+              mission: mission,
+              busy: _cancelling == mission.id,
+              onCancel: mission.canCancel(today)
+                  ? () => _cancel(mission)
+                  : null,
             ),
       ],
     );
@@ -212,34 +205,15 @@ class MissionTodayBanner extends StatelessWidget {
     final place = mission?.location;
     return Container(
       key: const Key('missionToday'),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(Gap.l),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-          colors: [
-            scheme.primaryContainer,
-            Color.alphaBlend(
-              BrandColors.glowCyan.withValues(alpha: 0.12),
-              scheme.primaryContainer,
-            ),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(Radii.l),
-        border: Border.all(color: scheme.primary.withValues(alpha: 0.2)),
+        color: scheme.primaryContainer,
+        borderRadius: BorderRadius.circular(Radii.m),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: scheme.primary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(Radii.s),
-            ),
-            child: Icon(Icons.business_center, color: scheme.primary),
-          ),
+          Icon(Icons.business_center_outlined, color: scheme.primary),
           const SizedBox(width: Gap.m),
           Expanded(
             child: DefaultTextStyle.merge(
@@ -534,7 +508,7 @@ class _NewMissionScreenState extends State<NewMissionScreen> {
                         end == null
                             ? l.missionAddEndDate
                             : '${l.missionEndDate(formatDate(locale, end))}'
-                                  ' · ${l.daysCount(daysBetween(_start, end) + 1)}',
+                                  '${l.comma}${l.daysCount(daysBetween(_start, end) + 1)}',
                       ),
                     ),
                   ),

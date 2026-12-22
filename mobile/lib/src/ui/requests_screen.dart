@@ -76,70 +76,56 @@ class _RequestsScreenState extends State<RequestsScreen> {
               padding: pagePadding(context, bottom: 96),
               children: [
                 if (overview.balances.isNotEmpty) ...[
-                  SectionHeader(
-                    l.balancesTitle,
-                    icon: Icons.beach_access_outlined,
-                  ),
-                  for (final (index, balance) in overview.balances.indexed)
-                    FadeSlideIn(
-                      index: index,
-                      child: _BalanceCard(balance: balance, arabic: arabic),
-                    ),
+                  SectionHeader(l.balancesTitle),
+                  for (final balance in overview.balances)
+                    _BalanceCard(balance: balance, arabic: arabic),
                   const SizedBox(height: Gap.m),
                 ],
-                SectionHeader(l.myRequests, icon: Icons.event_note_outlined),
+                SectionHeader(l.myRequests),
                 if (overview.requests.isEmpty)
-                  EmptyState(
-                    icon: Icons.event_available_outlined,
-                    message: l.noRequests,
-                  )
+                  EmptyState(message: l.noRequests)
                 else
-                  for (final (index, request) in overview.requests.indexed)
-                    FadeSlideIn(
-                      index: index + overview.balances.length,
-                      child: SurfaceCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    request.leaveType.displayName(
-                                      arabic: arabic,
-                                    ),
-                                    style: theme.textTheme.titleMedium,
-                                  ),
+                  for (final request in overview.requests)
+                    SurfaceCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  request.leaveType.displayName(arabic: arabic),
+                                  style: theme.textTheme.titleMedium,
                                 ),
-                                const SizedBox(width: Gap.s),
-                                StatusChip(
-                                  label: leaveStatusLabel(l, request.status),
-                                  color: _statusColor(context, request.status),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: Gap.s),
-                            _IconLine(
-                              icon: Icons.date_range_outlined,
-                              text:
-                                  '${formatDate(locale, request.startDate)} – '
-                                  '${formatDate(locale, request.endDate)}',
-                            ),
-                            const SizedBox(height: Gap.xs),
-                            _IconLine(
-                              icon: Icons.timelapse_outlined,
-                              text: l.daysCount(request.daysCount),
-                            ),
-                            if (request.hasDocument) ...[
-                              const SizedBox(height: Gap.xs),
-                              _IconLine(
-                                icon: Icons.attach_file,
-                                text: l.docAttached,
+                              ),
+                              const SizedBox(width: Gap.s),
+                              StatusChip(
+                                label: leaveStatusLabel(l, request.status),
+                                color: _statusColor(context, request.status),
                               ),
                             ],
+                          ),
+                          const SizedBox(height: Gap.s),
+                          _IconLine(
+                            icon: Icons.date_range_outlined,
+                            text:
+                                '${formatDate(locale, request.startDate)} – '
+                                '${formatDate(locale, request.endDate)}',
+                          ),
+                          const SizedBox(height: Gap.xs),
+                          _IconLine(
+                            icon: Icons.timelapse_outlined,
+                            text: l.daysCount(request.daysCount),
+                          ),
+                          if (request.hasDocument) ...[
+                            const SizedBox(height: Gap.xs),
+                            _IconLine(
+                              icon: Icons.attach_file,
+                              text: l.docAttached,
+                            ),
                           ],
-                        ),
+                        ],
                       ),
                     ),
               ],
@@ -197,7 +183,7 @@ class _BalanceCard extends StatelessWidget {
                 const SizedBox(height: Gap.s + 2),
                 ExcludeSemantics(
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(99),
+                    borderRadius: BorderRadius.zero,
                     child: LinearProgressIndicator(
                       value: fraction,
                       minHeight: 6,
@@ -210,34 +196,9 @@ class _BalanceCard extends StatelessWidget {
           ),
           const SizedBox(width: Gap.l),
           ExcludeSemantics(
-            child: Container(
-              width: 60,
-              height: 60,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: BrandTheme.primaryGradient,
-                boxShadow: [
-                  BoxShadow(
-                    color: BrandColors.glowBlue.withValues(alpha: 0.35),
-                    blurRadius: 16,
-                    spreadRadius: -4,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: FittedBox(
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Text(
-                    formatDays(balance.remaining),
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ),
+            child: Text(
+              formatDays(balance.remaining),
+              style: theme.textTheme.displaySmall,
             ),
           ),
         ],
@@ -397,7 +358,7 @@ class _NewLeaveRequestScreenState extends State<NewLeaveRequestScreen> {
                         dates == null
                             ? l.pickDates
                             : '${formatDate(locale, dates.start)} – '
-                                  '${formatDate(locale, dates.end)} · '
+                                  '${formatDate(locale, dates.end)}${l.comma}'
                                   '${l.daysCount(dates.duration.inDays + 1)}',
                       ),
                     ),

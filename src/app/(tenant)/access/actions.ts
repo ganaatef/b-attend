@@ -302,6 +302,24 @@ export async function restoreUserAction(userId: string) {
   return { ok: true };
 }
 
+/** Ends a wrong-password lock before its 15 minutes are up. The password stays the same. */
+export async function unlockUserAction(userId: string) {
+  const { session } = await requirePermission("users.manage");
+  const user = await db.user.findFirst({ where: { id: userId, companyId: session.tenantId!, deletedAt: null, role: { not: "COMPANY_OWNER" } }, select: { id: true } });
+  if (!user) return { ok: false, error: "User not found." };
+  await db.user.update({ where: { id: user.id }, data: { failedLoginAttempts: 0, lockedUntil: null } });
+  await logTenantEvent({
+    companyId: session.tenantId!,
+    actorId: session.sub,
+    actorEmail: session.email,
+    action: "USER_UNLOCKED",
+    entityType: "User",
+    entityId: user.id,
+  });
+  revalidatePath("/access");
+  return { ok: true };
+}
+
 export async function assignRoleAction(input: {
   userId: string;
   roleId: string;

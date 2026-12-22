@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -8,7 +7,6 @@ import '../../l10n/app_localizations.dart';
 import '../api/api_client.dart';
 import '../auth/auth_controller.dart';
 import 'app_scope.dart';
-import 'fx.dart';
 import 'messages.dart';
 import 'phone_login_form.dart';
 import 'theme.dart';
@@ -174,125 +172,77 @@ class _LoginScreenState extends State<LoginScreen> {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: BrandColors.ink,
-      body: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.light,
-        child: AuroraBackground(
-          child: SafeArea(
-            child: Stack(
-              children: [
-                Center(
-                  child: SingleChildScrollView(
-                    // Top room for the language button.
-                    padding: const EdgeInsets.fromLTRB(20, 52, 20, 24),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 440),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const FadeSlideIn(child: Center(child: _GlowLogo())),
-                          const SizedBox(height: Gap.l),
-                          FadeSlideIn(
-                            index: 1,
-                            child: Text(
-                              l.appTitle,
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: Gap.s),
-                          FadeSlideIn(
-                            index: 1,
-                            child: Text(
-                              _usePhonePassword
-                                  ? l.loginPilotMobileSubtitle
-                                  : l.loginSubtitle,
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.bodyLarge?.copyWith(
-                                color: const Color(0xFFC9D6EA),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: Gap.xl),
-                          FadeSlideIn(
-                            index: 2,
-                            child: GlassCard(
-                              padding: const EdgeInsets.fromLTRB(
-                                18,
-                                20,
-                                18,
-                                18,
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  if (!_ready)
-                                    const SizedBox(
-                                      height: 220,
-                                      child: Center(
-                                        child: CircularProgressIndicator(),
-                                      ),
-                                    )
-                                  else if (_usePhone)
-                                    PhoneLoginForm(
-                                      onPassword: () =>
-                                          setState(() => _usePhone = false),
-                                      sessionNotice: _error,
-                                    )
-                                  else ...[
-                                    _form(l),
-                                    if (_phonePasswordAvailable)
-                                      TextButton(
-                                        key: const Key(
-                                          'login.togglePhonePassword',
-                                        ),
-                                        onPressed: _busy
-                                            ? null
-                                            : () => setState(() {
-                                                _usePhonePassword =
-                                                    !_usePhonePassword;
-                                                _mustChangePassword = false;
-                                                _password.clear();
-                                                _newPassword.clear();
-                                                _workspace.clear();
-                                                _showWorkspace = false;
-                                                _error = null;
-                                              }),
-                                        child: Text(
-                                          _usePhonePassword
-                                              ? l.loginPilotUseEmail
-                                              : l.loginPilotUseMobile,
-                                        ),
-                                      ),
-                                    if (_phoneAvailable)
-                                      TextButton(
-                                        key: const Key('login.usePhone'),
-                                        onPressed: _busy
-                                            ? null
-                                            : () => setState(() {
-                                                _error = null;
-                                                _usePhone = true;
-                                              }),
-                                        child: Text(l.loginUsePhone),
-                                      ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 4, 24, 32),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: LanguageButton(),
+                  ),
+                  const SizedBox(height: 40),
+                  Text(l.appTitle, style: theme.textTheme.headlineMedium),
+                  const SizedBox(height: Gap.xs),
+                  Text(
+                    _usePhonePassword
+                        ? l.loginPilotMobileSubtitle
+                        : l.loginSubtitle,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                ),
-                const PositionedDirectional(
-                  top: 4,
-                  end: 8,
-                  child: LanguageButton(color: Colors.white),
-                ),
-              ],
+                  const SizedBox(height: Gap.xxl),
+                  if (!_ready)
+                    const SizedBox(
+                      height: 220,
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (_usePhone)
+                    PhoneLoginForm(
+                      onPassword: () => setState(() => _usePhone = false),
+                      sessionNotice: _error,
+                    )
+                  else ...[
+                    _form(l),
+                    if (_phonePasswordAvailable)
+                      TextButton(
+                        key: const Key('login.togglePhonePassword'),
+                        onPressed: _busy
+                            ? null
+                            : () => setState(() {
+                                _usePhonePassword = !_usePhonePassword;
+                                _mustChangePassword = false;
+                                _password.clear();
+                                _newPassword.clear();
+                                _workspace.clear();
+                                _showWorkspace = false;
+                                _error = null;
+                              }),
+                        child: Text(
+                          _usePhonePassword
+                              ? l.loginPilotUseEmail
+                              : l.loginPilotUseMobile,
+                        ),
+                      ),
+                    if (_phoneAvailable)
+                      TextButton(
+                        key: const Key('login.usePhone'),
+                        onPressed: _busy
+                            ? null
+                            : () => setState(() {
+                                _error = null;
+                                _usePhone = true;
+                              }),
+                        child: Text(l.loginUsePhone),
+                      ),
+                  ],
+                ],
+              ),
             ),
           ),
         ),
@@ -434,43 +384,6 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// The app mark: a fingerprint on the brand gradient, with a blue glow.
-class _GlowLogo extends StatelessWidget {
-  const _GlowLogo();
-
-  @override
-  Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: Container(
-        width: 72,
-        height: 72,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [BrandColors.glowBlue, BrandColors.blue, Color(0xFF0E7490)],
-          ),
-          border: Border.all(color: const Color(0x40FFFFFF)),
-          boxShadow: [
-            BoxShadow(
-              color: BrandColors.glowBlue.withValues(alpha: 0.7),
-              blurRadius: 40,
-              spreadRadius: -4,
-            ),
-            BoxShadow(
-              color: BrandColors.glowCyan.withValues(alpha: 0.35),
-              blurRadius: 70,
-              spreadRadius: 6,
-            ),
-          ],
-        ),
-        child: const Icon(Icons.fingerprint, size: 44, color: Colors.white),
       ),
     );
   }

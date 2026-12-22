@@ -2905,4 +2905,388 @@ class AppLocalizationsEn extends AppLocalizations {
   String periodRange(String from, String to) {
     return '$from to $to';
   }
+
+  @override
+  String get seeAll => 'All';
+
+  @override
+  String homeTasks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tasks for you',
+      one: '1 task for you',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String homePunchIn(String time) {
+    return 'In $time';
+  }
+
+  @override
+  String homePunchOut(String time) {
+    return 'Out $time';
+  }
+
+  @override
+  String get taskNew => 'New task';
+
+  @override
+  String get taskGive => 'Give a task';
+
+  @override
+  String get taskEdit => 'Edit task';
+
+  @override
+  String get taskFromTemplate => 'Start from a template';
+
+  @override
+  String get taskTitleField => 'What needs doing?';
+
+  @override
+  String get taskTitleHint => 'e.g. Count the main fridge';
+
+  @override
+  String get taskWho => 'Who?';
+
+  @override
+  String get taskWhoPick => 'Choose people';
+
+  @override
+  String taskWhoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get taskWhoEach =>
+      'Each person gets their own copy and closes it themselves.';
+
+  @override
+  String get taskWhoSearch => 'Search by name or code';
+
+  @override
+  String get taskWhoAll => 'Select all';
+
+  @override
+  String get taskWhoNone => 'Clear';
+
+  @override
+  String get taskWhoNoLogin => 'No app account yet';
+
+  @override
+  String get taskWhoNoLoginHint =>
+      'People without an account won\'t get the task. Invite them first from their file on the website.';
+
+  @override
+  String taskWhoDone(int count) {
+    return 'Done ($count)';
+  }
+
+  @override
+  String get taskWhoEmpty => 'There is nobody in your scope.';
+
+  @override
+  String get taskDue => 'When is it due?';
+
+  @override
+  String get taskDueToday => 'Today';
+
+  @override
+  String get taskDueTomorrow => 'Tomorrow';
+
+  @override
+  String get taskDueOther => 'Another day';
+
+  @override
+  String taskDueTime(String time) {
+    return 'At $time';
+  }
+
+  @override
+  String get taskPriority => 'Priority';
+
+  @override
+  String get taskDetails => 'Details';
+
+  @override
+  String get taskSteps => 'Steps';
+
+  @override
+  String taskStepField(int n) {
+    return 'Step $n';
+  }
+
+  @override
+  String get taskStepAdd => 'Add a step';
+
+  @override
+  String get taskNeedsPhoto => 'Photo needed to finish';
+
+  @override
+  String get taskNeedsPhotoHint => 'They can\'t mark it done without a photo.';
+
+  @override
+  String get taskAttach => 'Photo or file with the task';
+
+  @override
+  String get taskProject => 'Project';
+
+  @override
+  String get taskProjectNone => 'No project';
+
+  @override
+  String get taskAfter => 'Starts after another task';
+
+  @override
+  String get taskAfterNone => 'Can start right away';
+
+  @override
+  String get taskMore => 'Repeat, template and project';
+
+  @override
+  String get taskRepeat => 'Repeat';
+
+  @override
+  String get taskRepeatNone => 'Once';
+
+  @override
+  String get taskRepeatDaily => 'Every day';
+
+  @override
+  String get taskRepeatWeekly => 'Every week';
+
+  @override
+  String get taskRepeatMonthly => 'Every month';
+
+  @override
+  String taskRepeatMonthDay(int day) {
+    return 'Day $day of every month';
+  }
+
+  @override
+  String taskRepeatUntil(String date) {
+    return 'Until $date';
+  }
+
+  @override
+  String get taskRepeatForever => 'No end date';
+
+  @override
+  String get taskRepeatNoFiles => 'Repeating tasks have no files or project.';
+
+  @override
+  String get taskSaveTemplate => 'Save as a template (name)';
+
+  @override
+  String get taskTemplateNotSaved =>
+      'The task was sent, but the template wasn\'t saved: that name is taken.';
+
+  @override
+  String taskSend(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Give it to $count people',
+      one: 'Give the task',
+      zero: 'Give the task',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get taskSent => 'Task sent.';
+
+  @override
+  String get taskSaved => 'Changes saved.';
+
+  @override
+  String get taskErrTitle => 'Write what needs doing.';
+
+  @override
+  String get taskErrWho => 'Choose at least one person.';
+
+  @override
+  String get taskErrPast => 'That time has passed. Choose a later one.';
+
+  @override
+  String get taskErrScope => 'Someone is outside your scope.';
+
+  @override
+  String get taskErrNoLogin => 'Someone has no app account.';
+
+  @override
+  String get taskErrWeekdays => 'Choose the days of the week.';
+
+  @override
+  String get taskErrTooLong => 'The text is too long.';
+
+  @override
+  String get taskErrDates => 'Check the repeat dates.';
+
+  @override
+  String get taskErrWaiting =>
+      'This task waits for another one to finish first.';
+
+  @override
+  String get taskErrClosed => 'This task is closed and can\'t be changed.';
+
+  @override
+  String get taskErrProjectName => 'Enter a project name that isn\'t used yet.';
+
+  @override
+  String get taskEvent_EDITED => 'edited the task';
+
+  @override
+  String get taskCancel => 'Cancel task';
+
+  @override
+  String get taskCancelAsk =>
+      'The task will close and the employee will be told it was cancelled.';
+
+  @override
+  String get taskCancelReason => 'Reason (optional)';
+
+  @override
+  String get taskKeep => 'Keep it';
+
+  @override
+  String taskWaitsFor(String title) {
+    return 'Waiting for: $title';
+  }
+
+  @override
+  String get teamTasksDone => 'Done';
+
+  @override
+  String get teamTasksProjects => 'Projects';
+
+  @override
+  String get teamTasksRecurring => 'Repeating tasks';
+
+  @override
+  String get teamTasksEmptyReview => 'No reports are waiting for you.';
+
+  @override
+  String teamTasksOf(String name) {
+    return '$name\'s tasks';
+  }
+
+  @override
+  String get projectNew => 'New project';
+
+  @override
+  String get projectName => 'Project name';
+
+  @override
+  String projectDue(String date) {
+    return 'Due by $date';
+  }
+
+  @override
+  String get projectNoDue => 'No due date';
+
+  @override
+  String projectProgress(int done, int total) {
+    return '$done of $total done';
+  }
+
+  @override
+  String projectOverdue(int count) {
+    return '$count overdue';
+  }
+
+  @override
+  String get projectClosed => 'Closed';
+
+  @override
+  String get projectClose => 'Close project';
+
+  @override
+  String get projectReopen => 'Reopen';
+
+  @override
+  String get projectsEmpty =>
+      'No projects. A project groups the tasks of one job, like opening a branch.';
+
+  @override
+  String get recurringEmpty =>
+      'No repeating tasks. Choose Repeat when you give a task.';
+
+  @override
+  String recurringAt(String time) {
+    return 'At $time';
+  }
+
+  @override
+  String get recurringPaused => 'Paused';
+
+  @override
+  String get recurringPause => 'Pause';
+
+  @override
+  String get recurringResume => 'Resume';
+
+  @override
+  String get update_TASK_SUBMITTED => 'A task report is waiting for you';
+
+  @override
+  String get update_LEAVE_REQUESTED => 'New leave request';
+
+  @override
+  String get update_MISSION_REQUESTED => 'New mission request';
+
+  @override
+  String get update_ADVANCE_REQUESTED => 'New advance request';
+
+  @override
+  String get update_OVERTIME_REQUESTED => 'Overtime needs your approval';
+
+  @override
+  String get update_SWAP_REQUESTED => 'A shift swap needs your approval';
+
+  @override
+  String get update_CLOCK_OUT_REQUESTED => 'An employee forgot to clock out';
+
+  @override
+  String get update_DEVICE_REQUESTED => 'An employee wants to use a new phone';
+
+  @override
+  String get update_DEVICE_MISUSE => 'Clock-in tried from a colleague\'s phone';
+
+  @override
+  String get update_PENALTY_REQUESTED => 'A penalty needs your approval';
+
+  @override
+  String get update_INVESTIGATION_REFERRED =>
+      'An employee was referred for investigation';
+
+  @override
+  String get update_INVESTIGATION_ANSWERED =>
+      'An employee answered in an investigation';
+
+  @override
+  String get teamTools => 'Manager tools';
+
+  @override
+  String teamTasksWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reports to review',
+      one: '1 report to review',
+      zero: 'No reports to review',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get comma => ', ';
 }

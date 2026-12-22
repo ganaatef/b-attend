@@ -10,7 +10,8 @@ import 'fx.dart';
 import 'manager_screens.dart';
 import 'messages.dart';
 import 'month_tracker.dart';
-import 'tasks_screen.dart';
+import 'task_form.dart';
+import 'team_tasks.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -26,7 +27,7 @@ String _ymd(DateTime d) => DateFormat('yyyy-MM-dd', 'en').format(d);
 Future<T?> _open<T>(BuildContext context, Widget screen) =>
     Navigator.of(context).push<T>(MaterialPageRoute<T>(builder: (_) => screen));
 
-/// A person's initials in a navy disc.
+/// A person's initials.
 class PersonAvatar extends StatelessWidget {
   const PersonAvatar(this.name, {super.key, this.size = 44});
 
@@ -108,7 +109,7 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
   }
 
   Future<void> _go(Widget screen) async {
-    await _open<void>(context, screen);
+    await _open<Object?>(context, screen);
     if (mounted) await _reload();
   }
 
@@ -153,14 +154,6 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
           l.teamWeekTitle,
           0,
           const TeamWeekScreen(),
-        ),
-      if (_can('tasks'))
-        (
-          const Key('more.teamTasks'),
-          Icons.assignment_turned_in_outlined,
-          l.teamTasksTitle,
-          widget.summary.tasksToReview,
-          const TeamTasksScreen(),
         ),
       if (_can('penalties'))
         (
@@ -208,22 +201,23 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
       key: const Key('team.hub'),
       padding: pagePadding(context, top: Gap.m),
       children: [
-        if (_can('today')) _TodayPanel(counts: counts),
-        const SizedBox(height: Gap.m),
+        if (_can('today')) ...[
+          _TodayPanel(counts: counts),
+          const SizedBox(height: Gap.l),
+        ],
+        if (_can('tasks')) ...[
+          BigButton(
+            key: const Key('team.giveTask'),
+            label: l.taskGive,
+            onPressed: () => _go(const TaskFormScreen()),
+          ),
+          const SizedBox(height: Gap.s),
+        ],
         SurfaceCard(
           key: const Key('more.teamInbox'),
           onTap: () => _go(const TeamInboxScreen()),
-          margin: const EdgeInsets.only(bottom: Gap.m),
           child: Row(
             children: [
-              Icon(
-                Icons.inbox_outlined,
-                color: widget.summary.pending > 0
-                    ? brand.warning
-                    : scheme.onSurfaceVariant,
-                size: 28,
-              ),
-              const SizedBox(width: Gap.m),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -231,18 +225,54 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
                     Text(l.teamInbox, style: theme.textTheme.titleMedium),
                     Text(
                       l.teamWaiting(widget.summary.pending),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: widget.summary.pending > 0
+                            ? brand.warning
+                            : scheme.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ),
               ),
               if (widget.summary.pending > 0) _Count(widget.summary.pending),
-              const Icon(Icons.chevron_right),
+              const Icon(Icons.chevron_right, size: 20),
             ],
           ),
         ),
+        if (_can('tasks'))
+          SurfaceCard(
+            key: const Key('more.teamTasks'),
+            onTap: () => _go(
+              TeamTasksScreen(start: widget.summary.tasksToReview > 0 ? 0 : 1),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l.teamTasksTitle,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      Text(
+                        l.teamTasksWaiting(widget.summary.tasksToReview),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: widget.summary.tasksToReview > 0
+                              ? brand.warning
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (widget.summary.tasksToReview > 0)
+                  _Count(widget.summary.tasksToReview),
+                const Icon(Icons.chevron_right, size: 20),
+              ],
+            ),
+          ),
+        const SizedBox(height: Gap.m),
         for (final alert in alerts)
           Padding(
             padding: const EdgeInsets.only(bottom: Gap.m),
@@ -257,58 +287,28 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
                   : null,
             ),
           ),
-        LayoutBuilder(
-          builder: (context, box) {
-            // Three across; two when the text is enlarged.
-            final columns = MediaQuery.textScalerOf(context).scale(14) > 18
-                ? 2
-                : 3;
-            final width = (box.maxWidth - Gap.s * (columns - 1)) / columns;
-            return Wrap(
-              spacing: Gap.s,
-              runSpacing: Gap.s,
+        const SizedBox(height: Gap.l),
+        SectionHeader(l.teamTools),
+        for (var i = 0; i < tools.length; i += 2)
+          SurfaceCard(
+            padding: EdgeInsets.zero,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final tool in tools)
-                  SizedBox(
-                    width: width,
-                    child: SurfaceCard(
-                      key: tool.$1,
-                      margin: EdgeInsets.zero,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: Gap.xs,
-                        vertical: Gap.m,
-                      ),
-                      onTap: () => _go(tool.$5),
-                      child: Column(
-                        children: [
-                          Badge.count(
-                            isLabelVisible: tool.$4 > 0,
-                            count: tool.$4,
-                            child: Icon(
-                              tool.$2,
-                              color: scheme.primary,
-                              size: 28,
-                            ),
-                          ),
-                          const SizedBox(height: Gap.xs),
-                          Text(
-                            tool.$3,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                Expanded(child: _tool(tools[i])),
+                const SizedBox(width: Gap.m),
+                Expanded(
+                  child: i + 1 < tools.length
+                      ? _tool(tools[i + 1])
+                      : const SizedBox.shrink(),
+                ),
               ],
-            );
-          },
-        ),
-        const SizedBox(height: Gap.m),
+            ),
+          ),
+        const SizedBox(height: Gap.xl),
         if (people.isNotEmpty) ...[
           SectionHeader(l.teamTodayPeople),
+          const SizedBox(height: Gap.m),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -336,7 +336,7 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
             child: Column(
               children: [
                 for (final (index, person) in shown.indexed) ...[
-                  if (index > 0) const Divider(height: 1, indent: 72),
+                  if (index > 0) const Divider(height: 1),
                   _PersonRow(
                     person: person,
                     onTap: () => _personSheet(person, data),
@@ -349,6 +349,28 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
       ],
     );
   }
+
+  Widget _tool((Key, IconData, String, int, Widget) tool) => InkWell(
+    key: tool.$1,
+    onTap: () => _go(tool.$5),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 60),
+      child: Row(
+        children: [
+          Icon(
+            tool.$2,
+            size: 20,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: Gap.s),
+          Expanded(
+            child: Text(tool.$3, style: Theme.of(context).textTheme.titleSmall),
+          ),
+          if (tool.$4 > 0) _Count(tool.$4),
+        ],
+      ),
+    ),
+  );
 
   Future<void> _resetPhone(Json person) async {
     final l = AppLocalizations.of(context);
@@ -388,9 +410,10 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
     final choice = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: ListView(
+          shrinkWrap: true,
           children: [
             ListTile(
               leading: PersonAvatar(person['name'] as String? ?? ''),
@@ -410,6 +433,20 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
                 title: Text(inNow ? l.teamRecordOut : l.teamRecordIn),
                 onTap: () => Navigator.pop(context, 'punch'),
               ),
+            if (_can('tasks')) ...[
+              ListTile(
+                key: const Key('team.giveTaskTo'),
+                leading: const Icon(Icons.add_task),
+                title: Text(l.taskGive),
+                onTap: () => Navigator.pop(context, 'task'),
+              ),
+              ListTile(
+                key: const Key('team.tasksOf'),
+                leading: const Icon(Icons.assignment_turned_in_outlined),
+                title: Text(l.teamTasksOf(person['name'] as String? ?? '')),
+                onTap: () => Navigator.pop(context, 'tasks'),
+              ),
+            ],
             if (_can('penalties'))
               ListTile(
                 leading: const Icon(Icons.gavel_outlined),
@@ -456,6 +493,15 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
           ),
         );
         if (done == true && mounted) await _reload();
+      case 'task':
+        await _go(TaskFormScreen(employeeId: person['id'] as String));
+      case 'tasks':
+        await _go(
+          TeamTasksOfScreen(
+            title: l.teamTasksOf(person['name'] as String? ?? ''),
+            employeeId: person['id'] as String,
+          ),
+        );
       case 'penalty':
         await _go(PenaltyFormScreen(employeeId: person['id'] as String));
       case 'refer':
@@ -512,7 +558,7 @@ String _personLine(BuildContext context, AppLocalizations l, Json person) {
       if (clockOut != null) l.teamOutAt(formatTime(locale, clockOut)),
       if (_n(person['lateMinutes']) > 0)
         l.teamLateBy(_n(person['lateMinutes'])),
-    ].join(' · ');
+    ].join(l.comma);
   }
   if (start != null &&
       person['state'] != 'LEAVE' &&
@@ -522,7 +568,7 @@ String _personLine(BuildContext context, AppLocalizations l, Json person) {
   return [
     person['jobTitle'] as String?,
     person['branch'] as String?,
-  ].whereType<String>().join(' · ');
+  ].whereType<String>().join(l.comma);
 }
 
 class _PersonRow extends StatelessWidget {
@@ -576,8 +622,8 @@ class _Count extends StatelessWidget {
     child: Text(
       '$value',
       textAlign: TextAlign.center,
-      style: const TextStyle(
-        color: Colors.white,
+      style: TextStyle(
+        color: Theme.of(context).colorScheme.onError,
         fontSize: 13,
         height: 1.5,
         fontWeight: FontWeight.w700,
@@ -598,9 +644,9 @@ class _Notice extends StatelessWidget {
     final brand = BrandTheme.of(context);
     return Material(
       color: brand.warningContainer,
-      borderRadius: BorderRadius.circular(Radii.l),
+      borderRadius: BorderRadius.circular(Radii.m),
       child: InkWell(
-        borderRadius: BorderRadius.circular(Radii.l),
+        borderRadius: BorderRadius.circular(Radii.m),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(Gap.l),
@@ -625,7 +671,7 @@ class _Notice extends StatelessWidget {
   }
 }
 
-/// "14 of 17 in" on navy, with a bar split the way the team is split.
+/// "14 of 17 in", and a bar split the way the team is split.
 class _TodayPanel extends StatelessWidget {
   const _TodayPanel({required this.counts});
 
@@ -635,112 +681,81 @@ class _TodayPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final brand = BrandTheme.of(context);
     final present = _n(counts['present']);
     final parts = <(String, int, Color)>[
-      (l.teamWorking, present, const Color(0xFF4ADE80)),
-      (l.teamStateNoShow, _n(counts['noShow']), const Color(0xFFF87171)),
-      (l.teamStateNotYet, _n(counts['notYet']), const Color(0xFFFBBF24)),
-      (l.teamStateOut, _n(counts['out']), const Color(0xFF7CC0FF)),
+      (l.teamWorking, present, scheme.onSurface),
+      (l.teamStateNoShow, _n(counts['noShow']), scheme.error),
+      (l.teamStateNotYet, _n(counts['notYet']), brand.warning),
+      (l.teamStateOut, _n(counts['out']), scheme.outline),
       (
         l.teamStateAway,
         _n(counts['leave']) + _n(counts['off']),
-        const Color(0xFF6B7F9F),
+        scheme.surfaceContainerHighest,
       ),
     ].where((p) => p.$2 > 0).toList();
-    const muted = Color(0xFFB7C5DB);
-    return Container(
+    final muted = scheme.onSurfaceVariant;
+    return Column(
       key: const Key('team.today'),
-      padding: const EdgeInsets.all(Gap.xl),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(Radii.xl),
-        gradient: const LinearGradient(
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-          colors: [Color(0xFF12336B), BrandColors.navy, BrandColors.ink2],
-        ),
-        boxShadow: BrandTheme.light.liftShadow,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l.teamNow, style: text.bodyMedium?.copyWith(color: muted)),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                '$present',
-                style: text.displayMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  height: 1.25,
-                ),
-              ),
-              const SizedBox(width: Gap.s),
-              Text(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l.teamNow, style: text.bodyMedium?.copyWith(color: muted)),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text('$present', style: text.displayLarge),
+            const SizedBox(width: Gap.s),
+            Expanded(
+              child: Text(
                 l.teamOfTotal(_n(counts['total'])),
-                style: text.titleMedium?.copyWith(color: muted),
-              ),
-              const Spacer(),
-              if (_n(counts['late']) > 0)
-                Text(
-                  l.teamLateCount(_n(counts['late'])),
-                  style: text.titleSmall?.copyWith(
-                    color: const Color(0xFFFBBF24),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: Gap.m),
-          if (parts.isNotEmpty)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: SizedBox(
-                height: 10,
-                child: Row(
-                  children: [
-                    for (final (index, part) in parts.indexed) ...[
-                      if (index > 0) const SizedBox(width: 2),
-                      Expanded(
-                        flex: part.$2,
-                        child: ColoredBox(
-                          color: part.$3,
-                          child: const SizedBox.expand(),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+                style: text.titleLarge?.copyWith(color: muted),
               ),
             ),
-          const SizedBox(height: Gap.m),
-          Wrap(
-            spacing: Gap.l,
-            runSpacing: Gap.xs,
-            children: [
-              for (final part in parts)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 9,
-                      height: 9,
-                      decoration: BoxDecoration(
-                        color: part.$3,
-                        borderRadius: BorderRadius.circular(3),
-                      ),
+            if (_n(counts['late']) > 0)
+              Text(
+                l.teamLateCount(_n(counts['late'])),
+                style: text.titleSmall?.copyWith(color: brand.warning),
+              ),
+          ],
+        ),
+        const SizedBox(height: Gap.s),
+        if (parts.isNotEmpty)
+          SizedBox(
+            height: 22,
+            child: Row(
+              children: [
+                for (final (index, part) in parts.indexed) ...[
+                  if (index > 0) const SizedBox(width: 2),
+                  Expanded(
+                    flex: part.$2,
+                    child: ColoredBox(
+                      color: part.$3,
+                      child: const SizedBox.expand(),
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      '${part.$1} ${part.$2}',
-                      style: text.bodySmall?.copyWith(color: Colors.white),
-                    ),
-                  ],
-                ),
-            ],
+                  ),
+                ],
+              ],
+            ),
           ),
-        ],
-      ),
+        const SizedBox(height: Gap.s),
+        Wrap(
+          spacing: Gap.l,
+          runSpacing: Gap.xs,
+          children: [
+            for (final part in parts)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(width: 10, height: 10, color: part.$3),
+                  const SizedBox(width: 6),
+                  Text('${part.$1} ${part.$2}', style: text.bodySmall),
+                ],
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -986,7 +1001,7 @@ class _TeamWeekScreenState extends State<TeamWeekScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.s),
                 child: Text(
-                  '${person['name']} · ${formatDate(locale, DateTime.parse(day['date'] as String))}',
+                  '${person['name']}${l.comma}${formatDate(locale, DateTime.parse(day['date'] as String))}',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
@@ -1081,15 +1096,18 @@ class _TeamWeekScreenState extends State<TeamWeekScreen> {
       ),
       body: Column(
         children: [
-          ColoredBox(
-            color: BrandColors.ink2,
+          DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: BrandTheme.of(context).rule),
+              ),
+            ),
             child: Column(
               children: [
                 Row(
                   children: [
                     IconButton(
                       tooltip: l.teamWeekPrevious,
-                      color: Colors.white,
                       icon: const Icon(Icons.chevron_left),
                       onPressed: () => _move(-1),
                     ),
@@ -1097,15 +1115,11 @@ class _TeamWeekScreenState extends State<TeamWeekScreen> {
                       child: Text(
                         '${DateFormat.MMMd(locale).format(_start)} – ${DateFormat.MMMd(locale).format(end)}',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
                     IconButton(
                       tooltip: l.teamWeekNext,
-                      color: Colors.white,
                       icon: const Icon(Icons.chevron_right),
                       onPressed: () => _move(1),
                     ),
@@ -1142,6 +1156,7 @@ class _TeamWeekScreenState extends State<TeamWeekScreen> {
 
   Widget _dayButton(BuildContext context, String locale, int i) {
     final date = DateTime(_start.year, _start.month, _start.day + i);
+    final scheme = Theme.of(context).colorScheme;
     final selected = i == _day;
     final today = _ymd(date) == _ymd(DateTime.now());
     return Semantics(
@@ -1155,10 +1170,10 @@ class _TeamWeekScreenState extends State<TeamWeekScreen> {
           margin: const EdgeInsets.symmetric(horizontal: 2),
           padding: const EdgeInsets.symmetric(vertical: 6),
           decoration: BoxDecoration(
-            color: selected ? Colors.white : Colors.transparent,
+            color: selected ? scheme.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(Radii.m),
             border: today && !selected
-                ? Border.all(color: BrandColors.glowCyan)
+                ? Border.all(color: BrandTheme.of(context).now)
                 : null,
           ),
           child: Column(
@@ -1170,8 +1185,8 @@ class _TeamWeekScreenState extends State<TeamWeekScreen> {
                     fontSize: 12,
                     height: 1.4,
                     color: selected
-                        ? BrandColors.navy
-                        : const Color(0xFFB7C5DB),
+                        ? scheme.onPrimary
+                        : scheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -1181,7 +1196,7 @@ class _TeamWeekScreenState extends State<TeamWeekScreen> {
                   fontSize: 18,
                   height: 1.4,
                   fontWeight: FontWeight.w700,
-                  color: selected ? BrandColors.navy : Colors.white,
+                  color: selected ? scheme.onPrimary : scheme.onSurface,
                 ),
               ),
             ],
@@ -1221,14 +1236,14 @@ class _TeamWeekScreenState extends State<TeamWeekScreen> {
           ),
         const SizedBox(height: Gap.m),
         if (people.isEmpty)
-          EmptyState(icon: Icons.people_outline, message: l.fileNoData)
+          EmptyState(message: l.fileNoData)
         else
           SurfaceCard(
             padding: EdgeInsets.zero,
             child: Column(
               children: [
                 for (final (index, person) in people.indexed) ...[
-                  if (index > 0) const Divider(height: 1, indent: 72),
+                  if (index > 0) const Divider(height: 1),
                   Builder(
                     builder: (context) {
                       final cell = _rows(person['days'])[_day];
@@ -1350,11 +1365,7 @@ class _TeamPenaltiesScreenState extends State<TeamPenaltiesScreen> {
               return ListView(
                 padding: pagePadding(context, bottom: 96),
                 children: [
-                  if (cases.isEmpty)
-                    EmptyState(
-                      icon: Icons.verified_outlined,
-                      message: l.penaltyNone,
-                    ),
+                  if (cases.isEmpty) EmptyState(message: l.penaltyNone),
                   for (final c in cases)
                     PenaltyCaseCard(data: c, title: c['employee'] as String?),
                 ],
@@ -1414,7 +1425,7 @@ class PenaltyCaseCard extends StatelessWidget {
               formatDate(locale, DateTime.tryParse('${data['date']}')),
               l.penaltyNth(_n(data['occurrence'])),
               penaltyDays(l, data['days']),
-            ].join(' · '),
+            ].join(l.comma),
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -1545,12 +1556,7 @@ class _PenaltyFormScreenState extends State<PenaltyFormScreen> {
                 if (policy.isEmpty) {
                   return ListView(
                     padding: pagePadding(context),
-                    children: [
-                      EmptyState(
-                        icon: Icons.menu_book_outlined,
-                        message: l.penaltyNoPolicy,
-                      ),
-                    ],
+                    children: [EmptyState(message: l.penaltyNoPolicy)],
                   );
                 }
                 return ListView(
@@ -1813,23 +1819,14 @@ class _CompanyRulesScreenState extends State<CompanyRulesScreen> {
                       ),
                     ),
                   if (policy.isEmpty && file == null)
-                    EmptyState(
-                      icon: Icons.menu_book_outlined,
-                      message: l.rulesNoPolicy,
-                      compact: true,
-                    ),
+                    EmptyState(message: l.rulesNoPolicy, compact: true),
                   if (policy.isNotEmpty)
                     SurfaceCard(
                       padding: const EdgeInsets.symmetric(vertical: Gap.s),
                       child: Column(
                         children: [
                           for (final (index, p) in policy.indexed) ...[
-                            if (index > 0)
-                              const Divider(
-                                height: 1,
-                                indent: 16,
-                                endIndent: 16,
-                              ),
+                            if (index > 0) const Divider(height: 1),
                             ListTile(
                               title: Text(
                                 p['title'] as String? ?? '',
@@ -1868,7 +1865,7 @@ class _CompanyRulesScreenState extends State<CompanyRulesScreen> {
                                     DateTime.tryParse('${h['date']}'),
                                   ),
                                   if (h['estimated'] == true) l.rulesEstimated,
-                                ].join(' · '),
+                                ].join(l.comma),
                               ),
                             ),
                         ],
@@ -1954,11 +1951,7 @@ class _TeamInvestigationsScreenState extends State<TeamInvestigationsScreen> {
               return ListView(
                 padding: pagePadding(context, bottom: 96),
                 children: [
-                  if (items.isEmpty)
-                    EmptyState(
-                      icon: Icons.fact_check_outlined,
-                      message: l.investigationsNone,
-                    ),
+                  if (items.isEmpty) EmptyState(message: l.investigationsNone),
                   for (final i in items)
                     SurfaceCard(
                       child: Column(
@@ -1985,7 +1978,7 @@ class _TeamInvestigationsScreenState extends State<TeamInvestigationsScreen> {
                           Text(i['title'] as String? ?? ''),
                           const SizedBox(height: Gap.xs),
                           Text(
-                            '${l.investigationNumber(_n(i['number']))} · ${formatDate(locale, DateTime.tryParse('${i['date']}'))}',
+                            '${l.investigationNumber(_n(i['number']))}${l.comma}${formatDate(locale, DateTime.tryParse('${i['date']}'))}',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
@@ -2232,7 +2225,7 @@ class _MyInvestigationCardState extends State<MyInvestigationCard> {
           Text(
             open
                 ? l.investigationNumber(_n(data['number']))
-                : '${l.investigationNumber(_n(data['number']))} · ${l.investigationClosed}',
+                : '${l.investigationNumber(_n(data['number']))}${l.comma}${l.investigationClosed}',
             style: theme.textTheme.labelLarge?.copyWith(
               color: open ? pendingColor(context) : scheme.onSurfaceVariant,
             ),
@@ -2264,7 +2257,7 @@ class _MyInvestigationCardState extends State<MyInvestigationCard> {
                   color: e['kind'] == 'ANSWER'
                       ? scheme.primaryContainer
                       : scheme.surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(Radii.m),
                 ),
                 child: Text(e['text'] as String? ?? ''),
               ),
@@ -2419,10 +2412,7 @@ class _TeamOvertimeScreenState extends State<TeamOvertimeScreen> {
                           ),
                         ),
                         if (people.isEmpty)
-                          EmptyState(
-                            icon: Icons.more_time,
-                            message: l.overtimeLogNone,
-                          ),
+                          EmptyState(message: l.overtimeLogNone),
                         for (final p in people)
                           SurfaceCard(
                             padding: EdgeInsets.zero,

@@ -5,7 +5,6 @@ import 'advances_screen.dart';
 import 'missions_screen.dart';
 import 'overtime_swaps.dart';
 import 'requests_screen.dart';
-import 'theme.dart';
 
 /// Leave, missions and salary advances under one tab.
 class RequestsHub extends StatelessWidget {
@@ -19,13 +18,10 @@ class RequestsHub extends StatelessWidget {
       child: Column(
         children: [
           Material(
-            color: BrandColors.ink2,
+            type: MaterialType.transparency,
             child: TabBar(
               isScrollable: true,
               tabAlignment: TabAlignment.start,
-              labelStyle: Theme.of(
-                context,
-              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
               tabs: [
                 Tab(
                   key: const Key('requests.tab.leave'),

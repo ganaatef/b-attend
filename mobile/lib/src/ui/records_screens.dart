@@ -7,6 +7,10 @@ import '../api/models.dart';
 import 'app_scope.dart';
 import 'fx.dart';
 import 'messages.dart';
+import 'manager_screens.dart';
+import 'tasks_screen.dart';
+import 'team_screens.dart';
+import 'team_tasks.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -86,13 +90,10 @@ class _RecordsPageState<T> extends State<_RecordsPage<T>> {
               children: [
                 ?widget.header,
                 if (items.isEmpty)
-                  EmptyState(icon: widget.emptyIcon, message: widget.emptyText)
+                  EmptyState(message: widget.emptyText)
                 else
-                  for (final (index, item) in items.indexed)
-                    FadeSlideIn(
-                      index: index.clamp(0, 6),
-                      child: widget.itemBuilder(context, item, _refresh),
-                    ),
+                  for (final item in items)
+                    widget.itemBuilder(context, item, _refresh),
               ],
             ),
           ),
@@ -296,7 +297,7 @@ class TrainingScreen extends StatelessWidget {
               ],
               if (details.isNotEmpty) ...[
                 const SizedBox(height: Gap.s),
-                Text(details.join('  ·  '), style: _muted(context)),
+                Text(details.join(l.comma), style: _muted(context)),
               ],
             ],
           ),
@@ -355,7 +356,7 @@ class AssetsScreen extends StatelessWidget {
                     Text(
                       item.code == null
                           ? item.name
-                          : '${item.name} · ${item.code}',
+                          : '${item.name}${l.comma}${item.code}',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -483,8 +484,8 @@ class _PayslipCard extends StatelessWidget {
           subtitle: Text(
             '${l.netSalary}: ${money(slip.netAmount)}',
             style: theme.textTheme.bodyLarge?.copyWith(
-              color: _green,
-              fontWeight: FontWeight.w800,
+              color: readable(context, _green),
+              fontWeight: FontWeight.w700,
             ),
           ),
           children: [
@@ -505,7 +506,7 @@ class _PayslipCard extends StatelessWidget {
                       deduction ? '− ${money(amount)}' : money(amount),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: deduction ? _red : null,
+                        color: deduction ? readable(context, _red) : null,
                       ),
                     ),
                   ],
@@ -518,15 +519,15 @@ class _PayslipCard extends StatelessWidget {
                   child: Text(
                     l.netSalary,
                     style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
                 Text(
                   money(slip.netAmount),
                   style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: _green,
+                    fontWeight: FontWeight.w700,
+                    color: readable(context, _green),
                   ),
                 ),
               ],
@@ -652,6 +653,7 @@ class UpdatesScreen extends StatelessWidget {
               'TASK_CLOSED_NOT_DONE' => l.update_TASK_CLOSED_NOT_DONE,
               'TASK_COMMENTED' => l.update_TASK_COMMENTED,
               'TASK_EDITED' => l.update_TASK_EDITED,
+              'TASK_SUBMITTED' => l.update_TASK_SUBMITTED,
               _ => l.update_OTHER,
             },
             Icons.task_alt,
@@ -663,8 +665,40 @@ class UpdatesScreen extends StatelessWidget {
                 ? _red
                 : _cyan,
           ),
+          'MANAGER' => (
+            switch (item.status) {
+              'LEAVE_REQUESTED' => l.update_LEAVE_REQUESTED,
+              'MISSION_REQUESTED' => l.update_MISSION_REQUESTED,
+              'ADVANCE_REQUESTED' => l.update_ADVANCE_REQUESTED,
+              'OVERTIME_REQUESTED' ||
+              'OVERTIME_AWAITING_HR' => l.update_OVERTIME_REQUESTED,
+              'SHIFT_SWAP_TO_APPROVE' => l.update_SWAP_REQUESTED,
+              'CLOCK_OUT_REQUESTED' => l.update_CLOCK_OUT_REQUESTED,
+              'DEVICE_REQUESTED' => l.update_DEVICE_REQUESTED,
+              'DEVICE_MISUSE' => l.update_DEVICE_MISUSE,
+              'PENALTY_REQUESTED' => l.update_PENALTY_REQUESTED,
+              'INVESTIGATION_REFERRED' => l.update_INVESTIGATION_REFERRED,
+              'INVESTIGATION_ANSWERED' => l.update_INVESTIGATION_ANSWERED,
+              _ => l.update_OTHER,
+            },
+            item.status == 'DEVICE_MISUSE'
+                ? Icons.gpp_maybe_outlined
+                : Icons.inbox_outlined,
+            item.status == 'DEVICE_MISUSE' ? _red : _amber,
+          ),
           _ => (l.update_OTHER, Icons.notifications_none, _slate),
         };
+        final screen = item.kind == 'TASK' && item.taskId != null
+            ? (item.team
+                  ? TeamTaskDetailScreen(taskId: item.taskId!)
+                  : TaskDetailScreen(taskId: item.taskId!))
+            : item.kind == 'MANAGER'
+            ? (item.status.startsWith('INVESTIGATION')
+                  ? const TeamInvestigationsScreen()
+                  : item.status.startsWith('PENALTY')
+                  ? const TeamPenaltiesScreen()
+                  : const TeamInboxScreen())
+            : null;
         final detail = [
           if ((item.kind == 'ANNOUNCEMENT' || item.kind == 'TASK') &&
               item.body?.isNotEmpty == true)
@@ -677,20 +711,17 @@ class UpdatesScreen extends StatelessWidget {
           if (item.minutes != null) l.minutesValue(item.minutes!),
           if (item.date != null && item.kind != 'WARNING')
             formatDate(locale, item.date),
-        ].join(' · ');
+        ].join(l.comma);
         return SurfaceCard(
+          onTap: screen == null
+              ? null
+              : () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute<void>(builder: (_) => screen)),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: color, size: 22),
-              ),
+              Icon(icon, color: readable(context, color), size: 22),
               const SizedBox(width: Gap.m),
               Expanded(
                 child: Column(
@@ -699,7 +730,7 @@ class UpdatesScreen extends StatelessWidget {
                     Text(
                       title,
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     if (detail.isNotEmpty) ...[

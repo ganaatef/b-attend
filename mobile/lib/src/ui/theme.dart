@@ -1,38 +1,26 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// B-Attend brand tokens, shared with the web app (src/app/globals.css).
+/// The app is drawn in ink on paper: neutral grounds, ruled lines, one blue.
+/// The blue marks "now" and the clock-in button; other colours only ever mean
+/// a state (done, waiting, wrong).
 abstract final class BrandColors {
-  /// Deep navy: text on light surfaces and the darkest gradient stop.
-  static const navy = Color(0xFF0B2545);
+  /// Ink and paper.
+  static const ink = Color(0xFF17191A);
+  static const paper = Color(0xFFF3F4F3);
+  static const sheet = Color(0xFFFFFFFF);
 
-  /// The "ink" behind hero areas (login, dark mode).
-  static const ink = Color(0xFF050D20);
-  static const ink2 = Color(0xFF0B1530);
+  /// The same two at night.
+  static const night = Color(0xFF17191A);
+  static const nightSheet = Color(0xFF222526);
+  static const chalk = Color(0xFFF1F1EE);
 
-  /// Primary blue (white text on it is 5.7:1).
-  static const blue = Color(0xFF1565C0);
-  static const blueDeep = Color(0xFF0B4A8F);
-
-  /// Lighter end of the primary gradient (white text on it is 4.6:1).
-  static const blueBright = Color(0xFF0277BD);
-
-  /// Glow colours, used only for light and shadow, never behind text.
-  static const glowBlue = Color(0xFF1E88E5);
-  static const glowCyan = Color(0xFF22D3EE);
-  static const glowTeal = Color(0xFF2DD4BF);
-
-  /// Light page background and the map tint.
-  static const mist = Color(0xFFF3F5F9);
-  static const mapTint = Color(0xFFE8F1FB);
-
-  /// Dark-mode surfaces.
-  static const night = Color(0xFF0A172F);
-  static const nightCard = Color(0xFF0F1E3D);
-  static const nightRaised = Color(0xFF16264A);
+  /// The clock blue: 6.0:1 under white text.
+  static const clock = Color(0xFF1C5BC7);
+  static const clockAtNight = Color(0xFF7FAAF2);
 }
 
-/// Colours and decorations the ColorScheme has no slot for.
+/// Colours the ColorScheme has no slot for.
 @immutable
 class BrandTheme extends ThemeExtension<BrandTheme> {
   const BrandTheme({
@@ -42,77 +30,30 @@ class BrandTheme extends ThemeExtension<BrandTheme> {
     required this.warning,
     required this.warningContainer,
     required this.onWarningContainer,
-    required this.cardShadow,
-    required this.liftShadow,
-    required this.cardBorder,
-    required this.glassFill,
-    required this.glassBorder,
-    required this.map,
-    required this.mapLines,
+    required this.rule,
+    required this.now,
   });
 
   static const light = BrandTheme(
-    success: Color(0xFF15803D),
-    successContainer: Color(0xFFDCFCE7),
-    onSuccessContainer: Color(0xFF14532D),
-    warning: Color(0xFFB45309),
-    warningContainer: Color(0xFFFEF3C7),
-    onWarningContainer: Color(0xFF78350F),
-    cardShadow: [
-      BoxShadow(color: Color(0x0D0B2545), blurRadius: 2, offset: Offset(0, 1)),
-      BoxShadow(
-        color: Color(0x1F0B2545),
-        blurRadius: 20,
-        spreadRadius: -14,
-        offset: Offset(0, 8),
-      ),
-    ],
-    liftShadow: [
-      BoxShadow(color: Color(0x0D0B2545), blurRadius: 4, offset: Offset(0, 2)),
-      BoxShadow(
-        color: Color(0x520B2545),
-        blurRadius: 44,
-        spreadRadius: -20,
-        offset: Offset(0, 22),
-      ),
-    ],
-    cardBorder: Color(0xFFE3EAF4),
-    glassFill: Color(0xF5FFFFFF),
-    glassBorder: Color(0x99FFFFFF),
-    map: BrandColors.mapTint,
-    mapLines: Color(0x0F0B2545),
+    success: Color(0xFF17703A),
+    successContainer: Color(0xFFDDEFE2),
+    onSuccessContainer: Color(0xFF0F4424),
+    warning: Color(0xFF94560A),
+    warningContainer: Color(0xFFF7E8CB),
+    onWarningContainer: Color(0xFF5C3505),
+    rule: Color(0xFFD9DCDB),
+    now: BrandColors.clock,
   );
 
   static const dark = BrandTheme(
-    success: Color(0xFF4ADE80),
-    successContainer: Color(0xFF0F3B26),
-    onSuccessContainer: Color(0xFFBBF7D0),
-    warning: Color(0xFFFBBF24),
-    warningContainer: Color(0xFF3D2A07),
-    onWarningContainer: Color(0xFFFDE68A),
-    cardShadow: [
-      BoxShadow(color: Color(0x4D000000), blurRadius: 2, offset: Offset(0, 1)),
-      BoxShadow(
-        color: Color(0xB3000000),
-        blurRadius: 32,
-        spreadRadius: -18,
-        offset: Offset(0, 12),
-      ),
-    ],
-    liftShadow: [
-      BoxShadow(color: Color(0x4D000000), blurRadius: 4, offset: Offset(0, 2)),
-      BoxShadow(
-        color: Color(0xCC000000),
-        blurRadius: 48,
-        spreadRadius: -20,
-        offset: Offset(0, 24),
-      ),
-    ],
-    cardBorder: Color(0x14FFFFFF),
-    glassFill: Color(0xEB0F1E3D),
-    glassBorder: Color(0x1AFFFFFF),
-    map: Color(0xFF102544),
-    mapLines: Color(0x12FFFFFF),
+    success: Color(0xFF7CCB95),
+    successContainer: Color(0xFF1F3A29),
+    onSuccessContainer: Color(0xFFC5E8D0),
+    warning: Color(0xFFE5B567),
+    warningContainer: Color(0xFF3D3019),
+    onWarningContainer: Color(0xFFF3DDB3),
+    rule: Color(0xFF35393B),
+    now: BrandColors.clockAtNight,
   );
 
   /// Text and icons for accepted / approved.
@@ -125,32 +66,11 @@ class BrandTheme extends ThemeExtension<BrandTheme> {
   final Color warningContainer;
   final Color onWarningContainer;
 
-  /// Soft two-layer shadows, like --shadow-card and --shadow-lift on the web.
-  final List<BoxShadow> cardShadow;
-  final List<BoxShadow> liftShadow;
-  final Color cardBorder;
+  /// The ruled line between rows.
+  final Color rule;
 
-  /// Frosted card over the ink background (login).
-  final Color glassFill;
-  final Color glassBorder;
-
-  /// The drawn map behind the geofence.
-  final Color map;
-  final Color mapLines;
-
-  /// Primary action: navy to bright blue. White text passes AA on every stop.
-  static const LinearGradient primaryGradient = LinearGradient(
-    begin: AlignmentDirectional.topStart,
-    end: AlignmentDirectional.bottomEnd,
-    colors: [BrandColors.blueDeep, BrandColors.blue, BrandColors.blueBright],
-  );
-
-  /// Clock-out: warm, so the two actions never look alike.
-  static const LinearGradient clockOutGradient = LinearGradient(
-    begin: AlignmentDirectional.topStart,
-    end: AlignmentDirectional.bottomEnd,
-    colors: [Color(0xFF9A3412), Color(0xFFC2410C), Color(0xFFB45309)],
-  );
+  /// "Now" on the day ruler, today in a list, something waiting.
+  final Color now;
 
   static BrandTheme of(BuildContext context) =>
       Theme.of(context).extension<BrandTheme>() ??
@@ -170,13 +90,8 @@ class BrandTheme extends ThemeExtension<BrandTheme> {
       warning: c(warning, other.warning),
       warningContainer: c(warningContainer, other.warningContainer),
       onWarningContainer: c(onWarningContainer, other.onWarningContainer),
-      cardShadow: BoxShadow.lerpList(cardShadow, other.cardShadow, t)!,
-      liftShadow: BoxShadow.lerpList(liftShadow, other.liftShadow, t)!,
-      cardBorder: c(cardBorder, other.cardBorder),
-      glassFill: c(glassFill, other.glassFill),
-      glassBorder: c(glassBorder, other.glassBorder),
-      map: c(map, other.map),
-      mapLines: c(mapLines, other.mapLines),
+      rule: c(rule, other.rule),
+      now: c(now, other.now),
     );
   }
 }
@@ -188,19 +103,6 @@ abstract final class AppMotion {
   static const Duration emphasized = Durations.long1;
   static const Curve standardCurve = Easing.standard;
   static const Curve enterCurve = Easing.emphasizedDecelerate;
-
-  /// A small overshoot, for the verdict badge popping in.
-  static const Curve pop = Curves.easeOutBack;
-
-  /// One breath of the clock button / geofence ring.
-  static const Duration pulse = Duration(milliseconds: 2400);
-
-  /// The pulse plays this many times, then rests: it draws the eye when the
-  /// screen opens or the state changes without running down the battery.
-  static const int pulseCount = 3;
-
-  /// Delay between list items as they fade in.
-  static const Duration stagger = Duration(milliseconds: 60);
 
   /// True when the system asks for no motion (reduce motion, or a screen
   /// reader / switch access is navigating).
@@ -222,77 +124,80 @@ abstract final class Gap {
 
 /// Corner radii.
 abstract final class Radii {
-  static const double s = 10;
-  static const double m = 14;
-  static const double l = 16;
-  static const double xl = 24;
+  /// Fields and buttons, notices, sheets.
+  static const double s = 6;
+  static const double m = 8;
+  static const double l = 10;
+  static const double xl = 18;
 }
 
-const String fontFamily = 'Cairo';
+const String fontFamily = 'IBM Plex Sans Arabic';
 
 ThemeData buildAppTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
   final brand = dark ? BrandTheme.dark : BrandTheme.light;
   final base = ColorScheme.fromSeed(
-    seedColor: BrandColors.blue,
+    seedColor: BrandColors.clock,
     brightness: brightness,
   );
   final scheme = dark
       ? base.copyWith(
-          primary: const Color(0xFF7CC0FF),
-          onPrimary: const Color(0xFF04122B),
-          primaryContainer: const Color(0xFF11305A),
-          onPrimaryContainer: const Color(0xFFD6E8FF),
-          secondary: const Color(0xFF67E8F9),
-          onSecondary: const Color(0xFF032530),
-          secondaryContainer: const Color(0xFF123A52),
-          onSecondaryContainer: const Color(0xFFCFF6FF),
-          tertiary: BrandColors.glowTeal,
+          primary: BrandColors.chalk,
+          onPrimary: BrandColors.ink,
+          primaryContainer: const Color(0xFF33383A),
+          onPrimaryContainer: BrandColors.chalk,
+          secondary: BrandColors.clockAtNight,
+          onSecondary: BrandColors.ink,
+          secondaryContainer: const Color(0xFF33383A),
+          onSecondaryContainer: BrandColors.chalk,
+          tertiary: const Color(0xFFB4BBBD),
+          onTertiary: BrandColors.ink,
           surface: BrandColors.night,
-          onSurface: const Color(0xFFF1F5FB),
-          onSurfaceVariant: const Color(0xFFA9B6CC),
-          surfaceContainerLowest: const Color(0xFF081329),
-          surfaceContainerLow: BrandColors.nightCard,
-          surfaceContainer: BrandColors.nightCard,
-          surfaceContainerHigh: BrandColors.nightRaised,
-          surfaceContainerHighest: const Color(0xFF1E2F52),
-          outline: const Color(0xFF8A9AB5),
-          outlineVariant: const Color(0xFF233659),
-          error: const Color(0xFFF87171),
-          onError: const Color(0xFF2A0606),
-          errorContainer: const Color(0xFF4A1414),
-          onErrorContainer: const Color(0xFFFECACA),
-          inverseSurface: const Color(0xFFE6EEF8),
-          onInverseSurface: BrandColors.navy,
+          onSurface: BrandColors.chalk,
+          onSurfaceVariant: const Color(0xFFA7ADAE),
+          surfaceContainerLowest: const Color(0xFF101112),
+          surfaceContainerLow: BrandColors.nightSheet,
+          surfaceContainer: BrandColors.nightSheet,
+          surfaceContainerHigh: const Color(0xFF2A2E2F),
+          surfaceContainerHighest: const Color(0xFF33383A),
+          outline: const Color(0xFF80878A),
+          outlineVariant: const Color(0xFF35393B),
+          error: const Color(0xFFF08A7E),
+          onError: const Color(0xFF35100B),
+          errorContainer: const Color(0xFF432420),
+          onErrorContainer: const Color(0xFFF7CFC9),
+          inverseSurface: BrandColors.chalk,
+          onInverseSurface: BrandColors.ink,
           shadow: Colors.black,
         )
       : base.copyWith(
-          primary: BrandColors.blue,
+          primary: BrandColors.ink,
           onPrimary: Colors.white,
-          primaryContainer: const Color(0xFFE3EFFC),
-          onPrimaryContainer: BrandColors.navy,
-          secondary: BrandColors.navy,
+          primaryContainer: const Color(0xFFE4E7E6),
+          onPrimaryContainer: BrandColors.ink,
+          secondary: BrandColors.clock,
           onSecondary: Colors.white,
-          secondaryContainer: const Color(0xFFE6F1FB),
-          onSecondaryContainer: BrandColors.navy,
-          tertiary: const Color(0xFF0E7490),
-          surface: BrandColors.mist,
-          onSurface: BrandColors.navy,
-          onSurfaceVariant: const Color(0xFF4A5B78),
+          secondaryContainer: const Color(0xFFE4E7E6),
+          onSecondaryContainer: BrandColors.ink,
+          tertiary: const Color(0xFF4C5557),
+          onTertiary: Colors.white,
+          surface: BrandColors.paper,
+          onSurface: BrandColors.ink,
+          onSurfaceVariant: const Color(0xFF5A6264),
           surfaceContainerLowest: Colors.white,
-          surfaceContainerLow: Colors.white,
-          surfaceContainer: const Color(0xFFF0F4FA),
-          surfaceContainerHigh: const Color(0xFFE9EFF7),
-          surfaceContainerHighest: const Color(0xFFE2E8F0),
-          outline: const Color(0xFF64748B),
-          outlineVariant: const Color(0xFFDCE4EF),
-          error: const Color(0xFFDC2626),
+          surfaceContainerLow: BrandColors.sheet,
+          surfaceContainer: const Color(0xFFEBEDEC),
+          surfaceContainerHigh: const Color(0xFFE4E7E6),
+          surfaceContainerHighest: const Color(0xFFDCE0DF),
+          outline: const Color(0xFF6E7678),
+          outlineVariant: const Color(0xFFD9DCDB),
+          error: const Color(0xFFB3301F),
           onError: Colors.white,
-          errorContainer: const Color(0xFFFEE2E2),
-          onErrorContainer: const Color(0xFF7F1D1D),
-          inverseSurface: BrandColors.navy,
+          errorContainer: const Color(0xFFF7E0DB),
+          onErrorContainer: const Color(0xFF6E1B10),
+          inverseSurface: BrandColors.ink,
           onInverseSurface: Colors.white,
-          shadow: BrandColors.navy,
+          shadow: Colors.black,
         );
 
   final typography = Typography.material2021(platform: TargetPlatform.android);
@@ -301,25 +206,36 @@ ThemeData buildAppTheme(Brightness brightness) {
     bodyColor: scheme.onSurface,
     displayColor: scheme.onSurface,
   );
+  TextStyle? t(
+    TextStyle? style,
+    double size,
+    FontWeight weight,
+    double height,
+  ) => style?.copyWith(
+    fontSize: size,
+    fontWeight: weight,
+    height: height,
+    letterSpacing: 0,
+  );
+  const bold = FontWeight.w700;
+  const semi = FontWeight.w600;
+  const regular = FontWeight.w400;
   final text = baseText.copyWith(
-    displaySmall: baseText.displaySmall?.copyWith(
-      fontWeight: FontWeight.w800,
-      letterSpacing: -0.5,
-    ),
-    headlineMedium: baseText.headlineMedium?.copyWith(
-      fontWeight: FontWeight.w800,
-      letterSpacing: -0.3,
-    ),
-    headlineSmall: baseText.headlineSmall?.copyWith(
-      fontWeight: FontWeight.w700,
-      letterSpacing: -0.2,
-    ),
-    titleLarge: baseText.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-    titleMedium: baseText.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-    titleSmall: baseText.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-    labelLarge: baseText.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-    bodyMedium: baseText.bodyMedium?.copyWith(height: 1.45),
-    bodyLarge: baseText.bodyLarge?.copyWith(height: 1.45),
+    // The clock.
+    displayLarge: t(baseText.displayLarge, 64, bold, 1.05),
+    displayMedium: t(baseText.displayMedium, 48, bold, 1.1),
+    displaySmall: t(baseText.displaySmall, 38, bold, 1.15),
+    headlineMedium: t(baseText.headlineMedium, 28, bold, 1.3),
+    headlineSmall: t(baseText.headlineSmall, 23, bold, 1.35),
+    titleLarge: t(baseText.titleLarge, 20, bold, 1.4),
+    titleMedium: t(baseText.titleMedium, 16, semi, 1.45),
+    titleSmall: t(baseText.titleSmall, 14.5, semi, 1.45),
+    bodyLarge: t(baseText.bodyLarge, 16, regular, 1.55),
+    bodyMedium: t(baseText.bodyMedium, 14.5, regular, 1.55),
+    bodySmall: t(baseText.bodySmall, 13, regular, 1.5),
+    labelLarge: t(baseText.labelLarge, 14.5, semi, 1.4),
+    labelMedium: t(baseText.labelMedium, 13, FontWeight.w500, 1.4),
+    labelSmall: t(baseText.labelSmall, 12, FontWeight.w500, 1.4),
   );
 
   final buttonShape = RoundedRectangleBorder(
@@ -340,18 +256,17 @@ ThemeData buildAppTheme(Brightness brightness) {
     visualDensity: VisualDensity.standard,
     extensions: [brand],
     appBarTheme: AppBarTheme(
-      // One navy band across the whole app; pages sit under it.
-      backgroundColor: BrandColors.ink2,
-      foregroundColor: Colors.white,
+      // The bar is the page itself: no band.
+      backgroundColor: scheme.surface,
+      foregroundColor: scheme.onSurface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      systemOverlayStyle: SystemUiOverlayStyle.light,
-      titleTextStyle: text.titleLarge?.copyWith(
-        fontWeight: FontWeight.w700,
-        color: Colors.white,
-      ),
+      systemOverlayStyle: dark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
+      titleTextStyle: text.headlineSmall,
     ),
     cardTheme: CardThemeData(
       elevation: 0,
@@ -360,7 +275,6 @@ ThemeData buildAppTheme(Brightness brightness) {
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.l),
-        side: BorderSide(color: brand.cardBorder),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -376,7 +290,7 @@ ThemeData buildAppTheme(Brightness brightness) {
         minimumSize: const Size(64, 52),
         shape: buttonShape,
         foregroundColor: scheme.primary,
-        side: BorderSide(color: scheme.primary.withValues(alpha: 0.35)),
+        side: BorderSide(color: scheme.outline.withValues(alpha: 0.6)),
         textStyle: text.labelLarge,
         padding: const EdgeInsets.symmetric(horizontal: 16),
       ),
@@ -394,8 +308,8 @@ ThemeData buildAppTheme(Brightness brightness) {
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: scheme.primary,
       foregroundColor: scheme.onPrimary,
-      elevation: 4,
-      highlightElevation: 6,
+      elevation: 0,
+      highlightElevation: 0,
       extendedTextStyle: text.labelLarge?.copyWith(fontSize: 15),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.l),
@@ -403,7 +317,7 @@ ThemeData buildAppTheme(Brightness brightness) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: dark ? BrandColors.nightRaised : const Color(0xFFF4F7FC),
+      fillColor: scheme.surfaceContainerLow,
       contentPadding: const EdgeInsetsDirectional.symmetric(
         horizontal: 16,
         vertical: 16,
@@ -423,10 +337,19 @@ ThemeData buildAppTheme(Brightness brightness) {
       suffixIconColor: scheme.onSurfaceVariant,
     ),
     chipTheme: ChipThemeData(
-      shape: const StadiumBorder(),
-      side: BorderSide(color: brand.cardBorder),
-      backgroundColor: scheme.surfaceContainerLow,
-      labelStyle: text.labelMedium?.copyWith(fontWeight: FontWeight.w600),
+      shape: buttonShape,
+      side: BorderSide(color: brand.rule),
+      backgroundColor: scheme.surface,
+      selectedColor: scheme.primary,
+      showCheckmark: false,
+      labelStyle: text.labelMedium?.copyWith(
+        fontWeight: FontWeight.w600,
+        color: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? scheme.onPrimary
+              : scheme.onSurface,
+        ),
+      ),
     ),
     listTileTheme: ListTileThemeData(
       minTileHeight: 56,
@@ -435,22 +358,25 @@ ThemeData buildAppTheme(Brightness brightness) {
         borderRadius: BorderRadius.circular(Radii.l),
       ),
     ),
-    tabBarTheme: const TabBarThemeData(
-      // Tabs always sit on the navy band.
-      labelColor: Colors.white,
-      unselectedLabelColor: Color(0xFFA9B9D3),
-      indicatorColor: BrandColors.glowCyan,
+    tabBarTheme: TabBarThemeData(
+      labelColor: scheme.onSurface,
+      unselectedLabelColor: scheme.onSurfaceVariant,
+      labelStyle: text.titleSmall,
+      unselectedLabelStyle: text.titleSmall?.copyWith(
+        fontWeight: FontWeight.w400,
+      ),
+      indicatorColor: scheme.onSurface,
       indicatorSize: TabBarIndicatorSize.label,
-      dividerColor: Colors.transparent,
+      dividerColor: brand.rule,
     ),
     dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1),
     navigationBarTheme: NavigationBarThemeData(
-      height: 72,
+      height: 64,
       elevation: 0,
-      backgroundColor: dark ? BrandColors.nightCard : Colors.white,
+      backgroundColor: scheme.surface,
       surfaceTintColor: Colors.transparent,
       shadowColor: Colors.transparent,
-      indicatorColor: dark ? const Color(0xFF1C3D6E) : const Color(0xFFDCEBFC),
+      indicatorColor: Colors.transparent,
       indicatorShape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.m),
       ),
@@ -465,10 +391,10 @@ ThemeData buildAppTheme(Brightness brightness) {
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
         (states) => text.labelSmall?.copyWith(
-          fontSize: 11.5,
+          fontSize: 12,
           fontWeight: states.contains(WidgetState.selected)
-              ? FontWeight.w800
-              : FontWeight.w500,
+              ? FontWeight.w700
+              : FontWeight.w400,
           color: states.contains(WidgetState.selected)
               ? scheme.primary
               : scheme.onSurfaceVariant,
@@ -476,7 +402,7 @@ ThemeData buildAppTheme(Brightness brightness) {
       ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: dark ? BrandColors.nightCard : Colors.white,
+      backgroundColor: scheme.surfaceContainerLow,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
       dragHandleColor: scheme.outlineVariant,
@@ -485,7 +411,7 @@ ThemeData buildAppTheme(Brightness brightness) {
       ),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: dark ? BrandColors.nightCard : Colors.white,
+      backgroundColor: scheme.surfaceContainerLow,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.xl),
@@ -495,21 +421,21 @@ ThemeData buildAppTheme(Brightness brightness) {
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: dark ? const Color(0xFFE6EEF8) : BrandColors.navy,
+      backgroundColor: scheme.inverseSurface,
       contentTextStyle: text.bodyMedium?.copyWith(
-        color: dark ? BrandColors.navy : Colors.white,
+        color: scheme.onInverseSurface,
       ),
-      actionTextColor: dark ? BrandColors.blue : const Color(0xFF7CC0FF),
+      actionTextColor: scheme.onInverseSurface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.m),
       ),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       color: scheme.primary,
-      refreshBackgroundColor: dark ? BrandColors.nightRaised : Colors.white,
+      refreshBackgroundColor: scheme.surfaceContainerLow,
     ),
     datePickerTheme: DatePickerThemeData(
-      backgroundColor: dark ? BrandColors.nightCard : Colors.white,
+      backgroundColor: scheme.surfaceContainerLow,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.xl),

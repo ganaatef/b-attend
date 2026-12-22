@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -27,8 +29,7 @@ class LanguageButton extends StatelessWidget {
   }
 }
 
-/// Full-width primary button with a minimum 56dp height: the blue
-/// gradient with a soft glow, like the web's primary buttons.
+/// Full-width primary button, at least 54dp high.
 class BigButton extends StatelessWidget {
   const BigButton({
     super.key,
@@ -49,7 +50,7 @@ class BigButton extends StatelessWidget {
       child: Semantics(
         button: true,
         enabled: !busy && onPressed != null,
-        child: GradientButton(
+        child: SolidButton(
           onPressed: busy ? null : onPressed,
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -58,14 +59,11 @@ class BigButton extends StatelessWidget {
                 const SizedBox(
                   width: 20,
                   height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: Colors.white,
-                  ),
+                  child: CircularProgressIndicator(strokeWidth: 2.5),
                 )
-              else
-                Icon(icon ?? Icons.arrow_forward, size: 22),
-              const SizedBox(width: Gap.s),
+              else if (icon != null)
+                Icon(icon, size: 20),
+              if (busy || icon != null) const SizedBox(width: Gap.s),
               Flexible(child: Text(label)),
             ],
           ),
@@ -89,7 +87,6 @@ class ErrorBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.errorContainer,
         borderRadius: BorderRadius.circular(Radii.m),
-        border: Border.all(color: scheme.error.withValues(alpha: 0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -120,7 +117,7 @@ class ErrorBanner extends StatelessWidget {
   }
 }
 
-/// A request's status as a small tinted pill with a leading dot.
+/// A request's status: the word, in its colour.
 class StatusChip extends StatelessWidget {
   const StatusChip({super.key, required this.label, required this.color});
 
@@ -128,36 +125,25 @@ class StatusChip extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 10, 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: color,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Text(
+    label,
+    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+      color: readable(context, color),
+      fontWeight: FontWeight.w700,
+    ),
+  );
+}
+
+/// Lightens a state colour picked for paper so it still reads at night.
+Color readable(BuildContext context, Color color) {
+  if (Theme.of(context).brightness == Brightness.light) return color;
+  final hsl = HSLColor.fromColor(color);
+  return hsl.lightness >= 0.62
+      ? color
+      : hsl
+            .withLightness(0.7)
+            .withSaturation(math.min(hsl.saturation, 0.6))
+            .toColor();
 }
 
 /// Status colours shared by the requests screens; AA in both themes.

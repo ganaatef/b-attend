@@ -69,11 +69,11 @@ class DocumentPickerCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(Radii.m),
         border: Border.all(
-          color: warn ? Colors.amber.shade600 : scheme.outlineVariant,
+          color: warn ? BrandTheme.of(context).warning : scheme.outlineVariant,
         ),
-        color: warn ? Colors.amber.shade50 : scheme.surfaceContainerLow,
+        color: scheme.surfaceContainerLow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -105,12 +105,12 @@ class DocumentPickerCard extends StatelessWidget {
                   picked.name.toLowerCase().endsWith('.pdf')
                       ? Icons.picture_as_pdf
                       : Icons.image_outlined,
-                  color: Colors.green.shade700,
+                  color: BrandTheme.of(context).success,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '${l.docAttached} · ${picked.name}',
+                    '${l.docAttached}${l.comma}${picked.name}',
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),

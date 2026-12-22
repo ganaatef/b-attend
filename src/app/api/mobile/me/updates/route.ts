@@ -5,13 +5,16 @@ import { TASK_NOTIFICATION_EVENTS } from "@/lib/tasks/service";
 import { requireMobileEmployee } from "@/lib/auth/mobile";
 
 const WINDOW_DAYS = 30;
+const MANAGER_EVENTS = ["LEAVE_REQUESTED", "MISSION_REQUESTED", "ADVANCE_REQUESTED", "OVERTIME_REQUESTED", "SHIFT_SWAP_TO_APPROVE", "OVERTIME_AWAITING_HR", "CLOCK_OUT_REQUESTED", "DEVICE_REQUESTED", "DEVICE_MISUSE", "PENALTY_REQUESTED", "INVESTIGATION_REFERRED", "INVESTIGATION_ANSWERED"];
 const CASE_EVENTS = ["INVESTIGATION_OPENED", "INVESTIGATION_QUESTION", "INVESTIGATION_CLOSED", "EMPLOYEE_SUSPENDED", "PENALTY_STATEMENT_ASKED", "DEVICE_APPROVED", "DEVICE_REJECTED"] as const;
 
 type Update = {
   id: string;
-  kind: "LEAVE" | "MISSION" | "ADVANCE" | "WARNING" | "TRAINING" | "ASSET" | "OVERTIME" | "ANNOUNCEMENT" | "TASK" | "CASE";
+  kind: "LEAVE" | "MISSION" | "ADVANCE" | "WARNING" | "TRAINING" | "ASSET" | "OVERTIME" | "ANNOUNCEMENT" | "TASK" | "CASE" | "MANAGER";
   /** Tasks: the task to open. */
   taskId?: string;
+  /** Tasks: the reader manages it (opens the team task, not "my task"). */
+  team?: boolean;
   status: string;
   at: Date;
   title: string | null;
@@ -34,7 +37,7 @@ export async function GET(request: NextRequest) {
   const employeeId = context.employee.id;
   const since = new Date(Date.now() - WINDOW_DAYS * 24 * 3600_000);
 
-  const [leaves, missions, advances, warnings, training, assets, overtime, announcements, taskNotes, caseNotes] = await Promise.all([
+  const [leaves, missions, advances, warnings, training, assets, overtime, announcements, taskNotes, managerNotes, caseNotes] = await Promise.all([
     db.leaveRequest.findMany({
       where: { companyId, employeeId, OR: [{ approvedAt: { gte: since } }, { rejectedAt: { gte: since } }] },
       select: { id: true, status: true, approvedAt: true, rejectedAt: true, startDate: true, leaveType: { select: { name: true } } },
@@ -77,7 +80,12 @@ export async function GET(request: NextRequest) {
     }),
     db.notification.findMany({
       where: { companyId, userId: context.user.id, eventType: { in: [...TASK_NOTIFICATION_EVENTS] }, channel: "IN_APP", createdAt: { gte: since } },
-      select: { id: true, title: true, body: true, eventType: true, createdAt: true },
+      select: { id: true, title: true, body: true, eventType: true, link: true, createdAt: true },
+      orderBy: { createdAt: "desc" }, take: 50,
+    }),
+    db.notification.findMany({
+      where: { companyId, userId: context.user.id, eventType: { in: MANAGER_EVENTS }, channel: "IN_APP", createdAt: { gte: since } },
+      select: { id: true, title: true, eventType: true, createdAt: true },
       orderBy: { createdAt: "desc" }, take: 50,
     }),
     // Investigations, penalties and phone decisions about the employee.
@@ -98,7 +106,9 @@ export async function GET(request: NextRequest) {
 
   const updates: Update[] = [
     // status = the event (TASK_ASSIGNED, TASK_APPROVED…), body = the reviewer's comment.
-    ...taskNotes.map((item) => ({ id: "task:" + item.id, kind: "TASK" as const, status: item.eventType ?? "TASK", at: item.createdAt, title: item.title, ...(() => { const parsed = taskIdOf(item.body); return { taskId: parsed.taskId, body: parsed.comment }; })() })),
+    ...taskNotes.map((item) => ({ id: "task:" + item.id, kind: "TASK" as const, status: item.eventType ?? "TASK", at: item.createdAt, title: item.title, team: Boolean(item.link?.startsWith("/tasks/")), ...(() => { const parsed = taskIdOf(item.body); return { taskId: parsed.taskId, body: parsed.comment }; })() })),
+    // Requests and alerts for whoever manages people; the title is the employee.
+    ...managerNotes.map((item) => ({ id: "manager:" + item.id, kind: "MANAGER" as const, status: item.eventType ?? "", at: item.createdAt, title: /^[A-Z_]+$/.test(item.title) ? null : item.title })),
     ...caseNotes.map((item) => ({ id: "case:" + item.id, kind: "CASE" as const, status: item.eventType ?? "CASE", at: item.createdAt, title: item.eventType?.startsWith("DEVICE_") ? null : item.title })),
     ...announcements.map((item) => ({ id: "announcement:" + item.id, kind: "ANNOUNCEMENT" as const, status: "PUBLISHED", at: item.createdAt, title: item.title, body: item.body })),
     ...leaves.map((l) => ({

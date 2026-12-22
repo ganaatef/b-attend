@@ -54,15 +54,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
             return ListView(
               padding: pagePadding(context),
               children: [
-                SectionHeader(l.historyTitle, icon: Icons.history),
+                SectionHeader(l.historyTitle),
                 if (punches.isEmpty)
-                  EmptyState(icon: Icons.fingerprint, message: l.noPunches)
+                  EmptyState(message: l.noPunches)
                 else
-                  for (final (index, punch) in punches.indexed)
-                    FadeSlideIn(
-                      index: index,
-                      child: _PunchCard(punch: punch, locale: locale),
-                    ),
+                  for (final punch in punches)
+                    _PunchCard(punch: punch, locale: locale),
               ],
             );
           },
@@ -84,25 +81,13 @@ class _PunchCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isIn = punch.type == PunchType.clockIn;
-    final tint = isIn ? scheme.primary : const Color(0xFFC2410C);
-    final iconColor = isIn
-        ? scheme.primary
-        : (theme.brightness == Brightness.dark
-              ? const Color(0xFFFDBA74)
-              : const Color(0xFFC2410C));
     return SurfaceCard(
       padding: const EdgeInsets.symmetric(horizontal: Gap.m, vertical: 14),
-      margin: const EdgeInsets.only(bottom: Gap.s + 2),
       child: Row(
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: tint.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(Radii.m),
-            ),
-            child: Icon(isIn ? Icons.login : Icons.logout, color: iconColor),
+          Icon(
+            isIn ? Icons.login : Icons.logout,
+            color: scheme.onSurfaceVariant,
           ),
           const SizedBox(width: Gap.m),
           Expanded(

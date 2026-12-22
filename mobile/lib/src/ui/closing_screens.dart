@@ -159,8 +159,7 @@ class _ClosingScreenState extends State<ClosingScreen> {
                     ),
                   ),
                   const SizedBox(height: Gap.s),
-                  if (rows.isEmpty)
-                    EmptyState(icon: Icons.task_alt, message: l.closingEmpty),
+                  if (rows.isEmpty) EmptyState(message: l.closingEmpty),
                   for (final row in rows)
                     Padding(
                       padding: const EdgeInsets.only(bottom: Gap.s),
@@ -188,14 +187,14 @@ class _ClosingScreenState extends State<ClosingScreen> {
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleMedium
-                                        ?.copyWith(fontWeight: FontWeight.w800),
+                                        ?.copyWith(fontWeight: FontWeight.w700),
                                   ),
                                   Text(
                                     [
-                                      '#${row.code}',
+                                      row.code,
                                       row.jobTitle,
                                       row.branch,
-                                    ].whereType<String>().join(' · '),
+                                    ].whereType<String>().join(l.comma),
                                     style: TextStyle(
                                       color: Theme.of(
                                         context,
@@ -327,7 +326,7 @@ class _ClosingEmployeeScreenState extends State<ClosingEmployeeScreen> {
         SnackBar(
           content: Text(
             result.failed > 0
-                ? '${l.closingSettled(result.ok)} · ${l.closingSomeFailed(result.failed)}'
+                ? '${l.closingSettled(result.ok)}${l.comma}${l.closingSomeFailed(result.failed)}'
                 : l.closingSettled(result.ok),
           ),
         ),
@@ -395,9 +394,7 @@ class _ClosingEmployeeScreenState extends State<ClosingEmployeeScreen> {
     ClosingDetail data,
   ) {
     if (data.absentDays.isEmpty) {
-      return Center(
-        child: EmptyState(icon: Icons.task_alt, message: l.closingNoAbsences),
-      );
+      return Center(child: EmptyState(message: l.closingNoAbsences));
     }
     final all = _selected.length == data.absentDays.length;
     return Column(
@@ -496,7 +493,7 @@ class _ClosingEmployeeScreenState extends State<ClosingEmployeeScreen> {
         padding: pagePadding(context),
         children: [
           if (data.requests.isEmpty && waiting.isEmpty)
-            EmptyState(icon: Icons.task_alt, message: l.closingNoRequests),
+            EmptyState(message: l.closingNoRequests),
           for (final item in data.requests)
             Padding(
               padding: const EdgeInsets.only(bottom: Gap.s),
@@ -529,7 +526,7 @@ class _ClosingEmployeeScreenState extends State<ClosingEmployeeScreen> {
                         TimeOfDay.fromDateTime(m.clockIn!).format(context),
                       ),
                     l.closingMissingOutWaiting,
-                  ].join(' · '),
+                  ].join(l.comma),
                 ),
               ),
           ],

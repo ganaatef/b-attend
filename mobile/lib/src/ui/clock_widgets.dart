@@ -1,151 +1,101 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
-import 'fx.dart';
-import 'messages.dart';
 import 'theme.dart';
 
 /// Where the employee was against the branch geofence. Only the server
 /// knows this, from a punch; before one there is nothing to show.
 enum GeofenceStatus { unknown, inside, outside }
 
-/// Runs a [AppMotion.pulseCount]-times pulse on [controller] unless the
-/// system asks for reduced motion. Never loops forever, so screens settle.
-void _startPulse(BuildContext context, AnimationController controller) {
-  if (AppMotion.reduced(context)) {
-    controller.value = 0;
-    return;
-  }
-  controller
-    ..value = 0
-    ..repeat(count: AppMotion.pulseCount);
-}
-
-/// A drawn map (no tiles) with the branch geofence, the branch pin and,
-/// when a punch told us, where the employee was.
-class GeofenceMap extends StatefulWidget {
-  const GeofenceMap({
+/// The day as a ruler: an hour per tick, the shift as an open band, the hours
+/// worked filled in, and a needle at the present minute. It reads in the
+/// direction of the language, like the rest of the page.
+class DayRuler extends StatelessWidget {
+  const DayRuler({
     super.key,
-    required this.status,
+    required this.now,
     required this.semanticLabel,
+    this.shiftStart,
+    this.shiftEnd,
+    this.clockIn,
+    this.clockOut,
   });
 
-  final GeofenceStatus status;
+  final DateTime now;
+  final DateTime? shiftStart;
+  final DateTime? shiftEnd;
+  final DateTime? clockIn;
+
+  /// Null while still on the clock: the band runs up to [now].
+  final DateTime? clockOut;
 
   /// Read by screen readers in place of the drawing.
   final String semanticLabel;
 
-  @override
-  State<GeofenceMap> createState() => _GeofenceMapState();
-}
-
-class _GeofenceMapState extends State<GeofenceMap>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: AppMotion.pulse,
-  );
-  bool _started = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_started) {
-      _started = true;
-      _startPulse(context, _pulse);
-    } else if (AppMotion.reduced(context) && _pulse.isAnimating) {
-      _pulse
-        ..stop()
-        ..value = 0;
+  /// First and last hour drawn: the whole day without a shift, otherwise the
+  /// shift and what was worked with an hour either side.
+  static (DateTime, DateTime) window({
+    required DateTime now,
+    DateTime? shiftStart,
+    DateTime? shiftEnd,
+    DateTime? clockIn,
+    DateTime? clockOut,
+  }) {
+    final midnight = DateTime(now.year, now.month, now.day);
+    if (shiftStart == null && clockIn == null) {
+      return (midnight, midnight.add(const Duration(hours: 24)));
     }
-  }
-
-  @override
-  void didUpdateWidget(GeofenceMap oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.status != widget.status) _startPulse(context, _pulse);
-  }
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
+    final marks = [now, ?shiftStart, ?shiftEnd, ?clockIn, ?clockOut]..sort();
+    final first = marks.first.subtract(const Duration(hours: 1));
+    final last = marks.last.add(const Duration(hours: 1));
+    return (
+      DateTime(first.year, first.month, first.day, first.hour),
+      DateTime(last.year, last.month, last.day, last.hour + 1),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final brand = BrandTheme.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final dotColor = switch (widget.status) {
-      GeofenceStatus.outside => brand.warning,
-      _ => BrandColors.glowBlue,
-    };
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final (from, to) = window(
+      now: now,
+      shiftStart: shiftStart,
+      shiftEnd: shiftEnd,
+      clockIn: clockIn,
+      clockOut: clockOut,
+    );
     return Semantics(
-      key: Key('geofence.${widget.status.name}'),
+      key: const Key('home.ruler'),
       image: true,
-      label: widget.semanticLabel,
-      child: ExcludeSemantics(
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(18),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: brand.map,
-              border: Border.all(color: brand.cardBorder),
-              borderRadius: BorderRadius.circular(18),
+      label: semanticLabel,
+      child: SizedBox(
+        height: 46 + MediaQuery.textScalerOf(context).scale(18),
+        width: double.infinity,
+        child: CustomPaint(
+          painter: _DayRulerPainter(
+            from: from,
+            to: to,
+            now: now,
+            shift: shiftStart == null || shiftEnd == null
+                ? null
+                : (shiftStart!, shiftEnd!),
+            worked: clockIn == null ? null : (clockIn!, clockOut ?? now),
+            rtl: Directionality.of(context) == TextDirection.rtl,
+            hour: DateFormat.j(
+              Localizations.localeOf(context).toLanguageTag(),
+            ).format,
+            label: theme.textTheme.labelSmall!.copyWith(
+              color: scheme.onSurfaceVariant,
             ),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final size = constraints.biggest;
-                final radius = math.min(size.width, size.height) * 0.36;
-                return Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    CustomPaint(
-                      painter: _StreetsPainter(
-                        grid: brand.mapLines,
-                        road: dark
-                            ? const Color(0x24FFFFFF)
-                            : const Color(0xE6FFFFFF),
-                        park: dark
-                            ? const Color(0x3334D399)
-                            : const Color(0xB3A7F3D0),
-                        water: dark
-                            ? const Color(0x3338BDF8)
-                            : const Color(0xCCBAE6FD),
-                      ),
-                    ),
-                    RepaintBoundary(
-                      child: CustomPaint(
-                        painter: _GeofencePainter(
-                          pulse: _pulse,
-                          radius: radius,
-                          color: scheme.primary,
-                        ),
-                      ),
-                    ),
-                    if (widget.status != GeofenceStatus.unknown)
-                      Center(
-                        child: Transform.translate(
-                          offset: widget.status == GeofenceStatus.inside
-                              ? Offset(radius * 0.45, radius * 0.4)
-                              : Offset(radius * 1.1, radius * 0.75),
-                          child: _UserDot(
-                            key: const Key('geofence.you'),
-                            color: dotColor,
-                          ),
-                        ),
-                      ),
-                    const Align(
-                      alignment: Alignment(0, -0.18),
-                      child: _BranchPin(),
-                    ),
-                  ],
-                );
-              },
-            ),
+            scaler: MediaQuery.textScalerOf(context),
+            tick: scheme.outline,
+            band: scheme.surfaceContainerHighest,
+            ink: scheme.onSurface,
+            needle: BrandTheme.of(context).now,
           ),
         ),
       ),
@@ -153,192 +103,114 @@ class _GeofenceMapState extends State<GeofenceMap>
   }
 }
 
-class _BranchPin extends StatelessWidget {
-  const _BranchPin();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 30,
-          height: 30,
-          decoration: BoxDecoration(
-            color: BrandColors.navy,
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 2),
-            boxShadow: [
-              BoxShadow(
-                color: BrandColors.navy.withValues(alpha: 0.4),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: const Icon(Icons.storefront, size: 16, color: Colors.white),
-        ),
-        Transform.translate(
-          offset: const Offset(0, -3),
-          child: Transform.rotate(
-            angle: math.pi / 4,
-            child: Container(width: 8, height: 8, color: BrandColors.navy),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _UserDot extends StatelessWidget {
-  const _UserDot({super.key, required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 14,
-      height: 14,
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 2.5),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.5),
-            blurRadius: 8,
-            spreadRadius: 2,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Roads, a park and a pond on a faint grid, like the web's `.ba-map`.
-class _StreetsPainter extends CustomPainter {
-  const _StreetsPainter({
-    required this.grid,
-    required this.road,
-    required this.park,
-    required this.water,
+class _DayRulerPainter extends CustomPainter {
+  const _DayRulerPainter({
+    required this.from,
+    required this.to,
+    required this.now,
+    required this.shift,
+    required this.worked,
+    required this.rtl,
+    required this.hour,
+    required this.label,
+    required this.scaler,
+    required this.tick,
+    required this.band,
+    required this.ink,
+    required this.needle,
   });
 
-  final Color grid;
-  final Color road;
-  final Color park;
-  final Color water;
+  final DateTime from;
+  final DateTime to;
+  final DateTime now;
+  final (DateTime, DateTime)? shift;
+  final (DateTime, DateTime)? worked;
+  final bool rtl;
+  final String Function(DateTime) hour;
+  final TextStyle label;
+  final TextScaler scaler;
+  final Color tick;
+  final Color band;
+  final Color ink;
+  final Color needle;
+
+  static const _top = 6.0;
+  static const _bar = 22.0;
+  static const _base = _top + _bar + 12;
 
   @override
   void paint(Canvas canvas, Size size) {
-    GridPainter(color: grid, cell: 16).paint(canvas, size);
-    final w = size.width;
-    final h = size.height;
-    final blocks = Paint()..color = park;
-    canvas.drawRRect(
-      RRect.fromLTRBR(
-        w * 0.06,
-        h * 0.06,
-        w * 0.3,
-        h * 0.24,
-        const Radius.circular(6),
-      ),
-      blocks,
-    );
-    canvas.drawRRect(
-      RRect.fromLTRBR(
-        w * 0.7,
-        h * 0.78,
-        w * 0.94,
-        h * 0.93,
-        const Radius.circular(6),
-      ),
-      Paint()..color = water,
-    );
-    final roads = Paint()
-      ..color = road
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(
-      Offset(-w * 0.1, h * 0.42),
-      Offset(w * 1.1, h * 0.2),
-      roads..strokeWidth = 9,
-    );
-    canvas.drawLine(
-      Offset(w * 0.62, -h * 0.1),
-      Offset(w * 0.4, h * 1.1),
-      roads..strokeWidth = 8,
-    );
-    canvas.drawLine(
-      Offset(-w * 0.1, h * 0.8),
-      Offset(w * 1.1, h * 0.92),
-      roads..strokeWidth = 5,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_StreetsPainter oldDelegate) =>
-      oldDelegate.grid != grid ||
-      oldDelegate.road != road ||
-      oldDelegate.park != park ||
-      oldDelegate.water != water;
-}
-
-/// The geofence: a tinted disc with a dashed edge and two expanding rings.
-class _GeofencePainter extends CustomPainter {
-  _GeofencePainter({
-    required this.pulse,
-    required this.radius,
-    required this.color,
-  }) : super(repaint: pulse);
-
-  final Animation<double> pulse;
-  final double radius;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    // Two rings half a period apart; nothing drawn when the pulse rests.
-    if (pulse.value > 0 && pulse.value < 1) {
-      for (final phase in const [0.0, 0.5]) {
-        final t = (pulse.value + phase) % 1;
-        final ring = Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..color = color.withValues(alpha: 0.5 * (1 - t));
-        canvas.drawCircle(center, radius * (0.7 + 0.6 * t), ring);
-      }
+    final total = to.difference(from).inMinutes;
+    double x(DateTime at) {
+      final part = (at.difference(from).inMinutes / total).clamp(0.0, 1.0);
+      return size.width * (rtl ? 1 - part : part);
     }
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()..color = color.withValues(alpha: 0.1),
-    );
-    final edge = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..color = color.withValues(alpha: 0.7);
-    const dashes = 28;
-    const sweep = 2 * math.pi / dashes;
-    for (var i = 0; i < dashes; i++) {
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius),
-        i * sweep,
-        sweep * 0.55,
-        false,
-        edge,
+
+    void bar((DateTime, DateTime) span, Color color) {
+      final a = x(span.$1);
+      final b = x(span.$2);
+      canvas.drawRect(
+        Rect.fromLTRB(math.min(a, b), _top, math.max(a, b), _top + _bar),
+        Paint()..color = color,
       );
     }
+
+    if (shift != null) bar(shift!, band);
+    if (worked != null) bar(worked!, ink);
+
+    final hours = to.difference(from).inHours;
+    final every = hours > 16
+        ? 6
+        : hours > 8
+        ? 3
+        : 2;
+    final paint = Paint()
+      ..color = tick
+      ..strokeWidth = 1;
+    for (var i = 0; i <= hours; i++) {
+      final at = from.add(Duration(hours: i));
+      final major = at.hour % every == 0;
+      final dx = x(at).clamp(0.5, size.width - 0.5);
+      canvas.drawLine(
+        Offset(dx, _base - (major ? 9 : 5)),
+        Offset(dx, _base),
+        paint,
+      );
+      if (!major) continue;
+      final text = TextPainter(
+        text: TextSpan(text: hour(at), style: label),
+        textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+        textScaler: scaler,
+      )..layout();
+      text.paint(
+        canvas,
+        Offset(
+          (dx - text.width / 2).clamp(0.0, size.width - text.width),
+          _base + 3,
+        ),
+      );
+    }
+    canvas.drawLine(Offset(0, _base), Offset(size.width, _base), paint);
+    final dx = x(now);
+    canvas.drawRect(
+      Rect.fromLTRB(dx - 1.5, 0, dx + 1.5, _base),
+      Paint()..color = needle,
+    );
   }
 
   @override
-  bool shouldRepaint(_GeofencePainter oldDelegate) =>
-      oldDelegate.radius != radius || oldDelegate.color != color;
+  bool shouldRepaint(_DayRulerPainter old) =>
+      old.from != from ||
+      old.to != to ||
+      old.now != now ||
+      old.shift != shift ||
+      old.worked != worked ||
+      old.rtl != rtl ||
+      old.ink != ink ||
+      old.label != label;
 }
 
-/// "Inside / outside the branch area" under the map; neutral until a punch
-/// tells us.
+/// "Inside / outside the branch area"; neutral until a punch tells us.
 class GeofencePill extends StatelessWidget {
   const GeofencePill({super.key, required this.status, required this.label});
 
@@ -348,63 +220,43 @@ class GeofencePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final brand = BrandTheme.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final (icon, fg, bg) = switch (status) {
-      GeofenceStatus.inside => (
-        Icons.check_circle,
-        brand.onSuccessContainer,
-        brand.successContainer,
-      ),
-      GeofenceStatus.outside => (
-        Icons.wrong_location,
-        brand.onWarningContainer,
-        brand.warningContainer,
-      ),
+    final (icon, color) = switch (status) {
+      GeofenceStatus.inside => (Icons.check, brand.success),
+      GeofenceStatus.outside => (Icons.wrong_location_outlined, brand.warning),
       GeofenceStatus.unknown => (
-        Icons.my_location,
-        scheme.onPrimaryContainer,
-        scheme.primaryContainer,
+        Icons.place_outlined,
+        Theme.of(context).colorScheme.onSurfaceVariant,
       ),
     };
-    return AnimatedContainer(
-      key: const Key('geofence.pill'),
-      duration: AppMotion.reduced(context) ? Duration.zero : AppMotion.standard,
-      curve: AppMotion.standardCurve,
-      padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 12, 8),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(Radii.m),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 18, color: fg),
-          const SizedBox(width: Gap.s),
-          Expanded(
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: fg,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+    return Row(
+      key: Key('geofence.${status.name}'),
+      children: [
+        Icon(icon, size: 18, color: color),
+        const SizedBox(width: Gap.s),
+        Expanded(
+          child: Text(
+            label,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: color),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-/// The phone's time, updated on the minute.
-class LiveClock extends StatefulWidget {
-  const LiveClock({super.key, this.style});
+/// Rebuilds with the phone's time on every minute.
+class EveryMinute extends StatefulWidget {
+  const EveryMinute({super.key, required this.builder});
 
-  final TextStyle? style;
+  final Widget Function(BuildContext context, DateTime now) builder;
 
   @override
-  State<LiveClock> createState() => _LiveClockState();
+  State<EveryMinute> createState() => _EveryMinuteState();
 }
 
-class _LiveClockState extends State<LiveClock> {
+class _EveryMinuteState extends State<EveryMinute> {
   Timer? _timer;
   DateTime _now = DateTime.now();
 
@@ -437,19 +289,12 @@ class _LiveClockState extends State<LiveClock> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final locale = Localizations.localeOf(context).toLanguageTag();
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: AlignmentDirectional.centerStart,
-      child: Text(formatTime(locale, _now), style: widget.style, maxLines: 1),
-    );
-  }
+  Widget build(BuildContext context) => widget.builder(context, _now);
 }
 
-/// The big clock-in / clock-out button: brand gradient, glow, a few soft
-/// pulses when it appears or changes state, and a press scale.
-class ClockActionButton extends StatefulWidget {
+/// The clock-in / clock-out button, the largest thing on the page. In is the
+/// clock blue; out is plain ink, so the two never look alike.
+class ClockActionButton extends StatelessWidget {
   const ClockActionButton({
     super.key,
     required this.clockedIn,
@@ -464,211 +309,56 @@ class ClockActionButton extends StatefulWidget {
   final VoidCallback onPressed;
 
   @override
-  State<ClockActionButton> createState() => _ClockActionButtonState();
-}
-
-class _ClockActionButtonState extends State<ClockActionButton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: AppMotion.pulse,
-  );
-  bool _started = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_started) {
-      _started = true;
-      _startPulse(context, _pulse);
-    } else if (AppMotion.reduced(context) && _pulse.isAnimating) {
-      _pulse
-        ..stop()
-        ..value = 0;
-    }
-  }
-
-  @override
-  void didUpdateWidget(ClockActionButton oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.busy && _pulse.isAnimating) {
-      _pulse
-        ..stop()
-        ..value = 0;
-    } else if (oldWidget.clockedIn != widget.clockedIn ||
-        (oldWidget.busy && !widget.busy)) {
-      _startPulse(context, _pulse);
-    }
-  }
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final reduced = AppMotion.reduced(context);
-    final duration = reduced ? Duration.zero : AppMotion.emphasized;
-    final glow = widget.clockedIn
-        ? const Color(0xFFEA580C)
-        : BrandColors.glowBlue;
-    final gradient = widget.clockedIn
-        ? BrandTheme.clockOutGradient
-        : BrandTheme.primaryGradient;
-    final radius = BorderRadius.circular(Radii.xl);
-    final textStyle = Theme.of(context).textTheme.headlineSmall?.copyWith(
-      color: Colors.white,
-      fontWeight: FontWeight.w800,
-    );
-
-    final content = AnimatedSwitcher(
-      duration: duration,
-      switchInCurve: AppMotion.enterCurve,
-      transitionBuilder: (child, animation) => FadeTransition(
-        opacity: animation,
-        child: ScaleTransition(
-          scale: Tween<double>(begin: 0.85, end: 1).animate(animation),
-          child: child,
+    final scheme = Theme.of(context).colorScheme;
+    final (ground, text) = clockedIn
+        ? (scheme.primary, scheme.onPrimary)
+        : (BrandColors.clock, Colors.white);
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        enabled: !busy,
+        child: AnimatedContainer(
+          key: const Key('clock.button'),
+          duration: AppMotion.reduced(context)
+              ? Duration.zero
+              : AppMotion.standard,
+          curve: AppMotion.standardCurve,
+          constraints: const BoxConstraints(minHeight: 96),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: ground,
+            borderRadius: BorderRadius.circular(Radii.l),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: busy ? null : onPressed,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 96),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.all(Gap.l),
+                child: busy
+                    ? SizedBox(
+                        width: 28,
+                        height: 28,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 3,
+                          color: text,
+                        ),
+                      )
+                    : Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.headlineMedium?.copyWith(color: text),
+                      ),
+              ),
+            ),
+          ),
         ),
       ),
-      child: widget.busy
-          ? const SizedBox(
-              key: ValueKey('busy'),
-              width: 30,
-              height: 30,
-              child: CircularProgressIndicator(
-                strokeWidth: 3,
-                color: Colors.white,
-              ),
-            )
-          : Row(
-              key: ValueKey(widget.clockedIn),
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  widget.clockedIn ? Icons.logout : Icons.fingerprint,
-                  size: 34,
-                  color: Colors.white,
-                ),
-                const SizedBox(width: Gap.m),
-                Flexible(
-                  child: Text(
-                    widget.label,
-                    textAlign: TextAlign.center,
-                    style: textStyle,
-                  ),
-                ),
-              ],
-            ),
-    );
-
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned.fill(
-          child: IgnorePointer(
-            child: _PulseRings(pulse: _pulse, color: glow, radius: Radii.xl),
-          ),
-        ),
-        PressScale(
-          enabled: !widget.busy,
-          child: MergeSemantics(
-            child: Semantics(
-              button: true,
-              enabled: !widget.busy,
-              child: AnimatedContainer(
-                key: const Key('clock.button'),
-                duration: duration,
-                curve: AppMotion.standardCurve,
-                constraints: const BoxConstraints(minHeight: 96),
-                decoration: BoxDecoration(
-                  gradient: gradient,
-                  borderRadius: radius,
-                  border: Border.all(color: const Color(0x33FFFFFF)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: glow.withValues(alpha: widget.busy ? 0.25 : 0.55),
-                      blurRadius: 32,
-                      spreadRadius: -6,
-                      offset: const Offset(0, 12),
-                    ),
-                  ],
-                ),
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(
-                    borderRadius: radius,
-                    splashColor: Colors.white24,
-                    highlightColor: Colors.white10,
-                    onTap: widget.busy ? null : widget.onPressed,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 96),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Gap.xl,
-                          vertical: Gap.l,
-                        ),
-                        child: Center(child: content),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Soft rounded rings that grow out of the clock button and fade.
-class _PulseRings extends StatelessWidget {
-  const _PulseRings({
-    required this.pulse,
-    required this.color,
-    required this.radius,
-  });
-
-  final Animation<double> pulse;
-  final Color color;
-  final double radius;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: pulse,
-      builder: (context, _) {
-        final v = pulse.value;
-        if (v <= 0 || v >= 1) return const SizedBox.shrink();
-        return Stack(
-          clipBehavior: Clip.none,
-          fit: StackFit.expand,
-          children: [
-            for (final phase in const [0.0, 0.5])
-              Builder(
-                builder: (context) {
-                  final t = (v + phase) % 1;
-                  return Transform.scale(
-                    scaleX: 1 + 0.06 * t,
-                    scaleY: 1 + 0.28 * t,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(radius),
-                        border: Border.all(
-                          color: color.withValues(alpha: 0.45 * (1 - t)),
-                          width: 2,
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-          ],
-        );
-      },
     );
   }
 }

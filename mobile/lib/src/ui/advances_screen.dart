@@ -101,30 +101,25 @@ class _AdvancesScreenState extends State<AdvancesScreen> {
     return ListView(
       padding: pagePadding(context, bottom: 96),
       children: [
-        FadeSlideIn(
-          child: !overview.canRequest
-              ? ErrorBanner(
-                  key: const Key('advances.unavailable'),
-                  message: l.errAdvancesUnavailable,
-                )
-              : _AllowanceCard(overview: overview),
-        ),
+        !overview.canRequest
+            ? ErrorBanner(
+                key: const Key('advances.unavailable'),
+                message: l.errAdvancesUnavailable,
+              )
+            : _AllowanceCard(overview: overview),
         const SizedBox(height: Gap.xl),
-        SectionHeader(l.myAdvances, icon: Icons.receipt_long_outlined),
+        SectionHeader(l.myAdvances),
         if (overview.advances.isEmpty)
-          EmptyState(icon: Icons.savings_outlined, message: l.noAdvances)
+          EmptyState(message: l.noAdvances)
         else
-          for (final (index, advance) in overview.advances.indexed)
-            FadeSlideIn(
-              index: index + 1,
-              child: _AdvanceCard(advance: advance),
-            ),
+          for (final advance in overview.advances)
+            _AdvanceCard(advance: advance),
       ],
     );
   }
 }
 
-/// What the employee can ask for now, on the brand gradient.
+/// What the employee can ask for now.
 class _AllowanceCard extends StatelessWidget {
   const _AllowanceCard({required this.overview});
 
@@ -133,92 +128,36 @@ class _AllowanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final text = Theme.of(context).textTheme;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     final max = overview.maxAmount;
-    const onGradient = Colors.white;
-    const onGradientMuted = Color(0xFFDCEBFF);
-    return Container(
+    return Padding(
       key: const Key('advances.allowance'),
-      padding: const EdgeInsets.all(Gap.xl),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: AlignmentDirectional.topStart,
-          end: AlignmentDirectional.bottomEnd,
-          colors: [BrandColors.navy, BrandColors.blueDeep, BrandColors.blue],
-        ),
-        borderRadius: BorderRadius.circular(Radii.l),
-        boxShadow: [
-          BoxShadow(
-            color: BrandColors.glowBlue.withValues(alpha: 0.4),
-            blurRadius: 30,
-            spreadRadius: -10,
-            offset: const Offset(0, 14),
-          ),
-        ],
-      ),
-      child: Row(
+      padding: const EdgeInsets.only(bottom: Gap.l),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (max == null)
-                  Text(
-                    l.advancesNoLimit,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: onGradient,
-                    ),
-                  )
-                else if (max <= 0)
-                  Text(
-                    l.advancesNoneAvailable,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: onGradient,
-                    ),
-                  )
-                else ...[
-                  Text(
-                    l.advancesAvailableTitle,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: onGradientMuted,
-                    ),
-                  ),
-                  const SizedBox(height: Gap.xs),
-                  Text(
-                    formatMoney(l, max, overview.currency),
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      color: onGradient,
-                    ),
-                  ),
-                ],
-                if (overview.outstanding > 0) ...[
-                  const SizedBox(height: Gap.s),
-                  Text(
-                    l.advancesOutstanding(
-                      formatMoney(l, overview.outstanding, overview.currency),
-                    ),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: onGradientMuted,
-                    ),
-                  ),
-                ],
-              ],
+          if (max == null)
+            Text(l.advancesNoLimit, style: text.bodyLarge)
+          else if (max <= 0)
+            Text(l.advancesNoneAvailable, style: text.bodyLarge)
+          else ...[
+            Text(
+              l.advancesAvailableTitle,
+              style: text.bodyMedium?.copyWith(color: muted),
             ),
-          ),
-          const SizedBox(width: Gap.m),
-          ExcludeSemantics(
-            child: Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(Radii.m),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+            Text(
+              formatMoney(l, max, overview.currency),
+              style: text.displaySmall,
+            ),
+          ],
+          if (overview.outstanding > 0)
+            Text(
+              l.advancesOutstanding(
+                formatMoney(l, overview.outstanding, overview.currency),
               ),
-              child: const Icon(Icons.payments_outlined, color: onGradient),
+              style: text.bodyMedium?.copyWith(color: muted),
             ),
-          ),
         ],
       ),
     );

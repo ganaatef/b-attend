@@ -107,12 +107,7 @@ class _MyDocumentsScreenState extends State<MyDocumentsScreen> {
               .whereType<Map<String, dynamic>>()
               .toList();
           if (docs.isEmpty) {
-            return Center(
-              child: EmptyState(
-                icon: Icons.folder_open_outlined,
-                message: l.myDocumentsEmpty,
-              ),
-            );
+            return Center(child: EmptyState(message: l.myDocumentsEmpty));
           }
           return RefreshIndicator(
             onRefresh: _reload,

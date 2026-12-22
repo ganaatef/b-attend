@@ -328,7 +328,7 @@ String formatDate(String locale, DateTime? value) =>
 
 String formatDateTime(String locale, DateTime? value) => value == null
     ? '—'
-    : '${DateFormat.MMMd(locale).format(value)} · ${DateFormat.jm(locale).format(value)}';
+    : '${DateFormat.MMMd(locale).format(value)}${locale.startsWith('ar') ? '، ' : ', '}${DateFormat.jm(locale).format(value)}';
 
 /// 2.0 -> "2", 1.5 -> "1.5".
 String formatDays(double value) => value == value.roundToDouble()

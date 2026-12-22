@@ -4,7 +4,6 @@ import 'package:battend_staff/src/clock/clock_service.dart';
 import 'package:battend_staff/src/locale_controller.dart';
 import 'package:battend_staff/src/ui/app.dart';
 import 'package:battend_staff/src/ui/clock_widgets.dart';
-import 'package:battend_staff/src/ui/fx.dart';
 import 'package:battend_staff/src/ui/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,15 +21,6 @@ Widget themed(Widget child, {bool reduceMotion = false}) => MaterialApp(
     child: app!,
   ),
   home: Scaffold(body: Center(child: child)),
-);
-
-Widget map(GeofenceStatus status, {bool reduceMotion = false}) => themed(
-  SizedBox(
-    width: 128,
-    height: 128,
-    child: GeofenceMap(status: status, semanticLabel: 'Branch area'),
-  ),
-  reduceMotion: reduceMotion,
 );
 
 Widget clockButton({
@@ -109,69 +99,44 @@ Future<void> pumpHome(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  group('GeofenceMap', () {
-    testWidgets('shows no position before any punch', (tester) async {
-      await tester.pumpWidget(map(GeofenceStatus.unknown));
-      await tester.pumpAndSettle();
+  group('DayRuler', () {
+    final now = DateTime(2026, 12, 19, 14, 20);
 
-      expect(find.byKey(const Key('geofence.unknown')), findsOneWidget);
-      expect(find.byKey(const Key('geofence.you')), findsNothing);
+    test('shows the whole day when there is no shift', () {
+      final (from, to) = DayRuler.window(now: now);
+      expect(from, DateTime(2026, 12, 19));
+      expect(to, DateTime(2026, 12, 20));
     });
 
-    testWidgets('places the employee inside or outside the area', (
-      tester,
-    ) async {
-      await tester.pumpWidget(map(GeofenceStatus.inside));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('geofence.inside')), findsOneWidget);
-      final center = tester.getCenter(find.byType(GeofenceMap));
-      final inside = tester.getCenter(find.byKey(const Key('geofence.you')));
-
-      await tester.pumpWidget(map(GeofenceStatus.outside));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('geofence.outside')), findsOneWidget);
-      final outside = tester.getCenter(find.byKey(const Key('geofence.you')));
-
-      // The ring's radius is 0.36 of the 128dp map: about 46dp.
-      expect((inside - center).distance, lessThan(46));
-      expect((outside - center).distance, greaterThan(46));
-      expect(
-        tester.getRect(find.byType(GeofenceMap)).contains(outside),
-        isTrue,
+    test('shows the shift with an hour either side', () {
+      final (from, to) = DayRuler.window(
+        now: now,
+        shiftStart: DateTime(2026, 12, 19, 9),
+        shiftEnd: DateTime(2026, 12, 19, 17),
       );
+      expect(from, DateTime(2026, 12, 19, 8));
+      expect(to, DateTime(2026, 12, 19, 19));
+    });
+
+    test('keeps the present minute in view before a late shift', () {
+      final (from, _) = DayRuler.window(
+        now: now,
+        shiftStart: DateTime(2026, 12, 19, 18),
+        shiftEnd: DateTime(2026, 12, 20, 2),
+      );
+      expect(from.isBefore(now), isTrue);
     });
 
     testWidgets('reads as one labelled image', (tester) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(map(GeofenceStatus.inside));
-      await tester.pumpAndSettle();
-
+      await tester.pumpWidget(
+        themed(DayRuler(now: now, semanticLabel: 'Shift 9 to 5')),
+      );
       expect(
-        tester.getSemantics(find.byKey(const Key('geofence.inside'))),
-        matchesSemantics(label: 'Branch area', isImage: true),
+        tester.getSemantics(find.byKey(const Key('home.ruler'))),
+        matchesSemantics(label: 'Shift 9 to 5', isImage: true),
       );
       handle.dispose();
-    });
-
-    testWidgets('pulses a few times, then rests', (tester) async {
-      await tester.pumpWidget(map(GeofenceStatus.unknown));
-      await tester.pump();
-      expect(tester.hasRunningAnimations, isTrue);
-
-      await tester.pump(AppMotion.pulse * AppMotion.pulseCount);
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(tester.hasRunningAnimations, isFalse);
-    });
-
-    testWidgets('does not move with reduced motion', (tester) async {
-      await tester.pumpWidget(map(GeofenceStatus.inside, reduceMotion: true));
-      await tester.pump();
-      expect(tester.hasRunningAnimations, isFalse);
-
-      // Changing state does not start the pulse either.
-      await tester.pumpWidget(map(GeofenceStatus.outside, reduceMotion: true));
-      await tester.pump();
-      expect(tester.hasRunningAnimations, isFalse);
     });
   });
 
@@ -214,7 +179,7 @@ void main() {
       expect(taps, 0);
     });
 
-    testWidgets('pulses again after clocking in, then settles', (tester) async {
+    testWidgets('changes over after clocking in, then settles', (tester) async {
       await tester.pumpWidget(clockButton());
       await tester.pumpAndSettle();
       expect(tester.hasRunningAnimations, isFalse);
@@ -238,16 +203,6 @@ void main() {
       await tester.pump();
       expect(tester.hasRunningAnimations, isFalse);
       expect(find.text('Clock out'), findsOneWidget);
-    });
-  });
-
-  group('FadeSlideIn', () {
-    testWidgets('shows the child at once with reduced motion', (tester) async {
-      await tester.pumpWidget(
-        themed(const FadeSlideIn(child: Text('hi')), reduceMotion: true),
-      );
-      expect(find.byType(TweenAnimationBuilder<double>), findsNothing);
-      expect(find.text('hi'), findsOneWidget);
     });
   });
 

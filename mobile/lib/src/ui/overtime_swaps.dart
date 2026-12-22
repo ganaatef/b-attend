@@ -100,23 +100,16 @@ class _OvertimeScreenState extends State<OvertimeScreen> {
             padding: pagePadding(context),
             children: [
               if (!data.active)
-                EmptyState(
-                  icon: Icons.more_time_outlined,
-                  message: l.overtimeOff,
-                )
+                EmptyState(message: l.overtimeOff)
               else ...[
                 if (data.mode == 'AUTO')
                   Padding(
                     padding: const EdgeInsets.only(bottom: Gap.m),
                     child: Text(l.overtimeAuto),
                   ),
-                SectionHeader(l.overtimeCanAsk, icon: Icons.more_time_outlined),
+                SectionHeader(l.overtimeCanAsk),
                 if (data.eligibleDays.isEmpty)
-                  EmptyState(
-                    icon: Icons.check_circle_outline,
-                    message: l.overtimeNoDays,
-                    compact: true,
-                  )
+                  EmptyState(message: l.overtimeNoDays, compact: true)
                 else
                   for (final day in data.eligibleDays)
                     SurfaceCard(
@@ -128,7 +121,7 @@ class _OvertimeScreenState extends State<OvertimeScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              '${formatDate(locale, day.date)} · ${l.overtimeMinutes(day.minutes)}',
+                              '${formatDate(locale, day.date)}${l.comma}${l.overtimeMinutes(day.minutes)}',
                               style: Theme.of(context).textTheme.titleSmall,
                             ),
                           ),
@@ -140,7 +133,7 @@ class _OvertimeScreenState extends State<OvertimeScreen> {
                       ),
                     ),
                 const SizedBox(height: Gap.l),
-                SectionHeader(l.overtimeMyRequests, icon: Icons.history),
+                SectionHeader(l.overtimeMyRequests),
                 for (final r in data.requests)
                   SurfaceCard(
                     accent: _color(context, r),
@@ -148,7 +141,7 @@ class _OvertimeScreenState extends State<OvertimeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${formatDate(locale, r.date)} · ${l.overtimeMinutes(r.proposedMinutes ?? 0)}',
+                          '${formatDate(locale, r.date)}${l.comma}${l.overtimeMinutes(r.proposedMinutes ?? 0)}',
                           style: Theme.of(context).textTheme.titleSmall,
                         ),
                         const SizedBox(height: 4),
@@ -238,13 +231,11 @@ class _SwapsScreenState extends State<SwapsScreen> {
                 padding: pagePadding(context),
                 children: [
                   if (data.incoming.isEmpty && data.outgoing.isEmpty)
-                    EmptyState(icon: Icons.swap_horiz, message: l.swapsNone),
-                  if (data.incoming.isNotEmpty)
-                    SectionHeader(l.swapsIncoming, icon: Icons.call_received),
+                    EmptyState(message: l.swapsNone),
+                  if (data.incoming.isNotEmpty) SectionHeader(l.swapsIncoming),
                   for (final s in data.incoming)
                     _SwapCard(swap: s, incoming: true, onAction: _act),
-                  if (data.outgoing.isNotEmpty)
-                    SectionHeader(l.swapsOutgoing, icon: Icons.call_made),
+                  if (data.outgoing.isNotEmpty) SectionHeader(l.swapsOutgoing),
                   for (final s in data.outgoing)
                     _SwapCard(swap: s, incoming: false, onAction: _act),
                 ],
@@ -284,7 +275,7 @@ class _SwapCard extends StatelessWidget {
     final name = other?.display(arabic) ?? '';
     String shift(SwapShift? s) => s == null
         ? ''
-        : '${formatDate(locale, s.date)} · ${l.shiftTime(formatTime(locale, s.start), formatTime(locale, s.end))}';
+        : '${formatDate(locale, s.date)}${l.comma}${l.shiftTime(formatTime(locale, s.start), formatTime(locale, s.end))}';
     final title = swap.theirShift != null
         ? l.swapExchange(name)
         : incoming
@@ -381,10 +372,10 @@ Future<void> startShiftSwap(BuildContext context, ScheduleDay day) async {
             l.swapAskTitle,
             style: Theme.of(
               context,
-            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
           ),
           Text(
-            '${formatDate(locale, day.date)} · ${l.shiftTime(formatTime(locale, day.expectedStart), formatTime(locale, day.expectedEnd))}',
+            '${formatDate(locale, day.date)}${l.comma}${l.shiftTime(formatTime(locale, day.expectedStart), formatTime(locale, day.expectedEnd))}',
           ),
           const SizedBox(height: Gap.m),
           if (colleagues.isEmpty) Text(l.swapNoColleagues),
@@ -408,7 +399,7 @@ Future<void> startShiftSwap(BuildContext context, ScheduleDay day) async {
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.swap_horiz),
                   label: Text(
-                    '${formatDate(locale, s.date)} · ${l.shiftTime(formatTime(locale, s.start), formatTime(locale, s.end))}',
+                    '${formatDate(locale, s.date)}${l.comma}${l.shiftTime(formatTime(locale, s.start), formatTime(locale, s.end))}',
                   ),
                   onPressed: () => Navigator.pop(context, (
                     colleagueId: c.person.id,

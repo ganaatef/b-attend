@@ -564,6 +564,7 @@ export const auditActionLabelsAr: Record<string, string> = {
   USER_INVITATION_REVOKED: "إلغاء دعوة مستخدم",
   USER_INVITED: "دعوة مستخدم",
   USER_RESTORED: "إعادة تفعيل مستخدم",
+  USER_UNLOCKED: "فك قفل دخول مستخدم",
   USER_SUSPENDED: "إيقاف مستخدم",
   WARNING_ACKNOWLEDGED: "إقرار الموظف بالإنذار",
   WARNING_CANCELLED: "إلغاء إنذار",

@@ -191,14 +191,14 @@ class _SalaryScreenState extends State<SalaryScreen> {
                     Text(
                       formatMoney(l, view.net, view.currency),
                       style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.w800),
+                          ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),
               ),
               if (view.estimate)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: Gap.m),
+                  padding: const EdgeInsets.only(top: Gap.s),
                   child: Text(
                     l.salaryEstimateNote,
                     style: TextStyle(
@@ -265,19 +265,6 @@ class _Group extends StatelessWidget {
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
-          leading: Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(
-              positive
-                  ? Icons.add_box_outlined
-                  : Icons.indeterminate_check_box_outlined,
-              color: color,
-            ),
-          ),
           title: Text(title, style: Theme.of(context).textTheme.titleMedium),
           trailing: Text(
             formatMoney(l, total, currency),
