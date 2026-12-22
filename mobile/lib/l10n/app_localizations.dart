@@ -5146,6 +5146,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Suspended with full pay until {date}'**
   String investigationSuspended(String date);
+
+  /// No description provided for @periodRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String periodRange(String from, String to);
 }
 
 class _AppLocalizationsDelegate

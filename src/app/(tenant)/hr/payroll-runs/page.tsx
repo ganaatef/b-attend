@@ -15,6 +15,9 @@ import { StatCard, StatGrid } from "@/components/app/StatCard";
 import { CheckCircle2 as CheckCircle2Icon, Eye as EyeIcon, FilePen as FilePenIcon, Layers as LayersIcon, Lock as LockIcon, XCircle as XCircleIcon } from "lucide-react";
 import { NoAccess } from "@/components/ui-empty/NoAccess";
 
+import { runPeriod } from "@/lib/hr/payroll-period";
+import { formatDayKey } from "@/lib/time/tenant-time";
+
 export const dynamic = "force-dynamic";
 
 function hasPerm(role: string, perm: HrPermission): boolean {
@@ -191,6 +194,7 @@ export default async function PayrollRunsPage({
                         )}
                       </p>
                       <p className="text-xs text-muted-foreground">
+                        {(() => { const p = runPeriod(run); const lc = locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB"; const f = { day: "numeric", month: "long" } as const; return `${t("periodRange", { from: formatDayKey(p.start, lc, f), to: formatDayKey(p.end, lc, f) })} · `; })()}
                         {lineText}
                         {run.notes && ` · ${run.notes.slice(0, 60)}`}
                       </p>

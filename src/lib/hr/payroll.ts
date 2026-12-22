@@ -12,7 +12,7 @@ import { dayPayFor } from "./attendance-rules";
 import { MAX_PENALTY_DAYS, capRulePenalties } from "./penalty-policy";
 import { employeeRuleOutcome, loadActiveAttendanceRules } from "./attendance-rules-db";
 import { db } from "@/lib/db";
-import { monthKeyBounds } from "@/lib/time/tenant-time";
+import { payrollPeriod, type PayrollPeriod } from "./payroll-period";
 import type { Prisma } from "@prisma/client";
 import { loadRuleForMonth } from "./payroll-rules";
 import { applyOvertimeApprovals, overtimeRequestPolicy } from "@/lib/attendance/overtime-requests";
@@ -94,16 +94,19 @@ export interface PayrollCalcResult {
 // ─────────────────────────────────────────────
 
 /**
- * Days of service in the month (of 30) for someone who left before its end;
- * null for a full month. Weekly days off inside the service count, absences
- * are deducted separately as in any month.
+ * Days of service in the payroll period (at most 30) for someone who joined or
+ * left inside it; null for a full period. Weekly days off inside the service
+ * count; absences are deducted separately as in any month. A start date the
+ * company never entered (it is just the day they were added) is not used.
  */
-export function serviceDaysInMonth(service: { startDate: Date | null; endDate: Date | null } | null, monthStart: Date, monthEnd: Date): number | null {
-  const lastDayOfMonth = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 0));
-  if (!service?.endDate || service.endDate >= lastDayOfMonth || service.endDate > monthEnd) return null;
-  const from = service.startDate && service.startDate > monthStart ? service.startDate : monthStart;
-  const days = Math.floor((service.endDate.getTime() - from.getTime()) / 86_400_000) + 1;
-  return Math.max(0, Math.min(30, days));
+export function serviceDaysInMonth(service: { startDate: Date | null; endDate: Date | null; startDateConfirmed?: boolean } | null, periodStart: Date, periodEnd: Date): number | null {
+  const day = (d: Date) => Math.floor(d.getTime() / 86_400_000);
+  const first = day(periodStart);
+  const last = day(periodEnd);
+  const from = service?.startDate && service.startDateConfirmed ? Math.max(first, day(service.startDate)) : first;
+  const to = service?.endDate ? Math.min(last, day(service.endDate)) : last;
+  if (from === first && to === last) return null;
+  return Math.max(0, Math.min(30, to - from + 1));
 }
 
 export async function summarizeAttendanceForPayroll(
@@ -111,10 +114,11 @@ export async function summarizeAttendanceForPayroll(
   companyId: string,
   year: number,
   month: number,
-  client: Prisma.TransactionClient = db
+  client: Prisma.TransactionClient = db,
+  period?: PayrollPeriod,
 ): Promise<AttendanceSummary> {
-  // Day keys are UTC midnight of tenant dates; bound them by calendar month.
-  const { start: monthStart, end: monthEnd } = monthKeyBounds(year, month);
+  // Day keys are UTC midnight of tenant dates; bound them by the company's payroll period.
+  const { start: monthStart, end: monthEnd } = period ?? (await payrollPeriod(companyId, year, month, client));
 
   const [allDays, allSchedules, service, suspensions] = await Promise.all([
     client.attendanceDay.findMany({
@@ -132,7 +136,7 @@ export async function summarizeAttendanceForPayroll(
         date: { gte: monthStart, lte: monthEnd },
       },
     }),
-    client.employee.findFirst({ where: { id: employeeId, companyId }, select: { startDate: true, endDate: true } }),
+    client.employee.findFirst({ where: { id: employeeId, companyId }, select: { startDate: true, endDate: true, startDateConfirmed: true } }),
     client.investigation.findMany({
       where: { companyId, employeeId, suspendedFrom: { lte: monthEnd }, suspendedUntil: { gte: monthStart } },
       select: { suspendedFrom: true, suspendedUntil: true },
@@ -292,7 +296,7 @@ export function calculateBasePay(
     case "MONTHLY": {
       if (summary.serviceDays != null) {
         const pay = Math.round((profile.baseSalary / 30) * summary.serviceDays);
-        notes.push(`Base pay = ${summary.serviceDays} day(s) of service × ${round2(profile.baseSalary / 30)} (left during the month)`);
+        notes.push(`Base pay = ${summary.serviceDays} day(s) of service × ${round2(profile.baseSalary / 30)} (joined or left during the period)`);
         return pay;
       }
       notes.push("Base pay = monthly salary (full month)");
@@ -427,15 +431,17 @@ export async function calculatePayrollLine(
   year: number,
   month: number,
   payrollRunId?: string,
-  client: Prisma.TransactionClient = db
+  client: Prisma.TransactionClient = db,
+  knownPeriod?: PayrollPeriod,
 ): Promise<PayrollCalcResult> {
+  const period = knownPeriod ?? (await payrollPeriod(companyId, year, month, client));
   const [profile, companySettings] = await Promise.all([
     client.payrollProfile.findFirst({ where: { employeeId, companyId, active: true } }),
     client.companySettings.findUnique({ where: { companyId } }),
   ]);
   const company = companyPayRulesFrom(companySettings);
 
-  const summary = await summarizeAttendanceForPayroll(employeeId, companyId, year, month, client);
+  const summary = await summarizeAttendanceForPayroll(employeeId, companyId, year, month, client, period);
   const notes: string[] = [];
 
   if (!profile) {
@@ -536,12 +542,11 @@ export async function calculatePayrollLine(
   } else {
     lateDeduction = calculateLateDeduction(profile, summary.lateMinutes, notes);
   }
-  const ruleOutcome = await employeeRuleOutcome({ companyId, employeeId, year, month, rules: attendanceRules, dayPay: dayPayFor(profile), client });
+  const ruleOutcome = await employeeRuleOutcome({ companyId, employeeId, year, month, period, rules: attendanceRules, dayPay: dayPayFor(profile), client });
   // Labour Law 14/2025: no more than five days' pay in penalties a month,
   // counting the penalty cases HR approved for the same month.
-  const bounds = monthKeyBounds(year, month);
   const casePenalties = ruleOutcome.deductions > 0
-    ? await client.penaltyCase.aggregate({ where: { companyId, employeeId, status: "APPROVED", occurredOn: { gte: bounds.start, lte: bounds.end } }, _sum: { days: true } })
+    ? await client.penaltyCase.aggregate({ where: { companyId, employeeId, status: "APPROVED", occurredOn: { gte: period.start, lte: period.end } }, _sum: { days: true } })
     : null;
   const ruleDeductions = capRulePenalties(ruleOutcome.deductions, dayPayFor(profile), casePenalties?._sum.days ?? 0);
   if (ruleDeductions < ruleOutcome.deductions) notes.push(`Penalties limited to ${MAX_PENALTY_DAYS} days' pay a month (${ruleOutcome.deductions - ruleDeductions} not deducted)`);
@@ -584,7 +589,7 @@ export async function calculatePayrollLine(
   let needsAccountant = overtimeFlag;
   if (summary.serviceDays != null && (companySettings?.statutoryConfig || statutoryOn)) {
     needsAccountant = true;
-    notes.push("NEEDS ACCOUNTANT: check insurance and tax for the month the employee left");
+    notes.push("NEEDS ACCOUNTANT: check insurance and tax for the month the employee joined or left");
   }
   if ((summary.suspendedDays ?? 0) > 0) notes.push(`Suspended for an investigation: ${summary.suspendedDays} day(s), fully paid`);
   const grossEarnings = basePay + overtimePay + grossAdditions + ruleIncentives - absenceDeduction - lateDeduction - ruleDeductions;
@@ -704,10 +709,15 @@ async function generatePayrollRunInTransaction(
     throw new Error(`A payroll run for ${month}/${year} already exists (status: ${existing.status}). Cancel it first to create a new one.`);
   }
 
+  const period = await payrollPeriod(companyId, year, month, client);
   const activeEmployees = await client.employee.findMany({
     // Whoever left during the month is paid for the days they were here.
-    where: { companyId, deletedAt: null, OR: [{ status: "ACTIVE" }, { status: "LEFT", endDate: { gte: monthKeyBounds(year, month).start } }] },
-    select: { id: true, fullName: true, employeeCode: true },
+    where: { companyId, deletedAt: null, AND: [
+      { OR: [{ status: "ACTIVE" }, { status: "LEFT", endDate: { gte: period.start } }] },
+      // Whoever starts after the closing day belongs to the next run.
+      { NOT: { startDateConfirmed: true, startDate: { gt: period.end } } },
+    ] },
+    select: { startDate: true, startDateConfirmed: true, id: true, fullName: true, employeeCode: true },
     orderBy: { fullName: "asc" },
   });
 
@@ -726,6 +736,8 @@ async function generatePayrollRunInTransaction(
       status: "DRAFT",
       createdById,
       notes,
+      periodStart: period.start,
+      periodEnd: period.end,
     },
   });
 
@@ -777,7 +789,10 @@ async function generatePayrollRunInTransaction(
   }> = [];
 
   for (const emp of activeEmployees) {
-    const calc = await calculatePayrollLine(emp.id, companyId, year, month, run.id, client);
+    const calc = await calculatePayrollLine(emp.id, companyId, year, month, run.id, client, period);
+    if (!emp.startDateConfirmed && emp.startDate && emp.startDate >= period.start) {
+      warnings.push(`${emp.fullName} (${emp.employeeCode}): start date not entered by the company — paid the full month. Set the real start date and recalculate.`);
+    }
     const summary = calc.summary;
 
     if (calc.notes.includes("WARNING: No active payroll profile")) {

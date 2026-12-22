@@ -485,6 +485,8 @@ export const auditActionLabelsAr: Record<string, string> = {
   INVESTIGATION_ENTRY_ADDED: "إضافة للتحقيق",
   INVESTIGATION_ANSWERED: "رد موظف في تحقيق",
   INVESTIGATION_CLOSED: "قفل تحقيق",
+  START_DATE_SET: "تحديد تاريخ التعيين",
+  PAYROLL_CLOSE_DAY_UPDATED: "تعديل يوم تقفيل المرتبات",
   LAST_WORKING_DAY_SET: "تحديد آخر يوم عمل",
   TASK_EDITED: "تعديل مهمة",
   TASK_PROJECT_CREATED: "إنشاء مشروع",

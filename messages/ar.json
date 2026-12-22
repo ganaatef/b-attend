@@ -758,7 +758,12 @@
     "phoneDeviceReset": "شيل الموبايل",
     "referInvestigation": "إحالة للتحقيق",
     "filePdf": "ملف الموظف PDF",
-    "returnToWork": "رجّعه الشغل"
+    "returnToWork": "رجّعه الشغل",
+    "hireDate": "تاريخ التعيين *",
+    "hireDateHint": "لو بدأ في نص الشهر، بياخد أيامه بس.",
+    "saveStartDate": "حفظ",
+    "confirmStartDate": "تأكيد",
+    "startDateAuto": "ده يوم ما اتضاف على السيستم. اكتب تاريخ التعيين الحقيقي."
   },
   "branches": {
     "title": "الفروع",
@@ -2719,7 +2724,10 @@
     "ruleDeductions": "جزاءات اللائحة",
     "bankFile": "ملف صرف المرتبات (بنك/محافظ/كاش)",
     "printSheet": "المسير PDF",
-    "printPayslip": "كشف مرتب PDF"
+    "printPayslip": "كشف مرتب PDF",
+    "periodRange": "من {from} لحد {to}",
+    "unsureStartTitle": "{count, plural, one {موظف واحد محتاج} two {موظفين محتاجين} few {# موظفين محتاجين} other {# موظف محتاجين}} تأكيد تاريخ التعيين",
+    "unsureStartHint": "اتضافوا على السيستم خلال الفترة دي من غير تاريخ تعيين، فاتحسب لهم الشهر كامل. اكتب التاريخ الصح في ملف كل واحد، وبعدها أعد حساب المسير."
   },
   "hrAdvances": {
     "title": "السلف",
@@ -3833,7 +3841,13 @@
     "deviceLock_STRICT_hint": "البصمة من الموقع أو من نسخة قديمة بتترفض. فعّله بعد ما الكل يحدّث.",
     "deviceLock_OFF": "مقفول",
     "deviceLock_OFF_hint": "أي موبايل يقدر يبصم لأي حساب.",
-    "deviceLockSave": "حفظ"
+    "deviceLockSave": "حفظ",
+    "closeDayTitle": "يوم تقفيل المرتبات",
+    "closeDayDesc": "كل شركة بتقفل على يومها. المرتب وسجل الإضافي والتقفيل وشاشة الشهر عند الموظف بيمشوا على الفترة دي.",
+    "closeDay": "التقفيل يوم",
+    "closeDayLast": "آخر يوم في الشهر",
+    "closeDayN": "يوم {day} من كل شهر",
+    "closeDayNow": "الفترة الحالية: من {from} لحد {to}"
   },
   "missions": {
     "title": "المأموريات",

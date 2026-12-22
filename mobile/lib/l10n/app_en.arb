@@ -1558,5 +1558,16 @@
         "type": "String"
       }
     }
+  },
+  "periodRange": "{from} to {to}",
+  "@periodRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
   }
 }

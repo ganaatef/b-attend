@@ -6,7 +6,8 @@ import { evaluatePermission } from "@/lib/auth/authorization";
 import { NoAccess } from "@/components/ui-empty/NoAccess";
 import { PrintRows, PrintShell } from "@/components/print/PrintShell";
 import { getStatusLabel } from "@/lib/status-labels";
-import { monthKeyBounds, tenantToday, ymdFromDayKey } from "@/lib/time/tenant-time";
+import { payrollMonthOf, payrollPeriod } from "@/lib/hr/payroll-period";
+import { formatDayKey, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 
 export const dynamic = "force-dynamic";
@@ -33,8 +34,8 @@ export default async function PrintAttendancePage({ params, searchParams }: { pa
   }
   const timeZone = await getCompanyTimeZone(companyId);
   const { month } = await searchParams;
-  const [y, m] = /^\d{4}-\d{2}$/.test(month ?? "") ? month!.split("-").map(Number) : tenantToday(timeZone).ymd.split("-").map(Number);
-  const { start, end } = monthKeyBounds(y, m);
+  const [y, m] = /^\d{4}-\d{2}$/.test(month ?? "") ? month!.split("-").map(Number) : await payrollMonthOf(companyId).then((c) => [c.year, c.month]);
+  const { start, end } = await payrollPeriod(companyId, y, m);
   const days = await db.attendanceDay.findMany({
     where: { companyId, employeeId: employee.id, date: { gte: start, lte: end } },
     orderBy: { date: "asc" },
@@ -46,7 +47,7 @@ export default async function PrintAttendancePage({ params, searchParams }: { pa
   const time = (d: Date | null) => (d ? d.toLocaleTimeString(lc, { timeZone, hour: "2-digit", minute: "2-digit" }) : "—");
   const count = (...s: string[]) => days.filter((d) => s.includes(d.status)).length;
   const name = (locale === "ar" ? employee.arabicName : null) || employee.fullName;
-  const period = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(lc, { month: "long", year: "numeric", timeZone: "UTC" });
+  const period = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(lc, { month: "long", year: "numeric", timeZone: "UTC" }) + ` (${formatDayKey(start, lc, { day: "numeric", month: "numeric" })} – ${formatDayKey(end, lc, { day: "numeric", month: "numeric" })})`;
   return (
     <PrintShell locale={locale} companyName={employee.tenant.name} title={t("attendanceTitle")} subtitle={`${name} · #${employee.employeeCode} · ${period}`} printLabel={t("download")} printHint={t("downloadHint")}>
       <section className="mb-4 grid grid-cols-2 gap-x-8 rounded-lg border border-neutral-200 p-3">

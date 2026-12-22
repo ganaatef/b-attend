@@ -27,7 +27,7 @@ function SubmitButton() {
   );
 }
 
-export function NewPayrollRunForm() {
+export function NewPayrollRunForm({ currentMonth, currentYear }: { currentMonth: number; currentYear: number }) {
   const router = useRouter();
   const t = useTranslations("hrPayrollRuns");
   const [state, formAction] = useActionState(
@@ -44,8 +44,6 @@ export function NewPayrollRunForm() {
     { ok: false, error: "" }
   );
 
-  const currentMonth = new Date().getMonth() + 1;
-  const currentYear = new Date().getFullYear();
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">

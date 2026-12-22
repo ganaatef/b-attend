@@ -5,16 +5,19 @@
 import { db } from "@/lib/db";
 import { getPermissionAccessScopes } from "@/lib/auth/authorization";
 import { hasTeamAccess, teamEmployeeScopeWhere } from "@/lib/auth/employee-directory-scope";
-import { monthKeyBounds, tenantToday, ymdFromDayKey } from "@/lib/time/tenant-time";
-import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
+import { payrollMonthOf, payrollPeriod, periodYmd } from "@/lib/hr/payroll-period";
+import { ymdFromDayKey } from "@/lib/time/tenant-time";
 
 export async function overtimeLog(actor: { companyId: string; userId: string; role: string }, monthParam?: string | null) {
   const { companyId } = actor;
   const scopes = await getPermissionAccessScopes({ companyId, userId: actor.userId, legacyRole: actor.role, permission: "attendance.team.view" });
   if (!hasTeamAccess(scopes)) return null;
-  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(monthParam ?? "") ? monthParam! : tenantToday(await getCompanyTimeZone(companyId)).ymd.slice(0, 7);
+  const now = await payrollMonthOf(companyId);
+  const current = `${now.year}-${String(now.month).padStart(2, "0")}`;
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(monthParam ?? "") ? monthParam! : current;
   const [year, m] = month.split("-").map(Number);
-  const { start, end } = monthKeyBounds(year, m);
+  const period = await payrollPeriod(companyId, year, m);
+  const { start, end } = period;
   const [settings, days, approved] = await Promise.all([
     db.companySettings.findUnique({ where: { companyId }, select: { overtimeEnabled: true, overtimeMinMinutes: true } }),
     db.attendanceDay.findMany({
@@ -38,5 +41,5 @@ export async function overtimeLog(actor: { companyId: string; userId: string; ro
     if (row) row.approvedMinutes += request.approvedMinutes ?? 0;
   }
   const rows = [...people.values()].sort((a, b) => b.minutes - a.minutes);
-  return { month, paid: settings?.overtimeEnabled !== false, totalMinutes: rows.reduce((sum, r) => sum + r.minutes, 0), people: rows };
+  return { month, current, period: periodYmd(period), paid: settings?.overtimeEnabled !== false, totalMinutes: rows.reduce((sum, r) => sum + r.minutes, 0), people: rows };
 }

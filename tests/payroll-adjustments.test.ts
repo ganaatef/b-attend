@@ -17,6 +17,7 @@ vi.mock("@/lib/db", () => ({
     schedule: { findMany: mocks.schedule },
     // Still employed, never suspended.
     employee: { findFirst: async () => null },
+    payrollRun: { findMany: async () => [] },
     investigation: { findMany: async () => [] },
     payrollAdjustment: { findMany: mocks.adjustments },
     attendanceRule: { findMany: async () => [] },

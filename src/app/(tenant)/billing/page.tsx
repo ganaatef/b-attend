@@ -37,7 +37,7 @@ export default async function BillingPage() {
     db.invoice.findMany({ where: { tenantId: session.tenantId }, include: { plan: true }, orderBy: { createdAt: "desc" } }),
     Promise.all([
       db.branch.count({ where: { companyId: session.tenantId, deletedAt: null } }),
-      db.employee.count({ where: { companyId: session.tenantId, deletedAt: null } }),
+      db.employee.count({ where: { companyId: session.tenantId, deletedAt: null, status: { not: "LEFT" } } }),
       db.user.count({ where: { companyId: session.tenantId } }),
       db.kioskDevice.count({ where: { companyId: session.tenantId, status: "ACTIVE" } }),
     ]).then(([b, e, m, k]) => ({ branches: b, employees: e, managers: m, kiosks: k })),

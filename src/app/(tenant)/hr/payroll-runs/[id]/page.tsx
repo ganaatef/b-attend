@@ -33,6 +33,9 @@ import { StatCard, StatGrid } from "@/components/app/StatCard";
 import { Banknote as BanknoteIcon, MinusCircle as MinusCircleIcon, PlusCircle as PlusCircleIcon, TimerReset as TimerResetIcon, Users as UsersIcon, Wallet as WalletIcon } from "lucide-react";
 import { NoAccess } from "@/components/ui-empty/NoAccess";
 
+import { runPeriod } from "@/lib/hr/payroll-period";
+import { formatDayKey } from "@/lib/time/tenant-time";
+
 export const dynamic = "force-dynamic";
 
 const monthNames = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -152,8 +155,11 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
   // the line is recalculated (a locked run is never recalculated).
   const otSettings = await db.companySettings.findUnique({ where: { companyId: tid } });
   const otPolicy = overtimeRequestPolicy(otSettings);
-  const monthStartKey = new Date(Date.UTC(run.year, run.month - 1, 1));
-  const monthEndKey = new Date(Date.UTC(run.year, run.month, 0));
+  const { start: monthStartKey, end: monthEndKey } = runPeriod(run);
+  const unsureStart = await db.employee.findMany({
+    where: { companyId: tid, startDateConfirmed: false, startDate: { gte: monthStartKey }, payrollRunLines: { some: { payrollRunId: run.id } } },
+    select: { id: true, fullName: true, arabicName: true }, orderBy: { fullName: "asc" }, take: 100,
+  });
   const pendingOvertime = otPolicy.active
     ? await db.approvalRequest.findMany({
         where: { companyId: tid, type: "OVERTIME", status: "PENDING", date: { gte: monthStartKey, lte: monthEndKey } },
@@ -175,6 +181,7 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
       })
     : 0;
 
+  const periodLocale = locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB";
   const lockReadiness = run.status === "APPROVED"
     ? await checkPayrollLockReadiness(run.id, tid)
     : null;
@@ -186,6 +193,7 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
         description={
           <>
             {run.lines.length} employee{run.lines.length !== 1 ? "s" : ""}
+            {" · "}{t("periodRange", { from: formatDayKey(monthStartKey, periodLocale, { day: "numeric", month: "long" }), to: formatDayKey(monthEndKey, periodLocale, { day: "numeric", month: "long", year: "numeric" }) })}
             {run.notes && ` · ${run.notes}`}
           </>
         }
@@ -198,6 +206,13 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
           </Badge>
         }
       />
+      {unsureStart.length > 0 && run.status !== "LOCKED" && run.status !== "CANCELLED" && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+          <p className="font-bold">{t("unsureStartTitle", { count: unsureStart.length })}</p>
+          <p>{t("unsureStartHint")}</p>
+          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">{unsureStart.map((e) => <Link key={e.id} href={`/employees/${e.id}`} className="font-semibold underline">{(locale === "ar" && e.arabicName) || e.fullName}</Link>)}</p>
+        </div>
+      )}
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
         {t("taxNote")}
       </div>

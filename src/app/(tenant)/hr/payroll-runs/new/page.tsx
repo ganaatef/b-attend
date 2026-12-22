@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth/session";
 import { getRolePermissions, type HrPermission } from "@/lib/hr/permissions";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { NewPayrollRunForm } from "./NewPayrollRunForm";
+import { payrollMonthOf } from "@/lib/hr/payroll-period";
 import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
@@ -20,5 +21,6 @@ export default async function NewPayrollRunPage() {
   const featureCheck = await canUseHrFeature(session.tenantId, "hr_payroll");
   if (!featureCheck.allowed) notFound();
 
-  return <NewPayrollRunForm />;
+  const current = await payrollMonthOf(session.tenantId);
+  return <NewPayrollRunForm currentMonth={current.month} currentYear={current.year} />;
 }

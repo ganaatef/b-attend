@@ -9,6 +9,7 @@ import 'document_picker.dart';
 import 'fx.dart';
 import 'manager_screens.dart';
 import 'messages.dart';
+import 'month_tracker.dart';
 import 'tasks_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -2303,7 +2304,9 @@ class TeamOvertimeScreen extends StatefulWidget {
 }
 
 class _TeamOvertimeScreenState extends State<TeamOvertimeScreen> {
-  DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+  /// Null until the server says which payroll month is running.
+  DateTime? _month;
+  DateTime? _current;
   Future<Json>? _future;
 
   @override
@@ -2312,10 +2315,20 @@ class _TeamOvertimeScreenState extends State<TeamOvertimeScreen> {
     _future ??= _load();
   }
 
-  Future<Json> _load() => AppScope.of(context).api.client.get(
-    '/api/mobile/manager/overtime',
-    query: {'month': _ymd(_month).substring(0, 7)},
-  );
+  Future<Json> _load() async {
+    final month = _month;
+    final data = await AppScope.of(context).api.client.get(
+      '/api/mobile/manager/overtime',
+      query: month == null ? null : {'month': _ymd(month).substring(0, 7)},
+    );
+    if (mounted && _month == null) {
+      setState(() {
+        _month = DateTime.tryParse('${data['month']}-01');
+        _current = DateTime.tryParse('${data['current']}-01');
+      });
+    }
+    return data;
+  }
 
   Future<void> _reload() async {
     final next = _load();
@@ -2324,7 +2337,9 @@ class _TeamOvertimeScreenState extends State<TeamOvertimeScreen> {
   }
 
   void _move(int by) {
-    _month = DateTime(_month.year, _month.month + by);
+    final month = _month;
+    if (month == null) return;
+    _month = DateTime(month.year, month.month + by);
     setState(() => _future = _load());
   }
 
@@ -2333,7 +2348,7 @@ class _TeamOvertimeScreenState extends State<TeamOvertimeScreen> {
     final l = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final theme = Theme.of(context);
-    final now = DateTime.now();
+    final month = _month;
     return Scaffold(
       appBar: AppBar(title: Text(l.overtimeLogTitle)),
       body: Column(
@@ -2349,14 +2364,13 @@ class _TeamOvertimeScreenState extends State<TeamOvertimeScreen> {
                 ),
                 Expanded(
                   child: Text(
-                    DateFormat.yMMMM(locale).format(_month),
+                    month == null ? '' : DateFormat.yMMMM(locale).format(month),
                     textAlign: TextAlign.center,
                     style: theme.textTheme.titleMedium,
                   ),
                 ),
                 IconButton(
-                  onPressed:
-                      _month.year == now.year && _month.month == now.month
+                  onPressed: month == null || !month.isBefore(_current ?? month)
                       ? null
                       : () => _move(1),
                   icon: const Icon(Icons.chevron_right),
@@ -2383,6 +2397,15 @@ class _TeamOvertimeScreenState extends State<TeamOvertimeScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              if (_at(data['period']?['from']) case final from?)
+                                if (_at(data['period']?['to']) case final to?)
+                                  Text(
+                                    l.periodRange(
+                                      periodDay(context, from),
+                                      periodDay(context, to),
+                                    ),
+                                    style: theme.textTheme.bodySmall,
+                                  ),
                               Text(
                                 minutesText(l, _n(data['totalMinutes'])),
                                 style: theme.textTheme.headlineSmall,

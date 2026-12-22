@@ -826,6 +826,8 @@ model CompanySettings {
   /// ON, and app versions that cannot identify the phone, and the website,
   /// cannot be used to clock in.
   deviceLockMode                  String                @default("ON")
+  /// Day of the month payroll closes on; 0 = the last day of the month.
+  payrollCloseDay                 Int                   @default(0)
   /// This company's statutory payroll setup (JSON, see src/lib/hr/statutory-config.ts). Null = not set up.
   statutoryConfig                 String?
   id                              String                @id @default(cuid())
@@ -981,6 +983,8 @@ model Employee {
   employmentType        EmploymentType @default(FULL_TIME)
   status                EmployeeStatus @default(ACTIVE)
   startDate             DateTime?
+  /// The company entered startDate itself; otherwise it is only the day they were added.
+  startDateConfirmed    Boolean        @default(false)
   endDate               DateTime?
   probationEndDate      DateTime?
   contractType          String?
@@ -2263,6 +2267,9 @@ model PayrollRun {
   approvedAt   DateTime?
   lockedAt     DateTime?
   notes        String?
+  /// Day keys the run covers. Null (older runs) = the calendar month.
+  periodStart  DateTime?
+  periodEnd    DateTime?
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
 

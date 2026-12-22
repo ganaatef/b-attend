@@ -43,7 +43,7 @@ async function countPlanResource(
   resource: "branches" | "employees" | "managers" | "kiosks",
 ) {
   if (resource === "branches") return tx.branch.count({ where: { companyId: tenantId, deletedAt: null } });
-  if (resource === "employees") return tx.employee.count({ where: { companyId: tenantId, deletedAt: null } });
+  if (resource === "employees") return tx.employee.count({ where: { companyId: tenantId, deletedAt: null, status: { not: "LEFT" } } });
   if (resource === "managers") {
     return tx.user.count({
       where: {

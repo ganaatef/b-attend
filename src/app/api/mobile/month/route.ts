@@ -12,10 +12,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { requireMobileEmployee } from "@/lib/auth/mobile";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
-import { dayKeyFromYmd, monthKeyBounds, tenantYmd, ymdFromDayKey } from "@/lib/time/tenant-time";
+import { dayKeyFromYmd, tenantYmd, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { dayPayFor } from "@/lib/hr/attendance-rules";
 import { employeeRuleOutcome, loadActiveAttendanceRules } from "@/lib/hr/attendance-rules-db";
 import { overtimeRequestPolicy, shiftUsesRequests } from "@/lib/attendance/overtime-requests";
+import { payrollMonthOf, payrollPeriod, periodYmd } from "@/lib/hr/payroll-period";
 import { calculatePayrollLine } from "@/lib/hr/payroll";
 
 const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
@@ -27,13 +28,16 @@ export async function GET(request: NextRequest) {
   const { companyId, id: employeeId } = context.employee;
   const timeZone = await getCompanyTimeZone(companyId);
   const todayYmd = tenantYmd(new Date(), timeZone);
-  const monthParam = request.nextUrl.searchParams.get("month") ?? todayYmd.slice(0, 7);
+  const current = await payrollMonthOf(companyId);
+  const currentKey = `${current.year}-${String(current.month).padStart(2, "0")}`;
+  const monthParam = request.nextUrl.searchParams.get("month") ?? currentKey;
   const match = MONTH.exec(monthParam);
-  if (!match || Number(match[1]) < 2000 || monthParam > todayYmd.slice(0, 7)) return NextResponse.json({ error: "INVALID_MONTH" }, { status: 400 });
+  if (!match || Number(match[1]) < 2000 || monthParam > currentKey) return NextResponse.json({ error: "INVALID_MONTH" }, { status: 400 });
   const year = Number(match[1]);
   const month = Number(match[2]);
-  const { start, end } = monthKeyBounds(year, month);
-  const running = monthParam === todayYmd.slice(0, 7);
+  const period = await payrollPeriod(companyId, year, month);
+  const { start, end } = period;
+  const running = monthParam === currentKey;
   const untilKey = running ? dayKeyFromYmd(todayYmd) : end;
 
   const [settings, days, warnings, permissions, overtimeRequests, profile, rules] = await Promise.all([
@@ -95,7 +99,7 @@ export async function GET(request: NextRequest) {
   }
 
   const dayPay = profile ? dayPayFor(profile) : 0;
-  const ruleOutcome = await employeeRuleOutcome({ companyId, employeeId, year, month, rules, dayPay, untilKey });
+  const ruleOutcome = await employeeRuleOutcome({ companyId, employeeId, year, month, period, rules, dayPay, untilKey });
   const penaltyItems = ruleOutcome.hits.filter((hit) => hit.kind === "PENALTY").map((hit) => ({
     source: "RULE" as const,
     date: hit.date ? ymdFromDayKey(hit.date) : null,
@@ -109,7 +113,7 @@ export async function GET(request: NextRequest) {
 
   let expected: null | { net: number; base: number; overtimePay: number; absenceDeduction: number; lateDeduction: number; ruleDeductions: number; ruleIncentives: number } = null;
   if (showMoney) {
-    const line = await calculatePayrollLine(employeeId, companyId, year, month);
+    const line = await calculatePayrollLine(employeeId, companyId, year, month, undefined, undefined, period);
     expected = {
       net: line.netAmount,
       base: line.basePay,
@@ -123,6 +127,7 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({
     month: monthParam,
+    period: periodYmd(period),
     running,
     currency: settings?.currency ?? "EGP",
     showMoney,

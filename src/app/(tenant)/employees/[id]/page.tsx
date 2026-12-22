@@ -38,10 +38,26 @@ import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 import { resetEmployeeDevice } from "@/lib/attendance/device-lock";
 import { canRunInvestigations } from "@/lib/hr/investigations";
+import { logTenantEvent } from "@/lib/auth/audit";
+import { dayKeyFromYmd, isYmd } from "@/lib/time/tenant-time";
 import { revalidatePath } from "next/cache";
 import { returnToWorkAction } from "../../hr/actions";
 
 export const dynamic = "force-dynamic";
+
+async function saveStartDateAction(formData: FormData) {
+  "use server";
+  const s = await getSession();
+  if (!s?.tenantId || s.kind !== "tenant") return;
+  const ymd = String(formData.get("startDate") ?? "");
+  const target = await db.employee.findFirst({ where: { id: String(formData.get("employeeId") ?? ""), companyId: s.tenantId, deletedAt: null }, select: { id: true, branchId: true, departmentId: true, userId: true, startDate: true } });
+  if (!target || !isYmd(ymd)) return;
+  const allowed = await evaluatePermission({ companyId: s.tenantId, userId: s.sub, legacyRole: s.role, permission: "employees.edit", scope: { branchId: target.branchId, departmentId: target.departmentId, targetUserId: target.userId } });
+  if (!allowed.allowed) return;
+  await db.employee.update({ where: { id: target.id }, data: { startDate: dayKeyFromYmd(ymd), startDateConfirmed: true } });
+  await logTenantEvent({ companyId: s.tenantId, actorId: s.sub, actorEmail: s.email, action: "START_DATE_SET", entityType: "Employee", entityId: target.id, beforeData: { startDate: target.startDate }, afterData: { startDate: ymd } });
+  revalidatePath(`/employees/${target.id}`);
+}
 
 async function resetDeviceAction(formData: FormData) {
   "use server";
@@ -256,7 +272,17 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                 {employee.division && <div><span className="text-muted-foreground">{t("division")}</span> <span className="font-medium">{employee.division.name}</span></div>}
                 <div><span className="text-muted-foreground">{t("jobTitleLabel")}</span> <span className="font-medium">{employee.jobTitleRef?.title ?? employee.jobTitle ?? "—"}</span></div>
                 <div><span className="text-muted-foreground">{t("employmentTypeLabel")}</span> <span className="font-medium">{displayEmploymentType(employee.employmentType, locale)}</span></div>
-                <div><span className="text-muted-foreground">{t("startDateLabel")}</span> <span className="font-medium">{employee.startDate ? new Date(employee.startDate).toLocaleDateString(dateLocale(locale)) : "—"}</span></div>
+                <div>
+                  <span className="text-muted-foreground">{t("startDateLabel")}</span>{" "}
+                  {workRulesAccess.allowed ? (
+                    <form action={saveStartDateAction} className="mt-1 flex flex-wrap items-center gap-2">
+                      <input type="hidden" name="employeeId" value={employee.id} />
+                      <input type="date" name="startDate" required defaultValue={employee.startDate?.toISOString().slice(0, 10)} aria-label={t("startDateLabel")} dir="ltr" className="h-9 rounded-md border border-input bg-background px-2 text-sm" />
+                      <button type="submit" className="ba-action ba-action--ghost">{t(employee.startDateConfirmed ? "saveStartDate" : "confirmStartDate")}</button>
+                      {!employee.startDateConfirmed && <span className="basis-full text-xs text-amber-800">{t("startDateAuto")}</span>}
+                    </form>
+                  ) : <span className="font-medium">{employee.startDate ? new Date(employee.startDate).toLocaleDateString(dateLocale(locale)) : "—"}</span>}
+                </div>
                 <div><span className="text-muted-foreground">{t("statusLabel")}</span> <span className="font-medium">{getStatusLabel(employee.status, locale)}</span></div>
               </div>
             </CardContent>

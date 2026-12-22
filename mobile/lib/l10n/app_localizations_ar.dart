@@ -2889,4 +2889,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String investigationSuspended(String date) {
     return 'موقوف بأجر كامل لحد $date';
   }
+
+  @override
+  String periodRange(String from, String to) {
+    return 'من $from لحد $to';
+  }
 }

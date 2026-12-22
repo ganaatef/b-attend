@@ -16,6 +16,7 @@ import { recalculateCompanyDate } from "@/lib/attendance/engine";
 import { egyptHolidays2027 } from "@/lib/attendance/holiday-presets";
 import { dayKeyFromYmd, isYmd, tenantYmd, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
+import { isCloseDay } from "@/lib/hr/payroll-period";
 import { DEVICE_LOCK_MODES } from "@/lib/attendance/device-lock";
 import { nextRequestsFrom } from "@/lib/attendance/overtime-requests";
 
@@ -197,6 +198,18 @@ const PayRulesSchema = z.object({
 });
 
 /** The company's overtime and holiday-work pay rules (used by payroll). */
+/** The day payroll closes on. Runs already made keep their own days. */
+export async function updatePayrollCloseDayAction(_prev: WorkRulesActionState, formData: FormData): Promise<WorkRulesActionState> {
+  const s = await requireSettingsManager();
+  const payrollCloseDay = Number(formData.get("payrollCloseDay"));
+  if (formData.get("payrollCloseDay") === null || !isCloseDay(payrollCloseDay)) return { ok: false, errorCode: "INVALID_RULES" };
+  const before = await db.companySettings.findUnique({ where: { companyId: s.tenantId }, select: { payrollCloseDay: true } });
+  await db.companySettings.upsert({ where: { companyId: s.tenantId }, update: { payrollCloseDay }, create: { companyId: s.tenantId, payrollCloseDay } });
+  await logTenantEvent({ companyId: s.tenantId, actorId: s.sub, actorEmail: s.email, action: "PAYROLL_CLOSE_DAY_UPDATED", entityType: "CompanySettings", beforeData: before, afterData: { payrollCloseDay } });
+  revalidatePath("/settings/work-rules");
+  return { ok: true };
+}
+
 /** One phone per employee: off, on, or on with the website closed for clocking in. */
 export async function updateDeviceLockAction(_prev: WorkRulesActionState, formData: FormData): Promise<WorkRulesActionState> {
   const s = await requireSettingsManager();

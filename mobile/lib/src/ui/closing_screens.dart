@@ -6,6 +6,7 @@ import 'app_scope.dart';
 import 'fx.dart';
 import 'manager_screens.dart';
 import 'messages.dart';
+import 'month_tracker.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -21,7 +22,9 @@ class ClosingScreen extends StatefulWidget {
 }
 
 class _ClosingScreenState extends State<ClosingScreen> {
-  DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+  /// Null until the server says which payroll month is running.
+  DateTime? _month;
+  DateTime? _current;
   String? _branchId;
   String _query = '';
   Future<ClosingOverview>? _future;
@@ -32,9 +35,16 @@ class _ClosingScreenState extends State<ClosingScreen> {
     _future ??= _load();
   }
 
-  Future<ClosingOverview> _load() => AppScope.of(
-    context,
-  ).api.closing(month: _monthKey(_month), branchId: _branchId);
+  Future<ClosingOverview> _load() async {
+    final month = _month;
+    final data = await AppScope.of(context).api.closing(
+      month: month == null ? null : _monthKey(month),
+      branchId: _branchId,
+    );
+    _month ??= DateTime.tryParse('${data.month}-01');
+    _current ??= DateTime.tryParse('${data.current ?? data.month}-01');
+    return data;
+  }
 
   Future<void> _refresh() async {
     final next = _load();
@@ -43,7 +53,9 @@ class _ClosingScreenState extends State<ClosingScreen> {
   }
 
   void _shiftMonth(int delta) {
-    _month = DateTime(_month.year, _month.month + delta);
+    final month = _month;
+    if (month == null) return;
+    _month = DateTime(month.year, month.month + delta);
     _refresh();
   }
 
@@ -51,10 +63,6 @@ class _ClosingScreenState extends State<ClosingScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
-    final monthLabel = MaterialLocalizations.of(
-      context,
-    ).formatMonthYear(_month);
-    final now = DateTime(DateTime.now().year, DateTime.now().month);
     return Scaffold(
       appBar: AppBar(title: Text(l.closingTitle)),
       body: FutureBuilder<ClosingOverview>(
@@ -66,6 +74,7 @@ class _ClosingScreenState extends State<ClosingScreen> {
             onRetry: _refresh,
             errorText: (e) => errorMessage(l, e),
             builder: (data) {
+              final month = _month ?? DateTime.now();
               final q = _query.trim().toLowerCase();
               final rows = data.employees
                   .where(
@@ -87,15 +96,28 @@ class _ClosingScreenState extends State<ClosingScreen> {
                         icon: const Icon(Icons.chevron_left),
                       ),
                       Expanded(
-                        child: Text(
-                          monthLabel,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.titleMedium,
+                        child: Column(
+                          children: [
+                            Text(
+                              MaterialLocalizations.of(
+                                context,
+                              ).formatMonthYear(month),
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            if (data.from != null && data.to != null)
+                              Text(
+                                l.periodRange(
+                                  periodDay(context, data.from!),
+                                  periodDay(context, data.to!),
+                                ),
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                          ],
                         ),
                       ),
                       IconButton(
                         key: const Key('closing.next'),
-                        onPressed: _month.isBefore(now)
+                        onPressed: month.isBefore(_current ?? month)
                             ? () => _shiftMonth(1)
                             : null,
                         icon: const Icon(Icons.chevron_right),
@@ -149,7 +171,7 @@ class _ClosingScreenState extends State<ClosingScreen> {
                             MaterialPageRoute<void>(
                               builder: (_) => ClosingEmployeeScreen(
                                 row: row,
-                                month: _monthKey(_month),
+                                month: _monthKey(month),
                               ),
                             ),
                           );

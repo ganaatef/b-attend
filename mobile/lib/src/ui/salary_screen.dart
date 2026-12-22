@@ -58,14 +58,15 @@ class _SalaryScreenState extends State<SalaryScreen> {
     final l = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final views = <_SalaryView>[];
-    final now = DateTime.now();
-    final month = await api.monthTracker(now);
+    final month = await api.monthTracker();
+    // The month payroll closes in: 27 December is January when closing on the 25th.
+    final closes = month.to ?? DateTime.now();
     final e = month.expected;
     if (e.isNotEmpty) {
       views.add(
         _SalaryView(
           title: l.salaryThisMonth(
-            formatMonth(locale, DateTime(now.year, now.month)),
+            formatMonth(locale, DateTime(closes.year, closes.month)),
           ),
           estimate: true,
           net: e['net'] ?? 0,

@@ -8,7 +8,9 @@ import { addInvestigationEntry, answerInvestigation, closeInvestigation, myInves
 import { overtimeLog } from "@/lib/attendance/overtime-log";
 import { commentOnTask, createTasks, editTask, listTeamTasks, transitionTask } from "@/lib/tasks/service";
 import { createProject, listProjects } from "@/lib/tasks/projects";
-import { dayKeyFromYmd, tenantYmd, addDaysYmd } from "@/lib/time/tenant-time";
+import { payrollMonthOf, payrollPeriod, plannedPeriod } from "@/lib/hr/payroll-period";
+import { countActiveEmployees } from "@/lib/billing/seat-subscription";
+import { dayKeyFromYmd, tenantYmd, addDaysYmd, ymdFromDayKey } from "@/lib/time/tenant-time";
 
 const db = new PrismaClient();
 const u = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -93,6 +95,12 @@ describe("one phone per employee", () => {
 });
 
 describe("pay", () => {
+  it("a closing day the month doesn't have is its last day", () => {
+    const d = (y: number, m: number, c: number) => { const p = plannedPeriod(y, m, c); return [ymdFromDayKey(p.start), ymdFromDayKey(p.end)]; };
+    expect(d(2027, 2, 30)).toEqual(["2027-01-31", "2027-02-28"]);
+    expect(d(2027, 3, 30)).toEqual(["2027-03-01", "2027-03-30"]);
+    expect(d(2027, 1, 20)).toEqual(["2026-12-21", "2027-01-20"]);
+  });
   it("someone who left mid-month is paid to their last day and is on the run; the next month they are not", async () => {
     await db.employee.update({ where: { id: id.far }, data: { status: "LEFT", endDate: dayKeyFromYmd("2026-03-10") } });
     for (const [d, status] of [["2026-03-05", "ABSENT"], ["2026-03-20", "ABSENT"]] as const) await db.attendanceDay.create({ data: { companyId: id.t, employeeId: id.far, date: dayKeyFromYmd(d), status } });
@@ -106,6 +114,44 @@ describe("pay", () => {
     expect((await calculatePayrollLine(id.ali, id.t, 2026, 3)).basePay).toBe(9000);
     await db.employee.update({ where: { id: id.far }, data: { endDate: dayKeyFromYmd("2026-03-31") } });
     expect((await calculatePayrollLine(id.far, id.t, 2026, 3)).basePay).toBe(9000);
+  });
+  it("someone who joined inside the period is paid for their days, only when the company entered the date", async () => {
+    await db.employee.update({ where: { id: id.omar }, data: { startDate: dayKeyFromYmd("2026-08-16"), startDateConfirmed: false } });
+    expect((await calculatePayrollLine(id.omar, id.t, 2026, 8)).basePay).toBe(9000);
+    const run = await generatePayrollRun({ companyId: id.t, month: 8, year: 2026, createdById: actor.hr.userId });
+    expect(run.warnings.some((w) => w.includes("start date not entered"))).toBe(true);
+    await db.employee.update({ where: { id: id.omar }, data: { startDateConfirmed: true } });
+    expect((await calculatePayrollLine(id.omar, id.t, 2026, 8)).basePay).toBe(4800); // 16 days
+    expect((await calculatePayrollLine(id.omar, id.t, 2026, 9)).basePay).toBe(9000);
+    const july = await generatePayrollRun({ companyId: id.t, month: 7, year: 2026, createdById: actor.hr.userId });
+    expect(await db.payrollRunLine.count({ where: { payrollRunId: july.runId, employeeId: id.omar } })).toBe(0);
+    await db.employee.update({ where: { id: id.omar }, data: { startDate: null, startDateConfirmed: false } });
+  });
+  it("closing on the 25th: no day is counted twice or lost when the day changes, and old runs keep theirs", async () => {
+    const days = async (y: number, m: number) => { const p = await payrollPeriod(id.t, y, m); return [ymdFromDayKey(p.start), ymdFromDayKey(p.end)]; };
+    expect(await days(2026, 10)).toEqual(["2026-10-01", "2026-10-31"]);
+    await generatePayrollRun({ companyId: id.t, month: 10, year: 2026, createdById: actor.hr.userId });
+    await db.companySettings.update({ where: { companyId: id.t }, data: { payrollCloseDay: 25 } });
+    expect(await days(2026, 10)).toEqual(["2026-10-01", "2026-10-31"]);
+    expect(await days(2026, 11)).toEqual(["2026-11-01", "2026-11-25"]);
+    const nov = await generatePayrollRun({ companyId: id.t, month: 11, year: 2026, createdById: actor.hr.userId });
+    expect(await days(2026, 12)).toEqual(["2026-11-26", "2026-12-25"]);
+    await db.companySettings.update({ where: { companyId: id.t }, data: { payrollCloseDay: 0 } });
+    expect(await days(2026, 12)).toEqual(["2026-11-26", "2026-12-31"]);
+    await db.companySettings.update({ where: { companyId: id.t }, data: { payrollCloseDay: 25 } });
+    // An absence on 28 November belongs to December.
+    await db.attendanceDay.create({ data: { companyId: id.t, employeeId: id.mgr, date: dayKeyFromYmd("2026-11-28"), status: "ABSENT" } });
+    await db.payrollProfile.create({ data: { companyId: id.t, employeeId: id.mgr, salaryType: "MONTHLY", baseSalary: 9000, active: true } });
+    expect((await calculatePayrollLine(id.mgr, id.t, 2026, 11, nov.runId)).summary.absentDays).toBe(0);
+    expect((await calculatePayrollLine(id.mgr, id.t, 2026, 12)).summary.absentDays).toBe(1);
+    expect(await payrollMonthOf(id.t, new Date("2027-02-24T10:00:00Z"))).toMatchObject({ year: 2027, month: 2 });
+    expect(await payrollMonthOf(id.t, new Date("2027-12-27T10:00:00Z"))).toMatchObject({ year: 2028, month: 1 });
+    await db.companySettings.update({ where: { companyId: id.t }, data: { payrollCloseDay: 0 } });
+    await db.payrollRun.deleteMany({ where: { companyId: id.t, month: { in: [10, 11] } } });
+  });
+  it("people in the archive take no place in the subscription", async () => {
+    expect(await countActiveEmployees(db, id.t)).toBe(4);
+    expect(await db.employee.count({ where: { companyId: id.t } })).toBe(5);
   });
   it("automatic penalties stop at five days' pay, less the penalties HR approved", async () => {
     await db.attendanceRule.create({ data: { companyId: id.t, kind: "PENALTY", trigger: "ABSENT", minMinutes: 0, fromOccurrence: 1, amountType: "DAY_FRACTION", value: 1, active: true, effectiveFrom: dayKeyFromYmd("2026-01-01") } });

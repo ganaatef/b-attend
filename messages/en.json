@@ -758,7 +758,12 @@
     "phoneDeviceReset": "Remove phone",
     "referInvestigation": "Refer to investigation",
     "filePdf": "Employee file PDF",
-    "returnToWork": "Return to work"
+    "returnToWork": "Return to work",
+    "hireDate": "Start date *",
+    "hireDateHint": "Someone who starts mid-month is paid for their days only.",
+    "saveStartDate": "Save",
+    "confirmStartDate": "Confirm",
+    "startDateAuto": "This is the day they were added. Enter the real start date."
   },
   "branches": {
     "title": "Branches",
@@ -2719,7 +2724,10 @@
     "ruleDeductions": "Company penalties",
     "bankFile": "Salary payment file (bank/wallet/cash)",
     "printSheet": "Sheet PDF",
-    "printPayslip": "Payslip PDF"
+    "printPayslip": "Payslip PDF",
+    "periodRange": "{from} to {to}",
+    "unsureStartTitle": "{count, plural, one {# employee needs} other {# employees need}} a confirmed start date",
+    "unsureStartHint": "They were added during this period without a start date, so they are paid in full. Enter the real date in each file, then recalculate the run."
   },
   "hrAdvances": {
     "title": "Salary Advances",
@@ -3833,7 +3841,13 @@
     "deviceLock_STRICT_hint": "The website and old app versions are refused. Turn on after everyone updates.",
     "deviceLock_OFF": "Off",
     "deviceLock_OFF_hint": "Any phone can clock in for any account.",
-    "deviceLockSave": "Save"
+    "deviceLockSave": "Save",
+    "closeDayTitle": "Payroll closing day",
+    "closeDayDesc": "Each company closes on its own day. Payroll, the overtime log, month closing and the employee's month follow this period.",
+    "closeDay": "Close on",
+    "closeDayLast": "The last day of the month",
+    "closeDayN": "Day {day} of every month",
+    "closeDayNow": "Current period: {from} to {to}"
   },
   "missions": {
     "title": "Missions",

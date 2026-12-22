@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { updateDeviceLockAction, updateWorkPayRulesAction } from "./actions";
+import { updateDeviceLockAction, updatePayrollCloseDayAction, updateWorkPayRulesAction } from "./actions";
 
 export interface PayRulesValues {
   overtimeEnabled: boolean;
@@ -91,6 +91,24 @@ function CompensationField({ name, value, label }: { name: string; value: "NONE"
         ))}
       </div>
     </fieldset>
+  );
+}
+
+export function CloseDayForm({ day }: { day: number }) {
+  const t = useTranslations("workRules");
+  const [state, action, pending] = useActionState(updatePayrollCloseDayAction, { ok: false });
+  return (
+    <form action={action} className="flex flex-wrap items-end gap-3">
+      <div>
+        <Label htmlFor="payrollCloseDay">{t("closeDay")}</Label>
+        <select key={day} id="payrollCloseDay" name="payrollCloseDay" defaultValue={day} className="mt-1 block h-10 min-w-[14rem] rounded-md border border-input bg-card px-3 text-sm">
+          <option value={0}>{t("closeDayLast")}</option>
+          {Array.from({ length: 30 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{t("closeDayN", { day: d })}</option>)}
+        </select>
+      </div>
+      <Button type="submit" size="sm" disabled={pending}>{t("deviceLockSave")}</Button>
+      {state.ok && <p role="status" className="text-xs font-medium text-brand-success">{t("payRulesSaved")}</p>}
+    </form>
   );
 }
 

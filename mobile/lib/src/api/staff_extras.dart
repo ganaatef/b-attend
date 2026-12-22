@@ -69,6 +69,8 @@ class MonthTracker {
     required this.overtimeApproved,
     required this.overtimePending,
     this.overtimeTracked = true,
+    this.from,
+    this.to,
     required this.restDays,
     required this.extraDays,
     this.extraItems = const [],
@@ -101,6 +103,8 @@ class MonthTracker {
       deductionAmount: _intOrNull(_map(t['deductions'])['amount']),
       overtimeApproved: _int(_map(t['overtime'])['approvedMinutes']),
       overtimePending: _int(_map(t['overtime'])['pendingMinutes']),
+      from: _day(_map(j['period'])['from']),
+      to: _day(_map(j['period'])['to']),
       overtimeTracked: _map(t['overtime'])['tracked'] != false,
       restDays: _int(_map(t['restDays'])['days']),
       extraDays: _int(_map(t['extraDays'])['days']),
@@ -146,6 +150,10 @@ class MonthTracker {
 
   /// False when the company does not pay overtime: the figure is not shown.
   final bool overtimeTracked;
+
+  /// First and last day of the payroll period.
+  final DateTime? from;
+  final DateTime? to;
   final int restDays;
   final int extraDays;
 
@@ -326,13 +334,9 @@ String _ymd(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 extension StaffExtras on BAttendApi {
-  Future<MonthTracker> monthTracker(DateTime month) async {
-    final key =
-        '${month.year.toString().padLeft(4, '0')}-${month.month.toString().padLeft(2, '0')}';
-    return MonthTracker.fromJson(
-      await client.get('/api/mobile/month', query: {'month': key}),
-    );
-  }
+  /// The payroll month running today; the company sets its closing day.
+  Future<MonthTracker> monthTracker() async =>
+      MonthTracker.fromJson(await client.get('/api/mobile/month'));
 
   Future<OvertimeOverview> overtime() async =>
       OvertimeOverview.fromJson(await client.get('/api/mobile/overtime'));
@@ -663,8 +667,15 @@ class ClosingOverview {
     required this.month,
     required this.branches,
     required this.employees,
+    this.current,
+    this.from,
+    this.to,
   });
 
+  /// "YYYY-MM" of the payroll month running today, and the days shown.
+  final String? current;
+  final DateTime? from;
+  final DateTime? to;
   final String month;
   final List<({String id, String name})> branches;
   final List<ClosingRow> employees;
@@ -689,15 +700,17 @@ class ClosingDetail {
 }
 
 extension ClosingApi on BAttendApi {
-  Future<ClosingOverview> closing({
-    required String month,
-    String? branchId,
-  }) async {
-    final query =
-        'month=$month${branchId == null ? '' : '&branchId=$branchId'}';
+  Future<ClosingOverview> closing({String? month, String? branchId}) async {
+    final query = [
+      if (month != null) 'month=$month',
+      if (branchId != null) 'branchId=$branchId',
+    ].join('&');
     final j = await client.get('/api/mobile/manager/closing?$query');
     return ClosingOverview(
-      month: _str(j['month']) ?? month,
+      month: _str(j['month']) ?? month ?? '',
+      current: _str(j['current']),
+      from: _day(_map(j['period'])['from']),
+      to: _day(_map(j['period'])['to']),
       branches: _list(j['branches'])
           .map((b) => (id: _str(b['id']) ?? '', name: _str(b['name']) ?? ''))
           .toList(),

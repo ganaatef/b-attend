@@ -33,9 +33,11 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
   ]);
   const where = employeeDirectoryWhere(identity.companyId, identity.userId, viewScopes);
   if (!where) return <NoAccess />;
-  const [employees, formData] = await Promise.all([
+  const [employees, formData, currentCount, archiveCount] = await Promise.all([
     db.employee.findMany({ where: { AND: [where, { status: archive ? "LEFT" : { not: "LEFT" } }] }, include: { branch: true, department: true }, orderBy: archive ? { endDate: "desc" } : { employeeCode: "asc" } }),
     !archive && hasEmployeeCreationScope(createScopes) ? loadEmployeeFormData(identity.companyId, createScopes) : null,
+    db.employee.count({ where: { AND: [where, { status: { not: "LEFT" } }] } }),
+    db.employee.count({ where: { AND: [where, { status: "LEFT" }] } }),
   ]);
 
   return (
@@ -53,7 +55,7 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
       />
       <nav className="flex gap-6 border-b border-border">
         {[false, true].map((x) => (
-          <Link key={String(x)} href={x ? "/employees?view=archive" : "/employees"} aria-current={archive === x ? "page" : undefined} className={`-mb-px border-b-2 px-1 pb-3 pt-1 text-[15px] font-semibold ${archive === x ? "border-[#1565c0] text-[#1565c0]" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{t(x ? "archiveTab" : "currentTab")}</Link>
+          <Link key={String(x)} href={x ? "/employees?view=archive" : "/employees"} aria-current={archive === x ? "page" : undefined} className={`-mb-px border-b-2 px-1 pb-3 pt-1 text-[15px] font-semibold ${archive === x ? "border-[#1565c0] text-[#1565c0]" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{t(x ? "archiveTab" : "currentTab")} ({x ? archiveCount : currentCount})</Link>
         ))}
       </nav>
       {archive && <p className="text-sm text-muted-foreground">{t("archiveHint")}</p>}

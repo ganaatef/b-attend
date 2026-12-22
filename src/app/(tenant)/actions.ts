@@ -467,7 +467,7 @@ export async function createEmployeeAction(prev: any, formData: FormData): Promi
     if (tenant?.subscription?.plan) {
       // Paid seats replace the plan's employee limit for per-employee subscriptions.
       const cap = employeeCap(tenant.subscription, tenant.subscription.plan);
-      const count = await db.employee.count({ where: { companyId, deletedAt: null } });
+      const count = await db.employee.count({ where: { companyId, deletedAt: null, status: { not: "LEFT" } } });
       if (count >= cap) {
         return {
           ok: false,
@@ -504,6 +504,8 @@ export async function createEmployeeAction(prev: any, formData: FormData): Promi
 
     // Employees never store a plaintext PIN. New PINs are bcrypt-hashed into
     // pinHash for constant-time kiosk verification.
+    const startInput = String(formData.get("startDate") ?? "");
+    const startYmd = isYmd(startInput) ? startInput : null;
     const pinHash = d.pinCode ? await hashPassword(d.pinCode) : null;
     const data = {
       companyId,
@@ -521,7 +523,8 @@ export async function createEmployeeAction(prev: any, formData: FormData): Promi
       weeklyDaysOff: pattern.weeklyDaysOff,
       pinHash,
       status: "ACTIVE" as const,
-      startDate: new Date(),
+      startDate: startYmd ? dayKeyFromYmd(startYmd) : new Date(),
+      startDateConfirmed: Boolean(startYmd),
     };
 
     let emp: { id: string; employeeCode: string };

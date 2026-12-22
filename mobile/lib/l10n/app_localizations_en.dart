@@ -2900,4 +2900,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String investigationSuspended(String date) {
     return 'Suspended with full pay until $date';
   }
+
+  @override
+  String periodRange(String from, String to) {
+    return '$from to $to';
+  }
 }

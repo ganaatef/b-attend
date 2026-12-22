@@ -1,4 +1,5 @@
 /** /print/payroll/[runId] — the whole payroll run as a printable sheet (PDF). */
+import { formatDayKey } from "@/lib/time/tenant-time";
 import { getLocale, getTranslations } from "next-intl/server";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
@@ -47,7 +48,7 @@ export default async function PrintPayrollPage({ params }: { params: Promise<{ r
     .sort((a, b) => a.branch.localeCompare(b.branch) || a.name.localeCompare(b.name));
   const sum = (k: keyof (typeof rows)[number]) => rows.reduce((s, r) => s + (r[k] as number), 0);
   const cols = ["base", "overtime", "additions", "deductions", "insurance", "tax", "net"] as const;
-  const period = new Date(Date.UTC(run.year, run.month - 1, 1)).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  const period = new Date(Date.UTC(run.year, run.month - 1, 1)).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-GB", { month: "long", year: "numeric", timeZone: "UTC" }) + ((run.periodStart && run.periodEnd) ? ` (${formatDayKey(run.periodStart, locale === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "numeric" })} – ${formatDayKey(run.periodEnd, locale === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "numeric" })})` : "");
   return (
     <PrintShell landscape locale={locale} companyName={run.tenant.name} title={t("payrollTitle")} subtitle={`${period} · ${getStatusLabel(run.status, locale)} · ${run.tenant.settings?.currency ?? "EGP"}`} printLabel={t("download")} printHint={t("downloadHint")}>
       <table className="w-full border-collapse text-[11px]">

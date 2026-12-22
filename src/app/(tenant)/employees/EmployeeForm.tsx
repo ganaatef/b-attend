@@ -115,6 +115,7 @@ export function EmployeeForm({
         <Label htmlFor="defaultShiftPolicyId">{t("defaultShiftPolicy")}</Label>
         <Select name="defaultShiftPolicyId"><SelectTrigger id="defaultShiftPolicyId"><SelectValue placeholder="—" /></SelectTrigger><SelectContent>{policies.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select>
       </div>
+      <div><Label htmlFor="startDate">{t("hireDate")}</Label><Input id="startDate" name="startDate" type="date" required dir="ltr" /><p className="mt-0.5 text-xs text-muted-foreground">{t("hireDateHint")}</p></div>
       <div><Label htmlFor="pinCode">{t("pinLabel")}</Label><Input id="pinCode" name="pinCode" placeholder="0000" /></div>
       <details className="sm:col-span-3 rounded-xl border border-border/70 bg-muted/20 px-3 py-2">
         <summary className="cursor-pointer text-sm font-medium text-foreground">{t("workPatternSection")}</summary>

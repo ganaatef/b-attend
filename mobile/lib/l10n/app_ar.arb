@@ -1106,5 +1106,6 @@
   "deviceResetAsk": "أول موبايل يبصم منه {name} بعد كده هيتسجل باسمه.",
   "investigationNumber": "تحقيق رقم {n}",
   "investigationOn": "يوم الواقعة: {date}",
-  "investigationSuspended": "موقوف بأجر كامل لحد {date}"
+  "investigationSuspended": "موقوف بأجر كامل لحد {date}",
+  "periodRange": "من {from} لحد {to}"
 }

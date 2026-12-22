@@ -1,3 +1,4 @@
+import { formatDayKey } from "@/lib/time/tenant-time";
 import { getTranslations } from "next-intl/server";
 import { formatCurrency } from "@/lib/utils";
 import type { Payslip } from "@/lib/print/payslip";
@@ -9,7 +10,7 @@ export async function PayslipDocument({ slip, locale }: { slip: Payslip; locale:
   const currency = slip.tenant.settings?.currency ?? "EGP";
   const money = (n: number) => formatCurrency(n, currency, locale === "ar" ? "ar-EG" : "en-GB");
   const name = (locale === "ar" ? slip.employee.arabicName : null) || slip.employee.fullName;
-  const period = new Date(Date.UTC(slip.payrollRun.year, slip.payrollRun.month - 1, 1)).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  const period = new Date(Date.UTC(slip.payrollRun.year, slip.payrollRun.month - 1, 1)).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-GB", { month: "long", year: "numeric", timeZone: "UTC" }) + ((slip.payrollRun.periodStart && slip.payrollRun.periodEnd) ? ` (${formatDayKey(slip.payrollRun.periodStart, locale === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "numeric" })} – ${formatDayKey(slip.payrollRun.periodEnd, locale === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "numeric" })})` : "");
   const otherAdditions = slip.grossAdditions - slip.overtimePay;
   const earnings: Array<[string, number]> = ([
     [t("basic"), slip.baseSalary],

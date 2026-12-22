@@ -13,7 +13,8 @@ export async function getSeatPlan(client: Client) {
 }
 
 export async function countActiveEmployees(client: Client, tenantId: string) {
-  return client.employee.count({ where: { companyId: tenantId, deletedAt: null } });
+  // The archive is free: people who left keep their file but take no seat.
+  return client.employee.count({ where: { companyId: tenantId, deletedAt: null, status: { not: "LEFT" } } });
 }
 
 export async function findOpenSeatInvoice(client: Client, tenantId: string) {

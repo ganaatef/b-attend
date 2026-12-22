@@ -12,7 +12,10 @@
 
 import { resolveDocumentChoice } from "@/lib/hr/employee-documents";
 import { revalidatePath } from "next/cache";
-import { addDaysYmd, dayKeyFromYmd, isYmd, monthKeyBounds, tenantToday, ymdFromDayKey } from "@/lib/time/tenant-time";
+import { redirect } from "next/navigation";
+import { withPlanLimit } from "@/lib/auth/tenant";
+import { addDaysYmd, dayKeyFromYmd, isYmd, tenantToday, ymdFromDayKey } from "@/lib/time/tenant-time";
+import { runPeriod } from "@/lib/hr/payroll-period";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { loadHolidayYmds } from "@/lib/attendance/holidays";
 import { z } from "zod";
@@ -1657,15 +1660,17 @@ export async function setLastWorkingDayAction(employeeId: string, formData: Form
 
 /** Brings someone back from the archive; their whole file is still there. */
 export async function returnToWorkAction(employeeId: string): Promise<void> {
+  // Coming back takes a place in the subscription again.
   const s = await requireHrSession();
   if (!await hasPermission(s, "MANAGE_OFFBOARDING")) return;
   const employee = await db.employee.findFirst({ where: { id: employeeId, companyId: s.tenantId, deletedAt: null, status: "LEFT" }, select: { id: true, userId: true } });
   if (!employee) return;
-  await db.$transaction(async (tx) => {
+  const back = await withPlanLimit(s.tenantId, "employees", async (tx) => {
     await tx.employee.update({ where: { id: employee.id }, data: { status: "ACTIVE", endDate: null } });
     if (employee.userId) await tx.user.updateMany({ where: { id: employee.userId, companyId: s.tenantId, deletedAt: null, status: "SUSPENDED" }, data: { status: "ACTIVE" } });
     await tx.offboardingTask.deleteMany({ where: { companyId: s.tenantId, employeeId: employee.id, status: { in: ["PENDING", "IN_PROGRESS"] } } });
   });
+  if (!back.ok) redirect("/billing");
   await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "EMPLOYEE_RETURNED", entityType: "Employee", entityId: employee.id });
   revalidatePath("/employees");
   revalidatePath(`/employees/${employee.id}`);
@@ -2008,8 +2013,7 @@ export async function checkPayrollLockReadiness(
       };
     }
 
-    // Day keys are UTC midnight of tenant dates; bound them by calendar month.
-    const { start: monthStart, end: monthEnd } = monthKeyBounds(run.year, run.month);
+    const { start: monthStart, end: monthEnd } = runPeriod(run);
 
     const lines = await db.payrollRunLine.findMany({
       where: { payrollRunId: runId },

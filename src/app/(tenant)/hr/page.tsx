@@ -86,7 +86,7 @@ export default async function HrDashboardPage() {
     lostDamagedAssets, offboardingInProgress,
     pendingPayrollAdjustments, missingPayrollProfiles, payrollRunsReadyForReview, lockedPayrollRunsThisYear,
   ] = await Promise.all([
-    db.employee.count({ where: { companyId: tid, deletedAt: null, ...branchFilter } }),
+    db.employee.count({ where: { companyId: tid, deletedAt: null, status: { not: "LEFT" }, ...branchFilter } }),
     db.employee.count({ where: { companyId: tid, deletedAt: null, status: "ACTIVE", ...branchFilter } }),
     db.department.count({ where: { companyId: tid } }),
     db.jobTitle.count({ where: { companyId: tid, active: true } }),

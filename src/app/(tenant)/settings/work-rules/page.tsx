@@ -9,11 +9,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { formatDayKey, tenantYmd, ymdFromDayKey } from "@/lib/time/tenant-time";
+import { payrollMonthOf, payrollPeriod } from "@/lib/hr/payroll-period";
 import { deviceLockMode } from "@/lib/attendance/device-lock";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { AddHolidayForm, EditHolidayForm, EgyptPresetButton } from "./HolidayForms";
 import { DepartmentRestDayToggle } from "./DepartmentRestDayToggle";
-import { DeviceLockForm, PayRulesForm } from "./PayRulesForm";
+import { CloseDayForm, DeviceLockForm, PayRulesForm } from "./PayRulesForm";
 import { companyPayRulesFrom } from "@/lib/hr/work-pay-rules";
 import { PageHeader } from "@/components/app/PageHeader";
 import { CalendarHeart as PageIcon } from "lucide-react";
@@ -51,6 +52,8 @@ export default async function WorkRulesPage({ searchParams }: { searchParams: Pr
     db.companySettings.findUnique({ where: { companyId: tid } }),
   ]);
   const payRules = companyPayRulesFrom(settings);
+  const current = await payrollMonthOf(tid);
+  const period = await payrollPeriod(tid, current.year, current.month);
   const dateLocale = locale === "ar" ? "ar-EG" : "en-US";
   const estimatedCount = holidays.filter((h) => h.estimated).length;
 
@@ -143,6 +146,17 @@ export default async function WorkRulesPage({ searchParams }: { searchParams: Pr
             </div>
           )}
           <p className="mt-2 text-xs text-muted-foreground">{t("restDayNoDepartmentNote")}</p>
+        </CardContent>
+      </Card>
+
+      <Card id="closing-day">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-semibold text-foreground">{t("closeDayTitle")}</CardTitle>
+          <p className="mt-1 text-xs text-muted-foreground">{t("closeDayDesc")}</p>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <CloseDayForm day={settings?.payrollCloseDay ?? 0} />
+          <p className="text-sm font-semibold text-foreground">{t("closeDayNow", { from: formatDayKey(period.start, locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB", { day: "numeric", month: "long" }), to: formatDayKey(period.end, locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB", { day: "numeric", month: "long", year: "numeric" }) })}</p>
         </CardContent>
       </Card>
 

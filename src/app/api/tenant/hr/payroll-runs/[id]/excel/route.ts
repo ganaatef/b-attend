@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getLocale } from "next-intl/server";
-import { formatDayKey, formatTenantDate, monthKeyBounds } from "@/lib/time/tenant-time";
+import { formatDayKey, formatTenantDate } from "@/lib/time/tenant-time";
+import { runPeriod } from "@/lib/hr/payroll-period";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { getSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
@@ -138,7 +139,7 @@ export async function GET(
   const tenant = await db.tenant.findUnique({ where: { id: tid }, select: { name: true } });
 
   // Day keys are UTC midnight of tenant dates; bound them by calendar month.
-  const { start: monthStart, end: monthEnd } = monthKeyBounds(run.year, run.month);
+  const { start: monthStart, end: monthEnd } = runPeriod(run);
 
   const employeeIds = run.lines.map((l) => l.employeeId);
 

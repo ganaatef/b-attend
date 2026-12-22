@@ -7,7 +7,6 @@ import { z } from "zod";
 import { requireMobileEmployee } from "@/lib/auth/mobile";
 import { managerActor, managerScopes } from "@/lib/mobile/manager";
 import { closingDetail, parseMonth, settleAbsences } from "@/lib/mobile/closing";
-import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 
 async function actorFor(request: NextRequest) {
   const context = await requireMobileEmployee(request);
@@ -19,7 +18,7 @@ async function actorFor(request: NextRequest) {
 export async function GET(request: NextRequest, { params }: { params: Promise<{ employeeId: string }> }) {
   const ctx = await actorFor(request);
   if (!ctx) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
-  const { year, month } = parseMonth(request.nextUrl.searchParams.get("month"), await getCompanyTimeZone(ctx.actor.companyId));
+  const { year, month } = await parseMonth(request.nextUrl.searchParams.get("month"), ctx.actor.companyId);
   const detail = await closingDetail(ctx.actor, ctx.scopes, (await params).employeeId, year, month);
   if (!detail) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
   return NextResponse.json(detail);

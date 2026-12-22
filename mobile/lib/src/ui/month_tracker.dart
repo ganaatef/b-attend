@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -9,6 +10,12 @@ import 'theme.dart';
 
 /// "Follow your month" (تابع شهرك): eight counters for this month. Each tile
 /// opens what is behind it. Amounts appear only when the company shows pay.
+/// "26 نوفمبر": a day of the payroll period.
+String periodDay(BuildContext context, DateTime day) => DateFormat(
+  'd MMMM',
+  Localizations.localeOf(context).toLanguageTag(),
+).format(day);
+
 class MonthTrackerCard extends StatefulWidget {
   const MonthTrackerCard({super.key});
 
@@ -22,12 +29,11 @@ class _MonthTrackerCardState extends State<MonthTrackerCard> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= AppScope.of(context).api.monthTracker(DateTime.now());
+    _future ??= AppScope.of(context).api.monthTracker();
   }
 
-  void reload() => setState(
-    () => _future = AppScope.of(context).api.monthTracker(DateTime.now()),
-  );
+  void reload() =>
+      setState(() => _future = AppScope.of(context).api.monthTracker());
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +46,17 @@ class _MonthTrackerCardState extends State<MonthTrackerCard> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SectionHeader(l.monthTitle, icon: Icons.insights_outlined),
+            if (data?.from != null && data?.to != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Gap.s),
+                child: Text(
+                  l.periodRange(
+                    periodDay(context, data!.from!),
+                    periodDay(context, data.to!),
+                  ),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
             if (snapshot.hasError)
               TextButton(onPressed: reload, child: Text(l.retry))
             else if (data == null)

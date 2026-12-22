@@ -6,7 +6,7 @@ export async function loadPayslip(lineId: string) {
   return db.payrollRunLine.findUnique({
     where: { id: lineId },
     include: {
-      payrollRun: { select: { id: true, year: true, month: true, status: true, companyId: true } },
+      payrollRun: { select: { id: true, year: true, month: true, periodStart: true, periodEnd: true, status: true, companyId: true } },
       employee: { select: { id: true, fullName: true, arabicName: true, employeeCode: true, jobTitle: true, userId: true, branchId: true, departmentId: true, branch: { select: { name: true } }, department: { select: { name: true } } } },
       tenant: { select: { name: true, settings: { select: { currency: true, showPayslipsToEmployees: true } } } },
     },

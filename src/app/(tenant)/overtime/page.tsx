@@ -22,6 +22,7 @@ export default async function OvertimePage({ searchParams }: { searchParams: Pro
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       <PageHeader title={t("title")} description={log.paid ? t("paid") : t("unpaid")} icon={Timer} />
+      <p className="text-sm font-semibold text-foreground">{formatDayKey(dayKeyFromYmd(log.period.from), lc, { day: "numeric", month: "long" })} – {formatDayKey(dayKeyFromYmd(log.period.to), lc, { day: "numeric", month: "long", year: "numeric" })}</p>
       <form className="flex items-end gap-2"><input type="month" name="month" defaultValue={log.month} aria-label={t("month")} className="h-10 rounded-md border border-input bg-card px-3 text-sm" dir="ltr" /><button type="submit" className="ba-action">{t("show")}</button></form>
       <Card>
         <CardContent className="p-0">

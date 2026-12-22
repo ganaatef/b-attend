@@ -11,15 +11,16 @@ import { recalculateAttendanceDay } from "@/lib/attendance/engine";
 import { createLeaveRequest } from "@/lib/hr/leave-requests";
 import { approveLeaveRequest } from "@/lib/hr/leave-decisions";
 import { leaveTypeArabicName } from "@/lib/hr/leave-rules";
-import { dayKeyFromYmd, monthKeyBounds, tenantToday, ymdFromDayKey } from "@/lib/time/tenant-time";
+import { dayKeyFromYmd, tenantToday, ymdFromDayKey } from "@/lib/time/tenant-time";
+import { payrollMonthOf, payrollPeriod } from "@/lib/hr/payroll-period";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { hasTeam, inScope, managerInbox, scopeWhere, type InboxItem, type ManagerActor, type ManagerScopes } from "./manager";
 
-export function parseMonth(value: string | null, timeZone: string): { year: number; month: number } {
+/** The asked month, or the payroll month running today. */
+export async function parseMonth(value: string | null, companyId: string): Promise<{ year: number; month: number }> {
   const m = value?.match(/^(\d{4})-(\d{2})$/);
   if (m && +m[2] >= 1 && +m[2] <= 12) return { year: +m[1], month: +m[2] };
-  const [y, mo] = tenantToday(timeZone).ymd.split("-").map(Number);
-  return { year: y, month: mo };
+  return payrollMonthOf(companyId);
 }
 
 export interface ClosingRow {
@@ -41,7 +42,7 @@ export async function closingList(actor: ManagerActor, scopes: ManagerScopes, ye
   const scope = scopes.overtime;
   if (!hasTeam(scope)) return [];
   const { companyId } = actor;
-  const { start, end } = monthKeyBounds(year, month);
+  const { start, end } = await payrollPeriod(companyId, year, month);
   const todayKey = dayKeyFromYmd(tenantToday(await getCompanyTimeZone(companyId)).ymd);
   const employees = await db.employee.findMany({
     where: { companyId, deletedAt: null, status: "ACTIVE", id: { not: actor.employeeId }, ...scopeWhere(scope), ...(branchId ? { branchId } : {}) },
@@ -100,7 +101,7 @@ export async function closingDetail(actor: ManagerActor, scopes: ManagerScopes, 
     select: { id: true, fullName: true, arabicName: true, employeeCode: true, jobTitle: true, branchId: true, departmentId: true, divisionId: true, branch: { select: { name: true } } },
   });
   if (!e || e.id === actor.employeeId || !inScope(scopes.overtime, e)) return null;
-  const { start, end } = monthKeyBounds(year, month);
+  const { start, end } = await payrollPeriod(companyId, year, month);
   const todayKey = dayKeyFromYmd(tenantToday(await getCompanyTimeZone(companyId)).ymd);
   const [absent, missing, pendingFixes, leaveTypes, inbox] = await Promise.all([
     db.attendanceDay.findMany({ where: { companyId, employeeId, date: { gte: start, lte: end }, status: "ABSENT" }, select: { date: true }, orderBy: { date: "asc" } }),

@@ -331,7 +331,7 @@ async function seatsRemaining(companyId: string): Promise<number | null> {
   const tenant = await db.tenant.findUnique({ where: { id: companyId }, include: { subscription: { include: { plan: true } } } });
   if (!tenant?.subscription?.plan) return null;
   const cap = employeeCap(tenant.subscription, tenant.subscription.plan);
-  const count = await db.employee.count({ where: { companyId, deletedAt: null } });
+  const count = await db.employee.count({ where: { companyId, deletedAt: null, status: { not: "LEFT" } } });
   return Math.max(0, cap - count);
 }
 
@@ -366,6 +366,7 @@ export async function commitEmployeeImport(companyId: string, rows: ImportRow[])
             defaultShiftPolicyId: r.shiftPolicyId,
             status: "ACTIVE",
             startDate: new Date(`${r.startDate ?? today}T00:00:00Z`),
+            startDateConfirmed: Boolean(r.startDate),
           },
           select: { id: true },
         });
