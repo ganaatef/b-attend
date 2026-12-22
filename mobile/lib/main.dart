@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
 
 import 'src/api/api_client.dart';
 import 'src/api/battend_api.dart';
@@ -19,6 +20,8 @@ import 'src/ui/app.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // One kind of digits across the app: amounts and counters are 0-9 already.
+  DateFormat.useNativeDigitsByDefaultFor('ar', false);
   final config = AppConfig.fromEnvironment();
 
   late final AuthController auth;

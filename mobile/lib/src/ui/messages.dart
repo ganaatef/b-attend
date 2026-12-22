@@ -35,6 +35,9 @@ String locationMessage(AppLocalizations l, LocationFailure failure) {
   }
 }
 
+/// The server's error code, or null for other failures.
+String? errorCode(Object error) => error is ApiException ? error.code : null;
+
 String apiErrorMessage(AppLocalizations l, ApiException error) {
   switch (error.code) {
     case ApiException.networkError:

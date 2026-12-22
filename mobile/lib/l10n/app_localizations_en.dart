@@ -662,7 +662,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginUsePassword => 'Use email and password instead';
 
   @override
-  String get loginPhoneNumber => 'Egyptian mobile number';
+  String get loginPhoneNumber => 'Mobile number';
 
   @override
   String get loginSendCode => 'Send verification code';
@@ -697,7 +697,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errPhoneInvalid =>
-      'Enter an Egyptian mobile number starting with 01 or +20.';
+      'Enter a valid mobile number. Outside Egypt, include the country code, e.g. +966.';
 
   @override
   String get errPhoneWait => 'Please wait before requesting another code.';
@@ -2298,5 +2298,455 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String forgotOutPreview(String when, String duration) {
     return 'Clock-out will be recorded as $when ($duration after clock-in)';
+  }
+
+  @override
+  String get navTeam => 'Team';
+
+  @override
+  String get teamNow => 'At work now';
+
+  @override
+  String get teamAll => 'All';
+
+  @override
+  String get teamTodayPeople => 'The team today';
+
+  @override
+  String teamOfTotal(int count) {
+    return 'of $count';
+  }
+
+  @override
+  String teamLateCount(int count) {
+    return '$count late';
+  }
+
+  @override
+  String teamWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count requests are waiting',
+      one: '1 request is waiting',
+      zero: 'Nothing is waiting',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teamAbsentRun(String name, int days) {
+    return '$name has been absent $days days in a row. Get in touch.';
+  }
+
+  @override
+  String get teamStateIn => 'On time';
+
+  @override
+  String get teamStateLate => 'Late';
+
+  @override
+  String get teamStateOut => 'Done';
+
+  @override
+  String get teamStateNotYet => 'Later';
+
+  @override
+  String get teamStateNoShow => 'No-show';
+
+  @override
+  String get teamStateLeave => 'On leave';
+
+  @override
+  String get teamStateOff => 'No shift';
+
+  @override
+  String get teamStateAway => 'Off';
+
+  @override
+  String teamInAt(String time) {
+    return 'In $time';
+  }
+
+  @override
+  String teamOutAt(String time) {
+    return 'Out $time';
+  }
+
+  @override
+  String teamLateBy(int minutes) {
+    return '$minutes min late';
+  }
+
+  @override
+  String teamShiftAt(String time) {
+    return 'Shift at $time';
+  }
+
+  @override
+  String get teamRecordIn => 'Record a clock-in';
+
+  @override
+  String get teamRecordOut => 'Record a clock-out';
+
+  @override
+  String get teamOpenFile => 'Open file';
+
+  @override
+  String teamPunchFor(String name) {
+    return 'Punch for $name';
+  }
+
+  @override
+  String get teamPunchNow => 'Now';
+
+  @override
+  String teamPunchAt(String time) {
+    return 'At $time';
+  }
+
+  @override
+  String get teamPunchReason => 'Reason (required for a past time)';
+
+  @override
+  String get teamPunchReasonNeeded => 'Enter a reason.';
+
+  @override
+  String get teamPunchSave => 'Record';
+
+  @override
+  String get teamErrAlreadyIn =>
+      'Already clocked in. Record a clock-out first.';
+
+  @override
+  String get teamErrNotIn => 'Not clocked in yet.';
+
+  @override
+  String get teamErrLater => 'There is a later punch.';
+
+  @override
+  String get teamErrFuture => 'That time is in the future.';
+
+  @override
+  String get teamErrTooOld => 'At most 12 hours back.';
+
+  @override
+  String get teamErrDayOff => 'That is their weekly day off.';
+
+  @override
+  String get teamErrOverlap => 'Overlaps another shift.';
+
+  @override
+  String get teamErrOnLeave => 'On leave that day.';
+
+  @override
+  String get teamErrWorked => 'Already clocked in that day.';
+
+  @override
+  String get teamErrPast => 'Past days cannot change.';
+
+  @override
+  String get teamErrNoBranch => 'No branch set for this employee.';
+
+  @override
+  String get teamErrOwn => 'Not for yourself.';
+
+  @override
+  String get teamErrScope => 'Outside your scope.';
+
+  @override
+  String get teamWeekTitle => 'Team schedule';
+
+  @override
+  String get teamWeekCopy => 'Repeat last week';
+
+  @override
+  String get teamWeekCopyBody =>
+      'Last week\'s shifts are copied onto empty days only. Planned days stay.';
+
+  @override
+  String get teamWeekCopyYes => 'Repeat';
+
+  @override
+  String teamWeekCopied(int created, int skipped) {
+    return '$created added, $skipped left as they were';
+  }
+
+  @override
+  String get teamWeekPrevious => 'Previous week';
+
+  @override
+  String get teamWeekNext => 'Next week';
+
+  @override
+  String teamWeekPlanned(int planned, int total) {
+    return '$planned of $total have a shift';
+  }
+
+  @override
+  String get teamWeekHoliday => 'Public holiday';
+
+  @override
+  String get teamWeekPast => 'Past day, view only';
+
+  @override
+  String get teamWeekNone => 'No shift';
+
+  @override
+  String get teamWeekDayOff => 'Weekly day off';
+
+  @override
+  String get teamWeekClear => 'Remove shift';
+
+  @override
+  String get teamPenaltiesTitle => 'Penalties';
+
+  @override
+  String get penaltyNew => 'Record a violation';
+
+  @override
+  String get penaltyNone => 'No violations recorded.';
+
+  @override
+  String penaltyNth(int n) {
+    return 'Time $n';
+  }
+
+  @override
+  String get penaltyWarningOnly => 'Written warning';
+
+  @override
+  String get penaltyApproved => 'Approved';
+
+  @override
+  String get penaltyDropped => 'Dropped';
+
+  @override
+  String get penaltyPending => 'Waiting';
+
+  @override
+  String get penaltyStatementLabel => 'Employee\'s statement';
+
+  @override
+  String get penaltyEmployee => 'Employee';
+
+  @override
+  String get penaltyViolation => 'Violation';
+
+  @override
+  String penaltyOn(String date) {
+    return 'On $date';
+  }
+
+  @override
+  String get penaltyDetails => 'What happened';
+
+  @override
+  String penaltyPreview(int n, String penalty) {
+    return 'Time $n within a year. Policy penalty: $penalty';
+  }
+
+  @override
+  String get penaltyHow =>
+      'The employee is asked for their side, and HR makes the final decision.';
+
+  @override
+  String get penaltySend => 'Send to HR';
+
+  @override
+  String get penaltySent => 'Recorded and sent.';
+
+  @override
+  String get penaltyNoPolicy =>
+      'Your company has no penalty policy yet. HR adds it on the website.';
+
+  @override
+  String get penaltyErrDate => 'The date must be within the last 30 days.';
+
+  @override
+  String get penaltyErrTitle => 'Choose the employee and the violation.';
+
+  @override
+  String get penaltyYourSide => 'Write your side';
+
+  @override
+  String get penaltyYourSideEdit => 'Edit your statement';
+
+  @override
+  String get penaltyYourSideHint => 'Tell us what happened';
+
+  @override
+  String get penaltyYourSideSent => 'Your statement was sent.';
+
+  @override
+  String get rulesTitle => 'Company rules and holidays';
+
+  @override
+  String get rulesMyCases => 'Violations recorded for you';
+
+  @override
+  String get rulesPolicy => 'Penalty policy';
+
+  @override
+  String get rulesSignedFile => 'Approved policy';
+
+  @override
+  String get rulesNoPolicy => 'Your company has not published a policy yet.';
+
+  @override
+  String get rulesHolidays => 'Public holidays';
+
+  @override
+  String get rulesEstimated => 'estimated';
+
+  @override
+  String get moreWork => 'My work';
+
+  @override
+  String get moreCompany => 'My company';
+
+  @override
+  String get moreSettings => 'Settings';
+
+  @override
+  String get inboxPick => 'Select';
+
+  @override
+  String get inboxPickAll => 'Select all';
+
+  @override
+  String inboxPicked(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get inboxWaiting => 'Waiting';
+
+  @override
+  String get inboxHistory => 'Decided';
+
+  @override
+  String get inboxNoHistory => 'No decisions in the last two months.';
+
+  @override
+  String inboxApproveMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Approve $count requests?',
+      one: 'Approve 1 request?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inboxApproveManyBody =>
+      'Overtime is approved in full, as recorded.';
+
+  @override
+  String inboxSomeFailed(int ok, int failed) {
+    return '$ok saved, $failed not saved.';
+  }
+
+  @override
+  String inboxBy(String name) {
+    return 'by $name';
+  }
+
+  @override
+  String get inboxApproved => 'Approved';
+
+  @override
+  String get inboxRejected => 'Rejected';
+
+  @override
+  String get inboxIn => 'In';
+
+  @override
+  String get inboxOut => 'Out';
+
+  @override
+  String get inboxStepOne => 'Step 1 of 2: HR decides after you';
+
+  @override
+  String inboxStepTwo(String name) {
+    return '$name approved. This is the final step';
+  }
+
+  @override
+  String get kind_MISSION => 'Mission';
+
+  @override
+  String hoursAndMinutes(int hours, int minutes) {
+    return '${hours}h ${minutes}m';
+  }
+
+  @override
+  String get docPdfFailed => 'The file could not be opened. Try again.';
+
+  @override
+  String get docChooseType => 'Choose the document type.';
+
+  @override
+  String get docType_BIRTH_CERTIFICATE => 'Birth certificate';
+
+  @override
+  String get docType_EDUCATION_CERTIFICATE => 'Education certificate';
+
+  @override
+  String get docType_MILITARY_STATUS => 'Military service status';
+
+  @override
+  String get docType_CRIMINAL_RECORD => 'Criminal record certificate';
+
+  @override
+  String get docType_PERSONAL_PHOTOS => 'Personal photos';
+
+  @override
+  String get docType_WORK_STUB => 'Work stub';
+
+  @override
+  String get docType_INSURANCE_PRINT => 'Social insurance statement';
+
+  @override
+  String get docType_SKILL_CERTIFICATE => 'Skill level certificate';
+
+  @override
+  String get teamWorking => 'Working';
+
+  @override
+  String hoursOnly(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stepWarning => 'Warning';
+
+  @override
+  String get stepQuarter => '¼ day';
+
+  @override
+  String get stepHalf => '½ day';
+
+  @override
+  String stepDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String penaltyDeduct(String amount) {
+    return '$amount deducted';
   }
 }

@@ -123,7 +123,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
                             _IconLine(
                               icon: Icons.date_range_outlined,
                               text:
-                                  '${formatDate(locale, request.startDate)} → '
+                                  '${formatDate(locale, request.startDate)} – '
                                   '${formatDate(locale, request.endDate)}',
                             ),
                             const SizedBox(height: Gap.xs),
@@ -396,7 +396,7 @@ class _NewLeaveRequestScreenState extends State<NewLeaveRequestScreen> {
                       label: Text(
                         dates == null
                             ? l.pickDates
-                            : '${formatDate(locale, dates.start)} → '
+                            : '${formatDate(locale, dates.start)} – '
                                   '${formatDate(locale, dates.end)} · '
                                   '${l.daysCount(dates.duration.inDays + 1)}',
                       ),

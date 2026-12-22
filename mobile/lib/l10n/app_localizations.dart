@@ -1208,7 +1208,7 @@ abstract class AppLocalizations {
   /// No description provided for @loginPhoneNumber.
   ///
   /// In en, this message translates to:
-  /// **'Egyptian mobile number'**
+  /// **'Mobile number'**
   String get loginPhoneNumber;
 
   /// No description provided for @loginSendCode.
@@ -1268,7 +1268,7 @@ abstract class AppLocalizations {
   /// No description provided for @errPhoneInvalid.
   ///
   /// In en, this message translates to:
-  /// **'Enter an Egyptian mobile number starting with 01 or +20.'**
+  /// **'Enter a valid mobile number. Outside Egypt, include the country code, e.g. +966.'**
   String get errPhoneInvalid;
 
   /// No description provided for @errPhoneWait.
@@ -4144,6 +4144,750 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clock-out will be recorded as {when} ({duration} after clock-in)'**
   String forgotOutPreview(String when, String duration);
+
+  /// No description provided for @navTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get navTeam;
+
+  /// No description provided for @teamNow.
+  ///
+  /// In en, this message translates to:
+  /// **'At work now'**
+  String get teamNow;
+
+  /// No description provided for @teamAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get teamAll;
+
+  /// No description provided for @teamTodayPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'The team today'**
+  String get teamTodayPeople;
+
+  /// No description provided for @teamOfTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'of {count}'**
+  String teamOfTotal(int count);
+
+  /// No description provided for @teamLateCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} late'**
+  String teamLateCount(int count);
+
+  /// No description provided for @teamWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing is waiting} one{1 request is waiting} other{{count} requests are waiting}}'**
+  String teamWaiting(int count);
+
+  /// No description provided for @teamAbsentRun.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has been absent {days} days in a row. Get in touch.'**
+  String teamAbsentRun(String name, int days);
+
+  /// No description provided for @teamStateIn.
+  ///
+  /// In en, this message translates to:
+  /// **'On time'**
+  String get teamStateIn;
+
+  /// No description provided for @teamStateLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Late'**
+  String get teamStateLate;
+
+  /// No description provided for @teamStateOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get teamStateOut;
+
+  /// No description provided for @teamStateNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get teamStateNotYet;
+
+  /// No description provided for @teamStateNoShow.
+  ///
+  /// In en, this message translates to:
+  /// **'No-show'**
+  String get teamStateNoShow;
+
+  /// No description provided for @teamStateLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'On leave'**
+  String get teamStateLeave;
+
+  /// No description provided for @teamStateOff.
+  ///
+  /// In en, this message translates to:
+  /// **'No shift'**
+  String get teamStateOff;
+
+  /// No description provided for @teamStateAway.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get teamStateAway;
+
+  /// No description provided for @teamInAt.
+  ///
+  /// In en, this message translates to:
+  /// **'In {time}'**
+  String teamInAt(String time);
+
+  /// No description provided for @teamOutAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Out {time}'**
+  String teamOutAt(String time);
+
+  /// No description provided for @teamLateBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min late'**
+  String teamLateBy(int minutes);
+
+  /// No description provided for @teamShiftAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift at {time}'**
+  String teamShiftAt(String time);
+
+  /// No description provided for @teamRecordIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a clock-in'**
+  String get teamRecordIn;
+
+  /// No description provided for @teamRecordOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a clock-out'**
+  String get teamRecordOut;
+
+  /// No description provided for @teamOpenFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Open file'**
+  String get teamOpenFile;
+
+  /// No description provided for @teamPunchFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Punch for {name}'**
+  String teamPunchFor(String name);
+
+  /// No description provided for @teamPunchNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get teamPunchNow;
+
+  /// No description provided for @teamPunchAt.
+  ///
+  /// In en, this message translates to:
+  /// **'At {time}'**
+  String teamPunchAt(String time);
+
+  /// No description provided for @teamPunchReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (required for a past time)'**
+  String get teamPunchReason;
+
+  /// No description provided for @teamPunchReasonNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a reason.'**
+  String get teamPunchReasonNeeded;
+
+  /// No description provided for @teamPunchSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Record'**
+  String get teamPunchSave;
+
+  /// No description provided for @teamErrAlreadyIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Already clocked in. Record a clock-out first.'**
+  String get teamErrAlreadyIn;
+
+  /// No description provided for @teamErrNotIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Not clocked in yet.'**
+  String get teamErrNotIn;
+
+  /// No description provided for @teamErrLater.
+  ///
+  /// In en, this message translates to:
+  /// **'There is a later punch.'**
+  String get teamErrLater;
+
+  /// No description provided for @teamErrFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'That time is in the future.'**
+  String get teamErrFuture;
+
+  /// No description provided for @teamErrTooOld.
+  ///
+  /// In en, this message translates to:
+  /// **'At most 12 hours back.'**
+  String get teamErrTooOld;
+
+  /// No description provided for @teamErrDayOff.
+  ///
+  /// In en, this message translates to:
+  /// **'That is their weekly day off.'**
+  String get teamErrDayOff;
+
+  /// No description provided for @teamErrOverlap.
+  ///
+  /// In en, this message translates to:
+  /// **'Overlaps another shift.'**
+  String get teamErrOverlap;
+
+  /// No description provided for @teamErrOnLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'On leave that day.'**
+  String get teamErrOnLeave;
+
+  /// No description provided for @teamErrWorked.
+  ///
+  /// In en, this message translates to:
+  /// **'Already clocked in that day.'**
+  String get teamErrWorked;
+
+  /// No description provided for @teamErrPast.
+  ///
+  /// In en, this message translates to:
+  /// **'Past days cannot change.'**
+  String get teamErrPast;
+
+  /// No description provided for @teamErrNoBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'No branch set for this employee.'**
+  String get teamErrNoBranch;
+
+  /// No description provided for @teamErrOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Not for yourself.'**
+  String get teamErrOwn;
+
+  /// No description provided for @teamErrScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside your scope.'**
+  String get teamErrScope;
+
+  /// No description provided for @teamWeekTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Team schedule'**
+  String get teamWeekTitle;
+
+  /// No description provided for @teamWeekCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat last week'**
+  String get teamWeekCopy;
+
+  /// No description provided for @teamWeekCopyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Last week\'s shifts are copied onto empty days only. Planned days stay.'**
+  String get teamWeekCopyBody;
+
+  /// No description provided for @teamWeekCopyYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat'**
+  String get teamWeekCopyYes;
+
+  /// No description provided for @teamWeekCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'{created} added, {skipped} left as they were'**
+  String teamWeekCopied(int created, int skipped);
+
+  /// No description provided for @teamWeekPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous week'**
+  String get teamWeekPrevious;
+
+  /// No description provided for @teamWeekNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next week'**
+  String get teamWeekNext;
+
+  /// No description provided for @teamWeekPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'{planned} of {total} have a shift'**
+  String teamWeekPlanned(int planned, int total);
+
+  /// No description provided for @teamWeekHoliday.
+  ///
+  /// In en, this message translates to:
+  /// **'Public holiday'**
+  String get teamWeekHoliday;
+
+  /// No description provided for @teamWeekPast.
+  ///
+  /// In en, this message translates to:
+  /// **'Past day, view only'**
+  String get teamWeekPast;
+
+  /// No description provided for @teamWeekNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No shift'**
+  String get teamWeekNone;
+
+  /// No description provided for @teamWeekDayOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly day off'**
+  String get teamWeekDayOff;
+
+  /// No description provided for @teamWeekClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove shift'**
+  String get teamWeekClear;
+
+  /// No description provided for @teamPenaltiesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Penalties'**
+  String get teamPenaltiesTitle;
+
+  /// No description provided for @penaltyNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a violation'**
+  String get penaltyNew;
+
+  /// No description provided for @penaltyNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No violations recorded.'**
+  String get penaltyNone;
+
+  /// No description provided for @penaltyNth.
+  ///
+  /// In en, this message translates to:
+  /// **'Time {n}'**
+  String penaltyNth(int n);
+
+  /// No description provided for @penaltyWarningOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Written warning'**
+  String get penaltyWarningOnly;
+
+  /// No description provided for @penaltyApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get penaltyApproved;
+
+  /// No description provided for @penaltyDropped.
+  ///
+  /// In en, this message translates to:
+  /// **'Dropped'**
+  String get penaltyDropped;
+
+  /// No description provided for @penaltyPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get penaltyPending;
+
+  /// No description provided for @penaltyStatementLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Employee\'s statement'**
+  String get penaltyStatementLabel;
+
+  /// No description provided for @penaltyEmployee.
+  ///
+  /// In en, this message translates to:
+  /// **'Employee'**
+  String get penaltyEmployee;
+
+  /// No description provided for @penaltyViolation.
+  ///
+  /// In en, this message translates to:
+  /// **'Violation'**
+  String get penaltyViolation;
+
+  /// No description provided for @penaltyOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On {date}'**
+  String penaltyOn(String date);
+
+  /// No description provided for @penaltyDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened'**
+  String get penaltyDetails;
+
+  /// No description provided for @penaltyPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Time {n} within a year. Policy penalty: {penalty}'**
+  String penaltyPreview(int n, String penalty);
+
+  /// No description provided for @penaltyHow.
+  ///
+  /// In en, this message translates to:
+  /// **'The employee is asked for their side, and HR makes the final decision.'**
+  String get penaltyHow;
+
+  /// No description provided for @penaltySend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to HR'**
+  String get penaltySend;
+
+  /// No description provided for @penaltySent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded and sent.'**
+  String get penaltySent;
+
+  /// No description provided for @penaltyNoPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your company has no penalty policy yet. HR adds it on the website.'**
+  String get penaltyNoPolicy;
+
+  /// No description provided for @penaltyErrDate.
+  ///
+  /// In en, this message translates to:
+  /// **'The date must be within the last 30 days.'**
+  String get penaltyErrDate;
+
+  /// No description provided for @penaltyErrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the employee and the violation.'**
+  String get penaltyErrTitle;
+
+  /// No description provided for @penaltyYourSide.
+  ///
+  /// In en, this message translates to:
+  /// **'Write your side'**
+  String get penaltyYourSide;
+
+  /// No description provided for @penaltyYourSideEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit your statement'**
+  String get penaltyYourSideEdit;
+
+  /// No description provided for @penaltyYourSideHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what happened'**
+  String get penaltyYourSideHint;
+
+  /// No description provided for @penaltyYourSideSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your statement was sent.'**
+  String get penaltyYourSideSent;
+
+  /// No description provided for @rulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Company rules and holidays'**
+  String get rulesTitle;
+
+  /// No description provided for @rulesMyCases.
+  ///
+  /// In en, this message translates to:
+  /// **'Violations recorded for you'**
+  String get rulesMyCases;
+
+  /// No description provided for @rulesPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Penalty policy'**
+  String get rulesPolicy;
+
+  /// No description provided for @rulesSignedFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved policy'**
+  String get rulesSignedFile;
+
+  /// No description provided for @rulesNoPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your company has not published a policy yet.'**
+  String get rulesNoPolicy;
+
+  /// No description provided for @rulesHolidays.
+  ///
+  /// In en, this message translates to:
+  /// **'Public holidays'**
+  String get rulesHolidays;
+
+  /// No description provided for @rulesEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'estimated'**
+  String get rulesEstimated;
+
+  /// No description provided for @moreWork.
+  ///
+  /// In en, this message translates to:
+  /// **'My work'**
+  String get moreWork;
+
+  /// No description provided for @moreCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'My company'**
+  String get moreCompany;
+
+  /// No description provided for @moreSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get moreSettings;
+
+  /// No description provided for @inboxPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get inboxPick;
+
+  /// No description provided for @inboxPickAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get inboxPickAll;
+
+  /// No description provided for @inboxPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String inboxPicked(int count);
+
+  /// No description provided for @inboxWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get inboxWaiting;
+
+  /// No description provided for @inboxHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Decided'**
+  String get inboxHistory;
+
+  /// No description provided for @inboxNoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No decisions in the last two months.'**
+  String get inboxNoHistory;
+
+  /// No description provided for @inboxApproveMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Approve 1 request?} other{Approve {count} requests?}}'**
+  String inboxApproveMany(int count);
+
+  /// No description provided for @inboxApproveManyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Overtime is approved in full, as recorded.'**
+  String get inboxApproveManyBody;
+
+  /// No description provided for @inboxSomeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{ok} saved, {failed} not saved.'**
+  String inboxSomeFailed(int ok, int failed);
+
+  /// No description provided for @inboxBy.
+  ///
+  /// In en, this message translates to:
+  /// **'by {name}'**
+  String inboxBy(String name);
+
+  /// No description provided for @inboxApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get inboxApproved;
+
+  /// No description provided for @inboxRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get inboxRejected;
+
+  /// No description provided for @inboxIn.
+  ///
+  /// In en, this message translates to:
+  /// **'In'**
+  String get inboxIn;
+
+  /// No description provided for @inboxOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out'**
+  String get inboxOut;
+
+  /// No description provided for @inboxStepOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Step 1 of 2: HR decides after you'**
+  String get inboxStepOne;
+
+  /// No description provided for @inboxStepTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} approved. This is the final step'**
+  String inboxStepTwo(String name);
+
+  /// No description provided for @kind_MISSION.
+  ///
+  /// In en, this message translates to:
+  /// **'Mission'**
+  String get kind_MISSION;
+
+  /// No description provided for @hoursAndMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours}h {minutes}m'**
+  String hoursAndMinutes(int hours, int minutes);
+
+  /// No description provided for @docPdfFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be opened. Try again.'**
+  String get docPdfFailed;
+
+  /// No description provided for @docChooseType.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the document type.'**
+  String get docChooseType;
+
+  /// No description provided for @docType_BIRTH_CERTIFICATE.
+  ///
+  /// In en, this message translates to:
+  /// **'Birth certificate'**
+  String get docType_BIRTH_CERTIFICATE;
+
+  /// No description provided for @docType_EDUCATION_CERTIFICATE.
+  ///
+  /// In en, this message translates to:
+  /// **'Education certificate'**
+  String get docType_EDUCATION_CERTIFICATE;
+
+  /// No description provided for @docType_MILITARY_STATUS.
+  ///
+  /// In en, this message translates to:
+  /// **'Military service status'**
+  String get docType_MILITARY_STATUS;
+
+  /// No description provided for @docType_CRIMINAL_RECORD.
+  ///
+  /// In en, this message translates to:
+  /// **'Criminal record certificate'**
+  String get docType_CRIMINAL_RECORD;
+
+  /// No description provided for @docType_PERSONAL_PHOTOS.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal photos'**
+  String get docType_PERSONAL_PHOTOS;
+
+  /// No description provided for @docType_WORK_STUB.
+  ///
+  /// In en, this message translates to:
+  /// **'Work stub'**
+  String get docType_WORK_STUB;
+
+  /// No description provided for @docType_INSURANCE_PRINT.
+  ///
+  /// In en, this message translates to:
+  /// **'Social insurance statement'**
+  String get docType_INSURANCE_PRINT;
+
+  /// No description provided for @docType_SKILL_CERTIFICATE.
+  ///
+  /// In en, this message translates to:
+  /// **'Skill level certificate'**
+  String get docType_SKILL_CERTIFICATE;
+
+  /// No description provided for @teamWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Working'**
+  String get teamWorking;
+
+  /// No description provided for @hoursOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, one{1 hour} other{{hours} hours}}'**
+  String hoursOnly(int hours);
+
+  /// No description provided for @stepWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get stepWarning;
+
+  /// No description provided for @stepQuarter.
+  ///
+  /// In en, this message translates to:
+  /// **'¼ day'**
+  String get stepQuarter;
+
+  /// No description provided for @stepHalf.
+  ///
+  /// In en, this message translates to:
+  /// **'½ day'**
+  String get stepHalf;
+
+  /// No description provided for @stepDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, one{1 day} other{{days} days}}'**
+  String stepDays(int days);
+
+  /// No description provided for @penaltyDeduct.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} deducted'**
+  String penaltyDeduct(String amount);
 }
 
 class _AppLocalizationsDelegate

@@ -9,18 +9,6 @@ import 'messages.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-const documentTypes = [
-  'HEALTH_CERTIFICATE',
-  'NATIONAL_ID',
-  'FOOD_SAFETY_CERTIFICATE',
-  'WORK_PERMIT',
-  'PASSPORT',
-  'MEDICAL_CERTIFICATE',
-  'INSURANCE_FORM',
-  'CONTRACT',
-  'OTHER',
-];
-
 String documentTypeLabel(AppLocalizations l, String? code) => switch (code) {
   'NATIONAL_ID' => l.docType_NATIONAL_ID,
   'PASSPORT' => l.docType_PASSPORT,
@@ -30,6 +18,14 @@ String documentTypeLabel(AppLocalizations l, String? code) => switch (code) {
   'CONTRACT' => l.docType_CONTRACT,
   'INSURANCE_FORM' => l.docType_INSURANCE_FORM,
   'MEDICAL_CERTIFICATE' => l.docType_MEDICAL_CERTIFICATE,
+  'BIRTH_CERTIFICATE' => l.docType_BIRTH_CERTIFICATE,
+  'EDUCATION_CERTIFICATE' => l.docType_EDUCATION_CERTIFICATE,
+  'MILITARY_STATUS' => l.docType_MILITARY_STATUS,
+  'CRIMINAL_RECORD' => l.docType_CRIMINAL_RECORD,
+  'PERSONAL_PHOTOS' => l.docType_PERSONAL_PHOTOS,
+  'WORK_STUB' => l.docType_WORK_STUB,
+  'INSURANCE_PRINT' => l.docType_INSURANCE_PRINT,
+  'SKILL_CERTIFICATE' => l.docType_SKILL_CERTIFICATE,
   _ => l.docType_OTHER,
 };
 
@@ -138,10 +134,11 @@ class _MyDocumentsScreenState extends State<MyDocumentsScreen> {
                                 const SizedBox(width: Gap.s),
                                 Expanded(
                                   child: Text(
-                                    documentTypeLabel(
-                                      l,
-                                      doc['type'] as String?,
-                                    ),
+                                    (doc['customName'] as String?) ??
+                                        documentTypeLabel(
+                                          l,
+                                          doc['type'] as String?,
+                                        ),
                                     style: Theme.of(
                                       context,
                                     ).textTheme.titleMedium,
@@ -231,7 +228,23 @@ class UploadDocumentScreen extends StatefulWidget {
 
 class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
   final _number = TextEditingController();
-  late String _type = widget.fixedType ?? documentTypes.first;
+  late String? _type = widget.fixedType;
+
+  /// Egyptian hiring documents and any this company added, from the server.
+  Future<List<Map<String, dynamic>>>? _choices;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _choices ??= AppScope.of(context).api.client
+        .get('/api/mobile/documents')
+        .then(
+          (json) => (json['choices'] as List? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .toList(),
+        );
+  }
+
   DateTime? _expiry;
   PickedDocument? _file;
   bool _busy = false;
@@ -246,6 +259,10 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
   Future<void> _submit() async {
     final l = AppLocalizations.of(context);
     final file = _file;
+    if (widget.documentId == null && _type == null) {
+      setState(() => _error = l.docChooseType);
+      return;
+    }
     if (file == null) {
       setState(() => _error = l.docChooseFile);
       return;
@@ -260,7 +277,7 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
         '/api/mobile/documents',
         {
           if (widget.documentId != null) 'documentId': widget.documentId!,
-          if (widget.documentId == null) 'documentType': _type,
+          if (widget.documentId == null) 'documentType': _type!,
           if (_number.text.trim().isNotEmpty)
             'documentNumber': _number.text.trim(),
           if (_expiry != null)
@@ -291,22 +308,35 @@ class _UploadDocumentScreenState extends State<UploadDocumentScreen> {
         child: ListView(
           padding: pagePadding(context, top: Gap.xl),
           children: [
-            DropdownButtonFormField<String>(
-              key: const Key('docs.type'),
-              initialValue: _type,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: l.docTypeLabel),
-              items: [
-                for (final type in documentTypes)
-                  DropdownMenuItem(
-                    value: type,
-                    child: Text(documentTypeLabel(l, type)),
-                  ),
-              ],
-              onChanged: widget.fixedType != null
-                  ? null
-                  : (value) => setState(() => _type = value ?? _type),
-            ),
+            if (widget.documentId == null)
+              FutureBuilder<List<Map<String, dynamic>>>(
+                future: _choices,
+                builder: (context, snapshot) {
+                  final arabic =
+                      Localizations.localeOf(context).languageCode == 'ar';
+                  if (snapshot.hasError) {
+                    return ErrorBanner(
+                      message: errorMessage(l, snapshot.error!),
+                    );
+                  }
+                  return DropdownButtonFormField<String>(
+                    key: const Key('docs.type'),
+                    initialValue: _type,
+                    isExpanded: true,
+                    decoration: InputDecoration(labelText: l.docTypeLabel),
+                    items: [
+                      for (final choice in snapshot.data ?? const [])
+                        DropdownMenuItem(
+                          value: choice['value'] as String,
+                          child: Text(
+                            choice[arabic ? 'ar' : 'en'] as String? ?? '',
+                          ),
+                        ),
+                    ],
+                    onChanged: (value) => setState(() => _type = value),
+                  );
+                },
+              ),
             const SizedBox(height: Gap.l),
             TextField(
               key: const Key('docs.number'),

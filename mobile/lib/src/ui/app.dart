@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -9,8 +11,7 @@ import 'app_scope.dart';
 import 'fx.dart';
 import 'attendance_screen.dart';
 import 'home_screen.dart';
-import 'closing_screens.dart';
-import 'manager_screens.dart';
+import 'team_screens.dart';
 import 'my_documents_screen.dart';
 import 'tasks_screen.dart';
 import 'salary_screen.dart';
@@ -21,7 +22,6 @@ import 'records_screens.dart';
 import 'requests_hub.dart';
 import 'schedule_screen.dart';
 import 'theme.dart';
-import 'widgets.dart';
 
 class BAttendApp extends StatelessWidget {
   const BAttendApp({
@@ -99,6 +99,31 @@ class _MainShellState extends State<MainShell> {
   // fresh data.
   int _reloadKey = 0;
 
+  /// What this person manages; null until known, then the Team tab appears.
+  ManagerSummary? _manager;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_manager == null) unawaited(_loadManager());
+  }
+
+  Future<void> _loadManager() async {
+    try {
+      final summary = await AppScope.of(context).api.managerSummary();
+      if (!mounted) return;
+      setState(() {
+        // The tab is second: keep the open page open when it appears.
+        if (_manager?.isManager != true && summary.isManager && _index > 0) {
+          _index++;
+        }
+        _manager = summary;
+      });
+    } on Object {
+      // Offline or an older server: the employee's own tabs still work.
+    }
+  }
+
   Future<void> _confirmSignOut() async {
     final l = AppLocalizations.of(context);
     final auth = AppScope.of(context).auth;
@@ -127,15 +152,58 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final titles = [l.navHome, l.navMyRequests, l.navSchedule, l.navMore];
+    final manager = _manager;
+    final team = manager != null && manager.isManager;
+    final waiting = team ? manager.pending + manager.tasksToReview : 0;
+    final pages = <(Key, IconData, IconData, String, Widget)>[
+      (
+        const Key('nav.home'),
+        Icons.home_outlined,
+        Icons.home,
+        l.navHome,
+        const HomeScreen(),
+      ),
+      if (team)
+        (
+          const Key('nav.team'),
+          Icons.groups_outlined,
+          Icons.groups,
+          l.navTeam,
+          TeamHubScreen(
+            key: ValueKey('team$_reloadKey'),
+            summary: manager,
+            onChanged: _loadManager,
+          ),
+        ),
+      (
+        const Key('nav.requests'),
+        Icons.event_note_outlined,
+        Icons.event_note,
+        l.navMyRequests,
+        RequestsHub(key: ValueKey('requests$_reloadKey')),
+      ),
+      (
+        const Key('nav.schedule'),
+        Icons.calendar_month_outlined,
+        Icons.calendar_month,
+        l.navSchedule,
+        ScheduleScreen(key: ValueKey('schedule$_reloadKey')),
+      ),
+      (
+        const Key('nav.more'),
+        Icons.menu,
+        Icons.menu,
+        l.navMore,
+        MoreScreen(onSignOut: _confirmSignOut),
+      ),
+    ];
+    final index = _index.clamp(0, pages.length - 1);
+    Widget icon(int i, IconData data) => team && i == 1 && waiting > 0
+        ? Badge.count(count: waiting, child: Icon(data))
+        : Icon(data);
     return Scaffold(
       appBar: AppBar(
-        title: AnimatedSwitcher(
-          duration: AppMotion.reduced(context)
-              ? Duration.zero
-              : AppMotion.standard,
-          child: Text(titles[_index], key: ValueKey(_index)),
-        ),
+        title: Text(pages[index].$4),
         actions: [
           IconButton(
             key: const Key('appbar.updates'),
@@ -145,52 +213,34 @@ class _MainShellState extends State<MainShell> {
               MaterialPageRoute<void>(builder: (_) => const UpdatesScreen()),
             ),
           ),
-          const LanguageButton(),
+          const SizedBox(width: Gap.s),
         ],
       ),
       body: IndexedStack(
-        index: _index,
-        children: [
-          const HomeScreen(),
-          RequestsHub(key: ValueKey('requests$_reloadKey')),
-          ScheduleScreen(key: ValueKey('schedule$_reloadKey')),
-          MoreScreen(onSignOut: _confirmSignOut),
-        ],
+        index: index,
+        children: [for (final page in pages) page.$5],
       ),
       bottomNavigationBar: _NavBarFrame(
         child: NavigationBar(
-          selectedIndex: _index,
+          selectedIndex: index,
           animationDuration: AppMotion.reduced(context)
               ? Duration.zero
               : AppMotion.emphasized,
-          onDestinationSelected: (index) => setState(() {
-            if (index != _index && index != 0) _reloadKey++;
-            _index = index;
+          onDestinationSelected: (next) => setState(() {
+            if (next != _index && next != 0) {
+              _reloadKey++;
+              unawaited(_loadManager());
+            }
+            _index = next;
           }),
           destinations: [
-            NavigationDestination(
-              key: const Key('nav.home'),
-              icon: const Icon(Icons.home_outlined),
-              selectedIcon: const Icon(Icons.home),
-              label: l.navHome,
-            ),
-            NavigationDestination(
-              key: const Key('nav.requests'),
-              icon: const Icon(Icons.event_note_outlined),
-              selectedIcon: const Icon(Icons.event_note),
-              label: l.navMyRequests,
-            ),
-            NavigationDestination(
-              key: const Key('nav.schedule'),
-              icon: const Icon(Icons.calendar_month_outlined),
-              selectedIcon: const Icon(Icons.calendar_month),
-              label: l.navSchedule,
-            ),
-            NavigationDestination(
-              key: const Key('nav.more'),
-              icon: const Icon(Icons.menu),
-              label: l.navMore,
-            ),
+            for (final (i, page) in pages.indexed)
+              NavigationDestination(
+                key: page.$1,
+                icon: icon(i, page.$2),
+                selectedIcon: icon(i, page.$3),
+                label: page.$4,
+              ),
           ],
         ),
       ),
@@ -218,140 +268,102 @@ class MoreScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    Widget item(Key key, IconData icon, String label, VoidCallback onTap) =>
-        SurfaceCard(
-          key: key,
-          margin: const EdgeInsets.only(bottom: Gap.s),
-          padding: EdgeInsets.zero,
-          onTap: onTap,
-          child: ListTile(
-            leading: Icon(icon),
-            title: Text(
-              label,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            trailing: const Icon(Icons.chevron_right),
-          ),
-        );
-    return ListView(
-      padding: pagePadding(context),
+    final scheme = Theme.of(context).colorScheme;
+    void go(Widget screen) => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => screen));
+    Widget group(
+      String? title,
+      List<(Key, IconData, String, VoidCallback)> items,
+    ) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FutureBuilder<ManagerSummary>(
-          future: AppScope.of(context).api.managerSummary(),
-          builder: (context, snapshot) {
-            final summary = snapshot.data;
-            if (summary == null || !summary.isManager) {
-              return const SizedBox.shrink();
-            }
-            return Column(
-              children: [
-                item(
-                  const Key('more.teamInbox'),
-                  Icons.inbox_outlined,
-                  summary.pending > 0
-                      ? l.teamInboxCount(summary.pending)
-                      : l.teamInbox,
-                  () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const TeamInboxScreen(),
-                    ),
+        if (title != null) SectionHeader(title),
+        SurfaceCard(
+          padding: EdgeInsets.zero,
+          margin: const EdgeInsets.only(bottom: Gap.l),
+          child: Column(
+            children: [
+              for (final (index, item) in items.indexed) ...[
+                if (index > 0) const Divider(height: 1, indent: 56),
+                ListTile(
+                  key: item.$1,
+                  leading: Icon(item.$2, color: scheme.primary),
+                  title: Text(
+                    item.$3,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: item.$4,
                 ),
-                if (summary.can['overtime'] ?? false)
-                  item(
-                    const Key('more.closing'),
-                    Icons.fact_check_outlined,
-                    l.closingTitle,
-                    () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const ClosingScreen(),
-                      ),
-                    ),
-                  ),
-                if (summary.can['tasks'] ?? false)
-                  item(
-                    const Key('more.teamTasks'),
-                    Icons.assignment_turned_in_outlined,
-                    summary.tasksToReview > 0
-                        ? l.teamTasksCount(summary.tasksToReview)
-                        : l.teamTasksTitle,
-                    () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const TeamTasksScreen(),
-                      ),
-                    ),
-                  ),
-                if (summary.can['employees'] ?? false)
-                  item(
-                    const Key('more.team'),
-                    Icons.people_outline,
-                    l.teamEmployees,
-                    () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const TeamScreen(),
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: Gap.m),
               ],
-            );
-          },
-        ),
-        item(
-          const Key('more.tasks'),
-          Icons.task_alt,
-          l.myTasksTitle,
-          () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const MyTasksScreen()),
+            ],
           ),
         ),
-        item(
-          const Key('more.salary'),
-          Icons.payments_outlined,
-          l.salaryTitle,
-          () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute<void>(builder: (_) => const SalaryScreen())),
-        ),
-        item(
-          const Key('more.documents'),
-          Icons.folder_outlined,
-          l.myDocumentsTitle,
-          () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const MyDocumentsScreen()),
+      ],
+    );
+    return ListView(
+      padding: pagePadding(context, top: Gap.m),
+      children: [
+        group(l.moreWork, [
+          (
+            const Key('more.tasks'),
+            Icons.task_alt,
+            l.myTasksTitle,
+            () => go(const MyTasksScreen()),
           ),
-        ),
-        item(
-          const Key('more.attendance'),
-          Icons.insights_outlined,
-          l.moreAttendance,
-          () => _open(context, l.moreAttendance, const AttendanceScreen()),
-        ),
-        item(
-          const Key('more.account'),
-          Icons.person_outline,
-          l.moreAccount,
-          () => _open(
-            context,
+          (
+            const Key('more.attendance'),
+            Icons.insights_outlined,
+            l.moreAttendance,
+            () => _open(context, l.moreAttendance, const AttendanceScreen()),
+          ),
+          (
+            const Key('more.salary'),
+            Icons.payments_outlined,
+            l.salaryTitle,
+            () => go(const SalaryScreen()),
+          ),
+        ]),
+        group(l.moreCompany, [
+          (
+            const Key('more.documents'),
+            Icons.folder_outlined,
+            l.myDocumentsTitle,
+            () => go(const MyDocumentsScreen()),
+          ),
+          (
+            const Key('more.rules'),
+            Icons.menu_book_outlined,
+            l.rulesTitle,
+            () => go(const CompanyRulesScreen()),
+          ),
+          (
+            const Key('more.updates'),
+            Icons.notifications_none,
+            l.updatesTitle,
+            () => go(const UpdatesScreen()),
+          ),
+        ]),
+        group(l.moreSettings, [
+          (
+            const Key('more.account'),
+            Icons.person_outline,
             l.moreAccount,
-            ProfileScreen(onSignOut: onSignOut),
+            () => _open(
+              context,
+              l.moreAccount,
+              ProfileScreen(onSignOut: onSignOut),
+            ),
           ),
-        ),
-        item(
-          const Key('more.updates'),
-          Icons.notifications_none,
-          l.moreUpdates,
-          () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const UpdatesScreen()),
+          (
+            const Key('more.language'),
+            Icons.translate,
+            l.switchLanguage,
+            () => AppScope.of(context).locale.toggle(),
           ),
-        ),
-        item(
-          const Key('more.language'),
-          Icons.translate,
-          l.switchLanguage,
-          () => AppScope.of(context).locale.toggle(),
-        ),
-        item(const Key('more.signOut'), Icons.logout, l.signOut, onSignOut),
+          (const Key('more.signOut'), Icons.logout, l.signOut, onSignOut),
+        ]),
       ],
     );
   }

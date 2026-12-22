@@ -363,7 +363,7 @@
   "geofenceUnknown": "Your location is checked when you clock",
   "loginUsePhone": "Sign in by phone",
   "loginUsePassword": "Use email and password instead",
-  "loginPhoneNumber": "Egyptian mobile number",
+  "loginPhoneNumber": "Mobile number",
   "loginSendCode": "Send verification code",
   "loginCode": "Verification code",
   "loginCodeInstructions": "Enter the code sent to your mobile number.",
@@ -373,7 +373,7 @@
   "loginChangeNumber": "Change mobile number",
   "loginChooseWorkspace": "Choose your workspace",
   "errPhoneUnavailable": "Phone sign-in is unavailable. Use email and password.",
-  "errPhoneInvalid": "Enter an Egyptian mobile number starting with 01 or +20.",
+  "errPhoneInvalid": "Enter a valid mobile number. Outside Egypt, include the country code, e.g. +966.",
   "errPhoneWait": "Please wait before requesting another code.",
   "errPhoneCodeInvalid": "Enter the correct six-digit code.",
   "errPhoneExpired": "The code or sign-in session expired. Request a new code.",
@@ -1164,6 +1164,316 @@
         "type": "String"
       },
       "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "navTeam": "Team",
+  "teamNow": "At work now",
+  "teamAll": "All",
+  "teamTodayPeople": "The team today",
+  "teamOfTotal": "of {count}",
+  "@teamOfTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "teamLateCount": "{count} late",
+  "@teamLateCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "teamWaiting": "{count, plural, =0{Nothing is waiting} one{1 request is waiting} other{{count} requests are waiting}}",
+  "@teamWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "teamAbsentRun": "{name} has been absent {days} days in a row. Get in touch.",
+  "@teamAbsentRun": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "teamStateIn": "On time",
+  "teamStateLate": "Late",
+  "teamStateOut": "Done",
+  "teamStateNotYet": "Later",
+  "teamStateNoShow": "No-show",
+  "teamStateLeave": "On leave",
+  "teamStateOff": "No shift",
+  "teamStateAway": "Off",
+  "teamInAt": "In {time}",
+  "@teamInAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "teamOutAt": "Out {time}",
+  "@teamOutAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "teamLateBy": "{minutes} min late",
+  "@teamLateBy": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "teamShiftAt": "Shift at {time}",
+  "@teamShiftAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "teamRecordIn": "Record a clock-in",
+  "teamRecordOut": "Record a clock-out",
+  "teamOpenFile": "Open file",
+  "teamPunchFor": "Punch for {name}",
+  "@teamPunchFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "teamPunchNow": "Now",
+  "teamPunchAt": "At {time}",
+  "@teamPunchAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "teamPunchReason": "Reason (required for a past time)",
+  "teamPunchReasonNeeded": "Enter a reason.",
+  "teamPunchSave": "Record",
+  "teamErrAlreadyIn": "Already clocked in. Record a clock-out first.",
+  "teamErrNotIn": "Not clocked in yet.",
+  "teamErrLater": "There is a later punch.",
+  "teamErrFuture": "That time is in the future.",
+  "teamErrTooOld": "At most 12 hours back.",
+  "teamErrDayOff": "That is their weekly day off.",
+  "teamErrOverlap": "Overlaps another shift.",
+  "teamErrOnLeave": "On leave that day.",
+  "teamErrWorked": "Already clocked in that day.",
+  "teamErrPast": "Past days cannot change.",
+  "teamErrNoBranch": "No branch set for this employee.",
+  "teamErrOwn": "Not for yourself.",
+  "teamErrScope": "Outside your scope.",
+  "teamWeekTitle": "Team schedule",
+  "teamWeekCopy": "Repeat last week",
+  "teamWeekCopyBody": "Last week's shifts are copied onto empty days only. Planned days stay.",
+  "teamWeekCopyYes": "Repeat",
+  "teamWeekCopied": "{created} added, {skipped} left as they were",
+  "@teamWeekCopied": {
+    "placeholders": {
+      "created": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "teamWeekPrevious": "Previous week",
+  "teamWeekNext": "Next week",
+  "teamWeekPlanned": "{planned} of {total} have a shift",
+  "@teamWeekPlanned": {
+    "placeholders": {
+      "planned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "teamWeekHoliday": "Public holiday",
+  "teamWeekPast": "Past day, view only",
+  "teamWeekNone": "No shift",
+  "teamWeekDayOff": "Weekly day off",
+  "teamWeekClear": "Remove shift",
+  "teamPenaltiesTitle": "Penalties",
+  "penaltyNew": "Record a violation",
+  "penaltyNone": "No violations recorded.",
+  "penaltyNth": "Time {n}",
+  "@penaltyNth": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "penaltyWarningOnly": "Written warning",
+  "penaltyApproved": "Approved",
+  "penaltyDropped": "Dropped",
+  "penaltyPending": "Waiting",
+  "penaltyStatementLabel": "Employee's statement",
+  "penaltyEmployee": "Employee",
+  "penaltyViolation": "Violation",
+  "penaltyOn": "On {date}",
+  "@penaltyOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "penaltyDetails": "What happened",
+  "penaltyPreview": "Time {n} within a year. Policy penalty: {penalty}",
+  "@penaltyPreview": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "penalty": {
+        "type": "String"
+      }
+    }
+  },
+  "penaltyHow": "The employee is asked for their side, and HR makes the final decision.",
+  "penaltySend": "Send to HR",
+  "penaltySent": "Recorded and sent.",
+  "penaltyNoPolicy": "Your company has no penalty policy yet. HR adds it on the website.",
+  "penaltyErrDate": "The date must be within the last 30 days.",
+  "penaltyErrTitle": "Choose the employee and the violation.",
+  "penaltyYourSide": "Write your side",
+  "penaltyYourSideEdit": "Edit your statement",
+  "penaltyYourSideHint": "Tell us what happened",
+  "penaltyYourSideSent": "Your statement was sent.",
+  "rulesTitle": "Company rules and holidays",
+  "rulesMyCases": "Violations recorded for you",
+  "rulesPolicy": "Penalty policy",
+  "rulesSignedFile": "Approved policy",
+  "rulesNoPolicy": "Your company has not published a policy yet.",
+  "rulesHolidays": "Public holidays",
+  "rulesEstimated": "estimated",
+  "moreWork": "My work",
+  "moreCompany": "My company",
+  "moreSettings": "Settings",
+  "inboxPick": "Select",
+  "inboxPickAll": "Select all",
+  "inboxPicked": "{count} selected",
+  "@inboxPicked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxWaiting": "Waiting",
+  "inboxHistory": "Decided",
+  "inboxNoHistory": "No decisions in the last two months.",
+  "inboxApproveMany": "{count, plural, one{Approve 1 request?} other{Approve {count} requests?}}",
+  "@inboxApproveMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxApproveManyBody": "Overtime is approved in full, as recorded.",
+  "inboxSomeFailed": "{ok} saved, {failed} not saved.",
+  "@inboxSomeFailed": {
+    "placeholders": {
+      "ok": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxBy": "by {name}",
+  "@inboxBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxApproved": "Approved",
+  "inboxRejected": "Rejected",
+  "inboxIn": "In",
+  "inboxOut": "Out",
+  "inboxStepOne": "Step 1 of 2: HR decides after you",
+  "inboxStepTwo": "{name} approved. This is the final step",
+  "@inboxStepTwo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "kind_MISSION": "Mission",
+  "hoursAndMinutes": "{hours}h {minutes}m",
+  "@hoursAndMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "docPdfFailed": "The file could not be opened. Try again.",
+  "docChooseType": "Choose the document type.",
+  "docType_BIRTH_CERTIFICATE": "Birth certificate",
+  "docType_EDUCATION_CERTIFICATE": "Education certificate",
+  "docType_MILITARY_STATUS": "Military service status",
+  "docType_CRIMINAL_RECORD": "Criminal record certificate",
+  "docType_PERSONAL_PHOTOS": "Personal photos",
+  "docType_WORK_STUB": "Work stub",
+  "docType_INSURANCE_PRINT": "Social insurance statement",
+  "docType_SKILL_CERTIFICATE": "Skill level certificate",
+  "teamWorking": "Working",
+  "hoursOnly": "{hours, plural, one{1 hour} other{{hours} hours}}",
+  "@hoursOnly": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "stepWarning": "Warning",
+  "stepQuarter": "¼ day",
+  "stepHalf": "½ day",
+  "stepDays": "{days, plural, one{1 day} other{{days} days}}",
+  "penaltyDeduct": "{amount} deducted",
+  "@stepDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@penaltyDeduct": {
+    "placeholders": {
+      "amount": {
         "type": "String"
       }
     }

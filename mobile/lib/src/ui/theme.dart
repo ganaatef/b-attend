@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// B-Attend brand tokens, shared with the web app (src/app/globals.css).
@@ -22,7 +23,7 @@ abstract final class BrandColors {
   static const glowTeal = Color(0xFF2DD4BF);
 
   /// Light page background and the map tint.
-  static const mist = Color(0xFFF5F8FD);
+  static const mist = Color(0xFFF3F5F9);
   static const mapTint = Color(0xFFE8F1FB);
 
   /// Dark-mode surfaces.
@@ -60,10 +61,10 @@ class BrandTheme extends ThemeExtension<BrandTheme> {
     cardShadow: [
       BoxShadow(color: Color(0x0D0B2545), blurRadius: 2, offset: Offset(0, 1)),
       BoxShadow(
-        color: Color(0x2E0B2545),
-        blurRadius: 30,
-        spreadRadius: -18,
-        offset: Offset(0, 10),
+        color: Color(0x1F0B2545),
+        blurRadius: 20,
+        spreadRadius: -14,
+        offset: Offset(0, 8),
       ),
     ],
     liftShadow: [
@@ -223,9 +224,11 @@ abstract final class Gap {
 abstract final class Radii {
   static const double s = 10;
   static const double m = 14;
-  static const double l = 20;
-  static const double xl = 28;
+  static const double l = 16;
+  static const double xl = 24;
 }
+
+const String fontFamily = 'Cairo';
 
 ThemeData buildAppTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
@@ -294,6 +297,7 @@ ThemeData buildAppTheme(Brightness brightness) {
 
   final typography = Typography.material2021(platform: TargetPlatform.android);
   final baseText = (dark ? typography.white : typography.black).apply(
+    fontFamily: fontFamily,
     bodyColor: scheme.onSurface,
     displayColor: scheme.onSurface,
   );
@@ -328,6 +332,7 @@ ThemeData buildAppTheme(Brightness brightness) {
 
   return ThemeData(
     useMaterial3: true,
+    fontFamily: fontFamily,
     colorScheme: scheme,
     brightness: brightness,
     scaffoldBackgroundColor: scheme.surface,
@@ -335,13 +340,18 @@ ThemeData buildAppTheme(Brightness brightness) {
     visualDensity: VisualDensity.standard,
     extensions: [brand],
     appBarTheme: AppBarTheme(
-      backgroundColor: scheme.surface,
-      foregroundColor: scheme.onSurface,
+      // One navy band across the whole app; pages sit under it.
+      backgroundColor: BrandColors.ink2,
+      foregroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+      systemOverlayStyle: SystemUiOverlayStyle.light,
+      titleTextStyle: text.titleLarge?.copyWith(
+        fontWeight: FontWeight.w700,
+        color: Colors.white,
+      ),
     ),
     cardTheme: CardThemeData(
       elevation: 0,
@@ -424,6 +434,14 @@ ThemeData buildAppTheme(Brightness brightness) {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.l),
       ),
+    ),
+    tabBarTheme: const TabBarThemeData(
+      // Tabs always sit on the navy band.
+      labelColor: Colors.white,
+      unselectedLabelColor: Color(0xFFA9B9D3),
+      indicatorColor: BrandColors.glowCyan,
+      indicatorSize: TabBarIndicatorSize.label,
+      dividerColor: Colors.transparent,
     ),
     dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1),
     navigationBarTheme: NavigationBarThemeData(

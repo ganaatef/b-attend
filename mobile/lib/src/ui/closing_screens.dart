@@ -84,7 +84,7 @@ class _ClosingScreenState extends State<ClosingScreen> {
                       IconButton(
                         key: const Key('closing.prev'),
                         onPressed: () => _shiftMonth(-1),
-                        icon: const Icon(Icons.chevron_right),
+                        icon: const Icon(Icons.chevron_left),
                       ),
                       Expanded(
                         child: Text(
@@ -98,7 +98,7 @@ class _ClosingScreenState extends State<ClosingScreen> {
                         onPressed: _month.isBefore(now)
                             ? () => _shiftMonth(1)
                             : null,
-                        icon: const Icon(Icons.chevron_left),
+                        icon: const Icon(Icons.chevron_right),
                       ),
                     ],
                   ),
@@ -211,7 +211,7 @@ class _ClosingScreenState extends State<ClosingScreen> {
                                 ],
                               ),
                             ),
-                            const Icon(Icons.chevron_left),
+                            const Icon(Icons.chevron_right),
                           ],
                         ),
                       ),

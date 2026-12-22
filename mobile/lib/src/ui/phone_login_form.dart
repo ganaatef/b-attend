@@ -35,14 +35,20 @@ String _westernDigits(String text) => text.runes.map((rune) {
   return String.fromCharCode(rune);
 }).join();
 
-String? _egyptianPhone(String input) {
+/// Egyptian mobiles as typed locally, or Gulf ones with their country code.
+String? _mobilePhone(String input) {
   var phone = _westernDigits(input).replaceAll(RegExp(r'[\s()\-]'), '');
   if (phone.startsWith('0020')) phone = '+${phone.substring(2)}';
   if (phone.startsWith('20')) phone = '+$phone';
   if (RegExp(r'^01[0125][0-9]{8}$').hasMatch(phone)) {
     phone = '+20${phone.substring(1)}';
   }
-  return RegExp(r'^\+201[0125][0-9]{8}$').hasMatch(phone) ? phone : null;
+  if (phone.startsWith('00')) phone = '+${phone.substring(2)}';
+  return RegExp(
+        r'^\+(201[0125]\d{8}|9665\d{8}|9715\d{8}|965[4569]\d{7}|974[3567]\d{7}|973[36]\d{7}|968[79]\d{7})$',
+      ).hasMatch(phone)
+      ? phone
+      : null;
 }
 
 class _PhoneLoginFormState extends State<PhoneLoginForm> {
@@ -104,7 +110,7 @@ class _PhoneLoginFormState extends State<PhoneLoginForm> {
         (!resend && !(_key.currentState?.validate() ?? false))) {
       return;
     }
-    final phone = _egyptianPhone(_phone.text);
+    final phone = _mobilePhone(_phone.text);
     if (phone == null) return;
     final api = AppScope.of(context).api;
     await _run(() async {
@@ -264,7 +270,7 @@ class _PhoneLoginFormState extends State<PhoneLoginForm> {
                   prefixIcon: const Icon(Icons.phone_outlined),
                 ),
                 onFieldSubmitted: (_) => _start(),
-                validator: (value) => _egyptianPhone(value ?? '') == null
+                validator: (value) => _mobilePhone(value ?? '') == null
                     ? l.errPhoneInvalid
                     : null,
               ),

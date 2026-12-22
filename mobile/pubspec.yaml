@@ -1,7 +1,7 @@
 name: battend_staff
 description: "B-Attend Staff: employee attendance and HR self-service app."
 publish_to: 'none'
-version: 1.0.8+9
+version: 1.0.9+10
 
 environment:
   sdk: ^3.10.0
@@ -32,4 +32,15 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # The website's typeface (SIL Open Font License, see assets/fonts/OFL.txt).
+  fonts:
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo_400Regular.ttf
+        - asset: assets/fonts/Cairo_600SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Cairo_700Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Cairo_800ExtraBold.ttf
+          weight: 800
   generate: true

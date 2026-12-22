@@ -1057,7 +1057,7 @@
     "rejectSelected": "ارفض المختار",
     "inboxClear": "كله تمام، مفيش طلبات مستنية قرارك.",
     "noMatch": "مفيش طلبات بالمواصفات دي.",
-    "hoursMinutes": "{hours} س {minutes} د",
+    "hoursMinutes": "{minutes, plural, =0 {{hours, plural, one {ساعة} two {ساعتين} few {# ساعات} other {# ساعة}}} other {{hours} س {minutes} د}}",
     "leaveDays": "{days, plural, one {يوم واحد} two {يومين} few {# أيام} other {# يوم}}",
     "askedOn": "اتطلب يوم {date}",
     "clockInLabel": "حضور",

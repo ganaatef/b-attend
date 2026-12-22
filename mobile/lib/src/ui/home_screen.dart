@@ -470,7 +470,7 @@ class _HomeScreenState extends State<HomeScreen> {
     };
 
     return ListView(
-      padding: pagePadding(context, top: Gap.s, bottom: Gap.xxl + Gap.s),
+      padding: pagePadding(context, top: Gap.m, bottom: Gap.xxl + Gap.s),
       children: [
         const FaceCheckNotice(),
         if (_offlineMode || _queued > 0) ...[
@@ -478,39 +478,10 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: Gap.m),
         ],
         FadeSlideIn(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l.hello(dashboard.displayName(arabic: arabic)),
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              if (dashboard.jobTitle != null)
-                Text(
-                  dashboard.jobTitle!,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-            ],
-          ),
-        ),
-        if (data.missions?.onMissionToday ?? false) ...[
-          const SizedBox(height: Gap.l),
-          FadeSlideIn(
-            index: 1,
-            child: MissionTodayBanner(mission: data.missions!.missionToday),
-          ),
-        ],
-        const SizedBox(height: Gap.l),
-        FadeSlideIn(
-          index: 1,
-          child: SurfaceCard(
+          child: _InkPanel(
             key: const Key('home.today'),
-            padding: const EdgeInsets.all(Gap.m + 2),
-            margin: EdgeInsets.zero,
+            greeting: l.hello(dashboard.displayName(arabic: arabic)),
+            subtitle: dashboard.jobTitle,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -583,6 +554,14 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
+        const SizedBox(height: Gap.m),
+        if (data.missions?.onMissionToday ?? false) ...[
+          FadeSlideIn(
+            index: 1,
+            child: MissionTodayBanner(mission: data.missions!.missionToday),
+          ),
+          const SizedBox(height: Gap.m),
+        ],
         AnimatedSize(
           duration: AppMotion.reduced(context)
               ? Duration.zero
@@ -672,6 +651,63 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 /// Soft blue glow behind the top of the home screen (the web's aurora).
+/// The clock panel: greeting, time, shift and the punch button on navy.
+class _InkPanel extends StatelessWidget {
+  const _InkPanel({
+    super.key,
+    required this.greeting,
+    required this.subtitle,
+    required this.child,
+  });
+
+  // Everything inside reads its colours from the dark theme.
+  static final _theme = buildAppTheme(Brightness.dark);
+
+  final String greeting;
+  final String? subtitle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: _theme,
+    child: Builder(
+      builder: (context) {
+        final text = Theme.of(context).textTheme;
+        return Container(
+          padding: const EdgeInsets.all(Gap.l),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(Radii.xl),
+            gradient: const LinearGradient(
+              begin: AlignmentDirectional.topStart,
+              end: AlignmentDirectional.bottomEnd,
+              colors: [Color(0xFF12336B), BrandColors.navy, BrandColors.ink2],
+            ),
+            boxShadow: BrandTheme.light.liftShadow,
+          ),
+          child: DefaultTextStyle.merge(
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(greeting, style: text.titleLarge),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    style: text.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                const SizedBox(height: Gap.l),
+                child,
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}
+
 class _HeroGlow extends StatelessWidget {
   const _HeroGlow();
 

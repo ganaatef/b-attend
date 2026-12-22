@@ -85,7 +85,7 @@ export function InboxTable({ rows }: { rows: InboxRow[] }) {
             </label>
             <ul className="divide-y divide-border">
               {visible.map((r) => (
-                <li key={r.id} className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 px-4 py-4 transition-colors lg:grid-cols-[auto_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.5fr)_auto] ${selected.has(r.id) ? "bg-[#1565c0]/[0.05]" : "hover:bg-muted/30"}`}>
+                <li key={r.id} className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 px-4 py-4 transition-colors lg:grid-cols-[auto_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.3fr)_12rem] ${selected.has(r.id) ? "bg-[#1565c0]/[0.05]" : "hover:bg-muted/30"}`}>
                   <input type="checkbox" aria-label={r.name} checked={selected.has(r.id)} onChange={() => setSelected((current) => { const next = new Set(current); if (next.has(r.id)) next.delete(r.id); else next.add(r.id); return next; })} className="h-4 w-4 accent-[#1565c0]" />
                   <div className="flex min-w-0 items-center gap-3">
                     <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0b2545] text-sm font-bold text-white">{initials(r.name)}</span>

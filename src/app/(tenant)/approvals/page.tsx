@@ -73,7 +73,8 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
   const people = inbox.length
     ? await db.employee.findMany({ where: { companyId: session.tenantId, id: { in: [...new Set(inbox.map((x) => x.employee.id))] } }, select: { id: true, employeeCode: true, branch: { select: { name: true } } } })
     : [];
-  const dtLocale = locale === "ar" ? "ar-EG" : "en-GB";
+  // One kind of digits on the page: counts and hours are 0-9.
+  const dtLocale = locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB";
   const day = (ymd: string) => formatDayKey(dayKeyFromYmd(ymd), dtLocale, { weekday: "long", day: "numeric", month: "long" });
   const time = (iso: string | null | undefined) => (iso ? formatTenantTime(new Date(iso), timeZone, dtLocale) : null);
   const rows: InboxRow[] = inbox.map((x) => {
@@ -87,7 +88,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
       created: formatTenantDate(new Date(x.createdAt), timeZone, dtLocale, { day: "numeric", month: "long" }),
       clockIn: time(x.day?.clockIn ?? x.fix?.clockIn), clockOut: x.kind === "CLOCK_FIX" ? time(x.fix?.at) : time(x.day?.clockOut),
       minutes: x.minutes ?? null, days: x.days ?? null,
-      amount: x.amount ? `${x.amount.toLocaleString(dtLocale)} ${x.currency ?? ""}` : null,
+      amount: x.amount ? `${x.amount.toLocaleString(dtLocale)} ${locale === "ar" && (x.currency ?? "EGP") === "EGP" ? "ج.م" : x.currency ?? ""}` : null,
       leaveType: (locale === "ar" && x.leaveTypeAr) || x.leaveType || null,
       other: x.location ?? x.swap?.colleague ?? null, reason: x.reason, documentId: x.document?.id ?? null,
       step: x.kind === "OVERTIME" && x.steps === 2 ? (x.step ?? 1) : null, firstApprover: x.firstApprover ?? null,

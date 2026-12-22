@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -152,8 +153,7 @@ class DocumentPickerCard extends StatelessWidget {
 }
 
 /// Opens an uploaded document the user may view: photos in a zoomable
-/// viewer; PDFs can't be shown in the app yet, so the user is pointed to
-/// the website.
+/// viewer, PDFs in the phone's PDF viewer or browser.
 Future<void> showDocument(
   BuildContext context,
   String id,
@@ -162,7 +162,19 @@ Future<void> showDocument(
   final l = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   if (mimeType == 'application/pdf') {
-    messenger.showSnackBar(SnackBar(content: Text(l.docPdfOpenOnWeb)));
+    // PDFs open in the phone's own viewer through a ten-minute link.
+    try {
+      final link = await AppScope.of(
+        context,
+      ).api.client.get('/api/mobile/attachments/$id/link');
+      final opened = await launchUrl(
+        Uri.parse(link['url'] as String),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened) throw const FormatException('launch');
+    } on Object {
+      messenger.showSnackBar(SnackBar(content: Text(l.docPdfFailed)));
+    }
     return;
   }
   final api = AppScope.of(context).api;

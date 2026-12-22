@@ -1057,7 +1057,7 @@
     "rejectSelected": "Reject selected",
     "inboxClear": "All clear. Nothing is waiting for you.",
     "noMatch": "No requests match.",
-    "hoursMinutes": "{hours}h {minutes}m",
+    "hoursMinutes": "{minutes, plural, =0 {{hours}h} other {{hours}h {minutes}m}}",
     "leaveDays": "{days, plural, one {1 day} other {# days}}",
     "askedOn": "Asked on {date}",
     "clockInLabel": "In",

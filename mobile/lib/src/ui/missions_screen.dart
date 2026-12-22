@@ -285,7 +285,7 @@ class _MissionCard extends StatelessWidget {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final dates = mission.endDate == null
         ? formatDate(locale, mission.date)
-        : '${formatDate(locale, mission.date)} → '
+        : '${formatDate(locale, mission.date)} – '
               '${formatDate(locale, mission.endDate)}';
     final place = mission.location;
     final note = mission.decisionNotes;

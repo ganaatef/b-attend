@@ -185,7 +185,7 @@
   "geofenceUnknown": "يُتحقَّق من موقعك عند التسجيل",
   "loginUsePhone": "الدخول برقم الموبايل",
   "loginUsePassword": "استخدم الإيميل وكلمة السر بدلًا من كده",
-  "loginPhoneNumber": "رقم الموبايل المصري",
+  "loginPhoneNumber": "رقم الموبايل",
   "loginSendCode": "إرسال كود التحقق",
   "loginCode": "كود التحقق",
   "loginCodeInstructions": "اكتب الكود اللي اتبعت على رقم موبايلك.",
@@ -195,9 +195,9 @@
   "loginChangeNumber": "تغيير رقم الموبايل",
   "loginChooseWorkspace": "اختار جهة العمل",
   "errPhoneUnavailable": "الدخول بالموبايل مش متاح دلوقتي. استخدم الإيميل وكلمة السر.",
-  "errPhoneInvalid": "اكتب رقم موبايل مصري يبدأ بـ 01 أو +20.",
+  "errPhoneInvalid": "اكتب رقم موبايل صحيح. برّه مصر اكتبه بكود الدولة، زي ‎+966.",
   "errPhoneWait": "استنى شوية قبل ما تطلب كود جديد.",
-  "errPhoneCodeInvalid": "اكتب كود التحقق الصحيح المكوّن من ٦ أرقام.",
+  "errPhoneCodeInvalid": "اكتب كود التحقق الصحيح المكوّن من 6 أرقام.",
   "errPhoneExpired": "الكود أو جلسة الدخول انتهت. اطلب كود جديد.",
   "homeConfirmedPunch": "آخر تسجيل مؤكد",
   "homeNoConfirmedPunch": "مفيش تسجيل حضور مؤكد ظاهر",
@@ -208,7 +208,7 @@
   "loginPilotUseMobile": "الدخول بالموبايل والباسورد",
   "loginPilotFirstSignIn": "ده أول دخول. غيّر الباسورد المؤقت قبل ما تكمّل.",
   "loginPilotNewPassword": "الباسورد الجديد",
-  "loginPilotPasswordRequirements": "اختار ٦ خانات على الأقل، فيها حرف ورقم من 0 لـ9.",
+  "loginPilotPasswordRequirements": "اختار 6 خانات على الأقل، فيها حرف ورقم من 0 لـ9.",
   "loginPilotPasswordExpired": "الباسورد المؤقت انتهت صلاحيته. اطلب واحد جديد من صاحب الشركة.",
   "loginPilotMobileSubtitle": "ادخل برقم الموبايل والباسورد اللي استلمته من شركتك.",
   "loginPilotInvalidCredentials": "رقم الموبايل أو كلمة المرور مش صحيحة.",
@@ -273,7 +273,7 @@
   "newPasswordLabel": "كلمة المرور الجديدة",
   "confirmNewPassword": "تأكيد كلمة المرور الجديدة",
   "passwordsDoNotMatch": "كلمتين المرور مش متطابقين.",
-  "passwordRuleHint": "٦ حروف على الأقل وفيها حرف ورقم.",
+  "passwordRuleHint": "6 حروف على الأقل وفيها حرف ورقم.",
   "passwordChanged": "تم تغيير كلمة المرور.",
   "save": "حفظ",
   "language": "اللغة",
@@ -291,7 +291,7 @@
   "noTraining": "مفيش تدريبات متسجلة ليك.",
   "noAssets": "مفيش عهد متسجلة عليك.",
   "noPayslips": "لسه مفيش قسايم مرتب معتمدة.",
-  "noUpdates": "مفيش جديد في آخر ٣٠ يوم.",
+  "noUpdates": "مفيش جديد في آخر 30 يوم.",
   "featureNotInPlan": "الخدمة دي مش ضمن باقة شركتك.",
   "payslipsDisabled": "شركتك ما فعّلتش عرض المرتب في التطبيق.",
   "acknowledge": "اطّلعت عليه",
@@ -462,7 +462,7 @@
   "teamRejectReason": "سبب الرفض",
   "teamDone": "القرار اتسجّل.",
   "teamMinutesToApprove": "الدقايق اللي هتتعتمد",
-  "teamLeaveDays": "{days} يوم",
+  "teamLeaveDays": "{days, plural, one{يوم واحد} two{يومين} few{{days} أيام} other{{days} يوم}}",
   "teamSwapWith": "مع {name}",
   "teamSearch": "دوّر بالاسم أو الكود",
   "fileData": "بيانات الموظف",
@@ -513,7 +513,7 @@
   "docView": "عرض المستند",
   "docMissing": "بدون مستند",
   "docMustAttach": "لازم ترفع المستند قبل الإرسال.",
-  "docTooLarge": "الملف أكبر من ٤ ميجا.",
+  "docTooLarge": "الملف أكبر من 4 ميجا.",
   "errDocumentRequired": "نوع الإجازة ده محتاج مستند. ارفع الشهادة المرضية.",
   "errFileType": "مقبول صور أو ملف PDF بس.",
   "docPdfOpenOnWeb": "ده ملف PDF، افتحه من الموقع.",
@@ -560,7 +560,7 @@
   "errNoOpenClockIn": "مفيش حضور مفتوح في اليوم ده.",
   "errTimeBeforeClockIn": "الساعة دي قبل ما تسجّل حضور.",
   "errTimeInFuture": "الساعة دي لسه ماجتش.",
-  "errTooLong": "الوردية كده أطول من ١٦ ساعة. راجع الساعة أو كلّم مديرك.",
+  "errTooLong": "الوردية كده أطول من 16 ساعة. راجع الساعة أو كلّم مديرك.",
   "errAlreadyRequested": "فيه طلب لليوم ده مستني المدير.",
   "kind_CLOCK_FIX": "تعديل بصمة",
   "teamFixIn": "الحضور المطلوب: {time}",
@@ -750,6 +750,316 @@
         "type": "String"
       },
       "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "navTeam": "فريقي",
+  "teamNow": "في الشغل دلوقتي",
+  "teamAll": "الكل",
+  "teamTodayPeople": "الفريق النهارده",
+  "teamOfTotal": "من {count}",
+  "@teamOfTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "teamLateCount": "{count} متأخر",
+  "@teamLateCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "teamWaiting": "{count, plural, =0{مفيش طلبات مستنياك} one{طلب واحد مستنيك} two{طلبين مستنيينك} few{{count} طلبات مستنياك} other{{count} طلب مستنيك}}",
+  "@teamWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "teamAbsentRun": "{name} غايب {days} أيام ورا بعض. كلّمه واطمن.",
+  "@teamAbsentRun": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "teamStateIn": "حاضر",
+  "teamStateLate": "متأخر",
+  "teamStateOut": "خلّص",
+  "teamStateNotYet": "لسه ميعاده",
+  "teamStateNoShow": "ما جاش",
+  "teamStateLeave": "إجازة",
+  "teamStateOff": "مالوش وردية",
+  "teamStateAway": "إجازة أو راحة",
+  "teamInAt": "حضر {time}",
+  "@teamInAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "teamOutAt": "مشي {time}",
+  "@teamOutAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "teamLateBy": "اتأخر {minutes} د",
+  "@teamLateBy": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "teamShiftAt": "ورديته {time}",
+  "@teamShiftAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "teamRecordIn": "سجّل له حضور",
+  "teamRecordOut": "سجّل له انصراف",
+  "teamOpenFile": "افتح ملفه",
+  "teamPunchFor": "بصمة {name}",
+  "@teamPunchFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "teamPunchNow": "دلوقتي",
+  "teamPunchAt": "الساعة {time}",
+  "@teamPunchAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "teamPunchReason": "السبب (مطلوب لو الوقت فات)",
+  "teamPunchReasonNeeded": "اكتب السبب.",
+  "teamPunchSave": "تسجيل",
+  "teamErrAlreadyIn": "مسجل حضور خلاص. سجّل له انصراف الأول.",
+  "teamErrNotIn": "مش مسجل حضور عشان يتسجل له انصراف.",
+  "teamErrLater": "فيه بصمة متسجلة بعد الوقت ده.",
+  "teamErrFuture": "الوقت ده لسه ما جاش.",
+  "teamErrTooOld": "أقصى حاجة 12 ساعة فاتت.",
+  "teamErrDayOff": "ده يوم راحته الأسبوعي.",
+  "teamErrOverlap": "بتتعارض مع وردية تانية ليه.",
+  "teamErrOnLeave": "في إجازة اليوم ده.",
+  "teamErrWorked": "سجّل حضور اليوم ده خلاص.",
+  "teamErrPast": "مينفعش تعدّل يوم فات.",
+  "teamErrNoBranch": "الموظف مش مربوط بفرع.",
+  "teamErrOwn": "مينفعش لنفسك.",
+  "teamErrScope": "برّه صلاحيتك.",
+  "teamWeekTitle": "جدول الفريق",
+  "teamWeekCopy": "كرّر الأسبوع اللي فات",
+  "teamWeekCopyBody": "هننسخ ورديات الأسبوع اللي قبله على الأيام الفاضية بس. اللي متخطط مش هيتغير.",
+  "teamWeekCopyYes": "كرّر",
+  "teamWeekCopied": "اتضاف {created}، واتساب {skipped}",
+  "@teamWeekCopied": {
+    "placeholders": {
+      "created": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "teamWeekPrevious": "الأسبوع اللي فات",
+  "teamWeekNext": "الأسبوع الجاي",
+  "teamWeekPlanned": "{planned} من {total} ليهم وردية",
+  "@teamWeekPlanned": {
+    "placeholders": {
+      "planned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "teamWeekHoliday": "إجازة رسمية",
+  "teamWeekPast": "يوم فات، للعرض بس",
+  "teamWeekNone": "من غير وردية",
+  "teamWeekDayOff": "راحة أسبوعية",
+  "teamWeekClear": "شيل الوردية",
+  "teamPenaltiesTitle": "الجزاءات",
+  "penaltyNew": "تسجيل مخالفة",
+  "penaltyNone": "مفيش مخالفات متسجلة.",
+  "penaltyNth": "المرة رقم {n}",
+  "@penaltyNth": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "penaltyWarningOnly": "إنذار كتابي",
+  "penaltyApproved": "اتعتمد",
+  "penaltyDropped": "اتلغى",
+  "penaltyPending": "مستني القرار",
+  "penaltyStatementLabel": "أقوال الموظف",
+  "penaltyEmployee": "الموظف",
+  "penaltyViolation": "المخالفة",
+  "penaltyOn": "يوم {date}",
+  "@penaltyOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "penaltyDetails": "احكي اللي حصل",
+  "penaltyPreview": "المرة رقم {n} خلال سنة. الجزاء حسب اللائحة: {penalty}",
+  "@penaltyPreview": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "penalty": {
+        "type": "String"
+      }
+    }
+  },
+  "penaltyHow": "الموظف هيوصله إشعار يكتب أقواله، والقرار النهائي عند الموارد البشرية.",
+  "penaltySend": "إرسال للموارد البشرية",
+  "penaltySent": "اتسجلت واتبعتت.",
+  "penaltyNoPolicy": "شركتك لسه ما جهّزتش لائحة الجزاءات. الموارد البشرية بتضيفها من الموقع.",
+  "penaltyErrDate": "التاريخ لازم يكون خلال آخر 30 يوم.",
+  "penaltyErrTitle": "اختار الموظف والمخالفة.",
+  "penaltyYourSide": "اكتب أقوالك",
+  "penaltyYourSideEdit": "عدّل أقوالك",
+  "penaltyYourSideHint": "احكي اللي حصل من وجهة نظرك",
+  "penaltyYourSideSent": "وصلت أقوالك.",
+  "rulesTitle": "لائحة الشركة والإجازات الرسمية",
+  "rulesMyCases": "مخالفات متسجلة عليك",
+  "rulesPolicy": "لائحة الجزاءات",
+  "rulesSignedFile": "اللائحة المعتمدة",
+  "rulesNoPolicy": "شركتك لسه ما نشرتش لائحة.",
+  "rulesHolidays": "الإجازات الرسمية",
+  "rulesEstimated": "تقريبي",
+  "moreWork": "شغلي",
+  "moreCompany": "شركتي",
+  "moreSettings": "الإعدادات",
+  "inboxPick": "اختيار",
+  "inboxPickAll": "اختار الكل",
+  "inboxPicked": "{count} مختار",
+  "@inboxPicked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxWaiting": "مستنية",
+  "inboxHistory": "اللي اتقرر",
+  "inboxNoHistory": "مفيش قرارات في آخر شهرين.",
+  "inboxApproveMany": "{count, plural, one{توافق على طلب واحد؟} two{توافق على طلبين؟} few{توافق على {count} طلبات؟} other{توافق على {count} طلب؟}}",
+  "@inboxApproveMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxApproveManyBody": "الوقت الإضافي هيتوافق عليه كامل زي ما اتسجل.",
+  "inboxSomeFailed": "اتسجل {ok}، و{failed} ما اتسجلش.",
+  "@inboxSomeFailed": {
+    "placeholders": {
+      "ok": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "inboxBy": "قرار {name}",
+  "@inboxBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inboxApproved": "موافقة",
+  "inboxRejected": "رفض",
+  "inboxIn": "حضور",
+  "inboxOut": "انصراف",
+  "inboxStepOne": "خطوة 1 من 2: بعدك الموارد البشرية",
+  "inboxStepTwo": "وافق {name}. دي الموافقة النهائية",
+  "@inboxStepTwo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "kind_MISSION": "مأمورية",
+  "hoursAndMinutes": "{hours} س {minutes} د",
+  "@hoursAndMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "docPdfFailed": "مقدرناش نفتح الملف. جرب تاني.",
+  "docChooseType": "اختار نوع المستند.",
+  "docType_BIRTH_CERTIFICATE": "شهادة الميلاد",
+  "docType_EDUCATION_CERTIFICATE": "شهادة المؤهل الدراسي",
+  "docType_MILITARY_STATUS": "موقف التجنيد",
+  "docType_CRIMINAL_RECORD": "صحيفة الحالة الجنائية (فيش وتشبيه)",
+  "docType_PERSONAL_PHOTOS": "صور شخصية",
+  "docType_WORK_STUB": "كعب العمل",
+  "docType_INSURANCE_PRINT": "برنت التأمينات",
+  "docType_SKILL_CERTIFICATE": "شهادة قياس مستوى المهارة",
+  "teamWorking": "في الشغل",
+  "hoursOnly": "{hours, plural, one{ساعة} two{ساعتين} few{{hours} ساعات} other{{hours} ساعة}}",
+  "@hoursOnly": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "stepWarning": "إنذار",
+  "stepQuarter": "ربع يوم",
+  "stepHalf": "نصف يوم",
+  "stepDays": "{days, plural, one{يوم} two{يومين} few{{days} أيام} other{{days} يوم}}",
+  "penaltyDeduct": "خصم {amount}",
+  "@stepDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@penaltyDeduct": {
+    "placeholders": {
+      "amount": {
         "type": "String"
       }
     }

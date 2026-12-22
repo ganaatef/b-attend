@@ -432,6 +432,11 @@ class InboxItem {
     this.fixType,
     this.fixTime,
     this.fixAt,
+    this.clockIn,
+    this.clockOut,
+    this.steps = 1,
+    this.firstApprover,
+    this.location,
   });
 
   factory InboxItem.fromJson(Map<String, dynamic> j) => InboxItem(
@@ -455,6 +460,15 @@ class InboxItem {
     fixType: _str(_map(j['fix'])['type']),
     fixTime: _str(_map(j['fix'])['time']),
     fixAt: DateTime.tryParse(_str(_map(j['fix'])['at']) ?? '')?.toLocal(),
+    clockIn: DateTime.tryParse(
+      _str(_map(j['day'])['clockIn']) ?? _str(_map(j['fix'])['clockIn']) ?? '',
+    )?.toLocal(),
+    clockOut: DateTime.tryParse(
+      _str(_map(j['day'])['clockOut']) ?? '',
+    )?.toLocal(),
+    steps: _int(j['steps']) == 0 ? 1 : _int(j['steps']),
+    firstApprover: _str(j['firstApprover']),
+    location: _str(j['location']),
   );
 
   final String kind;
@@ -483,6 +497,15 @@ class InboxItem {
 
   /// The full date and time approving would record.
   final DateTime? fixAt;
+
+  /// That day's punches, for overtime and punch fixes.
+  final DateTime? clockIn;
+  final DateTime? clockOut;
+
+  /// Overtime: approval steps in this company, and who approved first.
+  final int steps;
+  final String? firstApprover;
+  final String? location;
 }
 
 class TeamMember {
@@ -544,6 +567,11 @@ extension ManagerApi on BAttendApi {
   Future<List<InboxItem>> managerInbox() async => _list(
     (await client.get('/api/mobile/manager/inbox'))['items'],
   ).map(InboxItem.fromJson).toList();
+
+  /// Decisions of the last two months on my team's requests.
+  Future<List<Map<String, dynamic>>> managerHistory() async => _list(
+    (await client.get('/api/mobile/manager/inbox?view=history'))['items'],
+  );
 
   Future<void> managerDecide({
     required String kind,

@@ -84,6 +84,9 @@ describe("Mobile staff phone login (SMS and distributed limits mocked)", () => {
     expect(normalizeEgyptianMobile("00201011122301")).toBe(phones[0]);
     expect(normalizeEgyptianMobile("+20255555555")).toBeNull();
     expect(normalizeEgyptianMobile("+447999999999")).toBeNull();
+    expect(["+966 50 123 4567", "00971501234567", "+96550123456", "+97433123456", "+97336001234", "٠٠٩٦٨٩٢١٢٣٤٥٦"].map(normalizeEgyptianMobile)).toEqual(["+966501234567", "+971501234567", "+96550123456", "+97433123456", "+97336001234", "+96892123456"]);
+    // A Gulf number without its country code is ambiguous, and landlines are not mobiles.
+    expect(["0501234567", "+966112345678"].map(normalizeEgyptianMobile)).toEqual([null, null]);
   });
 
   it("advertises disabled and sends no SMS when unconfigured", async () => {

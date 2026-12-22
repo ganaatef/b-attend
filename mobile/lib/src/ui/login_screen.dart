@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../api/api_client.dart';
@@ -32,6 +35,12 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _usePhonePassword = false;
   bool _mustChangePassword = false;
   bool _busy = false;
+
+  /// The server says which sign-ins it offers; until then the last known
+  /// one is shown (or a short wait on a first run), so the form never swaps
+  /// under the employee's hands.
+  bool _ready = false;
+  static const String _modeKey = 'battend.login.mode';
   bool _obscure = true;
   String? _error;
 
@@ -49,22 +58,54 @@ class _LoginScreenState extends State<LoginScreen> {
     });
   }
 
+  void _applyModes(bool sms, bool password) {
+    _phoneAvailable = sms && !password;
+    _phonePasswordAvailable = password;
+    _usePhonePassword = password;
+    _usePhone = _phoneAvailable;
+    _ready = true;
+  }
+
   Future<void> _checkPhoneAvailability() async {
     final api = AppScope.of(context).api;
+    SharedPreferences? prefs;
     try {
-      final modes = await api.phoneLoginModes();
-      if ((modes.sms || modes.password) && mounted) {
+      prefs = await SharedPreferences.getInstance();
+      final last = prefs.getString(_modeKey);
+      if (last != null && mounted) {
+        setState(() => _applyModes(last == 'sms', last == 'password'));
+      }
+    } on Object {
+      // Remembering the last form is best effort.
+    }
+    try {
+      final modes = await api.phoneLoginModes().timeout(
+        const Duration(seconds: 6),
+      );
+      unawaited(
+        prefs?.setString(
+          _modeKey,
+          modes.password
+              ? 'password'
+              : modes.sms
+              ? 'sms'
+              : 'email',
+        ),
+      );
+      if (!_ready && mounted) {
+        setState(() => _applyModes(modes.sms, modes.password));
+        return;
+      }
+      // Already showing a form: only offer the other choices, never switch.
+      if (mounted) {
         setState(() {
-          final untouched =
-              !_busy && _email.text.isEmpty && _password.text.isEmpty;
           _phoneAvailable = modes.sms && !modes.password;
           _phonePasswordAvailable = modes.password;
-          _usePhonePassword = modes.password && untouched;
-          _usePhone = _phoneAvailable && untouched;
         });
       }
     } on Object {
-      // Older or unavailable servers keep the existing password sign-in.
+      // Older or unavailable servers keep the password sign-in.
+      if (!_ready && mounted) setState(() => _ready = true);
     }
   }
 
@@ -187,7 +228,14 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  if (_usePhone)
+                                  if (!_ready)
+                                    const SizedBox(
+                                      height: 220,
+                                      child: Center(
+                                        child: CircularProgressIndicator(),
+                                      ),
+                                    )
+                                  else if (_usePhone)
                                     PhoneLoginForm(
                                       onPassword: () =>
                                           setState(() => _usePhone = false),

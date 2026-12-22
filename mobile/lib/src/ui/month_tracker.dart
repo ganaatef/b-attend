@@ -222,56 +222,77 @@ class _Grid extends StatelessWidget {
       ),
     ];
 
-    return GridView.count(
-      crossAxisCount: 4,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: Gap.s,
-      crossAxisSpacing: Gap.s,
-      childAspectRatio: 0.78,
-      children: [
-        for (final tile in tiles)
-          Semantics(
-            button: true,
-            label: '${tile.label}: ${tile.value}',
-            child: Material(
-              key: Key('month.${tile.key}'),
-              color: tile.color.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(16),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => _details(context, tile),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: Gap.s,
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(tile.icon, color: tile.color, size: 26),
-                      const SizedBox(height: 6),
-                      FittedBox(
-                        child: Text(
-                          tile.value,
-                          style: Theme.of(context).textTheme.titleSmall
-                              ?.copyWith(fontWeight: FontWeight.w800),
-                        ),
+    // One quiet table: colour only where there is something to look at.
+    Widget cell(_Tile tile) {
+      final quiet = RegExp(r'^0(\s|$)').hasMatch(tile.value);
+      final text = Theme.of(context).textTheme;
+      return Expanded(
+        child: Semantics(
+          button: true,
+          label: '${tile.label}: ${tile.value}',
+          child: InkWell(
+            key: Key('month.${tile.key}'),
+            onTap: () => _details(context, tile),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Gap.l,
+                vertical: Gap.m,
+              ),
+              child: ExcludeSemantics(
+                child: Row(
+                  children: [
+                    Icon(
+                      tile.icon,
+                      size: 22,
+                      color: quiet ? scheme.outline : tile.color,
+                    ),
+                    const SizedBox(width: Gap.m),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            tile.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          Text(
+                            tile.value,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.titleMedium?.copyWith(
+                              height: 1.35,
+                              color: quiet
+                                  ? scheme.onSurfaceVariant
+                                  : scheme.onSurface,
+                            ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        tile.label,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        style: Theme.of(context).textTheme.labelMedium
-                            ?.copyWith(color: scheme.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-      ],
+        ),
+      );
+    }
+
+    return SurfaceCard(
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsets.symmetric(vertical: Gap.xs),
+      child: Column(
+        children: [
+          for (var i = 0; i < tiles.length; i += 2) ...[
+            if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
+            Row(children: [cell(tiles[i]), cell(tiles[i + 1])]),
+          ],
+        ],
+      ),
     );
   }
 

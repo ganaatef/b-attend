@@ -25,7 +25,7 @@ export default async function PenaltiesPage({ searchParams }: { searchParams: Pr
   const tab = (await searchParams).tab === "policy" ? "policy" : "cases";
   const [t, locale] = await Promise.all([getTranslations("penalties"), getLocale()]);
   const arabic = locale === "ar";
-  const dtLocale = arabic ? "ar-EG" : "en-GB";
+  const dtLocale = arabic ? "ar-EG-u-nu-latn" : "en-GB";
   const [cases, items, settings, employees, runs, today] = await Promise.all([
     db.penaltyCase.findMany({ where: { companyId }, include: { employee: { select: { fullName: true, arabicName: true, employeeCode: true } } }, orderBy: [{ status: "asc" }, { createdAt: "desc" }], take: 200 }),
     db.penaltyPolicyItem.findMany({ where: { companyId }, orderBy: [{ sortOrder: "asc" }, { title: "asc" }] }),
