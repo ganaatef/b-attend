@@ -23,6 +23,8 @@ type Result<T = object> = ({ ok: true } & T) | { ok: false; error: PenaltyError 
 
 /** How far back a violation may be recorded. */
 export const PENALTY_MAX_AGE_DAYS = 30;
+/** An investigation may take three months, on a violation found late. */
+const INVESTIGATED_MAX_AGE_DAYS = 365;
 
 async function penaltyTarget(actor: PenaltyActor, employeeId: string) {
   const employee = await db.employee.findFirst({
@@ -43,11 +45,11 @@ export async function nextOccurrence(companyId: string, employeeId: string, poli
   return before + 1;
 }
 
-export async function createPenaltyCase(actor: PenaltyActor, input: { employeeId: string; policyItemId?: string | null; title?: string | null; days?: number | null; details?: string | null; ymd: string }): Promise<Result<{ id: string; days: number; occurrence: number }>> {
+export async function createPenaltyCase(actor: PenaltyActor, input: { employeeId: string; policyItemId?: string | null; title?: string | null; days?: number | null; details?: string | null; ymd: string; fromInvestigation?: boolean }): Promise<Result<{ id: string; days: number; occurrence: number }>> {
   const target = await penaltyTarget(actor, input.employeeId);
   if (!target.ok) return target;
   const today = tenantToday(await getCompanyTimeZone(actor.companyId)).ymd;
-  if (!isYmd(input.ymd) || input.ymd > today || input.ymd < addDaysYmd(today, -PENALTY_MAX_AGE_DAYS)) return { ok: false, error: "INVALID_DATE" };
+  if (!isYmd(input.ymd) || input.ymd > today || input.ymd < addDaysYmd(today, -(input.fromInvestigation ? INVESTIGATED_MAX_AGE_DAYS : PENALTY_MAX_AGE_DAYS))) return { ok: false, error: "INVALID_DATE" };
 
   let title = input.title?.trim().slice(0, 160) ?? "";
   let days = input.days ?? 0;
@@ -69,6 +71,7 @@ export async function createPenaltyCase(actor: PenaltyActor, input: { employeeId
   });
   await logTenantEvent({ companyId: actor.companyId, actorId: actor.userId, actorEmail: actor.email, action: "PENALTY_CASE_CREATED", entityType: "PenaltyCase", entityId: created.id, afterData: { employeeId: input.employeeId, title, days, occurrence, date: input.ymd } });
   await notifyRequestCreated({ companyId: actor.companyId, employeeId: input.employeeId, kind: "PENALTY", facts: { date: input.ymd, title, days }, exclude: actor.userId });
+  if (input.fromInvestigation) return { ok: true, id: created.id, days, occurrence };
   // The employee is told in writing and asked for their side before any decision.
   const logins = await employeeLoginUserIds(actor.companyId, target.employee.id, target.employee.userId);
   await notifyUsers(logins.map((userId) => ({ companyId: actor.companyId, userId, eventType: "PENALTY_STATEMENT_ASKED", title, body: JSON.stringify({ date: input.ymd }), link: "/my-warnings" }))).catch(() => undefined);

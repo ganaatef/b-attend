@@ -4888,6 +4888,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{amount} deducted'**
   String penaltyDeduct(String amount);
+
+  /// No description provided for @errDeviceOfColleague.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone is registered to another employee. Clock in from your own phone.'**
+  String get errDeviceOfColleague;
+
+  /// No description provided for @errDeviceChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This isn\'t your registered phone. Your manager has been asked to approve it; try again after that.'**
+  String get errDeviceChanged;
+
+  /// No description provided for @errDeviceUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t identify this phone. Update the app and try again.'**
+  String get errDeviceUnknown;
+
+  /// No description provided for @errSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'You are suspended during the investigation, with full pay.'**
+  String get errSuspended;
+
+  /// No description provided for @errTaskWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'This task is waiting for another one to finish.'**
+  String get errTaskWaiting;
+
+  /// No description provided for @kind_DEVICE.
+  ///
+  /// In en, this message translates to:
+  /// **'New phone'**
+  String get kind_DEVICE;
+
+  /// No description provided for @teamStateSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended'**
+  String get teamStateSuspended;
+
+  /// No description provided for @deviceReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove registered phone'**
+  String get deviceReset;
+
+  /// No description provided for @deviceResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed. The next phone they use will be registered.'**
+  String get deviceResetDone;
+
+  /// No description provided for @investigationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Investigations'**
+  String get investigationsTitle;
+
+  /// No description provided for @investigationsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No investigations.'**
+  String get investigationsNone;
+
+  /// No description provided for @investigationRefer.
+  ///
+  /// In en, this message translates to:
+  /// **'Refer to investigation'**
+  String get investigationRefer;
+
+  /// No description provided for @investigationOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get investigationOpen;
+
+  /// No description provided for @investigationClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get investigationClosed;
+
+  /// No description provided for @investigationPenalty.
+  ///
+  /// In en, this message translates to:
+  /// **'Penalty'**
+  String get investigationPenalty;
+
+  /// No description provided for @investigationCourt.
+  ///
+  /// In en, this message translates to:
+  /// **'Labour court'**
+  String get investigationCourt;
+
+  /// No description provided for @investigationNoAction.
+  ///
+  /// In en, this message translates to:
+  /// **'No action'**
+  String get investigationNoAction;
+
+  /// No description provided for @investigationErrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the employee and write the subject.'**
+  String get investigationErrTitle;
+
+  /// No description provided for @investigationSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to HR; the employee was notified.'**
+  String get investigationSent;
+
+  /// No description provided for @investigationSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject'**
+  String get investigationSubject;
+
+  /// No description provided for @investigationSubjectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Example: cash shortage'**
+  String get investigationSubjectHint;
+
+  /// No description provided for @investigationHow.
+  ///
+  /// In en, this message translates to:
+  /// **'HR runs the investigation and decides. Everything stays in the employee\'s file.'**
+  String get investigationHow;
+
+  /// No description provided for @investigationSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Refer'**
+  String get investigationSend;
+
+  /// No description provided for @investigationAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Write your answer'**
+  String get investigationAnswer;
+
+  /// No description provided for @investigationAnswerSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send answer'**
+  String get investigationAnswerSend;
+
+  /// No description provided for @overtimeLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Overtime log'**
+  String get overtimeLogTitle;
+
+  /// No description provided for @overtimeLogPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Total overtime recorded for the team.'**
+  String get overtimeLogPaid;
+
+  /// No description provided for @overtimeLogUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'For follow-up only. The company does not pay overtime and employees do not see this.'**
+  String get overtimeLogUnpaid;
+
+  /// No description provided for @overtimeLogNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No overtime this month.'**
+  String get overtimeLogNone;
+
+  /// No description provided for @update_INVESTIGATION_OPENED.
+  ///
+  /// In en, this message translates to:
+  /// **'You were referred to an investigation'**
+  String get update_INVESTIGATION_OPENED;
+
+  /// No description provided for @update_INVESTIGATION_QUESTION.
+  ///
+  /// In en, this message translates to:
+  /// **'New investigation question. Answer under Company rules'**
+  String get update_INVESTIGATION_QUESTION;
+
+  /// No description provided for @update_INVESTIGATION_CLOSED.
+  ///
+  /// In en, this message translates to:
+  /// **'The investigation was closed'**
+  String get update_INVESTIGATION_CLOSED;
+
+  /// No description provided for @update_EMPLOYEE_SUSPENDED.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporary suspension with full pay'**
+  String get update_EMPLOYEE_SUSPENDED;
+
+  /// No description provided for @update_PENALTY_STATEMENT_ASKED.
+  ///
+  /// In en, this message translates to:
+  /// **'A violation was recorded. Write your side'**
+  String get update_PENALTY_STATEMENT_ASKED;
+
+  /// No description provided for @update_DEVICE_APPROVED.
+  ///
+  /// In en, this message translates to:
+  /// **'Your new phone was approved'**
+  String get update_DEVICE_APPROVED;
+
+  /// No description provided for @update_DEVICE_REJECTED.
+  ///
+  /// In en, this message translates to:
+  /// **'Your new phone was refused'**
+  String get update_DEVICE_REJECTED;
+
+  /// No description provided for @update_TASK_COMMENTED.
+  ///
+  /// In en, this message translates to:
+  /// **'New comment on a task'**
+  String get update_TASK_COMMENTED;
+
+  /// No description provided for @update_TASK_EDITED.
+  ///
+  /// In en, this message translates to:
+  /// **'A task was changed'**
+  String get update_TASK_EDITED;
+
+  /// No description provided for @deviceInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'{next} instead of {current}'**
+  String deviceInstead(String next, String current);
+
+  /// No description provided for @deviceResetAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'The next phone {name} clocks in from will be registered to them.'**
+  String deviceResetAsk(String name);
+
+  /// No description provided for @investigationNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Investigation {n}'**
+  String investigationNumber(int n);
+
+  /// No description provided for @investigationOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Incident: {date}'**
+  String investigationOn(String date);
+
+  /// No description provided for @investigationSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended with full pay until {date}'**
+  String investigationSuspended(String date);
 }
 
 class _AppLocalizationsDelegate

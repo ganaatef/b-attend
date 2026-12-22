@@ -134,7 +134,8 @@ export async function GET(request: NextRequest) {
         count: penaltyItems.filter((p) => !p.warningOnly).length + counts.absence,
         amount: expected ? expected.absenceDeduction + expected.lateDeduction + expected.ruleDeductions : null,
       },
-      overtime: { approvedMinutes: overtimeApproved, pendingMinutes: overtimePending, requestsActive: policy.active },
+      // Recorded for the managers only when the company does not pay overtime.
+      overtime: settings?.overtimeEnabled === false ? { approvedMinutes: 0, pendingMinutes: 0, requestsActive: false, tracked: false } : { tracked: true, approvedMinutes: overtimeApproved, pendingMinutes: overtimePending, requestsActive: policy.active },
       restDays: { days: counts.restDays },
       extraDays: { days: counts.extraDays, dates: extraDates, items: extraItems },
       permissions: {

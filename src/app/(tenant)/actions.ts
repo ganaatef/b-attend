@@ -664,7 +664,7 @@ export async function deleteEmployeeAction(employeeId: string) {
       departmentId: emp.departmentId,
       targetUserId: emp.userId,
     });
-    await db.employee.update({ where: { id: employeeId, companyId: s.tenantId! }, data: { deletedAt: new Date(), status: "LEFT" } });
+    await db.employee.update({ where: { id: employeeId, companyId: s.tenantId! }, data: { status: "LEFT", endDate: emp.endDate ?? new Date(new Date().toISOString().slice(0, 10)) } });
     await logTenantEvent({ companyId: s.tenantId!, actorId: s.sub, actorEmail: s.email, action: "EMPLOYEE_EDITED", entityType: "Employee", entityId: employeeId, reason: "Deactivated" });
     revalidatePath("/employees");
     return { ok: true };

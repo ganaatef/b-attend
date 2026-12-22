@@ -17,7 +17,7 @@ export type InboxRow = {
   step: number | null; firstApprover: string | null; href: string | null;
 };
 
-const KINDS = ["OVERTIME", "CLOCK_FIX", "LEAVE", "MISSION", "ADVANCE", "SWAP"] as const;
+const KINDS = ["OVERTIME", "CLOCK_FIX", "LEAVE", "MISSION", "ADVANCE", "SWAP", "DEVICE"] as const;
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/);

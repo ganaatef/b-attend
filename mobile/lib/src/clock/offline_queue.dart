@@ -11,10 +11,14 @@ class QueuedPunch {
     required this.type,
     required this.capturedAt,
     required this.body,
+    this.owner,
   });
 
   final String type;
   final DateTime capturedAt;
+
+  /// Whose punch it is: a colleague signing in later never sends it as theirs.
+  final String? owner;
 
   /// The exact request body (with `offlineCapturedAt` and the idempotency key).
   final Map<String, dynamic> body;
@@ -23,6 +27,7 @@ class QueuedPunch {
     'type': type,
     'capturedAt': capturedAt.toUtc().toIso8601String(),
     'body': body,
+    'owner': ?owner,
   };
 
   static QueuedPunch? fromJson(Object? json) {
@@ -35,6 +40,7 @@ class QueuedPunch {
       type: type,
       capturedAt: at,
       body: Map<String, dynamic>.from(body),
+      owner: json['owner'] as String?,
     );
   }
 }
@@ -132,18 +138,34 @@ class MemoryOfflineStore implements OfflineStore {
 /// connection is back. Each keeps its idempotency key, so sending one twice
 /// (a reply lost on the way back) never makes a second punch.
 class OfflinePunchQueue {
-  OfflinePunchQueue(this._store);
+  OfflinePunchQueue(this._store, {this.owner});
+
+  /// The signed-in login, or null when it cannot be told.
+  final String? Function()? owner;
+
+  bool _mine(QueuedPunch punch) {
+    final me = owner?.call();
+    return punch.owner == null || me == null || punch.owner == me;
+  }
 
   final OfflineStore _store;
   bool _syncing = false;
 
   OfflineStore get store => _store;
 
-  Future<List<QueuedPunch>> pending() => _store.load();
+  Future<List<QueuedPunch>> pending() async =>
+      (await _store.load()).where(_mine).toList();
 
   Future<void> add(QueuedPunch punch) async {
     final list = await _store.load();
-    list.add(punch);
+    list.add(
+      QueuedPunch(
+        type: punch.type,
+        capturedAt: punch.capturedAt,
+        body: punch.body,
+        owner: punch.owner ?? owner?.call(),
+      ),
+    );
     list.sort((a, b) => a.capturedAt.compareTo(b.capturedAt));
     await _store.save(list);
   }
@@ -152,7 +174,9 @@ class OfflinePunchQueue {
     if (_syncing) return const SyncResult();
     _syncing = true;
     try {
-      final list = await _store.load();
+      final all = await _store.load();
+      final list = all.where(_mine).toList();
+      final others = all.where((p) => !_mine(p)).toList();
       var sent = 0;
       final rejected = <RejectedPunch>[];
       while (list.isNotEmpty) {
@@ -168,7 +192,7 @@ class OfflinePunchQueue {
           rejected.add(RejectedPunch(next, error.code));
         }
         list.removeAt(0);
-        await _store.save(list);
+        await _store.save([...others, ...list]);
       }
       return SyncResult(sent: sent, rejected: rejected, left: list.length);
     } finally {

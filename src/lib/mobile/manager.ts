@@ -12,6 +12,7 @@ import { logTenantEvent } from "@/lib/auth/audit";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { decideOvertimeRequest } from "@/lib/attendance/overtime-decisions";
 import { CLOCK_FIX_TYPES, decideClockFixRequest, resolveClockFix } from "@/lib/attendance/clock-fix-decisions";
+import { decideDevice } from "@/lib/attendance/device-lock";
 import { decideMission } from "@/lib/attendance/missions";
 import { overtimeRequestPolicy } from "@/lib/attendance/overtime-requests";
 import { decideShiftSwap } from "@/lib/schedules/shift-swaps";
@@ -74,7 +75,9 @@ export function scopeWhere(scope: PermissionAccessScopes) {
 }
 
 export type InboxItem = {
-  kind: "OVERTIME" | "LEAVE" | "ADVANCE" | "SWAP" | "CLOCK_FIX" | "MISSION";
+  kind: "OVERTIME" | "LEAVE" | "ADVANCE" | "SWAP" | "CLOCK_FIX" | "MISSION" | "DEVICE";
+  /** DEVICE: the new phone, and the one it would replace. */
+  device?: { label: string | null; current: string | null };
   /** CLOCK_FIX: which punch and the time the employee asks for (HH:mm). */
   fix?: { type: string; time: string | null; at?: string | null; clockIn: string | null };
   id: string;
@@ -164,6 +167,17 @@ export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): 
   }
 
   if (hasTeam(scopes.overtime)) {
+    const rows = await db.employeeDevice.findMany({ where: { companyId, status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 100 });
+    await loadPeople(rows.map((r) => r.employeeId));
+    const current = rows.length ? await db.employeeDevice.findMany({ where: { companyId, activeEmployee: { in: rows.map((r) => r.employeeId) } }, select: { employeeId: true, label: true } }) : [];
+    for (const r of rows) {
+      const p = people.get(r.employeeId);
+      if (!p || !notMine(r.employeeId) || !inScope(scopes.overtime, p)) continue;
+      items.push({ kind: "DEVICE", id: r.id, employee: person(r.employeeId), createdAt: r.createdAt.toISOString(), date: null, reason: null, device: { label: r.label, current: current.find((c) => c.employeeId === r.employeeId)?.label ?? null } });
+    }
+  }
+
+  if (hasTeam(scopes.overtime)) {
     const rows = await db.missionRequest.findMany({ where: { companyId, status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 100 });
     await loadPeople(rows.map((r) => r.employeeId));
     for (const r of rows) {
@@ -217,6 +231,10 @@ export async function managerDecide(actor: ManagerActor, input: DecideInput): Pr
   switch (input.kind) {
     case "CLOCK_FIX": {
       const result = await decideClockFixRequest({ companyId: actor.companyId, actor: { userId: actor.userId, role: actor.role, email: actor.email }, requestId: input.id, approve: input.approve, notes });
+      return result.ok ? { ok: true } : { ok: false, error: result.error };
+    }
+    case "DEVICE": {
+      const result = await decideDevice({ companyId: actor.companyId, userId: actor.userId, role: actor.role, email: actor.email }, input.id, input.approve, notes);
       return result.ok ? { ok: true } : { ok: false, error: result.error };
     }
     case "MISSION": {

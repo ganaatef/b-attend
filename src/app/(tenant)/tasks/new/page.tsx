@@ -2,7 +2,8 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { ListPlus } from "lucide-react";
 import { getSession } from "@/lib/auth/session";
-import { assignableEmployees } from "@/lib/tasks/service";
+import { listProjects } from "@/lib/tasks/projects";
+import { assignableEmployees, listTeamTasks } from "@/lib/tasks/service";
 import { listTemplates } from "@/lib/tasks/recurrence";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,7 +15,7 @@ import { NewTaskForm } from "./NewTaskForm";
 
 export const dynamic = "force-dynamic";
 
-export default async function NewTaskPage({ searchParams }: { searchParams: Promise<{ employee?: string }> }) {
+export default async function NewTaskPage({ searchParams }: { searchParams: Promise<{ employee?: string; project?: string }> }) {
   const session = await getSession();
   if (!session || session.kind !== "tenant" || !session.tenantId) return <NoAccess />;
   const actor = { companyId: session.tenantId, userId: session.sub, role: session.role, email: session.email };
@@ -38,11 +39,13 @@ export default async function NewTaskPage({ searchParams }: { searchParams: Prom
     department: e.department?.name ?? null,
   }));
   const today = tenantToday(await getCompanyTimeZone(session.tenantId)).ymd;
-  const preselect = (await searchParams).employee;
+  const { employee: preselect, project } = await searchParams;
+  const [projects, team] = await Promise.all([listProjects(actor, { open: true }), listTeamTasks(actor)]);
+  const nameOf = (a: { fullName: string; arabicName: string | null }) => (locale === "ar" && a.arabicName) || a.fullName;
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <PageHeader title={t("newTask")} description={t("newTaskSubtitle")} icon={ListPlus} />
-      <Card><CardContent className="pt-5"><NewTaskForm templates={(await listTemplates(session.tenantId)).map((tp) => ({ id: tp.id, name: tp.name, title: tp.title, description: tp.description ?? "", priority: tp.priority, checklist: tp.checklist.join("\n"), requiresPhoto: tp.requiresPhoto }))} employees={options} minDate={today} preselect={options.some((o) => o.id === preselect) ? preselect : undefined} /></CardContent></Card>
+      <Card><CardContent className="pt-5"><NewTaskForm projects={projects?.projects.map(({ id, name }) => ({ id, name }))} project={project} openTasks={team?.tasks.slice(0, 200).map((x) => ({ id: x.id, title: `${x.title} (${nameOf(x.assignee)})` }))} templates={(await listTemplates(session.tenantId)).map((tp) => ({ id: tp.id, name: tp.name, title: tp.title, description: tp.description ?? "", priority: tp.priority, checklist: tp.checklist.join("\n"), requiresPhoto: tp.requiresPhoto }))} employees={options} minDate={today} preselect={options.some((o) => o.id === preselect) ? preselect : undefined} /></CardContent></Card>
     </div>
   );
 }

@@ -9,13 +9,14 @@ import type { PermissionKey } from "@/lib/auth/permission-catalog";
 import { employeeLoginUserIds } from "@/lib/attendance/overtime-requests";
 import { notifyUsers } from "./push";
 
-export type RequestKind = "LEAVE" | "MISSION" | "ADVANCE" | "PENALTY";
+export type RequestKind = "LEAVE" | "MISSION" | "ADVANCE" | "PENALTY" | "DEVICE";
 
 export const REQUEST_EVENTS = [
   "LEAVE_REQUESTED", "LEAVE_APPROVED", "LEAVE_REJECTED",
   "MISSION_REQUESTED", "MISSION_APPROVED", "MISSION_REJECTED",
   "ADVANCE_REQUESTED", "ADVANCE_APPROVED", "ADVANCE_REJECTED",
   "PENALTY_REQUESTED", "PENALTY_APPROVED", "PENALTY_REJECTED",
+  "DEVICE_REQUESTED", "DEVICE_APPROVED", "DEVICE_REJECTED",
 ] as const;
 
 const DECIDER: Record<RequestKind, PermissionKey> = {
@@ -23,9 +24,10 @@ const DECIDER: Record<RequestKind, PermissionKey> = {
   MISSION: "attendance.approve",
   ADVANCE: "payroll.manage",
   PENALTY: "payroll.manage",
+  DEVICE: "attendance.approve",
 };
-const LINK: Record<RequestKind, string> = { LEAVE: "/hr/leaves", MISSION: "/missions", ADVANCE: "/hr/advances", PENALTY: "/hr/penalties" };
-const OWN_LINK: Record<RequestKind, string> = { LEAVE: "/requests", MISSION: "/missions", ADVANCE: "/requests", PENALTY: "/my-warnings" };
+const LINK: Record<RequestKind, string> = { LEAVE: "/hr/leaves", MISSION: "/missions", ADVANCE: "/hr/advances", PENALTY: "/hr/penalties", DEVICE: "/approvals" };
+const OWN_LINK: Record<RequestKind, string> = { LEAVE: "/requests", MISSION: "/missions", ADVANCE: "/requests", PENALTY: "/my-warnings", DEVICE: "/clock" };
 
 /** The employee's direct managers who hold the permission; HR/owner when there is none. */
 export async function approverUserIds(companyId: string, employeeId: string, permission: PermissionKey): Promise<string[]> {

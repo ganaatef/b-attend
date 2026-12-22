@@ -68,6 +68,7 @@ class MonthTracker {
     this.deductionAmount,
     required this.overtimeApproved,
     required this.overtimePending,
+    this.overtimeTracked = true,
     required this.restDays,
     required this.extraDays,
     this.extraItems = const [],
@@ -100,6 +101,7 @@ class MonthTracker {
       deductionAmount: _intOrNull(_map(t['deductions'])['amount']),
       overtimeApproved: _int(_map(t['overtime'])['approvedMinutes']),
       overtimePending: _int(_map(t['overtime'])['pendingMinutes']),
+      overtimeTracked: _map(t['overtime'])['tracked'] != false,
       restDays: _int(_map(t['restDays'])['days']),
       extraDays: _int(_map(t['extraDays'])['days']),
       extraItems: _list(_map(t['extraDays'])['items'])
@@ -141,6 +143,9 @@ class MonthTracker {
   final int? deductionAmount;
   final int overtimeApproved;
   final int overtimePending;
+
+  /// False when the company does not pay overtime: the figure is not shown.
+  final bool overtimeTracked;
   final int restDays;
   final int extraDays;
 
@@ -437,6 +442,8 @@ class InboxItem {
     this.steps = 1,
     this.firstApprover,
     this.location,
+    this.device,
+    this.deviceNow,
   });
 
   factory InboxItem.fromJson(Map<String, dynamic> j) => InboxItem(
@@ -469,9 +476,15 @@ class InboxItem {
     steps: _int(j['steps']) == 0 ? 1 : _int(j['steps']),
     firstApprover: _str(j['firstApprover']),
     location: _str(j['location']),
+    device: _str(_map(j['device'])['label']),
+    deviceNow: _str(_map(j['device'])['current']),
   );
 
   final String kind;
+
+  /// DEVICE: the new phone, and the one it would replace.
+  final String? device;
+  final String? deviceNow;
   final String id;
   final SwapPerson employee;
   final DateTime? date;

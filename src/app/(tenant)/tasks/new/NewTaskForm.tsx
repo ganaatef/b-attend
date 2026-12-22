@@ -15,7 +15,7 @@ const WEEKDAYS = ["SATURDAY", "SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURS
 
 type Person = { id: string; name: string; code: string; division: string | null; branch: string | null; department: string | null };
 
-export function NewTaskForm({ employees, minDate, preselect, templates = [] }: { employees: Person[]; minDate: string; preselect?: string; templates?: Template[] }) {
+export function NewTaskForm({ employees, minDate, preselect, templates = [], projects = [], openTasks = [], project }: { projects?: Array<{ id: string; name: string }>; openTasks?: Array<{ id: string; title: string }>; project?: string; employees: Person[]; minDate: string; preselect?: string; templates?: Template[] }) {
   const t = useTranslations("tasks");
   const [templateId, setTemplateId] = useState("");
   const [repeat, setRepeat] = useState("");
@@ -159,6 +159,19 @@ export function NewTaskForm({ employees, minDate, preselect, templates = [] }: {
           </>
         )}
       </div>
+      {!repeat && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {projects.length > 0 && <div>
+            <Label htmlFor="projectId">{t("project")}</Label>
+            <select id="projectId" name="projectId" defaultValue={project ?? ""} className={field}><option value="">{t("noProject")}</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+          </div>}
+          {openTasks.length > 0 && <div>
+            <Label htmlFor="dependsOnId">{t("dependsOn")}</Label>
+            <select id="dependsOnId" name="dependsOnId" defaultValue="" className={field}><option value="">{t("noDependency")}</option>{openTasks.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</select>
+            <p className="mt-1 text-xs text-muted-foreground">{t("dependsOnHint")}</p>
+          </div>}
+        </div>
+      )}
       {!repeat && <MultiFileField id="task-brief" label={t("briefLabel")} hint={t("briefHint")} max={3} />}
       <div className="space-y-2">
         <label className="flex items-center gap-2 text-sm">

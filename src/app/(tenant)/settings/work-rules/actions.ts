@@ -16,6 +16,7 @@ import { recalculateCompanyDate } from "@/lib/attendance/engine";
 import { egyptHolidays2027 } from "@/lib/attendance/holiday-presets";
 import { dayKeyFromYmd, isYmd, tenantYmd, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
+import { DEVICE_LOCK_MODES } from "@/lib/attendance/device-lock";
 import { nextRequestsFrom } from "@/lib/attendance/overtime-requests";
 
 export type WorkRulesActionState = { ok: boolean; error?: string; errorCode?: string; added?: number; skipped?: number };
@@ -196,6 +197,18 @@ const PayRulesSchema = z.object({
 });
 
 /** The company's overtime and holiday-work pay rules (used by payroll). */
+/** One phone per employee: off, on, or on with the website closed for clocking in. */
+export async function updateDeviceLockAction(_prev: WorkRulesActionState, formData: FormData): Promise<WorkRulesActionState> {
+  const s = await requireSettingsManager();
+  const deviceLockMode = String(formData.get("deviceLockMode") ?? "");
+  if (!(DEVICE_LOCK_MODES as readonly string[]).includes(deviceLockMode)) return { ok: false, errorCode: "INVALID_RULES" };
+  const before = await db.companySettings.findUnique({ where: { companyId: s.tenantId }, select: { deviceLockMode: true } });
+  await db.companySettings.upsert({ where: { companyId: s.tenantId }, update: { deviceLockMode }, create: { companyId: s.tenantId, deviceLockMode } });
+  await logTenantEvent({ companyId: s.tenantId, actorId: s.sub, actorEmail: s.email, action: "DEVICE_LOCK_UPDATED", entityType: "CompanySettings", beforeData: before, afterData: { deviceLockMode } });
+  revalidatePath("/settings/work-rules");
+  return { ok: true };
+}
+
 export async function updateWorkPayRulesAction(_prev: WorkRulesActionState, formData: FormData): Promise<WorkRulesActionState> {
   try {
     const s = await requireSettingsManager();

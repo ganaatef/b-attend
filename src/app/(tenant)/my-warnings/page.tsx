@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { submitPenaltyStatement } from "@/lib/hr/penalty-cases";
+import { answerInvestigation, myInvestigations } from "@/lib/hr/investigations";
 import { penaltyLabel } from "@/lib/hr/penalty-policy";
 import { formatDayKey } from "@/lib/time/tenant-time";
 import { getSession } from "@/lib/auth/session";
@@ -59,6 +60,8 @@ export default async function MyWarningsPage() {
 
   const [tp, openCases] = await Promise.all([getTranslations("penalties"), db.penaltyCase.findMany({ where: { companyId: session.tenantId, employeeId, status: "PENDING" }, orderBy: { createdAt: "desc" } })]);
 
+  const [ti, investigations] = await Promise.all([getTranslations("investigations"), myInvestigations(session.tenantId, employeeId)]);
+
   const statusBadge = (status: string) => {
     switch (status) {
       case "OPEN":
@@ -96,6 +99,34 @@ export default async function MyWarningsPage() {
         description={t("myWarningsSubtitle")}
         icon={PageIcon}
       />
+
+      {investigations.map((c) => (
+        <Card key={c.id} className={c.status === "OPEN" ? "border-amber-300/70" : ""}>
+          <CardContent className="space-y-3 p-5">
+            <div>
+              <p className="text-xs font-semibold text-amber-800">{ti("caseNumber", { n: c.number })}{c.status === "CLOSED" ? ` · ${ti("closed")}` : ""}</p>
+              <p className="font-bold text-foreground">{c.title}</p>
+              {c.suspendedFrom && c.suspendedUntil && c.status === "OPEN" && <p className="text-sm font-semibold text-amber-900">{ti("suspendedRange", { from: formatDayKey(c.suspendedFrom, locale === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "long" }), until: formatDayKey(c.suspendedUntil, locale === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "long" }) })}</p>}
+            </div>
+            {c.entries.map((e) => <div key={e.id} className={`rounded-xl px-3 py-2 text-sm ${e.kind === "ANSWER" ? "ms-8 bg-[#1565c0]/10" : "me-8 bg-muted/60"}`}><p className="text-xs font-semibold text-muted-foreground">{e.kind === "ANSWER" ? ti("myAnswer") : ti("entry_QUESTION")}</p><p className="whitespace-pre-line">{e.text}</p></div>)}
+            {c.status === "OPEN" && (
+              <form action={async (formData: FormData) => {
+                "use server";
+                const s = await getSession();
+                if (!s?.tenantId || s.kind !== "tenant") return;
+                const me = await db.user.findUnique({ where: { id: s.sub }, select: { employeeId: true } });
+                if (!me?.employeeId) return;
+                await answerInvestigation({ companyId: s.tenantId, employeeId: me.employeeId, userId: s.sub, email: s.email, id: String(formData.get("id") ?? ""), text: String(formData.get("text") ?? "") });
+                revalidatePath("/my-warnings");
+              }} className="space-y-2">
+                <input type="hidden" name="id" value={c.id} />
+                <textarea name="text" required minLength={2} maxLength={4000} rows={3} placeholder={ti("answerHint")} aria-label={ti("answerHint")} className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm" />
+                <button type="submit" className="ba-action">{ti("sendAnswer")}</button>
+              </form>
+            )}
+          </CardContent>
+        </Card>
+      ))}
 
       {openCases.map((c) => (
         <Card key={c.id} className="border-amber-300/70">

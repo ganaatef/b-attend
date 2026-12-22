@@ -25,6 +25,9 @@ export interface AttachmentViewer {
 export async function canViewAttachment(viewer: AttachmentViewer, attachment: { id?: string; companyId: string; employeeId: string | null; uploadedById: string | null; purpose: string }) {
   if (attachment.companyId !== viewer.companyId) return false;
   if (attachment.uploadedById && attachment.uploadedById === viewer.userId) return true;
+  if (attachment.purpose === ATTACHMENT_PURPOSE.INVESTIGATION) {
+    return (await evaluatePermission({ companyId: viewer.companyId, userId: viewer.userId, legacyRole: viewer.role, permission: "payroll.manage" })).allowed;
+  }
   if (attachment.purpose === ATTACHMENT_PURPOSE.TASK_FILE) return attachment.id ? canViewTaskFile(viewer, attachment.id) : false;
   if (attachment.purpose === ATTACHMENT_PURPOSE.COMPANY_POLICY) return true;
   if (!attachment.employeeId) return false;

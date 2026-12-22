@@ -20,6 +20,8 @@ export const ATTACHMENT_PURPOSE = {
   TASK_FILE: "TASK_FILE",
   /** The company's own penalty policy, readable by everyone who works there. */
   COMPANY_POLICY: "COMPANY_POLICY",
+  /** Evidence in an investigation: HR and the owner only. */
+  INVESTIGATION: "INVESTIGATION",
 } as const;
 
 export type UploadError = "FILE_MISSING" | "FILE_TOO_LARGE" | "FILE_TYPE_NOT_ALLOWED";

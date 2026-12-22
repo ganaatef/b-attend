@@ -6,7 +6,8 @@ import { logTenantEvent } from "@/lib/auth/audit";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
 import { createRecurrence, createTemplate, deleteTemplate, setRecurrenceActive, type RecurrenceError } from "@/lib/tasks/recurrence";
-import { commentOnTask, createTasks, setChecklistItem, transitionTask, type TaskError } from "@/lib/tasks/service";
+import { createProject, setProjectClosed } from "@/lib/tasks/projects";
+import { commentOnTask, createTasks, editTask, setChecklistItem, transitionTask, type TaskError } from "@/lib/tasks/service";
 import type { TaskActor } from "@/lib/tasks/access";
 import type { TaskAction } from "@/lib/tasks/workflow";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
@@ -74,6 +75,8 @@ export async function createTaskAction(_prev: TaskFormState, formData: FormData)
     checklist: formData.get("checklist"),
     requiresPhoto: formData.get("requiresPhoto"),
     files: formData.getAll("documents"),
+    projectId: formData.get("projectId"),
+    dependsOnId: formData.get("dependsOnId"),
   });
   if (!result.ok) return { ok: false, error: result.error };
   refresh();
@@ -116,6 +119,33 @@ export async function taskChecklistAction(taskId: string, itemId: string, done: 
   if (!result.ok) return { ok: false, error: result.error };
   refresh(taskId);
   return { ok: true };
+}
+
+export async function editTaskAction(_prev: TaskFormState, formData: FormData): Promise<TaskFormState> {
+  const who = await actor();
+  if (!who) return { ok: false, error: "UNAUTHENTICATED" };
+  const taskId = String(formData.get("taskId") ?? "");
+  const dueDate = String(formData.get("dueDate") ?? "");
+  const dueTime = String(formData.get("dueTime") ?? "") || "17:00";
+  const dueAt = !dueDate ? null : isYmd(dueDate) && /^\d{2}:\d{2}$/.test(dueTime) ? zonedDateTime(dueDate, dueTime, await getCompanyTimeZone(who.companyId)) : "not-a-date";
+  const result = await editTask(who, taskId, { title: formData.get("title"), description: formData.get("description"), priority: formData.get("priority"), dueAt, projectId: formData.get("projectId"), assigneeEmployeeId: formData.get("assigneeEmployeeId") });
+  if (!result.ok) return { ok: false, error: result.error };
+  refresh(taskId);
+  return { ok: true };
+}
+
+export async function createProjectAction(formData: FormData): Promise<void> {
+  const who = await actor();
+  if (!who) return;
+  await createProject(who, { name: String(formData.get("name") ?? ""), dueOn: String(formData.get("dueOn") ?? "") });
+  revalidatePath("/tasks/projects");
+}
+
+export async function closeProjectAction(formData: FormData): Promise<void> {
+  const who = await actor();
+  if (!who) return;
+  await setProjectClosed(who, String(formData.get("id") ?? ""), formData.get("closed") === "1");
+  revalidatePath("/tasks/projects");
 }
 
 async function logTemplate(who: TaskActor, id: string, name: string) {

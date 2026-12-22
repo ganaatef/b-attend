@@ -2749,4 +2749,155 @@ class AppLocalizationsEn extends AppLocalizations {
   String penaltyDeduct(String amount) {
     return '$amount deducted';
   }
+
+  @override
+  String get errDeviceOfColleague =>
+      'This phone is registered to another employee. Clock in from your own phone.';
+
+  @override
+  String get errDeviceChanged =>
+      'This isn\'t your registered phone. Your manager has been asked to approve it; try again after that.';
+
+  @override
+  String get errDeviceUnknown =>
+      'We couldn\'t identify this phone. Update the app and try again.';
+
+  @override
+  String get errSuspended =>
+      'You are suspended during the investigation, with full pay.';
+
+  @override
+  String get errTaskWaiting =>
+      'This task is waiting for another one to finish.';
+
+  @override
+  String get kind_DEVICE => 'New phone';
+
+  @override
+  String get teamStateSuspended => 'Suspended';
+
+  @override
+  String get deviceReset => 'Remove registered phone';
+
+  @override
+  String get deviceResetDone =>
+      'Removed. The next phone they use will be registered.';
+
+  @override
+  String get investigationsTitle => 'Investigations';
+
+  @override
+  String get investigationsNone => 'No investigations.';
+
+  @override
+  String get investigationRefer => 'Refer to investigation';
+
+  @override
+  String get investigationOpen => 'Open';
+
+  @override
+  String get investigationClosed => 'Closed';
+
+  @override
+  String get investigationPenalty => 'Penalty';
+
+  @override
+  String get investigationCourt => 'Labour court';
+
+  @override
+  String get investigationNoAction => 'No action';
+
+  @override
+  String get investigationErrTitle =>
+      'Choose the employee and write the subject.';
+
+  @override
+  String get investigationSent => 'Sent to HR; the employee was notified.';
+
+  @override
+  String get investigationSubject => 'Subject';
+
+  @override
+  String get investigationSubjectHint => 'Example: cash shortage';
+
+  @override
+  String get investigationHow =>
+      'HR runs the investigation and decides. Everything stays in the employee\'s file.';
+
+  @override
+  String get investigationSend => 'Refer';
+
+  @override
+  String get investigationAnswer => 'Write your answer';
+
+  @override
+  String get investigationAnswerSend => 'Send answer';
+
+  @override
+  String get overtimeLogTitle => 'Overtime log';
+
+  @override
+  String get overtimeLogPaid => 'Total overtime recorded for the team.';
+
+  @override
+  String get overtimeLogUnpaid =>
+      'For follow-up only. The company does not pay overtime and employees do not see this.';
+
+  @override
+  String get overtimeLogNone => 'No overtime this month.';
+
+  @override
+  String get update_INVESTIGATION_OPENED =>
+      'You were referred to an investigation';
+
+  @override
+  String get update_INVESTIGATION_QUESTION =>
+      'New investigation question. Answer under Company rules';
+
+  @override
+  String get update_INVESTIGATION_CLOSED => 'The investigation was closed';
+
+  @override
+  String get update_EMPLOYEE_SUSPENDED => 'Temporary suspension with full pay';
+
+  @override
+  String get update_PENALTY_STATEMENT_ASKED =>
+      'A violation was recorded. Write your side';
+
+  @override
+  String get update_DEVICE_APPROVED => 'Your new phone was approved';
+
+  @override
+  String get update_DEVICE_REJECTED => 'Your new phone was refused';
+
+  @override
+  String get update_TASK_COMMENTED => 'New comment on a task';
+
+  @override
+  String get update_TASK_EDITED => 'A task was changed';
+
+  @override
+  String deviceInstead(String next, String current) {
+    return '$next instead of $current';
+  }
+
+  @override
+  String deviceResetAsk(String name) {
+    return 'The next phone $name clocks in from will be registered to them.';
+  }
+
+  @override
+  String investigationNumber(int n) {
+    return 'Investigation $n';
+  }
+
+  @override
+  String investigationOn(String date) {
+    return 'Incident: $date';
+  }
+
+  @override
+  String investigationSuspended(String date) {
+    return 'Suspended with full pay until $date';
+  }
 }

@@ -19,9 +19,11 @@ import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
-const KNOWN = new Set(["PENALTY_STATEMENT_ASKED", ...REQUEST_EVENTS, "CLOCK_OUT_REQUESTED", "CLOCK_FIX_APPROVED", "CLOCK_FIX_REJECTED", "OVERTIME_REQUESTED", "OVERTIME_AWAITING_HR", "OVERTIME_APPROVED", "OVERTIME_REJECTED", "SHIFT_SWAP_ASKED", "SHIFT_SWAP_ACCEPTED", "SHIFT_SWAP_DECLINED", "SHIFT_SWAP_TO_APPROVE", "SHIFT_SWAP_APPROVED", "SHIFT_SWAP_REJECTED", "TASK_ASSIGNED", "TASK_DUE_SOON", "TASK_SUBMITTED", "TASK_CHANGES_REQUESTED", "TASK_APPROVED", "TASK_CLOSED_NOT_DONE", "TASK_CANCELLED"]);
+/** Investigations and phones: the subject, then who or which phone. */
+const CASE_EVENTS = ["INVESTIGATION_OPENED", "INVESTIGATION_REFERRED", "INVESTIGATION_QUESTION", "INVESTIGATION_ANSWERED", "INVESTIGATION_CLOSED", "EMPLOYEE_SUSPENDED", "DEVICE_MISUSE"];
+const KNOWN = new Set([...CASE_EVENTS, "TASK_COMMENTED", "TASK_EDITED", "PENALTY_STATEMENT_ASKED", ...REQUEST_EVENTS, "CLOCK_OUT_REQUESTED", "CLOCK_FIX_APPROVED", "CLOCK_FIX_REJECTED", "OVERTIME_REQUESTED", "OVERTIME_AWAITING_HR", "OVERTIME_APPROVED", "OVERTIME_REJECTED", "SHIFT_SWAP_ASKED", "SHIFT_SWAP_ACCEPTED", "SHIFT_SWAP_DECLINED", "SHIFT_SWAP_TO_APPROVE", "SHIFT_SWAP_APPROVED", "SHIFT_SWAP_REJECTED", "TASK_ASSIGNED", "TASK_DUE_SOON", "TASK_SUBMITTED", "TASK_CHANGES_REQUESTED", "TASK_APPROVED", "TASK_CLOSED_NOT_DONE", "TASK_CANCELLED"]);
 
-function parseBody(body: string): { minutes?: number; notes?: string | null; comment?: string; date?: string; time?: string; endDate?: string; days?: number; amount?: number; title?: string } {
+function parseBody(body: string): { minutes?: number; notes?: string | null; comment?: string; date?: string; time?: string; endDate?: string; days?: number; amount?: number; title?: string; device?: string; owner?: string } {
   try {
     const value = JSON.parse(body);
     return value && typeof value === "object" ? value : {};
@@ -52,7 +54,9 @@ export default async function NotificationsPage() {
   const shortDay = (ymd?: string) => (ymd ? formatDayKey(dayKeyFromYmd(ymd), dtLocale, { day: "numeric", month: "long" }) : null);
   // Requests: who (for the decider), what, when and the reason given.
   const requestLine = (event: string, who: string, body: ReturnType<typeof parseBody>) => [
-    event.endsWith("_REQUESTED") || event === "PENALTY_STATEMENT_ASKED" ? who : null,
+    event.endsWith("_REQUESTED") || event === "PENALTY_STATEMENT_ASKED" || CASE_EVENTS.includes(event) ? who : null,
+    body.owner ? t("deviceOwner", { name: body.owner }) : null,
+    body.device,
     body.title,
     body.endDate && body.endDate !== body.date ? `${shortDay(body.date)} ← ${shortDay(body.endDate)}` : shortDay(body.date),
     event.startsWith("PENALTY_") && body.days !== undefined ? penaltyLabel(body.days, locale === "ar") : null,
@@ -90,7 +94,7 @@ export default async function NotificationsPage() {
                     : event?.startsWith("TASK_") ? [item.title, body.comment].filter(Boolean).join(" — ")
                     : event === "CLOCK_OUT_REQUESTED"
                       ? t("CLOCK_OUT_REQUESTED_BODY", { name: item.title, date: body.date ? formatDayKey(dayKeyFromYmd(body.date), dtLocale, { day: "numeric", month: "long" }) : "—", time: wallTime(body.time, dtLocale) })
-                      : event && (event === "PENALTY_STATEMENT_ASKED" || (REQUEST_EVENTS as readonly string[]).includes(event)) ? requestLine(event, item.title, body)
+                      : event && (event === "PENALTY_STATEMENT_ASKED" || CASE_EVENTS.includes(event) || (REQUEST_EVENTS as readonly string[]).includes(event)) ? requestLine(event, item.title, body)
                       : event?.startsWith("CLOCK_FIX_") ? null
                         // Data saved for the app is never shown as text.
                         : item.body.trim().startsWith("{") ? null : item.body;

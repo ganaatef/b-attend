@@ -32,7 +32,7 @@ function Files({ files }: { files: FileRow[] }) {
   );
 }
 
-export async function TaskDetailView({ detail, timeZone, backHref }: { detail: Detail; timeZone: string; backHref: string }) {
+export async function TaskDetailView({ detail, timeZone, backHref, edit }: { detail: Detail; timeZone: string; backHref: string; edit?: React.ReactNode }) {
   const t = await getTranslations("tasks");
   const locale = await getLocale();
   const lc = locale === "ar" ? "ar-EG" : "en-GB";
@@ -81,6 +81,8 @@ export async function TaskDetailView({ detail, timeZone, backHref }: { detail: D
               </div>
             </div>
           </dl>
+          {task.project && <p className="text-sm"><span className="text-muted-foreground">{t("project")}: </span><span className="font-semibold text-foreground">{task.project.name}</span></p>}
+          {task.dependsOn && <p className={`text-sm font-semibold ${["COMPLETED", "NOT_COMPLETED", "CANCELLED"].includes(task.dependsOn.status) ? "text-emerald-700" : "text-amber-800"}`}>{t(["COMPLETED", "NOT_COMPLETED", "CANCELLED"].includes(task.dependsOn.status) ? "dependencyDone" : "waitingFor", { title: task.dependsOn.title })}</p>}
           {task.description && <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">{task.description}</p>}
           <Files files={task.files} />
         </CardContent>
@@ -105,6 +107,8 @@ export async function TaskDetailView({ detail, timeZone, backHref }: { detail: D
           </CardContent>
         </Card>
       )}
+
+      {edit && <Card><details><summary className="cursor-pointer px-5 py-4 text-sm font-semibold text-foreground">{t("editTask")}</summary><CardContent className="border-t border-border pt-4">{edit}</CardContent></details></Card>}
 
       <Card>
         <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold text-foreground">{t("history")}</CardTitle></CardHeader>

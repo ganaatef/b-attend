@@ -56,6 +56,9 @@ export type TaskError =
   | "TOO_MANY_FILES"
   | "INVALID_TRANSITION"
   | "CONFLICT"
+  | "WAITING_FOR_OTHER"
+  | "PROJECT_NOT_FOUND"
+  | "TASK_CLOSED"
   | UploadError;
 
 export type TaskResult<T = { id: string }> = ({ ok: true } & T) | { ok: false; error: TaskError };
@@ -85,6 +88,8 @@ export const TASK_NOTIFICATION_EVENTS = [
   "TASK_APPROVED",
   "TASK_CLOSED_NOT_DONE",
   "TASK_CANCELLED",
+  "TASK_COMMENTED",
+  "TASK_EDITED",
 ] as const;
 export type TaskNotificationEvent = (typeof TASK_NOTIFICATION_EVENTS)[number];
 
@@ -168,6 +173,9 @@ export interface CreateTaskInput {
   /** The manager's brief: photo or PDF (up to 5). */
   file?: unknown;
   files?: unknown;
+  projectId?: unknown;
+  /** A task that must be completed before this one can start. */
+  dependsOnId?: unknown;
 }
 
 /** Internal: used when a recurring schedule generates the day's tasks. */
@@ -212,6 +220,14 @@ export async function createTasks(actor: TaskActor, input: CreateTaskInput, now:
   // Each employee must be able to sign in to see and answer the task.
   if (employees.some((employee) => !employee.userId)) return fail("EMPLOYEE_NO_LOGIN");
 
+  const projectId = cleanText(input.projectId) || null;
+  if (projectId && !(await db.taskProject.findFirst({ where: { id: projectId, companyId: actor.companyId, closedAt: null }, select: { id: true } }))) return fail("PROJECT_NOT_FOUND");
+  const dependsOnId = cleanText(input.dependsOnId) || null;
+  if (dependsOnId) {
+    const before = await db.task.findFirst({ where: { id: dependsOnId, companyId: actor.companyId }, select: { divisionId: true, branchId: true, departmentId: true } });
+    if (!before || !scopeCovers(mergeScopes(scopes.view, scopes.manage), before)) return fail("NOT_FOUND");
+  }
+
   const brief = await prepareAll(asFiles(input.files ?? input.file));
   if (!brief.ok) return fail(brief.error);
 
@@ -240,6 +256,8 @@ export async function createTasks(actor: TaskActor, input: CreateTaskInput, now:
           createdByUserId: actor.userId,
           batchId,
           recurrenceId: options.recurrenceId ?? null,
+          projectId,
+          dependsOnId,
           checklist: { create: checklist.map((label, position) => ({ companyId: actor.companyId, label, position })) },
           files: { create: attachmentIds.map((attachmentId) => ({ companyId: actor.companyId, attachmentId })) },
         },
@@ -275,8 +293,11 @@ export interface TaskFilters {
   branchId?: string;
   status?: string;
   priority?: string;
+  projectId?: string;
   /** overdue | today | week | none */
   due?: string;
+  /** YYYY-MM: only tasks due in this month. */
+  month?: string;
   /** Show closed tasks too (default: open only, unless a status is chosen). */
   includeClosed?: boolean;
 }
@@ -293,9 +314,14 @@ export async function listTeamTasks(actor: TaskActor, filters: TaskFilters = {},
   if (filters.divisionId) and.push({ divisionId: filters.divisionId });
   if (filters.departmentId) and.push({ departmentId: filters.departmentId });
   if (filters.branchId) and.push({ branchId: filters.branchId });
+  if (filters.projectId) and.push({ projectId: filters.projectId });
   if (filters.priority && (TASK_PRIORITIES as readonly string[]).includes(filters.priority)) and.push({ priority: filters.priority as TaskPriority });
   if (filters.status && (TASK_STATUSES as readonly string[]).includes(filters.status)) and.push({ status: filters.status as TaskStatus });
   else if (!filters.includeClosed) and.push({ status: { in: [...OPEN_TASK_STATUSES] } });
+  if (filters.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(filters.month)) {
+    const next = addDaysYmd(`${filters.month}-28`, 4).slice(0, 7);
+    and.push({ dueAt: { gte: tenantDayBounds(`${filters.month}-01`, timeZone).start, lt: tenantDayBounds(`${next}-01`, timeZone).start } });
+  }
   const dueWhere = dueFilter(filters.due, now, timeZone);
   if (dueWhere) and.push(dueWhere);
 
@@ -307,6 +333,8 @@ export async function listTeamTasks(actor: TaskActor, filters: TaskFilters = {},
       select: {
         id: true, title: true, priority: true, status: true, dueAt: true, createdAt: true, submittedAt: true, lastOutcome: true,
         divisionId: true, branchId: true, departmentId: true, assigneeUserId: true,
+        project: { select: { id: true, name: true } },
+        dependsOn: { select: { title: true, status: true } },
         assignee: { select: ASSIGNEE_SELECT },
         checklist: { select: { done: true } },
       },
@@ -378,6 +406,9 @@ export async function getTask(actor: TaskActor, taskId: string, now: Date = new 
     where: { id: taskId, companyId: actor.companyId },
     include: {
       assignee: { select: ASSIGNEE_SELECT },
+      project: { select: { id: true, name: true } },
+      dependsOn: { select: { id: true, title: true, status: true } },
+      dependents: { select: { id: true, title: true, status: true } },
       checklist: { orderBy: { position: "asc" } },
       files: { where: { eventId: null }, orderBy: { createdAt: "asc" }, select: FILE_SELECT },
       events: { orderBy: { createdAt: "asc" }, include: { files: { orderBy: { createdAt: "asc" }, select: FILE_SELECT } } },
@@ -423,7 +454,7 @@ export async function transitionTask(actor: TaskActor, taskId: string, input: Tr
     where: { id: taskId, companyId: actor.companyId },
     select: {
       id: true, title: true, status: true, assigneeEmployeeId: true, assigneeUserId: true, divisionId: true, branchId: true, departmentId: true,
-      createdByUserId: true, requiresPhoto: true, lastOutcome: true, checklist: { select: { done: true } },
+      createdByUserId: true, requiresPhoto: true, lastOutcome: true, dependsOn: { select: { status: true } }, checklist: { select: { done: true } },
     },
   });
   if (!task) return fail("NOT_FOUND");
@@ -433,6 +464,9 @@ export async function transitionTask(actor: TaskActor, taskId: string, input: Tr
   const as = rule.by;
   if ((as === "assignee" && !relation.assignee) || (as === "reviewer" && !relation.reviewer)) return fail("FORBIDDEN");
   if (!canTransition(input.action, task.status, as)) return fail("INVALID_TRANSITION");
+
+  // A finished or cancelled task no longer holds this one back.
+  if ((input.action === "start" || input.action === "submit") && task.dependsOn && !["COMPLETED", "NOT_COMPLETED", "CANCELLED"].includes(task.dependsOn.status)) return fail("WAITING_FOR_OTHER");
 
   const comment = cleanText(input.comment);
   if (comment.length > TASK_LIMITS.comment) return fail("COMMENT_TOO_LONG");
@@ -530,13 +564,75 @@ export async function commentOnTask(actor: TaskActor, taskId: string, rawComment
   if (comment.length > TASK_LIMITS.comment) return fail("COMMENT_TOO_LONG");
   const task = await db.task.findFirst({
     where: { id: taskId, companyId: actor.companyId },
-    select: { id: true, assigneeUserId: true, divisionId: true, branchId: true, departmentId: true },
+    select: { id: true, title: true, createdByUserId: true, assigneeUserId: true, divisionId: true, branchId: true, departmentId: true },
   });
   if (!task) return fail("NOT_FOUND");
   const relation = relationTo(await loadTaskScopes(actor), actor, task);
   if (!relation.viewer) return fail("NOT_FOUND");
   if (!relation.assignee && !relation.reviewer) return fail("FORBIDDEN");
   await db.taskEvent.create({ data: { companyId: actor.companyId, taskId: task.id, type: "COMMENTED", actorUserId: actor.userId, comment } });
+  // The other side of the task hears about it.
+  if (relation.assignee) await notify(actor.companyId, [task.createdByUserId !== actor.userId ? task.createdByUserId : null], "TASK_COMMENTED", task, { comment, forAssignee: false });
+  else await notify(actor.companyId, [task.assigneeUserId], "TASK_COMMENTED", task, { comment, forAssignee: true });
+  return { ok: true, id: task.id };
+}
+
+/**
+ * A manager in scope corrects an open task: wording, priority, due time,
+ * project, or gives it to someone else (who then starts it from the
+ * beginning). What changed is kept in the history.
+ */
+export async function editTask(actor: TaskActor, taskId: string, input: { title?: unknown; description?: unknown; priority?: unknown; dueAt?: unknown; projectId?: unknown; assigneeEmployeeId?: unknown }): Promise<TaskResult> {
+  const task = await db.task.findFirst({ where: { id: taskId, companyId: actor.companyId } });
+  if (!task) return fail("NOT_FOUND");
+  const scopes = await loadTaskScopes(actor);
+  const relation = relationTo(scopes, actor, task);
+  if (!relation.viewer) return fail("NOT_FOUND");
+  if (!relation.reviewer) return fail("FORBIDDEN");
+  if (!(OPEN_TASK_STATUSES as readonly string[]).includes(task.status)) return fail("TASK_CLOSED");
+  const title = cleanText(input.title);
+  const description = cleanText(input.description);
+  if (!title) return fail("TITLE_REQUIRED");
+  if (title.length > TASK_LIMITS.title) return fail("TITLE_TOO_LONG");
+  if (description.length > TASK_LIMITS.description) return fail("DESCRIPTION_TOO_LONG");
+  const priority = String(input.priority ?? task.priority) as TaskPriority;
+  if (!(TASK_PRIORITIES as readonly string[]).includes(priority)) return fail("INVALID_PRIORITY");
+  const dueAt = parseDue(input.dueAt);
+  if (dueAt === "invalid") return fail("INVALID_DUE");
+  const projectId = cleanText(input.projectId) || null;
+  if (projectId && projectId !== task.projectId && !(await db.taskProject.findFirst({ where: { id: projectId, companyId: actor.companyId, closedAt: null }, select: { id: true } }))) return fail("PROJECT_NOT_FOUND");
+  const nextId = cleanText(input.assigneeEmployeeId) || task.assigneeEmployeeId;
+  const moved = nextId !== task.assigneeEmployeeId
+    ? await db.employee.findFirst({ where: { id: nextId, companyId: actor.companyId, deletedAt: null, status: "ACTIVE" }, select: { id: true, userId: true, divisionId: true, branchId: true, departmentId: true, fullName: true, arabicName: true } })
+    : null;
+  if (nextId !== task.assigneeEmployeeId) {
+    if (!moved) return fail("EMPLOYEE_NOT_FOUND");
+    if (!scopeCovers(scopes.manage, moved)) return fail("OUT_OF_SCOPE");
+    if (!moved.userId) return fail("EMPLOYEE_NO_LOGIN");
+  }
+  const dueChanged = (task.dueAt?.getTime() ?? 0) !== (dueAt?.getTime() ?? 0);
+  const changed = [title !== task.title && "title", description !== (task.description ?? "") && "description", priority !== task.priority && "priority", dueChanged && "due", projectId !== task.projectId && "project", moved && "assignee"].filter(Boolean) as string[];
+  if (changed.length === 0) return { ok: true, id: task.id };
+  const saved = await db.$transaction(async (tx) => {
+    const updated = await tx.task.updateMany({
+      where: { id: task.id, companyId: actor.companyId, status: task.status, updatedAt: task.updatedAt },
+      data: {
+        title, description: description || null, priority, dueAt, projectId,
+        ...(dueChanged ? { reminderSentAt: null } : {}),
+        ...(moved ? { assigneeEmployeeId: moved.id, assigneeUserId: moved.userId, divisionId: moved.divisionId, branchId: moved.branchId, departmentId: moved.departmentId, status: "ASSIGNED" as const, submittedAt: null, lastOutcome: null } : {}),
+      },
+    });
+    if (updated.count !== 1) return false;
+    if (moved) await tx.taskChecklistItem.updateMany({ where: { taskId: task.id }, data: { done: false, doneAt: null, doneByUserId: null } });
+    await tx.taskEvent.create({ data: { companyId: actor.companyId, taskId: task.id, type: "EDITED", actorUserId: actor.userId, fromStatus: task.status, toStatus: moved ? "ASSIGNED" : task.status, comment: moved ? `→ ${moved.arabicName || moved.fullName}` : null } });
+    return true;
+  });
+  if (!saved) return fail("CONFLICT");
+  await logTenantEvent({ companyId: actor.companyId, actorId: actor.userId, actorEmail: actor.email, action: "TASK_EDITED", entityType: "Task", entityId: task.id, beforeData: { title: task.title, priority: task.priority, dueAt: task.dueAt, assigneeEmployeeId: task.assigneeEmployeeId }, afterData: { changed, title, priority, dueAt, assigneeEmployeeId: nextId } });
+  if (moved) {
+    await notify(actor.companyId, [moved.userId], "TASK_ASSIGNED", { id: task.id, title }, { forAssignee: true });
+    await notify(actor.companyId, [task.assigneeUserId], "TASK_CANCELLED", { id: task.id, title }, { forAssignee: true });
+  } else await notify(actor.companyId, [task.assigneeUserId], "TASK_EDITED", { id: task.id, title }, { forAssignee: true });
   return { ok: true, id: task.id };
 }
 

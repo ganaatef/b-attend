@@ -90,7 +90,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
       minutes: x.minutes ?? null, days: x.days ?? null,
       amount: x.amount ? `${x.amount.toLocaleString(dtLocale)} ${locale === "ar" && (x.currency ?? "EGP") === "EGP" ? "ج.م" : x.currency ?? ""}` : null,
       leaveType: (locale === "ar" && x.leaveTypeAr) || x.leaveType || null,
-      other: x.location ?? x.swap?.colleague ?? null, reason: x.reason, documentId: x.document?.id ?? null,
+      other: x.location ?? x.swap?.colleague ?? (x.device ? (x.device.current ? t("deviceSwap", { next: x.device.label ?? "—", current: x.device.current }) : x.device.label) : null), reason: x.reason, documentId: x.document?.id ?? null,
       step: x.kind === "OVERTIME" && x.steps === 2 ? (x.step ?? 1) : null, firstApprover: x.firstApprover ?? null,
       href: x.kind === "OVERTIME" || x.kind === "CLOCK_FIX" ? `/approvals/${x.id}` : null,
     };

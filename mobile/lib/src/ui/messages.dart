@@ -68,6 +68,16 @@ String apiErrorMessage(AppLocalizations l, ApiException error) {
       return l.errSessionExpired;
     case 'ALREADY_CLOCKED_IN':
       return l.errAlreadyClockedIn;
+    case 'DEVICE_OF_COLLEAGUE':
+      return l.errDeviceOfColleague;
+    case 'DEVICE_CHANGED':
+      return l.errDeviceChanged;
+    case 'DEVICE_ID_REQUIRED':
+      return l.errDeviceUnknown;
+    case 'SUSPENDED':
+      return l.errSuspended;
+    case 'WAITING_FOR_OTHER':
+      return l.errTaskWaiting;
     case 'CLOCK_IN_REQUIRED':
       return l.errClockInRequired;
     case 'NO_SCHEDULE':

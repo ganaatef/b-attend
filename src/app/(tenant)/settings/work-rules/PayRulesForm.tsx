@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { updateWorkPayRulesAction } from "./actions";
+import { updateDeviceLockAction, updateWorkPayRulesAction } from "./actions";
 
 export interface PayRulesValues {
   overtimeEnabled: boolean;
@@ -91,6 +91,21 @@ function CompensationField({ name, value, label }: { name: string; value: "NONE"
         ))}
       </div>
     </fieldset>
+  );
+}
+
+export function DeviceLockForm({ mode }: { mode: string }) {
+  const t = useTranslations("workRules");
+  const [value, setValue] = useState(mode);
+  const [state, action, pending] = useActionState(updateDeviceLockAction, { ok: false });
+  return (
+    <form action={action} className="space-y-3">
+      <PillChoice name="deviceLockMode" value={value} onChange={setValue} options={["ON", "STRICT", "OFF"].map((v) => ({ value: v, label: t(`deviceLock_${v}` as never), hint: t(`deviceLock_${v}_hint` as never) }))} />
+      <div className="flex items-center gap-3">
+        <Button type="submit" size="sm" disabled={pending}>{t("deviceLockSave")}</Button>
+        {state.ok && <p role="status" className="text-xs font-medium text-brand-success">{t("payRulesSaved")}</p>}
+      </div>
+    </form>
   );
 }
 

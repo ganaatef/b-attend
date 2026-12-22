@@ -176,18 +176,19 @@ class _Grid extends StatelessWidget {
         scheme.error,
         [if (!data.showMoney) l.monthMoneyHidden],
       ),
-      _Tile(
-        'overtime',
-        Icons.more_time_outlined,
-        l.monthOvertime,
-        l.monthHours(hours(data.overtimeApproved)),
-        scheme.primary,
-        [
-          l.monthApprovedOvertime(data.overtimeApproved),
-          if (data.overtimePending > 0)
-            l.monthPendingOvertime(data.overtimePending),
-        ],
-      ),
+      if (data.overtimeTracked)
+        _Tile(
+          'overtime',
+          Icons.more_time_outlined,
+          l.monthOvertime,
+          l.monthHours(hours(data.overtimeApproved)),
+          scheme.primary,
+          [
+            l.monthApprovedOvertime(data.overtimeApproved),
+            if (data.overtimePending > 0)
+              l.monthPendingOvertime(data.overtimePending),
+          ],
+        ),
       _Tile(
         'rest',
         Icons.weekend_outlined,

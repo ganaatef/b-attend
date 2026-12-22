@@ -96,6 +96,9 @@ const mocks = vi.hoisted(() => {
       department: { findFirst: vi.fn(async () => null) },
       branch: { findMany: vi.fn(async () => []) },
       missionRequest: { findFirst: vi.fn(async () => null) },
+      // Not suspended, and no phone registered yet (these requests send no phone id).
+      investigation: { findFirst: vi.fn(async () => null) },
+      employeeDevice: { findUnique: vi.fn(async () => null) },
       $transaction: vi.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
     },
     requireMobileEmployee: vi.fn(),

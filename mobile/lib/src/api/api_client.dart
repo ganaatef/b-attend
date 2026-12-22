@@ -35,11 +35,15 @@ class ApiClient {
     required http.Client httpClient,
     required this.tokenReader,
     this.timeout = const Duration(seconds: 25),
+    this.deviceHeaders = const {},
   }) : _http = httpClient;
 
   final String baseUrl;
   final TokenReader tokenReader;
   final Duration timeout;
+
+  /// Says which phone is asking (see DeviceIdentity).
+  final Map<String, String> deviceHeaders;
   final http.Client _http;
 
   /// Called whenever an authenticated request is answered with 401, so the
@@ -58,6 +62,7 @@ class ApiClient {
       'accept': 'application/json',
       'content-type': 'application/json',
       'user-agent': 'B-Attend Staff (Flutter)',
+      ...deviceHeaders,
     };
     if (auth) {
       final token = await tokenReader();

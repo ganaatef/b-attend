@@ -5,10 +5,11 @@ import { TASK_NOTIFICATION_EVENTS } from "@/lib/tasks/service";
 import { requireMobileEmployee } from "@/lib/auth/mobile";
 
 const WINDOW_DAYS = 30;
+const CASE_EVENTS = ["INVESTIGATION_OPENED", "INVESTIGATION_QUESTION", "INVESTIGATION_CLOSED", "EMPLOYEE_SUSPENDED", "PENALTY_STATEMENT_ASKED", "DEVICE_APPROVED", "DEVICE_REJECTED"] as const;
 
 type Update = {
   id: string;
-  kind: "LEAVE" | "MISSION" | "ADVANCE" | "WARNING" | "TRAINING" | "ASSET" | "OVERTIME" | "ANNOUNCEMENT" | "TASK";
+  kind: "LEAVE" | "MISSION" | "ADVANCE" | "WARNING" | "TRAINING" | "ASSET" | "OVERTIME" | "ANNOUNCEMENT" | "TASK" | "CASE";
   /** Tasks: the task to open. */
   taskId?: string;
   status: string;
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest) {
   const employeeId = context.employee.id;
   const since = new Date(Date.now() - WINDOW_DAYS * 24 * 3600_000);
 
-  const [leaves, missions, advances, warnings, training, assets, overtime, announcements, taskNotes] = await Promise.all([
+  const [leaves, missions, advances, warnings, training, assets, overtime, announcements, taskNotes, caseNotes] = await Promise.all([
     db.leaveRequest.findMany({
       where: { companyId, employeeId, OR: [{ approvedAt: { gte: since } }, { rejectedAt: { gte: since } }] },
       select: { id: true, status: true, approvedAt: true, rejectedAt: true, startDate: true, leaveType: { select: { name: true } } },
@@ -79,6 +80,12 @@ export async function GET(request: NextRequest) {
       select: { id: true, title: true, body: true, eventType: true, createdAt: true },
       orderBy: { createdAt: "desc" }, take: 50,
     }),
+    // Investigations, penalties and phone decisions about the employee.
+    db.notification.findMany({
+      where: { companyId, userId: context.user.id, eventType: { in: [...CASE_EVENTS] }, channel: "IN_APP", createdAt: { gte: since } },
+      select: { id: true, title: true, eventType: true, createdAt: true },
+      orderBy: { createdAt: "desc" }, take: 30,
+    }),
   ]);
   const taskIdOf = (body: string) => {
     try {
@@ -92,6 +99,7 @@ export async function GET(request: NextRequest) {
   const updates: Update[] = [
     // status = the event (TASK_ASSIGNED, TASK_APPROVED…), body = the reviewer's comment.
     ...taskNotes.map((item) => ({ id: "task:" + item.id, kind: "TASK" as const, status: item.eventType ?? "TASK", at: item.createdAt, title: item.title, ...(() => { const parsed = taskIdOf(item.body); return { taskId: parsed.taskId, body: parsed.comment }; })() })),
+    ...caseNotes.map((item) => ({ id: "case:" + item.id, kind: "CASE" as const, status: item.eventType ?? "CASE", at: item.createdAt, title: item.eventType?.startsWith("DEVICE_") ? null : item.title })),
     ...announcements.map((item) => ({ id: "announcement:" + item.id, kind: "ANNOUNCEMENT" as const, status: "PUBLISHED", at: item.createdAt, title: item.title, body: item.body })),
     ...leaves.map((l) => ({
       id: `leave:${l.id}`,

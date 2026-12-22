@@ -9,6 +9,7 @@
  */
 
 import { dayPayFor } from "./attendance-rules";
+import { MAX_PENALTY_DAYS, capRulePenalties } from "./penalty-policy";
 import { employeeRuleOutcome, loadActiveAttendanceRules } from "./attendance-rules-db";
 import { db } from "@/lib/db";
 import { monthKeyBounds } from "@/lib/time/tenant-time";
@@ -57,6 +58,10 @@ export interface AttendanceSummary {
   overtimePendingDays?: number;
   overtimePendingMinutes?: number;
   overtimeUnapprovedMinutes?: number;
+  /** Absences covered by a paid suspension. */
+  suspendedDays?: number;
+  /** Days of service when the employee left mid-month, else null. */
+  serviceDays?: number | null;
 }
 
 export interface PayrollCalcResult {
@@ -88,6 +93,19 @@ export interface PayrollCalcResult {
 // Attendance summary
 // ─────────────────────────────────────────────
 
+/**
+ * Days of service in the month (of 30) for someone who left before its end;
+ * null for a full month. Weekly days off inside the service count, absences
+ * are deducted separately as in any month.
+ */
+export function serviceDaysInMonth(service: { startDate: Date | null; endDate: Date | null } | null, monthStart: Date, monthEnd: Date): number | null {
+  const lastDayOfMonth = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 0));
+  if (!service?.endDate || service.endDate >= lastDayOfMonth || service.endDate > monthEnd) return null;
+  const from = service.startDate && service.startDate > monthStart ? service.startDate : monthStart;
+  const days = Math.floor((service.endDate.getTime() - from.getTime()) / 86_400_000) + 1;
+  return Math.max(0, Math.min(30, days));
+}
+
 export async function summarizeAttendanceForPayroll(
   employeeId: string,
   companyId: string,
@@ -98,7 +116,7 @@ export async function summarizeAttendanceForPayroll(
   // Day keys are UTC midnight of tenant dates; bound them by calendar month.
   const { start: monthStart, end: monthEnd } = monthKeyBounds(year, month);
 
-  const [attendanceDays, schedules] = await Promise.all([
+  const [allDays, allSchedules, service, suspensions] = await Promise.all([
     client.attendanceDay.findMany({
       where: {
         employeeId,
@@ -114,7 +132,18 @@ export async function summarizeAttendanceForPayroll(
         date: { gte: monthStart, lte: monthEnd },
       },
     }),
+    client.employee.findFirst({ where: { id: employeeId, companyId }, select: { startDate: true, endDate: true } }),
+    client.investigation.findMany({
+      where: { companyId, employeeId, suspendedFrom: { lte: monthEnd }, suspendedUntil: { gte: monthStart } },
+      select: { suspendedFrom: true, suspendedUntil: true },
+    }),
   ]);
+  // Nothing after the last working day counts.
+  const lastDay = service?.endDate ?? null;
+  const attendanceDays = lastDay ? allDays.filter((day) => !day.date || day.date <= lastDay) : allDays;
+  const schedules = lastDay ? allSchedules.filter((shift) => shift.date <= lastDay) : allSchedules;
+  const suspendedOn = (date: Date | null) => Boolean(date && suspensions.some((s) => s.suspendedFrom! <= date && s.suspendedUntil! >= date));
+  let suspendedDays = 0;
 
   // Overtime requests (opt-in per company, from the moment they were turned
   // on): only approved minutes count for those shifts. Everything else keeps
@@ -160,6 +189,11 @@ export async function summarizeAttendanceForPayroll(
   const overtimeDays: OvertimeDayInput[] = [];
 
   for (const ad of paidDays) {
+    // Suspended for an investigation: full pay, never an absence.
+    if (ad.status === "ABSENT" && suspendedOn(ad.date)) {
+      suspendedDays++;
+      continue;
+    }
     switch (ad.status) {
       case "ON_TIME":
       case "LATE":
@@ -217,6 +251,8 @@ export async function summarizeAttendanceForPayroll(
     overtimePendingDays: approvals.pendingDays,
     overtimePendingMinutes: approvals.pendingMinutes,
     overtimeUnapprovedMinutes: approvals.unapprovedMinutes,
+    suspendedDays,
+    serviceDays: serviceDaysInMonth(service, monthStart, monthEnd),
   };
 }
 
@@ -234,8 +270,8 @@ export function baseSummaryForPay(summary: AttendanceSummary, company: CompanyPa
   const premiumMinutes = (restComp ? 0 : summary.restDayWorkMinutes ?? 0) + (holidayComp ? 0 : summary.holidayWorkMinutes ?? 0);
   return {
     ...summary,
-    presentDays: summary.presentDays + compDays,
-    workedHours: Math.max(0, Math.round((summary.workedHours - premiumMinutes / 60) * 100) / 100),
+    presentDays: summary.presentDays + compDays + (summary.suspendedDays ?? 0),
+    workedHours: Math.max(0, Math.round((summary.workedHours - premiumMinutes / 60 + (summary.suspendedDays ?? 0) * 8) * 100) / 100),
   };
 }
 
@@ -254,6 +290,11 @@ export function calculateBasePay(
 ): number {
   switch (profile.salaryType) {
     case "MONTHLY": {
+      if (summary.serviceDays != null) {
+        const pay = Math.round((profile.baseSalary / 30) * summary.serviceDays);
+        notes.push(`Base pay = ${summary.serviceDays} day(s) of service × ${round2(profile.baseSalary / 30)} (left during the month)`);
+        return pay;
+      }
       notes.push("Base pay = monthly salary (full month)");
       return profile.baseSalary;
     }
@@ -496,7 +537,14 @@ export async function calculatePayrollLine(
     lateDeduction = calculateLateDeduction(profile, summary.lateMinutes, notes);
   }
   const ruleOutcome = await employeeRuleOutcome({ companyId, employeeId, year, month, rules: attendanceRules, dayPay: dayPayFor(profile), client });
-  const ruleDeductions = ruleOutcome.deductions;
+  // Labour Law 14/2025: no more than five days' pay in penalties a month,
+  // counting the penalty cases HR approved for the same month.
+  const bounds = monthKeyBounds(year, month);
+  const casePenalties = ruleOutcome.deductions > 0
+    ? await client.penaltyCase.aggregate({ where: { companyId, employeeId, status: "APPROVED", occurredOn: { gte: bounds.start, lte: bounds.end } }, _sum: { days: true } })
+    : null;
+  const ruleDeductions = capRulePenalties(ruleOutcome.deductions, dayPayFor(profile), casePenalties?._sum.days ?? 0);
+  if (ruleDeductions < ruleOutcome.deductions) notes.push(`Penalties limited to ${MAX_PENALTY_DAYS} days' pay a month (${ruleOutcome.deductions - ruleDeductions} not deducted)`);
   const ruleIncentives = ruleOutcome.incentives;
   if (ruleOutcome.hits.length > 0) {
     notes.push(`Company rules: penalties -${ruleDeductions} (${ruleOutcome.hits.filter((h) => h.kind === "PENALTY").length}, ${ruleOutcome.warnings} warning-only), incentives +${ruleIncentives}`);
@@ -534,6 +582,11 @@ export async function calculatePayrollLine(
   let incomeTax = 0;
   let martyrsFund = 0;
   let needsAccountant = overtimeFlag;
+  if (summary.serviceDays != null && (companySettings?.statutoryConfig || statutoryOn)) {
+    needsAccountant = true;
+    notes.push("NEEDS ACCOUNTANT: check insurance and tax for the month the employee left");
+  }
+  if ((summary.suspendedDays ?? 0) > 0) notes.push(`Suspended for an investigation: ${summary.suspendedDays} day(s), fully paid`);
   const grossEarnings = basePay + overtimePay + grossAdditions + ruleIncentives - absenceDeduction - lateDeduction - ruleDeductions;
   let statutoryCompanyPaid = 0;
   const p = profile as typeof profile & { statutoryEnabled?: boolean; insuranceEnrolled?: boolean; insurableWage?: number | null; statutoryExempt?: boolean; statutoryBorneBy?: string | null };
@@ -652,7 +705,8 @@ async function generatePayrollRunInTransaction(
   }
 
   const activeEmployees = await client.employee.findMany({
-    where: { companyId, deletedAt: null, status: "ACTIVE" },
+    // Whoever left during the month is paid for the days they were here.
+    where: { companyId, deletedAt: null, OR: [{ status: "ACTIVE" }, { status: "LEFT", endDate: { gte: monthKeyBounds(year, month).start } }] },
     select: { id: true, fullName: true, employeeCode: true },
     orderBy: { fullName: "asc" },
   });

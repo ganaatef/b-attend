@@ -626,6 +626,22 @@ class UpdatesScreen extends StatelessWidget {
           'WARNING' => (l.update_WARNING, Icons.report_gmailerrorred, _red),
           'TRAINING' => (l.update_TRAINING, Icons.school_outlined, _cyan),
           'ASSET' => (l.update_ASSET, Icons.inventory_2_outlined, _cyan),
+          'CASE' => (
+            switch (item.status) {
+              'INVESTIGATION_OPENED' => l.update_INVESTIGATION_OPENED,
+              'INVESTIGATION_QUESTION' => l.update_INVESTIGATION_QUESTION,
+              'INVESTIGATION_CLOSED' => l.update_INVESTIGATION_CLOSED,
+              'EMPLOYEE_SUSPENDED' => l.update_EMPLOYEE_SUSPENDED,
+              'PENALTY_STATEMENT_ASKED' => l.update_PENALTY_STATEMENT_ASKED,
+              'DEVICE_APPROVED' => l.update_DEVICE_APPROVED,
+              'DEVICE_REJECTED' => l.update_DEVICE_REJECTED,
+              _ => l.update_OTHER,
+            },
+            item.status.startsWith('DEVICE')
+                ? Icons.phone_android
+                : Icons.gavel_outlined,
+            item.status == 'DEVICE_APPROVED' ? _green : _red,
+          ),
           'TASK' => (
             switch (item.status) {
               'TASK_ASSIGNED' => l.update_TASK_ASSIGNED,
@@ -634,6 +650,8 @@ class UpdatesScreen extends StatelessWidget {
               'TASK_CHANGES_REQUESTED' => l.update_TASK_CHANGES_REQUESTED,
               'TASK_CANCELLED' => l.update_TASK_CANCELLED,
               'TASK_CLOSED_NOT_DONE' => l.update_TASK_CLOSED_NOT_DONE,
+              'TASK_COMMENTED' => l.update_TASK_COMMENTED,
+              'TASK_EDITED' => l.update_TASK_EDITED,
               _ => l.update_OTHER,
             },
             Icons.task_alt,

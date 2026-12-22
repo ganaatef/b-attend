@@ -6,7 +6,7 @@ import { addDaysYmd, dayKeyFromYmd, tenantToday, ymdFromDayKey } from "@/lib/tim
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import type { ManagerActor } from "./manager";
 
-export type TodayState = "IN" | "LATE" | "OUT" | "NOT_YET" | "NO_SHOW" | "LEAVE" | "OFF";
+export type TodayState = "IN" | "LATE" | "OUT" | "NOT_YET" | "NO_SHOW" | "LEAVE" | "OFF" | "SUSPENDED";
 
 /** Absent this many days in a row: worth the manager's attention. */
 export const ABSENCE_ALERT_DAYS = 3;
@@ -23,12 +23,14 @@ export async function teamToday(actor: ManagerActor, now: Date = new Date()) {
     orderBy: { fullName: "asc" }, take: 500,
   });
   const ids = employees.map((e) => e.id);
-  const [days, schedules, leaves, recent] = await Promise.all([
+  const [days, schedules, leaves, recent, suspended] = await Promise.all([
     db.attendanceDay.findMany({ where: { companyId, employeeId: { in: ids }, date: { in: [key, yesterday] } }, select: { employeeId: true, date: true, status: true, actualClockIn: true, actualClockOut: true, scheduledEnd: true, lateMinutes: true, workedMinutes: true } }),
     db.schedule.findMany({ where: { companyId, employeeId: { in: ids }, date: key, status: "SCHEDULED" }, select: { employeeId: true, expectedStart: true, expectedEnd: true } }),
     db.leaveRequest.findMany({ where: { companyId, employeeId: { in: ids }, status: "APPROVED", startDate: { lte: key }, endDate: { gte: key } }, select: { employeeId: true } }),
     db.attendanceDay.findMany({ where: { companyId, employeeId: { in: ids }, date: { gte: dayKeyFromYmd(addDaysYmd(ymd, -30)), lt: key } }, select: { employeeId: true, date: true, status: true }, orderBy: { date: "desc" } }),
+    db.investigation.findMany({ where: { companyId, employeeId: { in: ids }, suspendedFrom: { lte: key }, suspendedUntil: { gte: key } }, select: { employeeId: true } }),
   ]);
+  const isSuspended = new Set(suspended.map((s) => s.employeeId));
   const onLeave = new Set(leaves.map((l) => l.employeeId));
   const shiftOf = new Map(schedules.map((s) => [s.employeeId, s]));
 
@@ -40,12 +42,13 @@ export async function teamToday(actor: ManagerActor, now: Date = new Date()) {
     const shift = shiftOf.get(e.id);
     let state: TodayState;
     if (day?.actualClockIn) state = day.actualClockOut ? "OUT" : day.lateMinutes > 0 ? "LATE" : "IN";
+    else if (isSuspended.has(e.id)) state = "SUSPENDED";
     else if (onLeave.has(e.id) || today?.status === "LEAVE") state = "LEAVE";
     else if (!shift) state = "OFF";
     else state = shift.expectedStart && shift.expectedStart <= now ? "NO_SHOW" : "NOT_YET";
     // Consecutive recorded absences before today (days off in between don't break the run).
     let absentRun = 0;
-    if (!day?.actualClockIn) {
+    if (!day?.actualClockIn && state !== "SUSPENDED") {
       for (const d of recent) {
         if (d.employeeId !== e.id || ["OFF", "HOLIDAY"].includes(d.status)) continue;
         if (d.status !== "ABSENT") break;
@@ -59,10 +62,10 @@ export async function teamToday(actor: ManagerActor, now: Date = new Date()) {
     };
   });
   const count = (...states: TodayState[]) => people.filter((p) => states.includes(p.state)).length;
-  const order: TodayState[] = ["NO_SHOW", "LATE", "IN", "NOT_YET", "OUT", "LEAVE", "OFF"];
+  const order: TodayState[] = ["NO_SHOW", "LATE", "IN", "NOT_YET", "OUT", "LEAVE", "SUSPENDED", "OFF"];
   return {
     date: ymd,
-    counts: { total: people.length, present: count("IN", "LATE"), late: people.filter((p) => p.lateMinutes > 0).length, noShow: count("NO_SHOW"), leave: count("LEAVE"), notYet: count("NOT_YET"), off: count("OFF"), out: count("OUT") },
+    counts: { total: people.length, present: count("IN", "LATE"), late: people.filter((p) => p.lateMinutes > 0).length, noShow: count("NO_SHOW"), leave: count("LEAVE"), notYet: count("NOT_YET"), off: count("OFF", "SUSPENDED"), out: count("OUT") },
     alerts: people.filter((p) => p.absentRun >= ABSENCE_ALERT_DAYS).map((p) => ({ id: p.id, name: p.name, nameEn: p.nameEn, days: p.absentRun })),
     people: people.sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state)),
   };

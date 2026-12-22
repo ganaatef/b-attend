@@ -132,3 +132,9 @@ export async function parsePolicyWorkbook(bytes: ArrayBuffer): Promise<{ items: 
   }
   return { items, errors };
 }
+
+/** Automatic penalties of a month, kept within five days' pay together with approved cases. */
+export function capRulePenalties(amount: number, dayPay: number, caseDays: number): number {
+  if (dayPay <= 0) return amount;
+  return Math.min(amount, Math.round(Math.max(0, MAX_PENALTY_DAYS - caseDays) * dayPay));
+}

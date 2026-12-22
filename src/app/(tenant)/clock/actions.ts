@@ -17,7 +17,29 @@ import { assessAttendanceTrust } from "@/lib/attendance/trust-engine";
 import { attendanceTrustPolicyFromSettings } from "@/lib/attendance/trust-policy";
 import { persistAttendanceTrustAssessment } from "@/lib/attendance/trust-persistence";
 import { canPairClockOut, resolveClockContext } from "@/lib/attendance/clock-context";
+import { randomUUID } from "node:crypto";
+import { cookies } from "next/headers";
+import { checkClockDevice, deviceLockMode, type DeviceBlock } from "@/lib/attendance/device-lock";
+import { suspensionOn } from "@/lib/hr/investigations";
 import { validateKioskDevice, verifyKioskCredentials, KIOSK_DEVICE_ERROR } from "@/lib/kiosk/kiosk-auth";
+
+/** Which browser this is, for "one device per employee" on the website. */
+const WEB_DEVICE_COOKIE = "ba_device";
+async function webDevice() {
+  const jar = await cookies();
+  let id = jar.get(WEB_DEVICE_COOKIE)?.value ?? "";
+  if (!/^web:[0-9a-f-]{36}$/.test(id)) {
+    id = `web:${randomUUID()}`;
+    jar.set(WEB_DEVICE_COOKIE, id, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 400 * 24 * 3600 });
+  }
+  return { id, label: "المتصفح" };
+}
+const DEVICE_ERRORS: Record<DeviceBlock, string> = {
+  DEVICE_OF_COLLEAGUE: "This device is registered to another employee",
+  DEVICE_CHANGED: "This isn't your registered phone. Your manager has to approve it first",
+  DEVICE_ID_REQUIRED: "Clock in from your registered phone",
+  USE_YOUR_PHONE: "Clock in from your registered phone",
+};
 
 const ClockSchema = z.object({
   employeeId: z.string().min(1),
@@ -123,6 +145,12 @@ export async function clockAction(prev: any, formData: FormData) {
     // rest-day setting.
     if (rules.decision === "NO_SCHEDULE" && rules.dayType !== "WORKDAY") {
       return { ok: false, error: "Clocking in on a day off isn't allowed for your department" };
+    }
+
+    if (await suspensionOn(s.tenantId, employee.id, dayKey)) return { ok: false, error: "You are suspended during the investigation, with full pay" };
+    if (d.source === "MOBILE_WEB" && employee.userId === s.sub) {
+      const device = await checkClockDevice({ employee: { id: employee.id, companyId: s.tenantId }, mode: deviceLockMode(settings?.deviceLockMode), device: await webDevice(), channel: "WEB" });
+      if (!device.ok) return { ok: false, error: DEVICE_ERRORS[device.code] };
     }
 
     const location = rules.location;

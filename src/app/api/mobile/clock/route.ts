@@ -25,6 +25,8 @@ import {
 } from "@/lib/attendance/verification-challenge";
 import { consumeBiometricVerificationSession } from "@/lib/attendance/biometric-identity";
 import { resolveMockLocationRisk } from "@/lib/attendance/location-signals";
+import { checkClockDevice, deviceFromHeaders, deviceLockMode } from "@/lib/attendance/device-lock";
+import { suspensionOn } from "@/lib/hr/investigations";
 import { formatTenantTime } from "@/lib/time/tenant-time";
 
 /** An offline punch may be sent up to this long after it was made on the phone. */
@@ -184,6 +186,12 @@ export async function POST(request: NextRequest) {
   if (input.type === "CLOCK_OUT" && !canPairClockOut(clock.lastPunch, now, clock.lastPunchSchedule)) {
     return NextResponse.json({ error: "CLOCK_IN_REQUIRED" }, { status: 409 });
   }
+
+  if (await suspensionOn(context.employee.companyId, context.employee.id, dayKey)) {
+    return NextResponse.json({ error: "SUSPENDED" }, { status: 403 });
+  }
+  const device = await checkClockDevice({ employee: { id: context.employee.id, companyId: context.employee.companyId, userId: context.user.id }, mode: deviceLockMode(settings?.deviceLockMode), device: deviceFromHeaders(request.headers), channel: "APP" });
+  if (!device.ok) return NextResponse.json({ error: device.code }, { status: 403 });
 
   const trustPolicy = attendanceTrustPolicyFromSettings(settings);
   let verificationProvider;

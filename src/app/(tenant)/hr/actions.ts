@@ -12,7 +12,8 @@
 
 import { resolveDocumentChoice } from "@/lib/hr/employee-documents";
 import { revalidatePath } from "next/cache";
-import { addDaysYmd, dayKeyFromYmd, monthKeyBounds, ymdFromDayKey } from "@/lib/time/tenant-time";
+import { addDaysYmd, dayKeyFromYmd, isYmd, monthKeyBounds, tenantToday, ymdFromDayKey } from "@/lib/time/tenant-time";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { loadHolidayYmds } from "@/lib/attendance/holidays";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -1530,7 +1531,10 @@ export async function startOffboardingAction(prev: any, formData: FormData) {
       { title: "Upload exit documents placeholder", description: "Upload any exit interview or separation documents" },
     ];
 
+    if (!isYmd(lastDay)) return { ok: false, error: "Employee and last working day required" };
     await db.$transaction(async (tx) => {
+      // Payroll pays service up to this day.
+      await tx.employee.update({ where: { id: employeeId }, data: { endDate: dayKeyFromYmd(lastDay) } });
       for (const dt of defaultTasks) {
         await tx.offboardingTask.create({
           data: { companyId: s.tenantId, employeeId, title: dt.title, description: dt.description, assignedToId: s.userId },
@@ -1619,7 +1623,8 @@ export async function finalizeOffboardingAction(employeeId: string) {
     if (pendingTasks.length > 0) return { ok: false, error: `${pendingTasks.length} tasks still pending` };
 
     await db.$transaction(async (tx) => {
-      await tx.employee.update({ where: { id: employeeId }, data: { status: "LEFT", endDate: new Date() } });
+      await tx.employee.update({ where: { id: employeeId }, data: { status: "LEFT", endDate: employee.endDate ?? tenantToday(await getCompanyTimeZone(s.tenantId)).key } });
+      await tx.employeeDevice.updateMany({ where: { employeeId, status: { in: ["ACTIVE", "PENDING"] } }, data: { status: "REVOKED", activeEmployee: null, activeDevice: null } });
       if (employee.userId) {
         await tx.user.update({ where: { id: employee.userId }, data: { status: "SUSPENDED" } });
       }
@@ -1637,6 +1642,33 @@ export async function finalizeOffboardingAction(employeeId: string) {
     console.error("[actions] finalizeOffboardingAction failed:", e);
     return { ok: false, error: "An unexpected error occurred. Please try again." };
   }
+}
+
+/** Corrects the last working day while (or after) service ends. */
+export async function setLastWorkingDayAction(employeeId: string, formData: FormData): Promise<void> {
+  const s = await requireHrSession();
+  if (!await hasPermission(s, "MANAGE_OFFBOARDING")) return;
+  const ymd = String(formData.get("lastWorkingDay") ?? "");
+  if (!isYmd(ymd)) return;
+  const updated = await db.employee.updateMany({ where: { id: employeeId, companyId: s.tenantId, deletedAt: null }, data: { endDate: dayKeyFromYmd(ymd) } });
+  if (updated.count) await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "LAST_WORKING_DAY_SET", entityType: "Employee", entityId: employeeId, afterData: { date: ymd } });
+  revalidatePath(`/hr/offboarding/${employeeId}`);
+}
+
+/** Brings someone back from the archive; their whole file is still there. */
+export async function returnToWorkAction(employeeId: string): Promise<void> {
+  const s = await requireHrSession();
+  if (!await hasPermission(s, "MANAGE_OFFBOARDING")) return;
+  const employee = await db.employee.findFirst({ where: { id: employeeId, companyId: s.tenantId, deletedAt: null, status: "LEFT" }, select: { id: true, userId: true } });
+  if (!employee) return;
+  await db.$transaction(async (tx) => {
+    await tx.employee.update({ where: { id: employee.id }, data: { status: "ACTIVE", endDate: null } });
+    if (employee.userId) await tx.user.updateMany({ where: { id: employee.userId, companyId: s.tenantId, deletedAt: null, status: "SUSPENDED" }, data: { status: "ACTIVE" } });
+    await tx.offboardingTask.deleteMany({ where: { companyId: s.tenantId, employeeId: employee.id, status: { in: ["PENDING", "IN_PROGRESS"] } } });
+  });
+  await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "EMPLOYEE_RETURNED", entityType: "Employee", entityId: employee.id });
+  revalidatePath("/employees");
+  revalidatePath(`/employees/${employee.id}`);
 }
 
 export async function disableEmployeeUserAccessAction(employeeId: string) {

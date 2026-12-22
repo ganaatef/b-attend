@@ -2742,4 +2742,151 @@ class AppLocalizationsAr extends AppLocalizations {
   String penaltyDeduct(String amount) {
     return 'خصم $amount';
   }
+
+  @override
+  String get errDeviceOfColleague =>
+      'الموبايل ده مسجّل لموظف تاني، فمش هينفع تبصم منه. ابصم من موبايلك.';
+
+  @override
+  String get errDeviceChanged =>
+      'ده مش موبايلك المسجّل. بعتنا لمديرك طلب يوافق عليه، وبعدها ابصم تاني.';
+
+  @override
+  String get errDeviceUnknown =>
+      'مقدرناش نتعرف على الموبايل. حدّث التطبيق وجرّب تاني.';
+
+  @override
+  String get errSuspended =>
+      'إنت موقوف مؤقتًا لحد ما التحقيق يخلص، وبأجر كامل.';
+
+  @override
+  String get errTaskWaiting => 'المهمة دي مستنية مهمة قبلها تخلص.';
+
+  @override
+  String get kind_DEVICE => 'موبايل جديد';
+
+  @override
+  String get teamStateSuspended => 'موقوف';
+
+  @override
+  String get deviceReset => 'شيل موبايله المسجّل';
+
+  @override
+  String get deviceResetDone => 'اتشال. أول موبايل يبصم منه هيتسجل.';
+
+  @override
+  String get investigationsTitle => 'التحقيقات';
+
+  @override
+  String get investigationsNone => 'مفيش تحقيقات.';
+
+  @override
+  String get investigationRefer => 'إحالة للتحقيق';
+
+  @override
+  String get investigationOpen => 'مفتوح';
+
+  @override
+  String get investigationClosed => 'اتقفل';
+
+  @override
+  String get investigationPenalty => 'جزاء';
+
+  @override
+  String get investigationCourt => 'المحكمة العمالية';
+
+  @override
+  String get investigationNoAction => 'اتحفظ';
+
+  @override
+  String get investigationErrTitle => 'اختار الموظف واكتب موضوع التحقيق.';
+
+  @override
+  String get investigationSent => 'اتبعت لـ HR، والموظف وصله إشعار.';
+
+  @override
+  String get investigationSubject => 'موضوع التحقيق';
+
+  @override
+  String get investigationSubjectHint => 'مثال: عجز في عهدة الخزنة';
+
+  @override
+  String get investigationHow =>
+      'HR هو اللي بيكمّل التحقيق وياخد القرار. كل حاجة بتفضل في ملف الموظف.';
+
+  @override
+  String get investigationSend => 'إحالة';
+
+  @override
+  String get investigationAnswer => 'اكتب ردك';
+
+  @override
+  String get investigationAnswerSend => 'إرسال الرد';
+
+  @override
+  String get overtimeLogTitle => 'سجل الإضافي';
+
+  @override
+  String get overtimeLogPaid => 'إجمالي الوقت الإضافي المسجّل للفريق.';
+
+  @override
+  String get overtimeLogUnpaid =>
+      'للمتابعة بس. الشركة مش بتصرف وقت إضافي، والموظف مش بيشوف الأرقام دي.';
+
+  @override
+  String get overtimeLogNone => 'مفيش وقت إضافي في الشهر ده.';
+
+  @override
+  String get update_INVESTIGATION_OPENED => 'اتحولت للتحقيق';
+
+  @override
+  String get update_INVESTIGATION_QUESTION =>
+      'سؤال جديد في التحقيق. رد من «لائحة الشركة»';
+
+  @override
+  String get update_INVESTIGATION_CLOSED => 'التحقيق اتقفل';
+
+  @override
+  String get update_EMPLOYEE_SUSPENDED => 'إيقاف مؤقت بأجر كامل';
+
+  @override
+  String get update_PENALTY_STATEMENT_ASKED =>
+      'اتسجلت عليك مخالفة. اكتب أقوالك';
+
+  @override
+  String get update_DEVICE_APPROVED => 'موبايلك الجديد اتوافق عليه';
+
+  @override
+  String get update_DEVICE_REJECTED => 'موبايلك الجديد اترفض';
+
+  @override
+  String get update_TASK_COMMENTED => 'تعليق جديد على مهمة';
+
+  @override
+  String get update_TASK_EDITED => 'مهمة اتعدلت';
+
+  @override
+  String deviceInstead(String next, String current) {
+    return '$next بدل $current';
+  }
+
+  @override
+  String deviceResetAsk(String name) {
+    return 'أول موبايل يبصم منه $name بعد كده هيتسجل باسمه.';
+  }
+
+  @override
+  String investigationNumber(int n) {
+    return 'تحقيق رقم $n';
+  }
+
+  @override
+  String investigationOn(String date) {
+    return 'يوم الواقعة: $date';
+  }
+
+  @override
+  String investigationSuspended(String date) {
+    return 'موقوف بأجر كامل لحد $date';
+  }
 }

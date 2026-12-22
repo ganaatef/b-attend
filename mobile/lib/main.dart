@@ -13,6 +13,7 @@ import 'src/clock/offline_queue.dart';
 import 'src/clock/integrity_service.dart';
 import 'src/clock/location_service.dart';
 import 'src/config.dart';
+import 'src/device_identity.dart';
 import 'src/locale_controller.dart';
 import 'src/api/staff_extras.dart';
 import 'src/push/push_service.dart';
@@ -24,11 +25,13 @@ Future<void> main() async {
   DateFormat.useNativeDigitsByDefaultFor('ar', false);
   final config = AppConfig.fromEnvironment();
 
+  final device = await DeviceIdentity.load();
   late final AuthController auth;
   final client = ApiClient(
     baseUrl: config.apiBaseUrl,
     httpClient: http.Client(),
     tokenReader: () => auth.token(),
+    deviceHeaders: device.headers,
   );
   final api = BAttendApi(client);
   auth = AuthController(store: SecureSessionStore(), login: api.login);
@@ -41,7 +44,7 @@ Future<void> main() async {
     api: api,
     location: GeolocatorLocationService(),
     integrity: integrity,
-    offline: OfflinePunchQueue(PrefsOfflineStore()),
+    offline: OfflinePunchQueue(PrefsOfflineStore(), owner: () => auth.userId),
   );
   final locale = await LocaleController.load();
 

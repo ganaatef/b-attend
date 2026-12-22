@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import '../api/models.dart';
@@ -37,6 +39,20 @@ class AuthController extends ChangeNotifier {
   SignOutReason? get signOutReason => _signOutReason;
 
   /// Token for API calls; null when signed out or expired.
+  /// The signed-in login's id, read from the session token.
+  String? get userId {
+    final parts = _session?.token.split('.') ?? const [];
+    if (parts.length != 3) return null;
+    try {
+      final json = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      );
+      return json is Map ? json['sub'] as String? : null;
+    } on Object {
+      return null;
+    }
+  }
+
   Future<String?> token() async {
     final session = _session;
     if (session == null) return null;

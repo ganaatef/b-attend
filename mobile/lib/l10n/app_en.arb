@@ -1477,5 +1477,86 @@
         "type": "String"
       }
     }
+  },
+  "errDeviceOfColleague": "This phone is registered to another employee. Clock in from your own phone.",
+  "errDeviceChanged": "This isn't your registered phone. Your manager has been asked to approve it; try again after that.",
+  "errDeviceUnknown": "We couldn't identify this phone. Update the app and try again.",
+  "errSuspended": "You are suspended during the investigation, with full pay.",
+  "errTaskWaiting": "This task is waiting for another one to finish.",
+  "kind_DEVICE": "New phone",
+  "teamStateSuspended": "Suspended",
+  "deviceReset": "Remove registered phone",
+  "deviceResetDone": "Removed. The next phone they use will be registered.",
+  "investigationsTitle": "Investigations",
+  "investigationsNone": "No investigations.",
+  "investigationRefer": "Refer to investigation",
+  "investigationOpen": "Open",
+  "investigationClosed": "Closed",
+  "investigationPenalty": "Penalty",
+  "investigationCourt": "Labour court",
+  "investigationNoAction": "No action",
+  "investigationErrTitle": "Choose the employee and write the subject.",
+  "investigationSent": "Sent to HR; the employee was notified.",
+  "investigationSubject": "Subject",
+  "investigationSubjectHint": "Example: cash shortage",
+  "investigationHow": "HR runs the investigation and decides. Everything stays in the employee's file.",
+  "investigationSend": "Refer",
+  "investigationAnswer": "Write your answer",
+  "investigationAnswerSend": "Send answer",
+  "overtimeLogTitle": "Overtime log",
+  "overtimeLogPaid": "Total overtime recorded for the team.",
+  "overtimeLogUnpaid": "For follow-up only. The company does not pay overtime and employees do not see this.",
+  "overtimeLogNone": "No overtime this month.",
+  "update_INVESTIGATION_OPENED": "You were referred to an investigation",
+  "update_INVESTIGATION_QUESTION": "New investigation question. Answer under Company rules",
+  "update_INVESTIGATION_CLOSED": "The investigation was closed",
+  "update_EMPLOYEE_SUSPENDED": "Temporary suspension with full pay",
+  "update_PENALTY_STATEMENT_ASKED": "A violation was recorded. Write your side",
+  "update_DEVICE_APPROVED": "Your new phone was approved",
+  "update_DEVICE_REJECTED": "Your new phone was refused",
+  "update_TASK_COMMENTED": "New comment on a task",
+  "update_TASK_EDITED": "A task was changed",
+  "deviceInstead": "{next} instead of {current}",
+  "@deviceInstead": {
+    "placeholders": {
+      "next": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "deviceResetAsk": "The next phone {name} clocks in from will be registered to them.",
+  "@deviceResetAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "investigationNumber": "Investigation {n}",
+  "@investigationNumber": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "investigationOn": "Incident: {date}",
+  "@investigationOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "investigationSuspended": "Suspended with full pay until {date}",
+  "@investigationSuspended": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -9,10 +9,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { formatDayKey, tenantYmd, ymdFromDayKey } from "@/lib/time/tenant-time";
+import { deviceLockMode } from "@/lib/attendance/device-lock";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { AddHolidayForm, EditHolidayForm, EgyptPresetButton } from "./HolidayForms";
 import { DepartmentRestDayToggle } from "./DepartmentRestDayToggle";
-import { PayRulesForm } from "./PayRulesForm";
+import { DeviceLockForm, PayRulesForm } from "./PayRulesForm";
 import { companyPayRulesFrom } from "@/lib/hr/work-pay-rules";
 import { PageHeader } from "@/components/app/PageHeader";
 import { CalendarHeart as PageIcon } from "lucide-react";
@@ -143,6 +144,14 @@ export default async function WorkRulesPage({ searchParams }: { searchParams: Pr
           )}
           <p className="mt-2 text-xs text-muted-foreground">{t("restDayNoDepartmentNote")}</p>
         </CardContent>
+      </Card>
+
+      <Card id="devices">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-semibold text-foreground">{t("deviceLockTitle")}</CardTitle>
+          <p className="mt-1 text-xs text-muted-foreground">{t("deviceLockDesc")}</p>
+        </CardHeader>
+        <CardContent><DeviceLockForm mode={deviceLockMode(settings?.deviceLockMode)} /></CardContent>
       </Card>
 
       <Card id="pay-rules">

@@ -16,6 +16,7 @@ import {
   createOffboardingTaskAction,
   disableEmployeeUserAccessAction,
   finalizeOffboardingAction,
+  setLastWorkingDayAction,
 } from "../../actions";
 import { getTranslations, getLocale } from "next-intl/server";
 import { getStatusLabel } from "@/lib/status-labels";
@@ -51,6 +52,13 @@ export default async function OffboardingDetailPage({ params }: { params: Promis
   });
   if (!employee) notFound();
 
+  // What has to be settled before they go.
+  const [advances, assets, openTasks, leave] = await Promise.all([
+    db.salaryAdvance.aggregate({ where: { companyId: tid, employeeId, status: "APPROVED" }, _sum: { amount: true } }),
+    db.assetAssignment.count({ where: { companyId: tid, employeeId, status: "ASSIGNED" } }),
+    db.task.count({ where: { companyId: tid, assigneeEmployeeId: employeeId, status: { in: ["ASSIGNED", "IN_PROGRESS", "SUBMITTED", "CHANGES_REQUESTED"] } } }),
+    db.leaveBalance.findMany({ where: { companyId: tid, employeeId, year: (employee.endDate ?? new Date()).getUTCFullYear(), leaveType: { code: "ANNUAL" } }, select: { remaining: true } }),
+  ]);
   const tasks = employee.offboardingTasks;
   const total = tasks.length;
   const done = tasks.filter((t) => t.status === "COMPLETED").length;
@@ -71,7 +79,7 @@ export default async function OffboardingDetailPage({ params }: { params: Promis
     <div className="mx-auto max-w-2xl space-y-4">
       <div>
         <Link href="/hr/offboarding" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="h-3 w-3 rtl:rotate-180" /> Offboarding
+          <ArrowLeft className="h-3 w-3 rtl:rotate-180" /> {t("backTo")}
         </Link>
         <div className="mt-1 flex items-center justify-between">
           <PageHeader
@@ -93,6 +101,22 @@ export default async function OffboardingDetailPage({ params }: { params: Promis
           )}
         </div>
       </div>
+
+      <Card className="border-border">
+        <CardContent className="space-y-4 pt-5">
+          <form action={setLastWorkingDayAction.bind(null, employeeId)} className="flex flex-wrap items-end gap-2">
+            <div><Label htmlFor="lastWorkingDay">{t("lastDay")}</Label><Input id="lastWorkingDay" name="lastWorkingDay" type="date" required defaultValue={employee.endDate?.toISOString().slice(0, 10)} dir="ltr" /></div>
+            {canManage && <Button type="submit" size="sm" variant="outline">{t("saveLastDay")}</Button>}
+          </form>
+          <p className="text-sm text-muted-foreground">{t("payUntil")}</p>
+          <ul className="grid gap-2 text-sm sm:grid-cols-2">
+            <li>{t("dueAdvances", { amount: (advances._sum.amount ?? 0).toLocaleString("en-US") })}</li>
+            <li>{t("heldAssets", { count: assets })}</li>
+            <li>{t("openTasks", { count: openTasks })}</li>
+            <li>{t("leaveLeft", { days: leave.reduce((sum, b) => sum + b.remaining, 0) })}</li>
+          </ul>
+        </CardContent>
+      </Card>
 
       {total > 0 && (
         <Card className="border-border p-4">
@@ -116,16 +140,16 @@ export default async function OffboardingDetailPage({ params }: { params: Promis
               <input type="hidden" name="employeeId" value={employeeId} />
               <div className="flex gap-2">
                 <div className="flex-1">
-                  <Label htmlFor="task-title" className="sr-only">Title</Label>
+                  <Label htmlFor="task-title" className="sr-only">{t("taskTitle")}</Label>
                   <Input id="task-title" name="title" required placeholder={t("taskTitle")} className="h-8 text-xs" />
                 </div>
                 <div className="w-40">
-                  <Label htmlFor="task-due" className="sr-only">Due date</Label>
+                  <Label htmlFor="task-due" className="sr-only">{t("exitTaskDue")}</Label>
                   <Input id="task-due" name="dueDate" type="date" className="h-8 text-xs" />
                 </div>
               </div>
               <div>
-                <Label htmlFor="task-desc" className="sr-only">Description</Label>
+                <Label htmlFor="task-desc" className="sr-only">{t("taskDescription")}</Label>
                 <Input id="task-desc" name="description" placeholder={t("taskDescription")} className="h-8 text-xs" />
               </div>
               <Button type="submit" size="sm" className="w-fit h-8">{t("addTask")}</Button>
@@ -141,7 +165,7 @@ export default async function OffboardingDetailPage({ params }: { params: Promis
               <CardTitle className="text-sm font-semibold text-foreground">{t("disableUserAccess")}</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-xs text-muted-foreground mb-3">This will immediately disable the employee&apos;s portal and system access.</p>
+              <p className="text-xs text-muted-foreground mb-3">{t("disableHint")}</p>
               <form action={async () => { "use server"; await disableEmployeeUserAccessAction(employeeId); }}>
                 <button type="submit" className="inline-flex items-center gap-1.5 rounded-md border border-destructive/30 px-3 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/5">
                   {t("disableAccess")}
@@ -174,11 +198,11 @@ export default async function OffboardingDetailPage({ params }: { params: Promis
 
       <Card className="border-border">
         <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-semibold text-foreground">Tasks</CardTitle>
+          <CardTitle className="text-sm font-semibold text-foreground">{t("exitTasks")}</CardTitle>
         </CardHeader>
         <CardContent>
           {tasks.length === 0 ? (
-            <EmptyState title="No offboarding tasks" icon={UserMinus} />
+            <EmptyState title={t("noExitTasks")} icon={UserMinus} />
           ) : (
             <div className="divide-y divide-border/60">
               {tasks.map((task) => (

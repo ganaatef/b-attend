@@ -416,7 +416,7 @@ export async function cancelRequestAction(requestId: string) {
   }
 }
 
-export type InboxDecision = { kind: "OVERTIME" | "LEAVE" | "ADVANCE" | "SWAP" | "CLOCK_FIX" | "MISSION"; id: string };
+export type InboxDecision = { kind: "OVERTIME" | "LEAVE" | "ADVANCE" | "SWAP" | "CLOCK_FIX" | "MISSION" | "DEVICE"; id: string };
 
 /** Decides one or several waiting requests; each goes through its own rules. */
 export async function decideInboxAction(items: InboxDecision[], approve: boolean, notes?: string): Promise<{ ok: number; failed: Array<{ id: string; error: string }> }> {

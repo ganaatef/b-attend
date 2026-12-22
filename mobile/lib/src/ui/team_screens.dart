@@ -169,10 +169,26 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
           0,
           const TeamPenaltiesScreen(),
         ),
+      if (_can('penalties'))
+        (
+          const Key('team.investigations'),
+          Icons.fact_check_outlined,
+          l.investigationsTitle,
+          0,
+          const TeamInvestigationsScreen(),
+        ),
+      if (_can('today'))
+        (
+          const Key('team.overtime'),
+          Icons.more_time,
+          l.overtimeLogTitle,
+          0,
+          const TeamOvertimeScreen(),
+        ),
       if (_can('overtime'))
         (
           const Key('more.closing'),
-          Icons.fact_check_outlined,
+          Icons.event_available_outlined,
           l.closingTitle,
           0,
           const ClosingScreen(),
@@ -333,6 +349,38 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
     );
   }
 
+  Future<void> _resetPhone(Json person) async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final client = AppScope.of(context).api.client;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.deviceReset),
+        content: Text(l.deviceResetAsk(person['name'] as String? ?? '')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.deviceReset),
+          ),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    try {
+      await client.post('/api/mobile/manager/device', {
+        'employeeId': person['id'],
+      });
+      messenger.showSnackBar(SnackBar(content: Text(l.deviceResetDone)));
+    } on Object catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(teamError(l, error))));
+    }
+  }
+
   Future<void> _personSheet(Json person, Json data) async {
     final l = AppLocalizations.of(context);
     final inNow = person['state'] == 'IN' || person['state'] == 'LATE';
@@ -352,7 +400,9 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
               subtitle: Text(_personLine(context, l, person)),
             ),
             const Divider(height: Gap.l),
-            if (data['canRecord'] == true && person['state'] != 'LEAVE')
+            if (data['canRecord'] == true &&
+                person['state'] != 'LEAVE' &&
+                person['state'] != 'SUSPENDED')
               ListTile(
                 key: const Key('team.record'),
                 leading: const Icon(Icons.touch_app_outlined),
@@ -364,6 +414,20 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
                 leading: const Icon(Icons.gavel_outlined),
                 title: Text(l.penaltyNew),
                 onTap: () => Navigator.pop(context, 'penalty'),
+              ),
+            if (_can('penalties'))
+              ListTile(
+                key: const Key('team.refer'),
+                leading: const Icon(Icons.fact_check_outlined),
+                title: Text(l.investigationRefer),
+                onTap: () => Navigator.pop(context, 'refer'),
+              ),
+            if (data['canRecord'] == true)
+              ListTile(
+                key: const Key('team.resetPhone'),
+                leading: const Icon(Icons.phonelink_erase),
+                title: Text(l.deviceReset),
+                onTap: () => Navigator.pop(context, 'phone'),
               ),
             if (_can('employees'))
               ListTile(
@@ -393,13 +457,26 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
         if (done == true && mounted) await _reload();
       case 'penalty':
         await _go(PenaltyFormScreen(employeeId: person['id'] as String));
+      case 'refer':
+        await _go(InvestigationFormScreen(employeeId: person['id'] as String));
+      case 'phone':
+        await _resetPhone(person);
       case 'file':
         await _go(EmployeeFileScreen(id: person['id'] as String));
     }
   }
 }
 
-const _stateOrder = ['NO_SHOW', 'LATE', 'IN', 'NOT_YET', 'OUT', 'LEAVE', 'OFF'];
+const _stateOrder = [
+  'NO_SHOW',
+  'LATE',
+  'IN',
+  'NOT_YET',
+  'OUT',
+  'LEAVE',
+  'SUSPENDED',
+  'OFF',
+];
 
 String _stateLabel(AppLocalizations l, String? state) => switch (state) {
   'IN' => l.teamStateIn,
@@ -408,6 +485,7 @@ String _stateLabel(AppLocalizations l, String? state) => switch (state) {
   'NOT_YET' => l.teamStateNotYet,
   'NO_SHOW' => l.teamStateNoShow,
   'LEAVE' => l.teamStateLeave,
+  'SUSPENDED' => l.teamStateSuspended,
   _ => l.teamStateOff,
 };
 
@@ -435,7 +513,9 @@ String _personLine(BuildContext context, AppLocalizations l, Json person) {
         l.teamLateBy(_n(person['lateMinutes'])),
     ].join(' · ');
   }
-  if (start != null && person['state'] != 'LEAVE') {
+  if (start != null &&
+      person['state'] != 'LEAVE' &&
+      person['state'] != 'SUSPENDED') {
     return l.teamShiftAt(formatTime(locale, start));
   }
   return [
@@ -1604,8 +1684,14 @@ class _CompanyRulesScreenState extends State<CompanyRulesScreen> {
     _future ??= _load();
   }
 
-  Future<Json> _load() =>
-      AppScope.of(context).api.client.get('/api/mobile/me/penalties');
+  Future<Json> _load() async {
+    final client = AppScope.of(context).api.client;
+    final results = await Future.wait([
+      client.get('/api/mobile/me/penalties'),
+      client.get('/api/mobile/me/investigations'),
+    ]);
+    return {...results[0], 'investigations': results[1]['items']};
+  }
 
   Future<void> _reload() async {
     final next = _load();
@@ -1680,6 +1766,8 @@ class _CompanyRulesScreenState extends State<CompanyRulesScreen> {
               return ListView(
                 padding: pagePadding(context),
                 children: [
+                  for (final i in _rows(data['investigations']))
+                    MyInvestigationCard(data: i, onAnswered: _reload),
                   if (cases.isNotEmpty) ...[
                     SectionHeader(l.rulesMyCases),
                     for (final c in cases)
@@ -1791,6 +1879,564 @@ class _CompanyRulesScreenState extends State<CompanyRulesScreen> {
             },
           ),
         ),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------- Investigations
+
+String _outcomeText(AppLocalizations l, Json data) => data['status'] == 'OPEN'
+    ? l.investigationOpen
+    : switch (data['outcome']) {
+        'PENALTY' => l.investigationPenalty,
+        'TERMINATION_REFERRAL' => l.investigationCourt,
+        _ => l.investigationNoAction,
+      };
+
+/// My team's investigations. Statements stay with HR.
+class TeamInvestigationsScreen extends StatefulWidget {
+  const TeamInvestigationsScreen({super.key});
+
+  @override
+  State<TeamInvestigationsScreen> createState() =>
+      _TeamInvestigationsScreenState();
+}
+
+class _TeamInvestigationsScreenState extends State<TeamInvestigationsScreen> {
+  Future<Json>? _future;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _future ??= _load();
+  }
+
+  Future<Json> _load() =>
+      AppScope.of(context).api.client.get('/api/mobile/manager/investigations');
+
+  Future<void> _reload() async {
+    final next = _load();
+    setState(() => _future = next);
+    await next;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(l.investigationsTitle)),
+      floatingActionButton: FloatingActionButton.extended(
+        key: const Key('investigation.new'),
+        icon: const Icon(Icons.add),
+        label: Text(l.investigationRefer),
+        onPressed: () async {
+          final done = await _open<bool>(
+            context,
+            const InvestigationFormScreen(),
+          );
+          if (done == true && mounted) await _reload();
+        },
+      ),
+      body: FutureBuilder<Json>(
+        future: _future,
+        builder: (context, snapshot) => RefreshIndicator(
+          onRefresh: _reload,
+          child: AsyncBody<Json>(
+            snapshot: snapshot,
+            onRetry: _reload,
+            errorText: (e) => teamError(l, e),
+            builder: (data) {
+              final items = _rows(data['items']);
+              return ListView(
+                padding: pagePadding(context, bottom: 96),
+                children: [
+                  if (items.isEmpty)
+                    EmptyState(
+                      icon: Icons.fact_check_outlined,
+                      message: l.investigationsNone,
+                    ),
+                  for (final i in items)
+                    SurfaceCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  i['employee'] as String? ?? '',
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                              ),
+                              Text(
+                                _outcomeText(l, i),
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  color: i['status'] == 'OPEN'
+                                      ? pendingColor(context)
+                                      : theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Text(i['title'] as String? ?? ''),
+                          const SizedBox(height: Gap.xs),
+                          Text(
+                            '${l.investigationNumber(_n(i['number']))} · ${formatDate(locale, DateTime.tryParse('${i['date']}'))}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          if (i['status'] == 'OPEN' &&
+                              i['suspendedUntil'] != null)
+                            Text(
+                              l.investigationSuspended(
+                                formatDate(
+                                  locale,
+                                  DateTime.tryParse('${i['suspendedUntil']}'),
+                                ),
+                              ),
+                              style: theme.textTheme.bodySmall,
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Refers someone on my team; HR takes it from there.
+class InvestigationFormScreen extends StatefulWidget {
+  const InvestigationFormScreen({super.key, this.employeeId});
+
+  final String? employeeId;
+
+  @override
+  State<InvestigationFormScreen> createState() =>
+      _InvestigationFormScreenState();
+}
+
+class _InvestigationFormScreenState extends State<InvestigationFormScreen> {
+  Future<List<TeamMember>>? _people;
+  late String? _employee = widget.employeeId;
+  DateTime _date = DateTime.now();
+  final _title = TextEditingController();
+  final _details = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _people ??= AppScope.of(context).api.team('');
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _details.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final l = AppLocalizations.of(context);
+    if (_employee == null || _title.text.trim().length < 3) {
+      setState(() => _error = l.investigationErrTitle);
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await AppScope.of(
+        context,
+      ).api.client.post('/api/mobile/manager/investigations', {
+        'employeeId': _employee,
+        'title': _title.text.trim(),
+        'date': _ymd(_date),
+        if (_details.text.trim().isNotEmpty) 'details': _details.text.trim(),
+      });
+      messenger.showSnackBar(SnackBar(content: Text(l.investigationSent)));
+      if (mounted) Navigator.pop(context, true);
+    } on Object catch (error) {
+      if (mounted) setState(() => _error = teamError(l, error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    return Scaffold(
+      appBar: AppBar(title: Text(l.investigationRefer)),
+      body: FutureBuilder<List<TeamMember>>(
+        future: _people,
+        builder: (context, snapshot) => AsyncBody<List<TeamMember>>(
+          snapshot: snapshot,
+          onRetry: () =>
+              setState(() => _people = AppScope.of(context).api.team('')),
+          errorText: (e) => teamError(l, e),
+          builder: (people) => ListView(
+            padding: pagePadding(context),
+            children: [
+              DropdownButtonFormField<String>(
+                key: const Key('investigation.employee'),
+                initialValue: people.any((p) => p.person.id == _employee)
+                    ? _employee
+                    : null,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: l.penaltyEmployee),
+                items: [
+                  for (final p in people)
+                    DropdownMenuItem(
+                      value: p.person.id,
+                      child: Text(
+                        p.person.display(arabic),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (v) => _employee = v,
+              ),
+              const SizedBox(height: Gap.l),
+              TextField(
+                key: const Key('investigation.title'),
+                controller: _title,
+                maxLength: 160,
+                decoration: InputDecoration(
+                  labelText: l.investigationSubject,
+                  hintText: l.investigationSubjectHint,
+                ),
+              ),
+              const SizedBox(height: Gap.s),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final now = DateTime.now();
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: _date,
+                    firstDate: DateTime(now.year - 1, now.month, now.day),
+                    lastDate: now,
+                  );
+                  if (picked != null && mounted) setState(() => _date = picked);
+                },
+                icon: const Icon(Icons.event_outlined),
+                label: Text(l.investigationOn(formatDate(locale, _date))),
+              ),
+              const SizedBox(height: Gap.l),
+              TextField(
+                controller: _details,
+                maxLines: 4,
+                maxLength: 4000,
+                decoration: InputDecoration(labelText: l.penaltyDetails),
+              ),
+              Text(
+                l.investigationHow,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: Gap.l),
+              if (_error != null) ...[
+                ErrorBanner(message: _error!),
+                const SizedBox(height: Gap.m),
+              ],
+              BigButton(
+                key: const Key('investigation.save'),
+                label: l.investigationSend,
+                icon: Icons.send,
+                busy: _busy,
+                onPressed: _save,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An investigation about me: the questions, my answers, and a place to write.
+class MyInvestigationCard extends StatefulWidget {
+  const MyInvestigationCard({
+    super.key,
+    required this.data,
+    required this.onAnswered,
+  });
+
+  final Json data;
+  final Future<void> Function() onAnswered;
+
+  @override
+  State<MyInvestigationCard> createState() => _MyInvestigationCardState();
+}
+
+class _MyInvestigationCardState extends State<MyInvestigationCard> {
+  final _answer = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _answer.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final l = AppLocalizations.of(context);
+    if (_answer.text.trim().length < 2) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await AppScope.of(context).api.client.post(
+        '/api/mobile/me/investigations',
+        {'id': widget.data['id'], 'text': _answer.text.trim()},
+      );
+      _answer.clear();
+      if (mounted) await widget.onAnswered();
+    } on Object catch (error) {
+      if (mounted) setState(() => _error = errorMessage(l, error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final data = widget.data;
+    final open = data['status'] == 'OPEN';
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            open
+                ? l.investigationNumber(_n(data['number']))
+                : '${l.investigationNumber(_n(data['number']))} · ${l.investigationClosed}',
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: open ? pendingColor(context) : scheme.onSurfaceVariant,
+            ),
+          ),
+          Text(
+            data['title'] as String? ?? '',
+            style: theme.textTheme.titleMedium,
+          ),
+          if (open && data['suspendedUntil'] != null)
+            Text(
+              l.investigationSuspended(
+                formatDate(
+                  locale,
+                  DateTime.tryParse('${data['suspendedUntil']}'),
+                ),
+              ),
+            ),
+          const SizedBox(height: Gap.m),
+          for (final e in _rows(data['entries']))
+            Align(
+              alignment: e['kind'] == 'ANSWER'
+                  ? AlignmentDirectional.centerEnd
+                  : AlignmentDirectional.centerStart,
+              child: Container(
+                margin: const EdgeInsets.only(bottom: Gap.s),
+                padding: const EdgeInsets.all(Gap.m),
+                constraints: const BoxConstraints(maxWidth: 300),
+                decoration: BoxDecoration(
+                  color: e['kind'] == 'ANSWER'
+                      ? scheme.primaryContainer
+                      : scheme.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Text(e['text'] as String? ?? ''),
+              ),
+            ),
+          if (open) ...[
+            TextField(
+              key: Key('investigation.answer.${data['id']}'),
+              controller: _answer,
+              minLines: 2,
+              maxLines: 6,
+              maxLength: 4000,
+              decoration: InputDecoration(labelText: l.investigationAnswer),
+            ),
+            if (_error != null) ...[
+              ErrorBanner(message: _error!),
+              const SizedBox(height: Gap.s),
+            ],
+            FilledButton(
+              onPressed: _busy ? null : _send,
+              child: Text(l.investigationAnswerSend),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------- Overtime log
+
+/// Recorded overtime for the team, whether or not the company pays it.
+class TeamOvertimeScreen extends StatefulWidget {
+  const TeamOvertimeScreen({super.key});
+
+  @override
+  State<TeamOvertimeScreen> createState() => _TeamOvertimeScreenState();
+}
+
+class _TeamOvertimeScreenState extends State<TeamOvertimeScreen> {
+  DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+  Future<Json>? _future;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _future ??= _load();
+  }
+
+  Future<Json> _load() => AppScope.of(context).api.client.get(
+    '/api/mobile/manager/overtime',
+    query: {'month': _ymd(_month).substring(0, 7)},
+  );
+
+  Future<void> _reload() async {
+    final next = _load();
+    setState(() => _future = next);
+    await next;
+  }
+
+  void _move(int by) {
+    _month = DateTime(_month.year, _month.month + by);
+    setState(() => _future = _load());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final theme = Theme.of(context);
+    final now = DateTime.now();
+    return Scaffold(
+      appBar: AppBar(title: Text(l.overtimeLogTitle)),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Gap.m),
+            child: Row(
+              children: [
+                IconButton(
+                  onPressed: () => _move(-1),
+                  icon: const Icon(Icons.chevron_left),
+                  tooltip: l.prevMonth,
+                ),
+                Expanded(
+                  child: Text(
+                    DateFormat.yMMMM(locale).format(_month),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+                IconButton(
+                  onPressed:
+                      _month.year == now.year && _month.month == now.month
+                      ? null
+                      : () => _move(1),
+                  icon: const Icon(Icons.chevron_right),
+                  tooltip: l.nextMonth,
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: FutureBuilder<Json>(
+              future: _future,
+              builder: (context, snapshot) => RefreshIndicator(
+                onRefresh: _reload,
+                child: AsyncBody<Json>(
+                  snapshot: snapshot,
+                  onRetry: _reload,
+                  errorText: (e) => teamError(l, e),
+                  builder: (data) {
+                    final people = _rows(data['people']);
+                    return ListView(
+                      padding: pagePadding(context),
+                      children: [
+                        SurfaceCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                minutesText(l, _n(data['totalMinutes'])),
+                                style: theme.textTheme.headlineSmall,
+                              ),
+                              Text(
+                                data['paid'] == false
+                                    ? l.overtimeLogUnpaid
+                                    : l.overtimeLogPaid,
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (people.isEmpty)
+                          EmptyState(
+                            icon: Icons.more_time,
+                            message: l.overtimeLogNone,
+                          ),
+                        for (final p in people)
+                          SurfaceCard(
+                            padding: EdgeInsets.zero,
+                            child: ExpansionTile(
+                              shape: const Border(),
+                              title: Text(
+                                p['name'] as String? ?? '',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              subtitle: Text(minutesText(l, _n(p['minutes']))),
+                              children: [
+                                for (final d in _rows(p['days']))
+                                  ListTile(
+                                    dense: true,
+                                    title: Text(
+                                      formatDate(
+                                        locale,
+                                        DateTime.tryParse('${d['date']}'),
+                                      ),
+                                    ),
+                                    trailing: Text(
+                                      minutesText(l, _n(d['minutes'])),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -351,6 +351,7 @@ String requestKindLabel(AppLocalizations l, String kind) => switch (kind) {
   'ADVANCE' => l.kind_ADVANCE,
   'CLOCK_FIX' => l.kind_CLOCK_FIX,
   'MISSION' => l.kind_MISSION,
+  'DEVICE' => l.kind_DEVICE,
   _ => l.kind_SWAP,
 };
 
@@ -434,6 +435,10 @@ class InboxItemCard extends StatelessWidget {
       'ADVANCE' => formatMoney(l, item.amount ?? 0, item.currency),
       'SWAP' => l.teamSwapWith(item.colleague ?? ''),
       'MISSION' => item.location ?? l.kind_MISSION,
+      'DEVICE' =>
+        item.deviceNow == null
+            ? item.device ?? l.kind_DEVICE
+            : l.deviceInstead(item.device ?? '—', item.deviceNow!),
       _ => item.fixType == 'MANUAL_CLOCK_IN' ? l.clockIn : l.clockOut,
     };
     final kind = item.kind == 'LEAVE'

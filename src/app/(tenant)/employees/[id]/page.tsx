@@ -36,7 +36,21 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { Users as PageIcon } from "lucide-react";
 import { NoAccess } from "@/components/ui-empty/NoAccess";
 
+import { resetEmployeeDevice } from "@/lib/attendance/device-lock";
+import { canRunInvestigations } from "@/lib/hr/investigations";
+import { revalidatePath } from "next/cache";
+import { returnToWorkAction } from "../../hr/actions";
+
 export const dynamic = "force-dynamic";
+
+async function resetDeviceAction(formData: FormData) {
+  "use server";
+  const s = await getSession();
+  if (!s?.tenantId || s.kind !== "tenant") return;
+  const employeeId = String(formData.get("employeeId") ?? "");
+  await resetEmployeeDevice({ companyId: s.tenantId, userId: s.sub, role: s.role, email: s.email }, employeeId);
+  revalidatePath(`/employees/${employeeId}`);
+}
 
 function hasPerm(role: string, perm: HrPermission): boolean {
   return getRolePermissions(role).includes(perm);
@@ -147,6 +161,11 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
   const totalLate = attendanceDays.reduce((s, a) => s + a.lateMinutes, 0);
   const totalWorked = attendanceDays.reduce((s, a) => s + a.workedMinutes, 0);
 
+  const [device, canRefer] = await Promise.all([
+    db.employeeDevice.findUnique({ where: { activeEmployee: id }, select: { label: true } }),
+    canRunInvestigations({ companyId: tid, userId: session.sub, role, email: session.email }),
+  ]);
+
   const tabs = ["overview", "attendance"];
   if (isOwnerOrHr || (isBranchManager && inManagedBranch && false)) tabs.push("documents");
   if (isOwnerOrHr) tabs.push("contracts");
@@ -188,6 +207,21 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
         <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">{t("phone")}</p><p className="text-sm font-semibold text-foreground">{employee.phone ?? "—"}</p>{whatsappNumber(employee.phone) && <a href={whatsappLink(employee.phone, "")} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs font-semibold text-[#128C7E] hover:underline">{t("whatsappChat")}</a>}</CardContent></Card>
         <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">{t("email")}</p><p className="text-sm font-semibold text-foreground truncate">{employee.email ?? "—"}</p></CardContent></Card>
       </div>
+
+      {(canRefer || attendanceAccess.allowed) && !isSelf && (
+        <Card>
+          <CardContent className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-4">
+            <div className="min-w-[14rem] flex-1">
+              <p className="text-sm font-semibold text-foreground">{t("phoneDevice")}</p>
+              <p className="text-xs text-muted-foreground">{device ? t("phoneDeviceSet", { name: device.label ?? "—" }) : t("phoneDeviceNone")}</p>
+            </div>
+            {device && attendanceAccess.allowed && <form action={resetDeviceAction}><input type="hidden" name="employeeId" value={employee.id} /><button type="submit" className="ba-action ba-action--ghost">{t("phoneDeviceReset")}</button></form>}
+            {canRefer && employee.status !== "LEFT" && <Link href={`/hr/investigations?employee=${employee.id}`} className="ba-action ba-action--ghost">{t("referInvestigation")}</Link>}
+            {canRefer && <a href={`/print/employee/${employee.id}`} target="_blank" rel="noopener" className="ba-action">{t("filePdf")}</a>}
+            {employee.status === "LEFT" && isOwnerOrHr && <form action={returnToWorkAction.bind(null, employee.id)}><button type="submit" className="ba-action ba-action--ghost">{t("returnToWork")}</button></form>}
+          </CardContent>
+        </Card>
+      )}
 
       <Tabs defaultValue="overview" className="space-y-4">
         <TabsList className="flex-wrap h-auto gap-1">
