@@ -7,7 +7,7 @@ export async function serveAttachment(request: NextRequest, viewer: AttachmentVi
   if (!viewer) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   const meta = await db.fileAttachment.findFirst({
     where: { id, companyId: viewer.companyId },
-    select: { companyId: true, employeeId: true, uploadedById: true, purpose: true },
+    select: { id: true, companyId: true, employeeId: true, uploadedById: true, purpose: true },
   });
   if (!meta || !(await canViewAttachment(viewer, meta))) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
   const file = await db.fileAttachment.findUniqueOrThrow({ where: { id }, select: { data: true, mimeType: true, fileName: true } });

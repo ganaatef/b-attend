@@ -49,6 +49,8 @@ export const PERMISSION_LABELS: Record<PermissionKey, Bilingual> = {
   "leave.team.view": { en: "View team leave", ar: "عرض إجازات الفريق" },
   "leave.manage": { en: "Manage leave", ar: "إدارة الإجازات" },
   "leave.approve": { en: "Approve leave", ar: "اعتماد الإجازات" },
+  "tasks.view": { en: "View team tasks", ar: "عرض مهام الفريق" },
+  "tasks.manage": { en: "Assign and review tasks", ar: "إسناد المهام ومراجعتها" },
   "leave.types.manage": { en: "Manage leave types", ar: "إدارة أنواع الإجازات" },
   "leave.balances.manage": { en: "Manage leave balances", ar: "إدارة أرصدة الإجازات" },
   "payroll.view": { en: "View payroll", ar: "عرض الرواتب" },
@@ -75,6 +77,7 @@ export const PERMISSION_GROUP_LABELS: Record<string, Bilingual> = {
   workforce: { en: "Employees, branches & departments", ar: "الموظفون والفروع والأقسام" },
   attendance: { en: "Attendance, biometrics, schedules & shift policies", ar: "الحضور والبصمة والجداول وسياسات الورديات" },
   hr: { en: "HR operations", ar: "عمليات الموارد البشرية" },
+  tasks: { en: "Tasks", ar: "المهام" },
   platform: { en: "Reporting & platform tools", ar: "التقارير وأدوات المنصة" },
 };
 

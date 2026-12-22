@@ -1044,5 +1044,64 @@
   },
   "errorOfflineTooOld": "The punch is more than 24 hours old. Ask your manager for an attendance fix.",
   "errorOfflineOutOfOrder": "A later punch is already recorded. Ask for an attendance fix if needed.",
-  "errorOfflineTimeInvalid": "The phone's clock is wrong. Turn on automatic time and try again."
+  "errorOfflineTimeInvalid": "The phone's clock is wrong. Turn on automatic time and try again.",
+  "myTasksTitle": "My tasks",
+  "myTasksEmpty": "No open tasks right now.",
+  "myTasksClosed": "Recently completed or cancelled",
+  "taskDetailTitle": "Task",
+  "taskStatus_ASSIGNED": "Assigned",
+  "taskStatus_IN_PROGRESS": "In progress",
+  "taskStatus_SUBMITTED": "Submitted for review",
+  "taskStatus_CHANGES_REQUESTED": "Changes requested",
+  "taskStatus_COMPLETED": "Completed",
+  "taskStatus_CANCELLED": "Cancelled",
+  "taskPriority_LOW": "Low",
+  "taskPriority_MEDIUM": "Medium",
+  "taskPriority_HIGH": "High",
+  "taskPriority_URGENT": "Urgent",
+  "taskEvent_CREATED": "assigned the task",
+  "taskEvent_STARTED": "started work",
+  "taskEvent_SUBMITTED": "submitted for review",
+  "taskEvent_APPROVED": "approved as completed",
+  "taskEvent_CHANGES_REQUESTED": "requested changes",
+  "taskEvent_CANCELLED": "cancelled the task",
+  "taskEvent_COMMENTED": "commented",
+  "taskEvent_REMINDED": "due-date reminder",
+  "taskOverdue": "Overdue",
+  "taskNoDue": "No due date",
+  "taskDueOn": "Due {when}",
+  "@taskDueOn": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "taskAssignedBy": "Assigned by {name}",
+  "@taskAssignedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "taskStart": "Start",
+  "taskCompletionNote": "What was done?",
+  "taskCompletionHint": "Briefly describe what you completed",
+  "taskProof": "Photo or file as proof (optional)",
+  "taskSubmit": "Submit for review",
+  "taskWaitingReview": "Submitted; waiting for your manager's review.",
+  "taskComment": "Comment",
+  "taskPostComment": "Add comment",
+  "taskHistory": "History",
+  "taskYou": "You",
+  "taskSystem": "System",
+  "taskErrCommentRequired": "Describe what was done.",
+  "taskErrChanged": "The task changed. Refresh.",
+  "taskErrNotFound": "Task not found.",
+  "update_TASK_ASSIGNED": "New task for you",
+  "update_TASK_DUE_SOON": "Task due soon",
+  "update_TASK_APPROVED": "Your task was approved",
+  "update_TASK_CHANGES_REQUESTED": "Changes requested on a task",
+  "update_TASK_CANCELLED": "A task was cancelled"
 }

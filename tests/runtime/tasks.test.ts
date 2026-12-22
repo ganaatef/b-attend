@@ -1,0 +1,274 @@
+/**
+ * Runtime tests — tasks: creation within scope, status transitions, manager
+ * review, notifications, history, reminders, file access, and isolation
+ * between tenants, branches, departments and employees. Also checks that a
+ * task never touches attendance or payroll.
+ */
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { PrismaClient } from "@prisma/client";
+import { NextRequest } from "next/server";
+
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/headers", () => ({ cookies: vi.fn() }));
+
+import { commentOnTask, createTask, getTask, listMyTasks, listTeamTasks, sendDueTaskReminders, transitionTask } from "@/lib/tasks/service";
+import { canViewAttachment } from "@/lib/files/attachment-access";
+import { GET as mobileTask, POST as mobileTaskPost } from "@/app/api/mobile/tasks/[id]/route";
+import { createMobileSessionToken } from "@/lib/auth/session";
+import type { TaskActor } from "@/lib/tasks/access";
+
+const SECRET = "battend-tasks-runtime-secret-1234567890-abcdef";
+const HASH = "$2b$10$runtimefixturehashnotusedforpasswordlogin000000000000000000";
+const db = new PrismaClient();
+const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+
+const ids: Record<string, string> = {};
+const actors: Record<string, TaskActor> = {};
+
+async function makeTenant(key: string) {
+  const tenantId = (await db.tenant.create({ data: { name: `Tasks ${key}`, slug: `tasks-${key}-${unique}`, ownerEmail: `${key}-owner-${unique}@t.test`, ownerName: "O", ownerPhone: "+201000000888", status: "ACTIVE" } })).id;
+  await db.companySettings.create({ data: { companyId: tenantId, timezone: "Africa/Cairo" } });
+  const now = new Date();
+  await db.subscription.create({ data: { tenantId, planId: ids.plan, status: "ACTIVE", billingCycle: "MONTHLY", currentPeriodStart: now, currentPeriodEnd: new Date(now.getTime() + 30 * 86_400_000), monthlyAmount: 1, annualAmount: 10 } });
+  return tenantId;
+}
+
+async function makeUser(tenantId: string, key: string, role: string, employee?: { branchId?: string | null; departmentId?: string | null; login?: boolean }) {
+  let employeeId: string | undefined;
+  if (employee) {
+    employeeId = (await db.employee.create({ data: { companyId: tenantId, employeeCode: `${key}-${unique}`, fullName: `Emp ${key}`, status: "ACTIVE", branchId: employee.branchId ?? null, departmentId: employee.departmentId ?? null } })).id;
+    ids[`${key}Emp`] = employeeId;
+  }
+  if (employee && employee.login === false) return;
+  const email = `${key}-${unique}@t.test`;
+  const user = await db.user.create({ data: { companyId: tenantId, email, passwordHash: HASH, name: `User ${key}`, role: role as never, status: "ACTIVE", employeeId } });
+  if (employeeId) await db.employee.update({ where: { id: employeeId }, data: { userId: user.id } });
+  ids[key] = user.id;
+  actors[key] = { companyId: tenantId, userId: user.id, role, email };
+}
+
+beforeAll(async () => {
+  vi.stubEnv("SESSION_SECRET", SECRET);
+  ids.plan = (await db.plan.create({ data: { slug: `tasks-${unique}`, name: "Tasks", priceMonthly: 1, priceAnnual: 10, maxBranches: 5, maxEmployees: 50, maxManagers: 5, maxKiosks: 1, isActive: true } })).id;
+  const t = (ids.tenant = await makeTenant("a"));
+  ids.other = await makeTenant("b");
+  ids.branchA = (await db.branch.create({ data: { companyId: t, name: "Branch A", code: `A-${unique}`, latitude: 30, longitude: 31, geofenceRadius: 100, status: "ACTIVE" } })).id;
+  ids.branchB = (await db.branch.create({ data: { companyId: t, name: "Branch B", code: `B-${unique}`, latitude: 30, longitude: 31, geofenceRadius: 100, status: "ACTIVE" } })).id;
+  ids.deptOps = (await db.department.create({ data: { companyId: t, name: "Ops" } })).id;
+  ids.deptSales = (await db.department.create({ data: { companyId: t, name: "Sales" } })).id;
+
+  await makeUser(t, "owner", "COMPANY_OWNER");
+  await makeUser(t, "hr", "HR_ADMIN");
+  await makeUser(t, "bm", "BRANCH_MANAGER", { branchId: ids.branchA });
+  await db.branch.update({ where: { id: ids.branchA }, data: { managerId: ids.bm } });
+  await makeUser(t, "amira", "EMPLOYEE", { branchId: ids.branchA, departmentId: ids.deptOps });
+  await makeUser(t, "bassem", "EMPLOYEE", { branchId: ids.branchB, departmentId: ids.deptSales });
+  await makeUser(t, "carol", "EMPLOYEE", { branchId: ids.branchB, departmentId: ids.deptOps });
+  await makeUser(t, "nologin", "EMPLOYEE", { branchId: ids.branchA, login: false });
+  // A department lead given tasks.manage on Ops only, through IAM.
+  await makeUser(t, "lead", "EMPLOYEE", { branchId: ids.branchB, departmentId: ids.deptOps });
+  const role = await db.tenantRole.create({ data: { companyId: t, code: `OPS_LEAD_${unique}`, name: "Ops lead" } });
+  await db.tenantRolePermission.createMany({ data: ["tasks.view", "tasks.manage", "company.view"].map((permissionKey) => ({ companyId: t, roleId: role.id, permissionKey })) });
+  await db.userRoleAssignment.create({ data: { companyId: t, userId: ids.lead, roleId: role.id, scopeType: "DEPARTMENT", scopeId: ids.deptOps, scopeKey: ids.deptOps } });
+
+  await makeUser(ids.other, "stranger", "COMPANY_OWNER");
+  await makeUser(ids.other, "otheremp", "EMPLOYEE", {});
+});
+
+afterAll(async () => {
+  for (const tenantId of [ids.tenant, ids.other].filter(Boolean)) {
+    await db.taskEvent.deleteMany({ where: { companyId: tenantId } });
+    await db.task.deleteMany({ where: { companyId: tenantId } });
+    await db.fileAttachment.deleteMany({ where: { companyId: tenantId } });
+    await db.notification.deleteMany({ where: { companyId: tenantId } });
+    await db.auditLog.deleteMany({ where: { companyId: tenantId } });
+    await db.userRoleAssignment.deleteMany({ where: { companyId: tenantId } });
+    await db.tenantRolePermission.deleteMany({ where: { companyId: tenantId } });
+    await db.tenantRole.deleteMany({ where: { companyId: tenantId } });
+    await db.branch.updateMany({ where: { companyId: tenantId }, data: { managerId: null } });
+    await db.user.deleteMany({ where: { companyId: tenantId } });
+    await db.employee.deleteMany({ where: { companyId: tenantId } });
+    await db.department.deleteMany({ where: { companyId: tenantId } });
+    await db.branch.deleteMany({ where: { companyId: tenantId } });
+    await db.subscription.deleteMany({ where: { tenantId } });
+    await db.tenant.delete({ where: { id: tenantId } });
+  }
+  if (ids.plan) await db.plan.delete({ where: { id: ids.plan } });
+  await db.$disconnect();
+});
+
+const inAnHour = () => new Date(Date.now() + 3_600_000);
+
+describe("assigning tasks", () => {
+  it("a branch manager assigns within their branch and the employee is notified", async () => {
+    const result = await createTask(actors.bm, { title: "Count the stock", description: "Shelves 1-4", priority: "HIGH", dueAt: inAnHour(), assigneeEmployeeId: ids.amiraEmp });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    ids.task1 = result.id;
+    const task = await db.task.findUniqueOrThrow({ where: { id: result.id } });
+    expect(task).toMatchObject({ status: "ASSIGNED", branchId: ids.branchA, departmentId: ids.deptOps, assigneeUserId: ids.amira, createdByUserId: ids.bm });
+    expect(await db.notification.count({ where: { userId: ids.amira, eventType: "TASK_ASSIGNED" } })).toBe(1);
+    expect(await db.taskEvent.count({ where: { taskId: result.id, type: "CREATED" } })).toBe(1);
+    expect(await db.auditLog.count({ where: { companyId: ids.tenant, action: "TASK_CREATED", entityId: result.id } })).toBe(1);
+  });
+
+  it("refuses employees outside the manager's scope, other tenants and people without a login", async () => {
+    expect(await createTask(actors.bm, { title: "x", assigneeEmployeeId: ids.bassemEmp })).toEqual({ ok: false, error: "OUT_OF_SCOPE" });
+    expect(await createTask(actors.bm, { title: "x", assigneeEmployeeId: ids.otherempEmp })).toEqual({ ok: false, error: "EMPLOYEE_NOT_FOUND" });
+    expect(await createTask(actors.stranger, { title: "x", assigneeEmployeeId: ids.amiraEmp })).toEqual({ ok: false, error: "EMPLOYEE_NOT_FOUND" });
+    expect(await createTask(actors.bm, { title: "x", assigneeEmployeeId: ids.nologinEmp })).toEqual({ ok: false, error: "EMPLOYEE_NO_LOGIN" });
+    expect(await createTask(actors.amira, { title: "x", assigneeEmployeeId: ids.amiraEmp })).toEqual({ ok: false, error: "OUT_OF_SCOPE" });
+  });
+
+  it("a department-scoped lead can assign across branches inside the department only", async () => {
+    const ok = await createTask(actors.lead, { title: "Ops checklist", assigneeEmployeeId: ids.carolEmp });
+    expect(ok.ok).toBe(true);
+    if (ok.ok) ids.task2 = ok.id;
+    expect(await createTask(actors.lead, { title: "x", assigneeEmployeeId: ids.bassemEmp })).toEqual({ ok: false, error: "OUT_OF_SCOPE" });
+  });
+
+  it("validates title, priority and due date", async () => {
+    expect(await createTask(actors.hr, { title: " ", assigneeEmployeeId: ids.amiraEmp })).toEqual({ ok: false, error: "TITLE_REQUIRED" });
+    expect(await createTask(actors.hr, { title: "x", priority: "CRITICAL", assigneeEmployeeId: ids.amiraEmp })).toEqual({ ok: false, error: "INVALID_PRIORITY" });
+    expect(await createTask(actors.hr, { title: "x", dueAt: new Date(Date.now() - 86_400_000), assigneeEmployeeId: ids.amiraEmp })).toEqual({ ok: false, error: "DUE_IN_PAST" });
+  });
+});
+
+describe("who sees what", () => {
+  it("employees see only their own tasks", async () => {
+    expect((await listMyTasks(actors.amira)).open.map((t) => t.id)).toEqual([ids.task1]);
+    expect((await listMyTasks(actors.bassem)).open).toEqual([]);
+    expect(await getTask(actors.bassem, ids.task1)).toBeNull();
+    expect(await listTeamTasks(actors.amira)).toBeNull();
+  });
+
+  it("managers see their scope, HR and owners the company, other tenants nothing", async () => {
+    const bm = (await listTeamTasks(actors.bm))!.tasks.map((t) => t.id);
+    expect(bm).toContain(ids.task1);
+    expect(bm).not.toContain(ids.task2);
+    const lead = (await listTeamTasks(actors.lead))!.tasks.map((t) => t.id);
+    expect(lead).toEqual(expect.arrayContaining([ids.task1, ids.task2]));
+    const hr = (await listTeamTasks(actors.hr))!.tasks.map((t) => t.id);
+    expect(hr).toEqual(expect.arrayContaining([ids.task1, ids.task2]));
+    expect((await listTeamTasks(actors.stranger))!.tasks).toEqual([]);
+    expect(await getTask(actors.stranger, ids.task1)).toBeNull();
+  });
+
+  it("filters by employee, branch, status, priority and overdue", async () => {
+    expect((await listTeamTasks(actors.hr, { employeeId: ids.carolEmp }))!.tasks.map((t) => t.id)).toEqual([ids.task2]);
+    expect((await listTeamTasks(actors.hr, { branchId: ids.branchA }))!.tasks.map((t) => t.id)).toEqual([ids.task1]);
+    expect((await listTeamTasks(actors.hr, { priority: "HIGH" }))!.tasks.map((t) => t.id)).toEqual([ids.task1]);
+    expect((await listTeamTasks(actors.hr, { status: "COMPLETED" }))!.tasks).toEqual([]);
+    // Two hours later, the 1-hour task is overdue.
+    const later = new Date(Date.now() + 2 * 3_600_000);
+    const overdue = await listTeamTasks(actors.hr, { due: "overdue" }, later);
+    expect(overdue!.tasks.map((t) => t.id)).toEqual([ids.task1]);
+    expect(overdue!.summary.overdue).toBe(1);
+  });
+});
+
+describe("working and reviewing", () => {
+  it("only the assignee moves the work forward, in order", async () => {
+    expect(await transitionTask(actors.bm, ids.task1, { action: "start" })).toEqual({ ok: false, error: "FORBIDDEN" });
+    expect(await transitionTask(actors.bassem, ids.task1, { action: "start" })).toEqual({ ok: false, error: "NOT_FOUND" });
+    expect(await transitionTask(actors.amira, ids.task1, { action: "submit", comment: "done" })).toEqual({ ok: false, error: "INVALID_TRANSITION" });
+    expect(await transitionTask(actors.amira, ids.task1, { action: "start" })).toMatchObject({ ok: true, status: "IN_PROGRESS" });
+    expect(await transitionTask(actors.amira, ids.task1, { action: "submit", comment: "" })).toEqual({ ok: false, error: "COMMENT_REQUIRED" });
+    const file = new File([PNG], "shelf.png", { type: "image/png" });
+    expect(await transitionTask(actors.amira, ids.task1, { action: "submit", comment: "Counted, 2 missing", file })).toMatchObject({ ok: true, status: "SUBMITTED" });
+    expect(await db.notification.count({ where: { userId: ids.bm, eventType: "TASK_SUBMITTED" } })).toBe(1);
+  });
+
+  it("the submitted file is visible to the task's people only", async () => {
+    const event = await db.taskEvent.findFirstOrThrow({ where: { taskId: ids.task1, type: "SUBMITTED" } });
+    expect(event.attachmentId).toBeTruthy();
+    const meta = await db.fileAttachment.findUniqueOrThrow({ where: { id: event.attachmentId! }, select: { id: true, companyId: true, employeeId: true, uploadedById: true, purpose: true } });
+    const viewer = (key: string) => ({ companyId: actors[key].companyId, userId: actors[key].userId, role: actors[key].role });
+    expect(await canViewAttachment(viewer("bm"), meta)).toBe(true);
+    expect(await canViewAttachment(viewer("hr"), meta)).toBe(true);
+    expect(await canViewAttachment(viewer("bassem"), meta)).toBe(false);
+    expect(await canViewAttachment(viewer("stranger"), meta)).toBe(false);
+  });
+
+  it("a manager in scope requests changes (with a comment), then approves the resubmission", async () => {
+    expect(await transitionTask(actors.amira, ids.task1, { action: "approve" })).toEqual({ ok: false, error: "FORBIDDEN" });
+    expect(await transitionTask(actors.lead, ids.task1, { action: "request_changes", comment: "" })).toEqual({ ok: false, error: "COMMENT_REQUIRED" });
+    expect(await transitionTask(actors.lead, ids.task1, { action: "request_changes", comment: "Recount shelf 3" })).toMatchObject({ ok: true, status: "CHANGES_REQUESTED" });
+    expect(await db.notification.count({ where: { userId: ids.amira, eventType: "TASK_CHANGES_REQUESTED" } })).toBe(1);
+    expect(await transitionTask(actors.amira, ids.task1, { action: "submit", comment: "Recounted" })).toMatchObject({ ok: true, status: "SUBMITTED" });
+    expect(await transitionTask(actors.bm, ids.task1, { action: "approve" })).toMatchObject({ ok: true, status: "COMPLETED" });
+    // Already decided: a second decision loses.
+    expect(await transitionTask(actors.hr, ids.task1, { action: "approve" })).toEqual({ ok: false, error: "INVALID_TRANSITION" });
+    const task = await db.task.findUniqueOrThrow({ where: { id: ids.task1 } });
+    expect(task.reviewedByUserId).toBe(ids.bm);
+    expect(task.completedAt).toBeTruthy();
+    expect(await db.notification.count({ where: { userId: ids.amira, eventType: "TASK_APPROVED" } })).toBe(1);
+  });
+
+  it("keeps the whole history in order and audits manager decisions", async () => {
+    await expect(commentOnTask(actors.bassem, ids.task1, "hi")).resolves.toEqual({ ok: false, error: "NOT_FOUND" });
+    expect((await commentOnTask(actors.amira, ids.task1, "Thanks")).ok).toBe(true);
+    const types = (await db.taskEvent.findMany({ where: { taskId: ids.task1 }, orderBy: { createdAt: "asc" } })).map((e) => e.type);
+    expect(types).toEqual(["CREATED", "STARTED", "SUBMITTED", "CHANGES_REQUESTED", "SUBMITTED", "APPROVED", "COMMENTED"]);
+    const audited = (await db.auditLog.findMany({ where: { companyId: ids.tenant, entityId: ids.task1 } })).map((a) => a.action).sort();
+    expect(audited).toEqual(["TASK_APPROVED", "TASK_CHANGES_REQUESTED", "TASK_CREATED"]);
+  });
+
+  it("a manager cannot review a task assigned to themselves", async () => {
+    const own = await createTask(actors.hr, { title: "Self", assigneeEmployeeId: ids.leadEmp });
+    expect(own.ok).toBe(true);
+    const leadTask = own.ok ? own.id : "";
+    await transitionTask(actors.lead, leadTask, { action: "start" });
+    await transitionTask(actors.lead, leadTask, { action: "submit", comment: "done" });
+    expect(await transitionTask(actors.lead, leadTask, { action: "approve" })).toEqual({ ok: false, error: "FORBIDDEN" });
+    expect(await transitionTask(actors.hr, leadTask, { action: "cancel" })).toMatchObject({ ok: true, status: "CANCELLED" });
+    expect(await db.notification.count({ where: { userId: ids.lead, eventType: "TASK_CANCELLED" } })).toBe(1);
+  });
+});
+
+describe("reminders", () => {
+  it("sends one due-soon reminder per open task", async () => {
+    const soon = await createTask(actors.hr, { title: "Due soon", dueAt: new Date(Date.now() + 2 * 3_600_000), assigneeEmployeeId: ids.bassemEmp });
+    expect(soon.ok).toBe(true);
+    const first = await sendDueTaskReminders({ companyId: ids.tenant });
+    const second = await sendDueTaskReminders({ companyId: ids.tenant });
+    expect(first.sent).toBeGreaterThanOrEqual(1);
+    expect(second.sent).toBe(0);
+    expect(await db.notification.count({ where: { userId: ids.bassem, eventType: "TASK_DUE_SOON" } })).toBe(1);
+  });
+});
+
+describe("staff app API", () => {
+  it("the assignee submits from the app; others get 404", async () => {
+    const created = await createTask(actors.bm, { title: "App task", assigneeEmployeeId: ids.amiraEmp });
+    const taskId = created.ok ? created.id : "";
+    const token = (key: string) => createMobileSessionToken({ sub: ids[key], kind: "tenant", role: actors[key].role, tenantId: actors[key].companyId, name: key, email: actors[key].email });
+    const call = async (key: string, method: "GET" | "POST", body?: unknown) => {
+      const request = new NextRequest(`http://localhost/api/mobile/tasks/${taskId}`, {
+        method,
+        headers: { authorization: `Bearer ${await token(key)}`, "content-type": "application/json" },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      const params = { params: Promise.resolve({ id: taskId }) };
+      return method === "GET" ? mobileTask(request, params) : mobileTaskPost(request, params);
+    };
+    expect((await call("bassem", "GET")).status).toBe(404);
+    const mine = await (await call("amira", "GET")).json();
+    expect(mine.task.actions).toEqual(["start"]);
+    expect((await call("amira", "POST", { action: "start" })).status).toBe(200);
+    expect((await call("amira", "POST", { action: "approve" })).status).toBe(409);
+    expect((await call("amira", "POST", { action: "submit", comment: "Done from the app" })).status).toBe(200);
+    expect((await db.task.findUniqueOrThrow({ where: { id: taskId } })).status).toBe("SUBMITTED");
+  });
+});
+
+describe("isolation from attendance and payroll", () => {
+  it("no punches, attendance days, payroll lines or adjustments were created", async () => {
+    const companyId = ids.tenant;
+    expect(await db.punch.count({ where: { companyId } })).toBe(0);
+    expect(await db.attendanceDay.count({ where: { companyId } })).toBe(0);
+    expect(await db.payrollRunLine.count({ where: { companyId } })).toBe(0);
+    expect(await db.payrollAdjustment.count({ where: { companyId } })).toBe(0);
+  });
+});

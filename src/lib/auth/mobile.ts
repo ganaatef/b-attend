@@ -4,7 +4,7 @@ import { requireActiveSubscription } from "./tenant";
 import { sessionPredatesPasswordChange, verifyMobileSessionToken } from "./session";
 
 export type MobileEmployeeContext = {
-  user: { id: string; email: string; name: string; companyId: string };
+  user: { id: string; email: string; name: string; companyId: string; role: string };
   employee: {
     id: string;
     companyId: string;
@@ -72,7 +72,7 @@ export async function requireMobileEmployee(request: NextRequest): Promise<Mobil
   if (!operational || !user?.employee || user.employee.status !== "ACTIVE" || user.employee.deletedAt) return null;
 
   return {
-    user: { id: user.id, email: user.email, name: user.name, companyId: user.companyId },
+    user: { id: user.id, email: user.email, name: user.name, companyId: user.companyId, role: user.role },
     employee: user.employee,
   };
 }

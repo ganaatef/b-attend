@@ -52,6 +52,8 @@ export const PERMISSIONS = [
   "training.manage",
   "assets.self.view",
   "assets.manage",
+  "tasks.view",
+  "tasks.manage",
   "reports.view",
   "reports.export",
   "audit.view",
@@ -144,6 +146,11 @@ export const PERMISSION_GROUPS: ReadonlyArray<{
     ],
   },
   {
+    key: "tasks",
+    label: "Tasks",
+    permissions: ["tasks.view", "tasks.manage"],
+  },
+  {
     key: "platform",
     label: "Reporting & platform tools",
     permissions: ["reports.view", "reports.export", "kiosk.manage", "integrations.manage", "ai.use", "support.use"],
@@ -190,6 +197,9 @@ export const SYSTEM_ROLE_PERMISSIONS: Record<SystemRoleCode, readonly Permission
     "training.self.view",
     "training.manage",
     "assets.self.view",
+    // Branch managers give and review tasks for the staff of their branches.
+    "tasks.view",
+    "tasks.manage",
     "reports.view",
     "reports.export",
     "ai.use",

@@ -3,7 +3,8 @@
  * or, by what the file is for:
  *  - a leave certificate: someone allowed to approve that person's leave;
  *  - an employee document (ID, contract…): someone who manages documents or
- *    may see that employee's sensitive data.
+ *    may see that employee's sensitive data;
+ *  - a task file: anyone who may see that task (see src/lib/tasks/access.ts).
  * All checks use the employee's branch/department scope. Everyone else gets
  * "not found".
  */
@@ -12,6 +13,7 @@ import { db } from "@/lib/db";
 import { evaluatePermission } from "@/lib/auth/authorization";
 import { HR_PERMISSION_IAM_MAP, getManagedBranchIds } from "@/lib/hr/permissions";
 import { ATTACHMENT_PURPOSE } from "./attachments";
+import { loadTaskScopes, relationTo } from "@/lib/tasks/access";
 
 export interface AttachmentViewer {
   companyId: string;
@@ -19,9 +21,10 @@ export interface AttachmentViewer {
   role: string;
 }
 
-export async function canViewAttachment(viewer: AttachmentViewer, attachment: { companyId: string; employeeId: string | null; uploadedById: string | null; purpose: string }) {
+export async function canViewAttachment(viewer: AttachmentViewer, attachment: { id?: string; companyId: string; employeeId: string | null; uploadedById: string | null; purpose: string }) {
   if (attachment.companyId !== viewer.companyId) return false;
   if (attachment.uploadedById && attachment.uploadedById === viewer.userId) return true;
+  if (attachment.purpose === ATTACHMENT_PURPOSE.TASK_FILE) return attachment.id ? canViewTaskFile(viewer, attachment.id) : false;
   if (!attachment.employeeId) return false;
   const employee = await db.employee.findFirst({
     where: { id: attachment.employeeId, companyId: viewer.companyId },
@@ -48,4 +51,15 @@ export async function canViewAttachment(viewer: AttachmentViewer, attachment: { 
     return (await getManagedBranchIds(viewer.userId, viewer.companyId)).includes(employee.branchId);
   }
   return true;
+}
+
+/** A task file is visible to whoever may see the task it belongs to. */
+async function canViewTaskFile(viewer: AttachmentViewer, attachmentId: string) {
+  const task = await db.task.findFirst({
+    where: { companyId: viewer.companyId, OR: [{ attachmentId }, { events: { some: { attachmentId } } }] },
+    select: { assigneeUserId: true, branchId: true, departmentId: true },
+  });
+  if (!task) return false;
+  const actor = { companyId: viewer.companyId, userId: viewer.userId, role: viewer.role, email: "" };
+  return relationTo(await loadTaskScopes(actor), actor, task).viewer;
 }

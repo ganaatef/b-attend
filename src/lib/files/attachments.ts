@@ -16,6 +16,8 @@ export const ATTACHMENT_PURPOSE = {
   LEAVE_EVIDENCE: "LEAVE_EVIDENCE",
   EMPLOYEE_DOCUMENT: "EMPLOYEE_DOCUMENT",
   PAYMENT_RECEIPT: "PAYMENT_RECEIPT",
+  /** A task brief from the manager or a completion file from the assignee. */
+  TASK_FILE: "TASK_FILE",
 } as const;
 
 export type UploadError = "FILE_MISSING" | "FILE_TOO_LARGE" | "FILE_TYPE_NOT_ALLOWED";

@@ -2030,4 +2030,143 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get errorOfflineTimeInvalid =>
       'ساعة الموبايل مش مظبوطة. ظبط الوقت التلقائي وحاول تاني.';
+
+  @override
+  String get myTasksTitle => 'مهامي';
+
+  @override
+  String get myTasksEmpty => 'مفيش مهام مفتوحة دلوقتي.';
+
+  @override
+  String get myTasksClosed => 'خلصت أو اتلغت مؤخراً';
+
+  @override
+  String get taskDetailTitle => 'المهمة';
+
+  @override
+  String get taskStatus_ASSIGNED => 'جديدة';
+
+  @override
+  String get taskStatus_IN_PROGRESS => 'شغّال عليها';
+
+  @override
+  String get taskStatus_SUBMITTED => 'مستنية مراجعة';
+
+  @override
+  String get taskStatus_CHANGES_REQUESTED => 'مطلوب تعديل';
+
+  @override
+  String get taskStatus_COMPLETED => 'خلصت';
+
+  @override
+  String get taskStatus_CANCELLED => 'اتلغت';
+
+  @override
+  String get taskPriority_LOW => 'منخفضة';
+
+  @override
+  String get taskPriority_MEDIUM => 'عادية';
+
+  @override
+  String get taskPriority_HIGH => 'عالية';
+
+  @override
+  String get taskPriority_URGENT => 'عاجلة';
+
+  @override
+  String get taskEvent_CREATED => 'أسند المهمة';
+
+  @override
+  String get taskEvent_STARTED => 'بدأ الشغل';
+
+  @override
+  String get taskEvent_SUBMITTED => 'بعتها للمراجعة';
+
+  @override
+  String get taskEvent_APPROVED => 'اعتمدها كخلصانة';
+
+  @override
+  String get taskEvent_CHANGES_REQUESTED => 'طلب تعديل';
+
+  @override
+  String get taskEvent_CANCELLED => 'لغى المهمة';
+
+  @override
+  String get taskEvent_COMMENTED => 'علّق';
+
+  @override
+  String get taskEvent_REMINDED => 'تذكير بالموعد';
+
+  @override
+  String get taskOverdue => 'متأخرة';
+
+  @override
+  String get taskNoDue => 'من غير موعد';
+
+  @override
+  String taskDueOn(String when) {
+    return 'مطلوبة قبل $when';
+  }
+
+  @override
+  String taskAssignedBy(String name) {
+    return 'أسندها: $name';
+  }
+
+  @override
+  String get taskStart => 'ابدأ';
+
+  @override
+  String get taskCompletionNote => 'إيه اللي اتعمل؟';
+
+  @override
+  String get taskCompletionHint => 'اكتب باختصار اللي خلّصته';
+
+  @override
+  String get taskProof => 'صورة أو ملف يثبت الشغل (اختياري)';
+
+  @override
+  String get taskSubmit => 'ابعت للمراجعة';
+
+  @override
+  String get taskWaitingReview => 'بعتّها للمراجعة، مستنيين رد المدير.';
+
+  @override
+  String get taskComment => 'تعليق';
+
+  @override
+  String get taskPostComment => 'إضافة تعليق';
+
+  @override
+  String get taskHistory => 'السجل';
+
+  @override
+  String get taskYou => 'إنت';
+
+  @override
+  String get taskSystem => 'النظام';
+
+  @override
+  String get taskErrCommentRequired => 'اكتب إيه اللي اتعمل.';
+
+  @override
+  String get taskErrChanged => 'المهمة اتغيّرت. حدّث الصفحة.';
+
+  @override
+  String get taskErrNotFound => 'المهمة مش موجودة.';
+
+  @override
+  String get update_TASK_ASSIGNED => 'مهمة جديدة ليك';
+
+  @override
+  String get update_TASK_DUE_SOON => 'موعد مهمة قرب';
+
+  @override
+  String get update_TASK_APPROVED => 'مهمتك اتعمدت';
+
+  @override
+  String get update_TASK_CHANGES_REQUESTED => 'مطلوب تعديل على مهمة';
+
+  @override
+  String get update_TASK_CANCELLED => 'مهمة اتلغت';
 }

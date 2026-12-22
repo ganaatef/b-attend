@@ -3694,6 +3694,276 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The phone\'s clock is wrong. Turn on automatic time and try again.'**
   String get errorOfflineTimeInvalid;
+
+  /// No description provided for @myTasksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My tasks'**
+  String get myTasksTitle;
+
+  /// No description provided for @myTasksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No open tasks right now.'**
+  String get myTasksEmpty;
+
+  /// No description provided for @myTasksClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently completed or cancelled'**
+  String get myTasksClosed;
+
+  /// No description provided for @taskDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get taskDetailTitle;
+
+  /// No description provided for @taskStatus_ASSIGNED.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned'**
+  String get taskStatus_ASSIGNED;
+
+  /// No description provided for @taskStatus_IN_PROGRESS.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get taskStatus_IN_PROGRESS;
+
+  /// No description provided for @taskStatus_SUBMITTED.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted for review'**
+  String get taskStatus_SUBMITTED;
+
+  /// No description provided for @taskStatus_CHANGES_REQUESTED.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes requested'**
+  String get taskStatus_CHANGES_REQUESTED;
+
+  /// No description provided for @taskStatus_COMPLETED.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get taskStatus_COMPLETED;
+
+  /// No description provided for @taskStatus_CANCELLED.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get taskStatus_CANCELLED;
+
+  /// No description provided for @taskPriority_LOW.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get taskPriority_LOW;
+
+  /// No description provided for @taskPriority_MEDIUM.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get taskPriority_MEDIUM;
+
+  /// No description provided for @taskPriority_HIGH.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get taskPriority_HIGH;
+
+  /// No description provided for @taskPriority_URGENT.
+  ///
+  /// In en, this message translates to:
+  /// **'Urgent'**
+  String get taskPriority_URGENT;
+
+  /// No description provided for @taskEvent_CREATED.
+  ///
+  /// In en, this message translates to:
+  /// **'assigned the task'**
+  String get taskEvent_CREATED;
+
+  /// No description provided for @taskEvent_STARTED.
+  ///
+  /// In en, this message translates to:
+  /// **'started work'**
+  String get taskEvent_STARTED;
+
+  /// No description provided for @taskEvent_SUBMITTED.
+  ///
+  /// In en, this message translates to:
+  /// **'submitted for review'**
+  String get taskEvent_SUBMITTED;
+
+  /// No description provided for @taskEvent_APPROVED.
+  ///
+  /// In en, this message translates to:
+  /// **'approved as completed'**
+  String get taskEvent_APPROVED;
+
+  /// No description provided for @taskEvent_CHANGES_REQUESTED.
+  ///
+  /// In en, this message translates to:
+  /// **'requested changes'**
+  String get taskEvent_CHANGES_REQUESTED;
+
+  /// No description provided for @taskEvent_CANCELLED.
+  ///
+  /// In en, this message translates to:
+  /// **'cancelled the task'**
+  String get taskEvent_CANCELLED;
+
+  /// No description provided for @taskEvent_COMMENTED.
+  ///
+  /// In en, this message translates to:
+  /// **'commented'**
+  String get taskEvent_COMMENTED;
+
+  /// No description provided for @taskEvent_REMINDED.
+  ///
+  /// In en, this message translates to:
+  /// **'due-date reminder'**
+  String get taskEvent_REMINDED;
+
+  /// No description provided for @taskOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get taskOverdue;
+
+  /// No description provided for @taskNoDue.
+  ///
+  /// In en, this message translates to:
+  /// **'No due date'**
+  String get taskNoDue;
+
+  /// No description provided for @taskDueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {when}'**
+  String taskDueOn(String when);
+
+  /// No description provided for @taskAssignedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned by {name}'**
+  String taskAssignedBy(String name);
+
+  /// No description provided for @taskStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get taskStart;
+
+  /// No description provided for @taskCompletionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'What was done?'**
+  String get taskCompletionNote;
+
+  /// No description provided for @taskCompletionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Briefly describe what you completed'**
+  String get taskCompletionHint;
+
+  /// No description provided for @taskProof.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo or file as proof (optional)'**
+  String get taskProof;
+
+  /// No description provided for @taskSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit for review'**
+  String get taskSubmit;
+
+  /// No description provided for @taskWaitingReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted; waiting for your manager\'s review.'**
+  String get taskWaitingReview;
+
+  /// No description provided for @taskComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment'**
+  String get taskComment;
+
+  /// No description provided for @taskPostComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Add comment'**
+  String get taskPostComment;
+
+  /// No description provided for @taskHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get taskHistory;
+
+  /// No description provided for @taskYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get taskYou;
+
+  /// No description provided for @taskSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get taskSystem;
+
+  /// No description provided for @taskErrCommentRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe what was done.'**
+  String get taskErrCommentRequired;
+
+  /// No description provided for @taskErrChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The task changed. Refresh.'**
+  String get taskErrChanged;
+
+  /// No description provided for @taskErrNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Task not found.'**
+  String get taskErrNotFound;
+
+  /// No description provided for @update_TASK_ASSIGNED.
+  ///
+  /// In en, this message translates to:
+  /// **'New task for you'**
+  String get update_TASK_ASSIGNED;
+
+  /// No description provided for @update_TASK_DUE_SOON.
+  ///
+  /// In en, this message translates to:
+  /// **'Task due soon'**
+  String get update_TASK_DUE_SOON;
+
+  /// No description provided for @update_TASK_APPROVED.
+  ///
+  /// In en, this message translates to:
+  /// **'Your task was approved'**
+  String get update_TASK_APPROVED;
+
+  /// No description provided for @update_TASK_CHANGES_REQUESTED.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes requested on a task'**
+  String get update_TASK_CHANGES_REQUESTED;
+
+  /// No description provided for @update_TASK_CANCELLED.
+  ///
+  /// In en, this message translates to:
+  /// **'A task was cancelled'**
+  String get update_TASK_CANCELLED;
 }
 
 class _AppLocalizationsDelegate

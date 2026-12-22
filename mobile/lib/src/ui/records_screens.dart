@@ -626,10 +626,28 @@ class UpdatesScreen extends StatelessWidget {
           'WARNING' => (l.update_WARNING, Icons.report_gmailerrorred, _red),
           'TRAINING' => (l.update_TRAINING, Icons.school_outlined, _cyan),
           'ASSET' => (l.update_ASSET, Icons.inventory_2_outlined, _cyan),
+          'TASK' => (
+            switch (item.status) {
+              'TASK_ASSIGNED' => l.update_TASK_ASSIGNED,
+              'TASK_DUE_SOON' => l.update_TASK_DUE_SOON,
+              'TASK_APPROVED' => l.update_TASK_APPROVED,
+              'TASK_CHANGES_REQUESTED' => l.update_TASK_CHANGES_REQUESTED,
+              'TASK_CANCELLED' => l.update_TASK_CANCELLED,
+              _ => l.update_OTHER,
+            },
+            Icons.task_alt,
+            item.status == 'TASK_APPROVED'
+                ? _green
+                : item.status == 'TASK_CHANGES_REQUESTED' ||
+                      item.status == 'TASK_CANCELLED'
+                ? _red
+                : _cyan,
+          ),
           _ => (l.update_OTHER, Icons.notifications_none, _slate),
         };
         final detail = [
-          if (item.kind == 'ANNOUNCEMENT' && item.body?.isNotEmpty == true)
+          if ((item.kind == 'ANNOUNCEMENT' || item.kind == 'TASK') &&
+              item.body?.isNotEmpty == true)
             item.body!,
           if (item.kind != 'ANNOUNCEMENT' &&
               item.title != null &&

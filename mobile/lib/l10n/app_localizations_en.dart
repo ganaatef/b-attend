@@ -2052,4 +2052,144 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorOfflineTimeInvalid =>
       'The phone\'s clock is wrong. Turn on automatic time and try again.';
+
+  @override
+  String get myTasksTitle => 'My tasks';
+
+  @override
+  String get myTasksEmpty => 'No open tasks right now.';
+
+  @override
+  String get myTasksClosed => 'Recently completed or cancelled';
+
+  @override
+  String get taskDetailTitle => 'Task';
+
+  @override
+  String get taskStatus_ASSIGNED => 'Assigned';
+
+  @override
+  String get taskStatus_IN_PROGRESS => 'In progress';
+
+  @override
+  String get taskStatus_SUBMITTED => 'Submitted for review';
+
+  @override
+  String get taskStatus_CHANGES_REQUESTED => 'Changes requested';
+
+  @override
+  String get taskStatus_COMPLETED => 'Completed';
+
+  @override
+  String get taskStatus_CANCELLED => 'Cancelled';
+
+  @override
+  String get taskPriority_LOW => 'Low';
+
+  @override
+  String get taskPriority_MEDIUM => 'Medium';
+
+  @override
+  String get taskPriority_HIGH => 'High';
+
+  @override
+  String get taskPriority_URGENT => 'Urgent';
+
+  @override
+  String get taskEvent_CREATED => 'assigned the task';
+
+  @override
+  String get taskEvent_STARTED => 'started work';
+
+  @override
+  String get taskEvent_SUBMITTED => 'submitted for review';
+
+  @override
+  String get taskEvent_APPROVED => 'approved as completed';
+
+  @override
+  String get taskEvent_CHANGES_REQUESTED => 'requested changes';
+
+  @override
+  String get taskEvent_CANCELLED => 'cancelled the task';
+
+  @override
+  String get taskEvent_COMMENTED => 'commented';
+
+  @override
+  String get taskEvent_REMINDED => 'due-date reminder';
+
+  @override
+  String get taskOverdue => 'Overdue';
+
+  @override
+  String get taskNoDue => 'No due date';
+
+  @override
+  String taskDueOn(String when) {
+    return 'Due $when';
+  }
+
+  @override
+  String taskAssignedBy(String name) {
+    return 'Assigned by $name';
+  }
+
+  @override
+  String get taskStart => 'Start';
+
+  @override
+  String get taskCompletionNote => 'What was done?';
+
+  @override
+  String get taskCompletionHint => 'Briefly describe what you completed';
+
+  @override
+  String get taskProof => 'Photo or file as proof (optional)';
+
+  @override
+  String get taskSubmit => 'Submit for review';
+
+  @override
+  String get taskWaitingReview =>
+      'Submitted; waiting for your manager\'s review.';
+
+  @override
+  String get taskComment => 'Comment';
+
+  @override
+  String get taskPostComment => 'Add comment';
+
+  @override
+  String get taskHistory => 'History';
+
+  @override
+  String get taskYou => 'You';
+
+  @override
+  String get taskSystem => 'System';
+
+  @override
+  String get taskErrCommentRequired => 'Describe what was done.';
+
+  @override
+  String get taskErrChanged => 'The task changed. Refresh.';
+
+  @override
+  String get taskErrNotFound => 'Task not found.';
+
+  @override
+  String get update_TASK_ASSIGNED => 'New task for you';
+
+  @override
+  String get update_TASK_DUE_SOON => 'Task due soon';
+
+  @override
+  String get update_TASK_APPROVED => 'Your task was approved';
+
+  @override
+  String get update_TASK_CHANGES_REQUESTED => 'Changes requested on a task';
+
+  @override
+  String get update_TASK_CANCELLED => 'A task was cancelled';
 }

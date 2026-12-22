@@ -1,0 +1,94 @@
+/** One task: details, what the viewer can do now, and its full history. */
+import Link from "next/link";
+import { getLocale, getTranslations } from "next-intl/server";
+import { ArrowRight, CalendarClock, Paperclip, User as UserIcon } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatDateTime } from "@/lib/utils";
+import type { getTask } from "@/lib/tasks/service";
+import { OverdueBadge, TaskPriorityBadge, TaskStatusBadge } from "./TaskBadges";
+import { TaskActionPanel } from "./TaskActionPanel";
+
+type Detail = NonNullable<Awaited<ReturnType<typeof getTask>>>;
+
+export async function TaskDetailView({ detail, timeZone, backHref }: { detail: Detail; timeZone: string; backHref: string }) {
+  const t = await getTranslations("tasks");
+  const locale = await getLocale();
+  const lc = locale === "ar" ? "ar-EG" : "en-GB";
+  const { task, relation, actions, names } = detail;
+  const person = (task.assignee.arabicName && locale === "ar" ? task.assignee.arabicName : null) || task.assignee.fullName;
+  const fileLink = (id: string, name: string) => (
+    <a href={`/api/attachments/${id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
+      <Paperclip className="h-3.5 w-3.5" />{name}
+    </a>
+  );
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-4">
+      <Link href={backHref} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowRight className="h-4 w-4 ltr:rotate-180" />{t("back")}
+      </Link>
+
+      <Card>
+        <CardHeader className="space-y-2 pb-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <TaskStatusBadge status={task.status} />
+            <TaskPriorityBadge priority={task.priority} />
+            {task.overdue && <OverdueBadge />}
+          </div>
+          <CardTitle className="text-lg font-bold leading-snug text-foreground">{task.title}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            <div className="flex items-start gap-2">
+              <UserIcon className="mt-0.5 h-4 w-4 text-muted-foreground" />
+              <div>
+                <dt className="text-xs text-muted-foreground">{t("assignee")}</dt>
+                <dd className="font-medium text-foreground">{person} <span className="text-xs text-muted-foreground">#{task.assignee.employeeCode}</span></dd>
+                <dd className="text-xs text-muted-foreground">{[task.assignee.branch?.name, task.assignee.department?.name].filter(Boolean).join(" · ") || "—"}</dd>
+              </div>
+            </div>
+            <div className="flex items-start gap-2">
+              <CalendarClock className="mt-0.5 h-4 w-4 text-muted-foreground" />
+              <div>
+                <dt className="text-xs text-muted-foreground">{t("due")}</dt>
+                <dd className={`font-medium ${task.overdue ? "text-destructive" : "text-foreground"}`}>{task.dueAt ? formatDateTime(task.dueAt, lc, timeZone) : t("noDue")}</dd>
+                <dd className="text-xs text-muted-foreground">{t("assignedBy", { name: names[task.createdByUserId] ?? "—" })}</dd>
+              </div>
+            </div>
+          </dl>
+          {task.description && <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">{task.description}</p>}
+          {task.attachment && <div>{fileLink(task.attachment.id, task.attachment.fileName)}</div>}
+        </CardContent>
+      </Card>
+
+      {(actions.length > 0 || relation.assignee || relation.reviewer) && (
+        <Card>
+          <CardContent className="pt-4">
+            {actions.length === 0 && <p className="mb-3 text-sm text-muted-foreground">{relation.assignee && task.status === "SUBMITTED" ? t("waitingReview") : t("nothingToDo")}</p>}
+            <TaskActionPanel taskId={task.id} actions={actions} canComment={relation.assignee || relation.reviewer} />
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader className="pb-2"><CardTitle className="text-sm font-semibold text-foreground">{t("history")}</CardTitle></CardHeader>
+        <CardContent>
+          <ol className="relative space-y-4 border-s border-border ps-5">
+            {task.events.map((event) => (
+              <li key={event.id} className="relative">
+                <span className="absolute -start-[1.65rem] top-1.5 h-2.5 w-2.5 rounded-full bg-primary/70" />
+                <p className="text-sm text-foreground">
+                  <span className="font-semibold">{event.actorUserId ? names[event.actorUserId] ?? t("someone") : t("system")}</span>{" "}
+                  {t(`event_${event.type}` as never)}
+                </p>
+                {event.comment && <p className="mt-1 whitespace-pre-wrap rounded-lg bg-muted/60 p-2 text-sm text-foreground">{event.comment}</p>}
+                {event.attachment && <div className="mt-1">{fileLink(event.attachment.id, event.attachment.fileName)}</div>}
+                <p className="mt-0.5 text-xs text-muted-foreground">{formatDateTime(event.createdAt, lc, timeZone)}</p>
+              </li>
+            ))}
+          </ol>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

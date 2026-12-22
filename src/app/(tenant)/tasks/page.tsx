@@ -1,0 +1,141 @@
+/** /tasks — managers: team tasks with counts, overdue, and filters. */
+import Link from "next/link";
+import { getLocale, getTranslations } from "next-intl/server";
+import { AlarmClock, CheckCircle2, ClipboardCheck, ListChecks, Plus, RotateCcw, Timer } from "lucide-react";
+import { db } from "@/lib/db";
+import { getSession } from "@/lib/auth/session";
+import { listTeamTasks, loadTaskScopes } from "@/lib/tasks/service";
+import { mergeScopes } from "@/lib/tasks/access";
+import { remindDueTasksSoon } from "@/lib/tasks/reminders-trigger";
+import { TASK_PRIORITIES, TASK_STATUSES } from "@/lib/tasks/workflow";
+import { PageHeader } from "@/components/app/PageHeader";
+import { StatCard, StatGrid } from "@/components/app/StatCard";
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui-empty/EmptyState";
+import { NoAccess } from "@/components/ui-empty/NoAccess";
+import { OverdueBadge, TaskPriorityBadge, TaskStatusBadge } from "@/components/tasks/TaskBadges";
+import { formatDateTime } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+
+type Search = { employee?: string; department?: string; branch?: string; status?: string; priority?: string; due?: string; closed?: string };
+
+export default async function TasksPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const session = await getSession();
+  if (!session || session.kind !== "tenant" || !session.tenantId) return <NoAccess />;
+  const actor = { companyId: session.tenantId, userId: session.sub, role: session.role, email: session.email };
+  const sp = await searchParams;
+  const result = await listTeamTasks(actor, {
+    employeeId: sp.employee || undefined,
+    departmentId: sp.department || undefined,
+    branchId: sp.branch || undefined,
+    status: sp.status || undefined,
+    priority: sp.priority || undefined,
+    due: sp.due || undefined,
+    includeClosed: sp.closed === "1",
+  });
+  if (!result) return <NoAccess />;
+  remindDueTasksSoon(session.tenantId);
+
+  const t = await getTranslations("tasks");
+  const locale = await getLocale();
+  const lc = locale === "ar" ? "ar-EG" : "en-GB";
+  // Filter choices: only what this manager's scope covers.
+  const scopes = await loadTaskScopes(actor);
+  const scope = mergeScopes(scopes.view, scopes.manage);
+  const empWhere = scope.tenant ? {} : { OR: [{ branchId: { in: scope.branchIds } }, { departmentId: { in: scope.departmentIds } }] };
+  const [employees, branches, departments] = await Promise.all([
+    db.employee.findMany({ where: { companyId: session.tenantId, deletedAt: null, ...empWhere }, select: { id: true, fullName: true, arabicName: true }, orderBy: { fullName: "asc" }, take: 1000 }),
+    db.branch.findMany({ where: { companyId: session.tenantId, deletedAt: null, ...(scope.tenant ? {} : { id: { in: scope.branchIds } }) }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    db.department.findMany({ where: { companyId: session.tenantId, ...(scope.tenant ? {} : { id: { in: scope.departmentIds } }) }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+  ]);
+  const s = result.summary;
+  const select = "h-9 rounded-md border border-input bg-background px-2 text-sm";
+
+  return (
+    <div className="space-y-5">
+      <PageHeader title={t("title")} description={t("subtitle")} icon={ListChecks}>
+        {result.canManage && (
+          <Link href="/tasks/new" className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+            <Plus className="h-4 w-4" />{t("newTask")}
+          </Link>
+        )}
+      </PageHeader>
+
+      <StatGrid columns={4}>
+        <StatCard label={t("sumOpen")} value={s.open} icon={Timer} />
+        <StatCard label={t("sumAwaitingReview")} value={s.awaitingReview} icon={ClipboardCheck} tone="warning" href="/tasks?status=SUBMITTED" />
+        <StatCard label={t("sumOverdue")} value={s.overdue} icon={AlarmClock} tone="danger" href="/tasks?due=overdue" />
+        <StatCard label={t("sumCompleted")} value={s.completed} icon={CheckCircle2} tone="success" href="/tasks?status=COMPLETED" />
+      </StatGrid>
+      {s.changesRequested > 0 && (
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><RotateCcw className="h-3.5 w-3.5" />{t("sumChangesRequested", { count: s.changesRequested })}</p>
+      )}
+
+      <form className="flex flex-wrap items-end gap-2 rounded-xl border border-border bg-card p-3" method="get">
+        <select name="employee" defaultValue={sp.employee ?? ""} className={select} aria-label={t("filterEmployee")}>
+          <option value="">{t("filterEmployee")}</option>
+          {employees.map((e) => <option key={e.id} value={e.id}>{(locale === "ar" && e.arabicName) || e.fullName}</option>)}
+        </select>
+        <select name="branch" defaultValue={sp.branch ?? ""} className={select} aria-label={t("filterBranch")}>
+          <option value="">{t("filterBranch")}</option>
+          {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+        </select>
+        <select name="department" defaultValue={sp.department ?? ""} className={select} aria-label={t("filterDepartment")}>
+          <option value="">{t("filterDepartment")}</option>
+          {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+        </select>
+        <select name="status" defaultValue={sp.status ?? ""} className={select} aria-label={t("filterStatus")}>
+          <option value="">{t("filterStatusOpen")}</option>
+          {TASK_STATUSES.map((status) => <option key={status} value={status}>{t(`status_${status}` as never)}</option>)}
+        </select>
+        <select name="priority" defaultValue={sp.priority ?? ""} className={select} aria-label={t("filterPriority")}>
+          <option value="">{t("filterPriority")}</option>
+          {TASK_PRIORITIES.map((p) => <option key={p} value={p}>{t(`priority_${p}` as never)}</option>)}
+        </select>
+        <select name="due" defaultValue={sp.due ?? ""} className={select} aria-label={t("filterDue")}>
+          <option value="">{t("filterDue")}</option>
+          {["overdue", "today", "week", "none"].map((d) => <option key={d} value={d}>{t(`due_${d}` as never)}</option>)}
+        </select>
+        <label className="flex h-9 items-center gap-1.5 text-sm text-muted-foreground">
+          <input type="checkbox" name="closed" value="1" defaultChecked={sp.closed === "1"} />{t("includeClosed")}
+        </label>
+        <button type="submit" className="h-9 rounded-md border border-border px-3 text-sm font-medium hover:bg-muted">{t("apply")}</button>
+        <Link href="/tasks" className="h-9 px-2 text-sm leading-9 text-muted-foreground hover:text-foreground">{t("clear")}</Link>
+      </form>
+
+      <Card>
+        <CardContent className="p-0">
+          {result.tasks.length === 0 ? (
+            <div className="p-6"><EmptyState title={t("emptyTeam")} icon={ListChecks} /></div>
+          ) : (
+            <ul className="divide-y divide-border/60">
+              {result.tasks.map((task) => (
+                <li key={task.id}>
+                  <Link href={`/tasks/${task.id}`} className="flex flex-col gap-1.5 p-3 hover:bg-muted/40 sm:flex-row sm:items-center sm:gap-4">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold text-foreground">{task.title}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {(locale === "ar" && task.assignee.arabicName) || task.assignee.fullName}
+                        {task.assignee.branch ? ` · ${task.assignee.branch.name}` : ""}
+                        {task.assignee.department ? ` · ${task.assignee.department.name}` : ""}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <TaskPriorityBadge priority={task.priority} />
+                      <TaskStatusBadge status={task.status} />
+                      {task.overdue && <OverdueBadge />}
+                    </div>
+                    <p className={`shrink-0 text-xs tabular-nums ${task.overdue ? "font-semibold text-destructive" : "text-muted-foreground"}`}>
+                      {task.dueAt ? formatDateTime(task.dueAt, lc, result.timeZone) : t("noDue")}
+                    </p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

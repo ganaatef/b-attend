@@ -2,6 +2,8 @@
  * Navigation items shared by the desktop sidebar and the phone menu.
  */
 import {
+  ListChecks,
+  ListTodo,
   FolderOpen,
   Landmark,
   LayoutDashboard,
@@ -120,6 +122,7 @@ export const tenantManagementNavKeys: NavItem[] = [
   { href: "/settings/work-rules", labelKey: "workRules", icon: CalendarHeart, permission: "company.settings.manage", group: "attendance" },
   { href: "/settings/attendance-rules", labelKey: "attendanceRules", icon: Scale, permission: "company.settings.manage", group: "attendance" },
   { href: "/kiosk", labelKey: "kiosk", icon: TabletSmartphone, permission: "kiosk.manage", group: "attendance" },
+  { href: "/tasks", labelKey: "tasks", icon: ListChecks, permission: "tasks.view", group: "hr" },
   { href: "/hr", hiddenForRoles: ["EMPLOYEE"], labelKey: "hrDashboard", icon: Briefcase, permission: "employees.view", group: "hr" },
   { href: "/hr/leaves", labelKey: "leaveManagement", icon: CalendarDays, permission: "leave.team.view", group: "hr" },
   { href: "/hr/contracts", labelKey: "contracts", icon: FileText, permission: "documents.manage", group: "hr" },
@@ -138,6 +141,7 @@ export const tenantManagementNavKeys: NavItem[] = [
   { href: "/daily-briefing", labelKey: "dailyBriefing", icon: Sunrise, permission: "reports.view", group: "insights" },
   { href: "/team-coach", labelKey: "teamCoachAI", icon: Brain, permission: "ai.use", group: "insights" },
   { href: "/coach-library", labelKey: "coachLibrary", icon: BookOpen, permission: "ai.use", group: "insights" },
+  { href: "/my-tasks", labelKey: "myTasks", icon: ListTodo, permission: "company.view", group: "account" },
   { href: "/billing", hiddenForRoles: ["HR_ADMIN", "BRANCH_MANAGER", "EMPLOYEE"], labelKey: "billing", icon: CreditCard, permission: "billing.view", group: "account" },
   { href: "/settings", labelKey: "settings", icon: Settings, permission: "company.settings.manage", group: "account" },
   { href: "/audit", labelKey: "auditLog", icon: ScrollText, permission: "audit.view", group: "account" },
@@ -154,6 +158,7 @@ export const tenantEmployeeNavKeys: NavItem[] = [
   { href: "/missions", labelKey: "myMissions", icon: Plane, permission: "attendance.self.request" },
   { href: "/my-training", labelKey: "myTraining", icon: GraduationCap, permission: "training.self.view" },
   { href: "/my-assets", labelKey: "myAssets", icon: Package, permission: "assets.self.view" },
+  { href: "/my-tasks", labelKey: "myTasks", icon: ListTodo, permission: "company.view" },
   { href: "/my-documents", labelKey: "myDocuments", icon: FolderOpen, permission: "documents.self.view" },
   { href: "/my-warnings", labelKey: "myWarnings", icon: AlertTriangle, permission: "attendance.self.view" },
   { href: "/coach", labelKey: "myCoachAI", icon: Sparkles, permission: "ai.use" },

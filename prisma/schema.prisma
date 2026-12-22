@@ -404,6 +404,7 @@ model PlatformUser {
 
 model Tenant {
   fileAttachments FileAttachment[]
+  tasks           Task[]
   id              String           @id @default(cuid())
   name            String
   nameAr          String?
@@ -1008,6 +1009,7 @@ model Employee {
   payrollAdjustments               PayrollAdjustment[]
   salaryAdvances                   SalaryAdvance[]
   missionRequests                  MissionRequest[]
+  assignedTasks                    Task[]
 
   @@unique([companyId, employeeCode])
   @@index([companyId])
@@ -2602,7 +2604,102 @@ model FileAttachment {
   leaveRequest     LeaveRequest?
   employeeDocument EmployeeDocument?
   payment          Payment?
+  taskBrief        Task?
+  taskEvent        TaskEvent?
 
   @@index([companyId])
   @@index([employeeId])
+}
+
+// ─── Tasks ───────────────────────────────────────────────────────────────
+// A manager gives one employee a piece of work, the employee reports back,
+// the manager approves it or asks for changes. Tasks never touch attendance,
+// payroll or deductions.
+
+enum TaskStatus {
+  ASSIGNED
+  IN_PROGRESS
+  SUBMITTED
+  CHANGES_REQUESTED
+  COMPLETED
+  CANCELLED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum TaskEventType {
+  CREATED
+  STARTED
+  SUBMITTED
+  APPROVED
+  CHANGES_REQUESTED
+  CANCELLED
+  COMMENTED
+  REMINDED
+}
+
+model Task {
+  id                 String          @id @default(cuid())
+  companyId          String
+  tenant             Tenant          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  title              String
+  description        String?
+  priority           TaskPriority    @default(MEDIUM)
+  status             TaskStatus      @default(ASSIGNED)
+  dueAt              DateTime?
+  assigneeEmployeeId String
+  assignee           Employee        @relation(fields: [assigneeEmployeeId], references: [id], onDelete: Restrict)
+  /// The assignee's user at assignment time (who sees it in "My tasks").
+  assigneeUserId     String?
+  /// The assignee's branch and department when the task was created: the
+  /// scope managers are checked against.
+  branchId           String?
+  departmentId       String?
+  createdByUserId    String
+  /// Brief attached by the manager (photo or PDF).
+  attachmentId       String?         @unique
+  attachment         FileAttachment? @relation(fields: [attachmentId], references: [id], onDelete: SetNull)
+  submittedAt        DateTime?
+  reviewedByUserId   String?
+  reviewedAt         DateTime?
+  completedAt        DateTime?
+  cancelledAt        DateTime?
+  /// Set once the "due soon" reminder was sent, so it is sent only once.
+  reminderSentAt     DateTime?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  events             TaskEvent[]
+
+  @@index([companyId, status, dueAt])
+  @@index([companyId, assigneeEmployeeId, status])
+  @@index([companyId, assigneeUserId])
+  @@index([companyId, branchId])
+  @@index([companyId, departmentId])
+  @@index([companyId, createdAt])
+}
+
+/// Append-only history of a task: assignment, status changes, submissions,
+/// review decisions and comments.
+model TaskEvent {
+  id           String          @id @default(cuid())
+  companyId    String
+  taskId       String
+  task         Task            @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  type         TaskEventType
+  actorUserId  String?
+  fromStatus   TaskStatus?
+  toStatus     TaskStatus?
+  comment      String?
+  /// File sent with a submission or comment.
+  attachmentId String?         @unique
+  attachment   FileAttachment? @relation(fields: [attachmentId], references: [id], onDelete: SetNull)
+  createdAt    DateTime        @default(now())
+
+  @@index([taskId, createdAt])
+  @@index([companyId, createdAt])
 }

@@ -630,5 +630,64 @@
   },
   "errorOfflineTooOld": "البصمة اتأخرت أكتر من 24 ساعة. اطلب تعديل حضور من المدير.",
   "errorOfflineOutOfOrder": "اتسجلت بصمة بعدها خلاص. اطلب تعديل حضور لو محتاج.",
-  "errorOfflineTimeInvalid": "ساعة الموبايل مش مظبوطة. ظبط الوقت التلقائي وحاول تاني."
+  "errorOfflineTimeInvalid": "ساعة الموبايل مش مظبوطة. ظبط الوقت التلقائي وحاول تاني.",
+  "myTasksTitle": "مهامي",
+  "myTasksEmpty": "مفيش مهام مفتوحة دلوقتي.",
+  "myTasksClosed": "خلصت أو اتلغت مؤخراً",
+  "taskDetailTitle": "المهمة",
+  "taskStatus_ASSIGNED": "جديدة",
+  "taskStatus_IN_PROGRESS": "شغّال عليها",
+  "taskStatus_SUBMITTED": "مستنية مراجعة",
+  "taskStatus_CHANGES_REQUESTED": "مطلوب تعديل",
+  "taskStatus_COMPLETED": "خلصت",
+  "taskStatus_CANCELLED": "اتلغت",
+  "taskPriority_LOW": "منخفضة",
+  "taskPriority_MEDIUM": "عادية",
+  "taskPriority_HIGH": "عالية",
+  "taskPriority_URGENT": "عاجلة",
+  "taskEvent_CREATED": "أسند المهمة",
+  "taskEvent_STARTED": "بدأ الشغل",
+  "taskEvent_SUBMITTED": "بعتها للمراجعة",
+  "taskEvent_APPROVED": "اعتمدها كخلصانة",
+  "taskEvent_CHANGES_REQUESTED": "طلب تعديل",
+  "taskEvent_CANCELLED": "لغى المهمة",
+  "taskEvent_COMMENTED": "علّق",
+  "taskEvent_REMINDED": "تذكير بالموعد",
+  "taskOverdue": "متأخرة",
+  "taskNoDue": "من غير موعد",
+  "taskDueOn": "مطلوبة قبل {when}",
+  "@taskDueOn": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "taskAssignedBy": "أسندها: {name}",
+  "@taskAssignedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "taskStart": "ابدأ",
+  "taskCompletionNote": "إيه اللي اتعمل؟",
+  "taskCompletionHint": "اكتب باختصار اللي خلّصته",
+  "taskProof": "صورة أو ملف يثبت الشغل (اختياري)",
+  "taskSubmit": "ابعت للمراجعة",
+  "taskWaitingReview": "بعتّها للمراجعة، مستنيين رد المدير.",
+  "taskComment": "تعليق",
+  "taskPostComment": "إضافة تعليق",
+  "taskHistory": "السجل",
+  "taskYou": "إنت",
+  "taskSystem": "النظام",
+  "taskErrCommentRequired": "اكتب إيه اللي اتعمل.",
+  "taskErrChanged": "المهمة اتغيّرت. حدّث الصفحة.",
+  "taskErrNotFound": "المهمة مش موجودة.",
+  "update_TASK_ASSIGNED": "مهمة جديدة ليك",
+  "update_TASK_DUE_SOON": "موعد مهمة قرب",
+  "update_TASK_APPROVED": "مهمتك اتعمدت",
+  "update_TASK_CHANGES_REQUESTED": "مطلوب تعديل على مهمة",
+  "update_TASK_CANCELLED": "مهمة اتلغت"
 }

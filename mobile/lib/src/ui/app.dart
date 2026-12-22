@@ -12,6 +12,7 @@ import 'home_screen.dart';
 import 'closing_screens.dart';
 import 'manager_screens.dart';
 import 'my_documents_screen.dart';
+import 'tasks_screen.dart';
 import 'salary_screen.dart';
 import '../api/staff_extras.dart';
 import 'login_screen.dart';
@@ -282,6 +283,14 @@ class MoreScreen extends StatelessWidget {
               ],
             );
           },
+        ),
+        item(
+          const Key('more.tasks'),
+          Icons.task_alt,
+          l.myTasksTitle,
+          () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const MyTasksScreen()),
+          ),
         ),
         item(
           const Key('more.salary'),
