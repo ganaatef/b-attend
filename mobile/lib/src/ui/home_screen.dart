@@ -150,7 +150,8 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     if (mounted) {
       setState(() {
-        _zone = _ZoneState.checking;
+        // Known to be inside a moment ago: the button stays while we look again.
+        if (_zone != _ZoneState.inside) _zone = _ZoneState.checking;
         _zoneError = null;
       });
     }
@@ -299,9 +300,14 @@ class _HomeScreenState extends State<HomeScreen> {
         _stage = null;
         _lastResult = result;
       });
+      // The page behind the sheet moves on to the next action meanwhile.
+      final refreshed = _refresh();
       final requestMission = await showClockResult(context, result);
-      if (requestMission && mounted) await _requestMission();
-      if (mounted) await _refresh();
+      if (requestMission && mounted) {
+        await _requestMission();
+        if (mounted) await _refresh();
+      }
+      await refreshed;
     } on ClockQueuedOffline catch (queued) {
       if (!mounted) return;
       final left = (await scope.clock.offline?.pending())?.length ?? 1;
@@ -635,7 +641,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: stageText == null
                     ? const SizedBox(width: double.infinity)
                     : Padding(
-                        padding: const EdgeInsets.only(top: Gap.m),
+                        padding: const EdgeInsets.only(bottom: Gap.l),
                         child: Semantics(
                           liveRegion: true,
                           child: Text(

@@ -191,12 +191,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String resultClockIn(String time) {
-    return 'الحضور المطلوب: $time';
+    return 'حضور الساعة $time';
   }
 
   @override
   String resultClockOut(String time) {
-    return 'الانصراف المطلوب: $time';
+    return 'انصراف الساعة $time';
   }
 
   @override
