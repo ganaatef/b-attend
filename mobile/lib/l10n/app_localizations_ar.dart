@@ -3529,6 +3529,137 @@ class AppLocalizationsAr extends AppLocalizations {
       'سجّل الموظف حضورًا في أيام من الإجازة. حدّث الطلبات وراجعها.';
 
   @override
+  String get reminderHalfHour => 'نصف ساعة';
+
+  @override
+  String get reminderHour => 'ساعة';
+
+  @override
+  String get reminderHourAndHalf => 'ساعة ونصف';
+
+  @override
+  String get reminderTwoHours => 'ساعتان';
+
+  @override
+  String get reminderOff => 'إيقاف';
+
+  @override
+  String get reminderAtTime => 'في الموعد';
+
+  @override
+  String reminderShiftTitle(String left) {
+    return 'يتبقى $left على بداية عملك';
+  }
+
+  @override
+  String reminderShiftBody(String time) {
+    return 'الوردية تبدأ $time';
+  }
+
+  @override
+  String reminderNow(String time) {
+    return 'حان الموعد: $time';
+  }
+
+  @override
+  String reminderLeft(String left, String time) {
+    return 'يتبقى $left، الموعد $time';
+  }
+
+  @override
+  String get notebookTitle => 'المفكرة والتنبيهات';
+
+  @override
+  String get notebookAdd => 'إضافة';
+
+  @override
+  String get notebookShift => 'التنبيه قبل الوردية';
+
+  @override
+  String get notebookShiftHint =>
+      'يبدأ التنبيه قبل الموعد بالمدة المختارة، ثم يتكرر كل نصف ساعة حتى تسجّل حضورك.';
+
+  @override
+  String get notebookShiftOff => 'لن يصلك تنبيه قبل الوردية.';
+
+  @override
+  String get notebookNoShifts =>
+      'ليس لديك جدول ورديات حاليًا. يمكنك تحديد مواعيد عملك بنفسك.';
+
+  @override
+  String get notebookWorkTimes => 'تحديد مواعيد عملي';
+
+  @override
+  String get notebookWorkText => 'موعد العمل';
+
+  @override
+  String get notebookClockOut => 'التذكير بتسجيل الانصراف';
+
+  @override
+  String get notebookMine => 'مفكرتي';
+
+  @override
+  String get notebookEmpty =>
+      'لا توجد ملاحظات بعد. أضف ملاحظة، أو موعدًا مع تنبيه.';
+
+  @override
+  String get notebookPrivate =>
+      'المفكرة محفوظة على هذا الهاتف فقط، ولا تظهر لمديرك أو لشركتك.';
+
+  @override
+  String get notebookExact =>
+      'اسمح بالتنبيه في الموعد المحدد. دون هذا الإذن قد يتأخر التنبيه.';
+
+  @override
+  String get notebookItem => 'ملاحظة';
+
+  @override
+  String get notebookText => 'اكتب الملاحظة أو الموعد';
+
+  @override
+  String get notebookAlert => 'تنبيه';
+
+  @override
+  String get notebookOnce => 'مرة واحدة';
+
+  @override
+  String get notebookWeekly => 'أسبوعيًا';
+
+  @override
+  String get notebookEveryDay => 'يوميًا';
+
+  @override
+  String get notebookLead => 'بداية التنبيه';
+
+  @override
+  String get notebookLeadHint =>
+      'عند اختيار مدة قبل الموعد، يتكرر التنبيه كل نصف ساعة حتى الموعد.';
+
+  @override
+  String get notebookDelete => 'حذف';
+
+  @override
+  String get notebookDeleted => 'تم الحذف';
+
+  @override
+  String get notebookUndo => 'تراجع';
+
+  @override
+  String get notebookErrText => 'اكتب الملاحظة أولًا.';
+
+  @override
+  String get notebookErrDays => 'اختر يومًا واحدًا على الأقل.';
+
+  @override
+  String get notebookErrPast => 'هذا الموعد مضى. اختر موعدًا قادمًا.';
+
+  @override
+  String get clockOutReminderTitle => 'هل انتهى عملك اليوم؟';
+
+  @override
+  String get clockOutReminderBody => 'لا تنسَ تسجيل الانصراف من التطبيق.';
+
+  @override
   String homeWorked(String time) {
     return 'مدة العمل: $time';
   }

@@ -24,6 +24,6 @@ export function whatsappLink(phone: string | null | undefined, text: string): st
 export function signInInstructions(params: { companyName: string; employeeName: string; phone: string; appUrl: string; arabic: boolean }) {
   const { companyName, employeeName, phone, appUrl, arabic } = params;
   return arabic
-    ? `أهلاً ${employeeName} 👋\nاتعملك حساب على B-Attend في ${companyName} لتسجيل الحضور والانصراف.\nادخل برقم موبايلك: ${phone}\nمن تطبيق الموظف أو من هنا: ${appUrl}/login\nالباسورد المؤقت هيوصلك مني بشكل منفصل، وهتغيّره أول ما تدخل.`
+    ? `أهلاً ${employeeName} 👋\nتم إنشاء حسابك على B-Attend في ${companyName} لتسجيل الحضور والانصراف.\nادخل برقم هاتفك: ${phone}\nمن تطبيق الموظفين أو من هنا: ${appUrl}/login\nستصلك كلمة المرور المؤقتة مني بشكل منفصل، وتغيّرها عند أول دخول.`
     : `Hi ${employeeName} 👋\nYou now have a B-Attend account at ${companyName} for clocking in and out.\nSign in with your mobile number: ${phone}\nIn the staff app or here: ${appUrl}/login\nI'll give you the temporary password separately; you'll change it when you sign in.`;
 }

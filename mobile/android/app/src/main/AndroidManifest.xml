@@ -14,6 +14,10 @@
         android:name="android.permission.FOREGROUND_SERVICE_LOCATION"
         tools:node="remove" />
 
+    <!-- Reminders before a shift and from the employee's notebook. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <uses-feature
         android:name="android.hardware.location.gps"
         android:required="false" />
@@ -49,6 +53,16 @@
         <service
             android:name="com.baseflow.geolocator.GeolocatorLocationService"
             tools:node="remove" />
+
+        <!-- Reminders the phone keeps for itself; set again after a restart. -->
+        <receiver
+            android:name=".ReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- How a push looks when it arrives with the app closed. -->
         <meta-data

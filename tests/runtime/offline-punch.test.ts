@@ -81,7 +81,7 @@ describe("offline punches", () => {
     const punch = await db.punch.findUniqueOrThrow({ where: { id: body.id } });
     expect(punch.timestamp.toISOString()).toBe(capturedAt.toISOString());
     const review = await db.approvalRequest.findFirstOrThrow({ where: { relatedPunchId: punch.id } });
-    expect(review.reason).toContain("أوفلاين");
+    expect(review.reason).toContain("دون اتصال");
     // Sending the same queued punch again (retry after a dropped reply) is a replay, not a second punch.
     const again = await clock("CLOCK_IN", capturedAt, key);
     expect((await again.json()).idempotentReplay).toBe(true);

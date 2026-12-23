@@ -18,6 +18,7 @@ import 'src/device_identity.dart';
 import 'src/locale_controller.dart';
 import 'src/api/staff_extras.dart';
 import 'src/push/push_service.dart';
+import 'src/reminders/reminders.dart';
 import 'src/ui/app.dart';
 
 Future<void> main() async {
@@ -53,7 +54,10 @@ Future<void> main() async {
 
   await Future.wait([auth.restore(), saved.load()]);
   auth.addListener(() {
-    if (auth.status == AuthStatus.signedOut) unawaited(saved.clear());
+    if (auth.status == AuthStatus.signedOut) {
+      unawaited(saved.clear());
+      unawaited(Reminders.instance.close());
+    }
   });
 
   // Push notifications: only in builds that carry Firebase options.

@@ -467,7 +467,7 @@ void main() {
       expect(find.text('3 أيام'), findsOneWidget);
       expect(
         find.text(
-          '${formatDate('ar', DateTime(2026, 12, 22))} → '
+          '${formatDate('ar', DateTime(2026, 12, 22))} – '
           '${formatDate('ar', DateTime(2026, 12, 24))}',
         ),
         findsOneWidget,

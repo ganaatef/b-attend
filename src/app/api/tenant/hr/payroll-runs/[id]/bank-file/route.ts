@@ -52,7 +52,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     })),
   });
   await logTenantEvent({ companyId, actorId: session.sub, actorEmail: session.email, action: "PAYROLL_EXPORTED", entityType: "PayrollRun", entityId: run.id, reason: "Salary payment (bank transfer) file" });
-  const name = `${locale === "ar" ? "صرف-المرتبات" : "salary-payments"}-${run.year}-${String(run.month).padStart(2, "0")}.xlsx`;
+  const name = `${locale === "ar" ? "صرف-الرواتب" : "salary-payments"}-${run.year}-${String(run.month).padStart(2, "0")}.xlsx`;
   return new NextResponse(new Uint8Array(file), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

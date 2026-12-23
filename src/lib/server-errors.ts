@@ -5,26 +5,26 @@
  */
 const SERVER_ERRORS_AR: Record<string, string> = {
   "An unexpected error occurred. Please try again.": "حدث خطأ غير متوقع. حاول مرة أخرى.",
-  "Approved payroll runs cannot change. Reopen the run first.": "المسير معتمد وأرقامه ثابتة. رجّعه مسودة الأول لو محتاج تعدّله.",
-  "Decide the pending adjustments before approving": "فيه تعديلات لسه مستنية قرار. وافق عليها أو ارفضها قبل اعتماد المسير.",
-  "Set the missing clock-outs of daily and hourly staff before approving": "فيه موظفين باليومية أو بالساعة ناقصهم انصراف. حدّد مشيوا الساعة كام قبل اعتماد المسير.",
-  "Attendance changed after the calculation. Recalculate before approving": "الحضور اتغيّر بعد آخر حساب. أعد حساب المسير قبل الاعتماد.",
-  "The employee clocked in during this leave": "الموظف سجّل حضور في أيام من الإجازة دي. راجع الأيام وأكّد الأول.",
-  "Request is no longer pending": "حد تاني خد قرار في الطلب ده خلاص.",
+  "Approved payroll runs cannot change. Reopen the run first.": "المسير معتمد وأرقامه ثابتة. أعده إلى مسودة أولًا لتعديله.",
+  "Decide the pending adjustments before approving": "توجد تعديلات في انتظار القرار. وافق عليها أو ارفضها قبل اعتماد المسير.",
+  "Set the missing clock-outs of daily and hourly staff before approving": "يوجد موظفون بأجر يومي أو بالساعة دون تسجيل انصراف. حدّد وقت انصرافهم قبل اعتماد المسير.",
+  "Attendance changed after the calculation. Recalculate before approving": "تغيّر الحضور بعد آخر حساب. أعد حساب المسير قبل الاعتماد.",
+  "The employee clocked in during this leave": "سجّل الموظف حضورًا في أيام من هذه الإجازة. راجع الأيام وأكّد أولًا.",
+  "Request is no longer pending": "سبق اتخاذ قرار في هذا الطلب.",
   "Permission denied": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
   "Employee not found": "الموظف غير موجود.",
   "Employee not found or inactive": "الموظف غير موجود أو غير نشط.",
-  "Kiosk device is not authorized for this branch.": "الجهاز ده مش مسجّل للفرع ده أو متوقف. راجع صفحة «أجهزة الحضور».",
-  "Invalid employee code or PIN.": "كود الموظف أو الرقم السري غلط.",
-  "Already clocked in. Clock out first.": "إنت مسجّل حضور خلاص. سجّل انصراف الأول.",
-  "Cannot clock out without clocking in first.": "مينفعش تسجّل انصراف قبل ما تسجّل حضور.",
-  "Employee not found. Check code/PIN.": "الموظف مش موجود. راجع الكود والرقم السري.",
-  "This device is registered to another employee": "الجهاز ده مسجّل لموظف تاني. سجّل من موبايلك إنت.",
-  "This isn't your registered phone. Your manager has to approve it first": "ده مش موبايلك المسجّل. مديرك لازم يوافق عليه الأول.",
-  "Clock in from your registered phone": "سجّل من موبايلك المسجّل على تطبيق B-Attend.",
-  "You are suspended during the investigation, with full pay": "إنت موقوف مؤقتًا لحد ما التحقيق يخلص، وبأجر كامل.",
-  "Employee is not active": "الموظف ده مش نشط.",
-  "Employee has no assigned branch": "الموظف ده مش متسجّل على فرع.",
+  "Kiosk device is not authorized for this branch.": "هذا الجهاز غير مسجّل لهذا الفرع أو متوقف. راجع صفحة «أجهزة الحضور».",
+  "Invalid employee code or PIN.": "كود الموظف أو الرقم السري غير صحيح.",
+  "Already clocked in. Clock out first.": "حضورك مسجّل بالفعل. سجّل الانصراف أولًا.",
+  "Cannot clock out without clocking in first.": "يجب تسجيل الحضور قبل الانصراف.",
+  "Employee not found. Check code/PIN.": "الموظف غير موجود. راجع الكود والرقم السري.",
+  "This device is registered to another employee": "هذا الجهاز مسجّل باسم موظف آخر. سجّل من هاتفك.",
+  "This isn't your registered phone. Your manager has to approve it first": "هذا ليس هاتفك المسجّل. يلزم أن يوافق عليه مديرك أولًا.",
+  "Clock in from your registered phone": "سجّل من هاتفك المسجّل على تطبيق B-Attend.",
+  "You are suspended during the investigation, with full pay": "أنت موقوف مؤقتًا بأجر كامل حتى انتهاء التحقيق.",
+  "Employee is not active": "هذا الموظف غير نشط.",
+  "Employee has no assigned branch": "هذا الموظف غير مرتبط بفرع.",
   "Branch not found": "الفرع غير موجود.",
   "Branch not found or does not belong to your company": "الفرع غير موجود أو لا يتبع شركتك.",
   "Department not found": "القسم غير موجود.",
@@ -51,22 +51,22 @@ const SERVER_ERRORS_AR: Record<string, string> = {
   "This leave overlaps another pending or approved leave": "هذه الإجازة تتداخل مع إجازة أخرى معلّقة أو معتمدة.",
   "Not enough leave balance": "رصيد الإجازات غير كافٍ.",
   "Every day of this leave is a public holiday": "كل أيام هذه الإجازة عطلات رسمية، فلا تحتاج إلى طلب إجازة.",
-  "This leave type needs a supporting document (for sick leave, the medical certificate)": "نوع الإجازة ده محتاج مستند. للإجازة المرضية ارفع الشهادة المرضية.",
-  "Please attach the document": "من فضلك ارفع المستند.",
-  "The file is larger than 4 MB": "الملف أكبر من ٤ ميجا.",
-  "Only photos (JPG, PNG, HEIC) or PDF files are accepted": "مقبول صور (JPG أو PNG أو HEIC) أو ملف PDF بس.",
+  "This leave type needs a supporting document (for sick leave, the medical certificate)": "هذا النوع من الإجازات يتطلب مستندًا. للإجازة المرضية، ارفع الشهادة المرضية.",
+  "Please attach the document": "أرفق المستند.",
+  "The file is larger than 4 MB": "حجم الملف أكبر من ٤ ميجابايت.",
+  "Only photos (JPG, PNG, HEIC) or PDF files are accepted": "المسموح صور (JPG أو PNG أو HEIC) أو ملف PDF فقط.",
   "This date is the employee's weekly day off": "هذا اليوم إجازة أسبوعية للموظف.",
-  "Clocking in on a day off isn't allowed for your department": "تسجيل الحضور في يوم الإجازة مش مسموح لقسمك.",
-  "Hire date is required": "اكتب تاريخ التعيين. المرتب بيتحسب من اليوم ده.",
-  "Hire date is not a valid date": "تاريخ التعيين مش صح. اختاره من التقويم.",
+  "Clocking in on a day off isn't allowed for your department": "تسجيل الحضور في يوم الراحة غير متاح لقسمك.",
+  "Hire date is required": "اكتب تاريخ التعيين. يُحتسب الراتب من هذا اليوم.",
+  "Hire date is not a valid date": "تاريخ التعيين غير صحيح. اختره من التقويم.",
   "Employee name is required": "اكتب اسم الموظف.",
   "Choose the branch": "اختر الفرع.",
   "Branch name is required": "اكتب اسم الفرع.",
   "Branch code is required": "اكتب كود للفرع، مثلاً NC أو 01.",
-  "Branch code already exists": "كود الفرع ده مستخدم قبل كده (ممكن في فرع محذوف). اكتب كود تاني.",
+  "Branch code already exists": "كود الفرع مستخدم من قبل (ربما في فرع محذوف). اكتب كودًا آخر.",
   "Enter at least one department": "اكتب اسم قسم واحد على الأقل.",
   "Policy name is required": "اكتب اسم سياسة الوردية.",
-  "Overtime must start before the longest shift ends": "الإضافي لازم يبدأ قبل نهاية أطول وردية مسموحة.",
+  "Overtime must start before the longest shift ends": "يجب أن يبدأ الوقت الإضافي قبل نهاية أطول وردية مسموحة.",
   "Request is not pending": "الطلب لم يعد معلّقًا.",
   "Only pending requests can be cancelled": "يمكن إلغاء الطلبات المعلّقة فقط.",
   "No employee profile linked to your account": "لا يوجد ملف موظف مرتبط بحسابك.",
@@ -89,12 +89,12 @@ export function localizeServerError(error: string | null | undefined, locale: st
   if (!locale?.toLowerCase().startsWith("ar") || HAS_ARABIC.test(error)) return error;
   if (SERVER_ERRORS_AR[error]) return SERVER_ERRORS_AR[error];
   const hours = /^Daily working hours must be between 30 minutes and (\d+) hours$/.exec(error);
-  if (hours) return `ساعات العمل اليومية لازم تكون بين نص ساعة و${hours[1]} ساعة. الحد ده بيتغيّر من إعدادات الشركة.`;
+  if (hours) return `يجب أن تكون ساعات العمل اليومية بين نصف ساعة و${hours[1]} ساعة. يمكن تغيير هذا الحد من إعدادات الشركة.`;
   const missing = /^(\d+) employee\(s\) have no payroll profile/.exec(error);
-  if (missing) return `${missing[1]} موظف ملهمش ملف رواتب. اعمل ملفاتهم الأول وبعدها ولّد المسير.`;
+  if (missing) return `${missing[1]} موظف دون ملف رواتب. أنشئ ملفاتهم أولًا ثم أنشئ المسير.`;
   const exists = /^A payroll run for (\d+)\/(\d+) already exists/.exec(error);
-  if (exists) return `فيه مسير لشهر ${exists[1]}/${exists[2]} موجود بالفعل. الغيه الأول لو عايز تعمل واحد جديد.`;
-  if (error.startsWith("Seat limit reached")) return "وصلت لعدد الموظفين المدفوع. صاحب الشركة يقدر يزوّد العدد من صفحة الاشتراك.";
+  if (exists) return `يوجد مسير لشهر ${exists[1]}/${exists[2]} بالفعل. ألغه أولًا لإنشاء مسير جديد.`;
+  if (error.startsWith("Seat limit reached")) return "وصلت إلى عدد الموظفين المدفوع. يمكن لصاحب الشركة زيادة العدد من صفحة الاشتراك.";
   if (error.startsWith("Plan limit reached")) return "وصلت إلى الحد الأقصى المسموح به في باقتك.";
   return GENERIC_AR;
 }

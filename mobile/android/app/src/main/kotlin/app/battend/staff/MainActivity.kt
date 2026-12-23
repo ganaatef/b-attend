@@ -13,6 +13,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         createUpdatesChannel()
+        ReminderReceiver.attach(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         PlayIntegrityChannel(applicationContext).attach(flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.battend.staff/device")
             .setMethodCallHandler { call, result ->

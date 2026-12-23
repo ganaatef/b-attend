@@ -327,7 +327,7 @@ export async function POST(request: NextRequest) {
     ...(capturedAt ? { offline: { capturedAt: capturedAt.toISOString(), syncedAt: serverNow.toISOString() } } : {}),
   });
   const offlineReason = capturedAt
-    ? `بصمة أوفلاين: اتسجلت على الموبايل ${formatTenantTime(capturedAt, clock.timeZone, "ar-EG")} واتبعتت ${formatTenantTime(serverNow, clock.timeZone, "ar-EG")}`
+    ? `بصمة دون اتصال: سُجّلت على الهاتف ${formatTenantTime(capturedAt, clock.timeZone, "ar-EG")} وأُرسلت ${formatTenantTime(serverNow, clock.timeZone, "ar-EG")}`
     : null;
   const userAgent = request.headers.get("user-agent")?.slice(0, 500) ?? "B-Attend Staff";
 
@@ -393,7 +393,7 @@ export async function POST(request: NextRequest) {
             date: dayKey,
             type: insideGeofence ? "ATTENDANCE_ADJUSTMENT" : "OUTSIDE_GEOFENCE",
             reason: offlineReason
-              ? `${offlineReason}${insideGeofence ? "" : ` — برّه منطقة الشغل (${Math.round(distanceMeters)}م)`}`
+              ? `${offlineReason}${insideGeofence ? "" : ` — خارج نطاق العمل (${Math.round(distanceMeters)}م)`}`
               : insideGeofence
               ? `Attendance Trust Engine review (${trust.riskLevel}, ${trust.score}/100)`
               : `Outside geofence (${Math.round(distanceMeters)}m) — Trust ${trust.score}/100`,

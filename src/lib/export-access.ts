@@ -15,13 +15,13 @@ export type ExportErrorCode = "UNAUTHORIZED" | "FORBIDDEN" | "PLAN" | "SUBSCRIPT
 
 const STATUS: Record<ExportErrorCode, number> = { UNAUTHORIZED: 401, FORBIDDEN: 403, PLAN: 403, SUBSCRIPTION: 403, NOT_FOUND: 404, RUN_NOT_APPROVED: 409 };
 const TEXT: Record<ExportErrorCode, { ar: [string, string]; en: [string, string] }> = {
-  UNAUTHORIZED: { ar: ["سجّل دخولك الأول", "انتهت الجلسة. سجّل الدخول ونزّل الملف تاني."], en: ["Sign in first", "Your session ended. Sign in and download the file again."] },
-  FORBIDDEN: { ar: ["مش مسموح لك بالملف ده", "اطلب الصلاحية من صاحب الشركة أو مسؤول الموارد البشرية."], en: ["You can't open this file", "Ask the company owner or HR for access."] },
-  PLAN: { ar: ["الملف ده مش في باقتك", "تصدير إكسل متاح في باقة أعلى. راجع صفحة الاشتراك."], en: ["Not in your plan", "Excel export is in a higher plan. See the billing page."] },
+  UNAUTHORIZED: { ar: ["سجّل الدخول أولًا", "انتهت الجلسة. سجّل الدخول ثم نزّل الملف مرة أخرى."], en: ["Sign in first", "Your session ended. Sign in and download the file again."] },
+  FORBIDDEN: { ar: ["ليست لديك صلاحية لهذا الملف", "اطلب الصلاحية من صاحب الشركة أو مسؤول الموارد البشرية."], en: ["You can't open this file", "Ask the company owner or HR for access."] },
+  PLAN: { ar: ["هذا الملف غير متاح في باقتك", "تصدير إكسل متاح في باقة أعلى. راجع صفحة الاشتراك."], en: ["Not in your plan", "Excel export is in a higher plan. See the billing page."] },
   SUBSCRIPTION: { ar: ["الاشتراك متوقف", "الفترة التجريبية أو الاشتراك انتهى. جدّده من صفحة الاشتراك وبعدها نزّل الملف."], en: ["Your subscription has ended", "Renew from the billing page, then download the file."] },
-  NOT_FOUND: { ar: ["الملف مش موجود", "يمكن يكون اتمسح أو الرابط قديم."], en: ["Not found", "It may have been deleted, or the link is old."] },
+  NOT_FOUND: { ar: ["الملف غير موجود", "ربما حُذف الملف أو أن الرابط قديم."], en: ["Not found", "It may have been deleted, or the link is old."] },
   RUN_NOT_APPROVED: {
-    ar: ["المسير لسه متعمدش", "ملف صرف المرتبات بيطلع بعد اعتماد المسير. افتح المسير، حوّله للمراجعة، وبعدها اعتمده."],
+    ar: ["المسير غير معتمد بعد", "يصدر ملف صرف الرواتب بعد اعتماد المسير. افتح المسير، وحوّله للمراجعة، ثم اعتمده."],
     en: ["This payroll isn't approved yet", "The payment file is available after approval. Open the run, move it to review, then approve it."],
   },
 };
@@ -33,7 +33,7 @@ export function exportError(request: NextRequest, code: ExportErrorCode) {
   const [title, body] = TEXT[code][en ? "en" : "ar"];
   const html = `<!doctype html><html lang="${en ? "en" : "ar"}" dir="${en ? "ltr" : "rtl"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.7 system-ui,"Segoe UI",Tahoma,sans-serif;background:#f3f4f3;color:#17191a}main{max-width:26rem;padding:2rem}h1{font-size:1.5rem;margin:0 0 .5rem}p{margin:0 0 1.5rem;color:#4c5557}a{display:inline-block;padding:.7rem 1.4rem;border-radius:8px;background:#17191a;color:#fff;text-decoration:none}</style>
-<main><h1>${title}</h1><p>${body}</p><a href="javascript:history.length>1?history.back():window.close()">${en ? "Go back" : "ارجع"}</a></main></html>`;
+<main><h1>${title}</h1><p>${body}</p><a href="javascript:history.length>1?history.back():window.close()">${en ? "Go back" : "رجوع"}</a></main></html>`;
   return new NextResponse(html, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
 

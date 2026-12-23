@@ -3526,6 +3526,137 @@ class AppLocalizationsEn extends AppLocalizations {
       'They clocked in during this leave. Refresh and review it.';
 
   @override
+  String get reminderHalfHour => '30 minutes';
+
+  @override
+  String get reminderHour => '1 hour';
+
+  @override
+  String get reminderHourAndHalf => '1 hour 30 minutes';
+
+  @override
+  String get reminderTwoHours => '2 hours';
+
+  @override
+  String get reminderOff => 'Off';
+
+  @override
+  String get reminderAtTime => 'On time';
+
+  @override
+  String reminderShiftTitle(String left) {
+    return '$left until you start work';
+  }
+
+  @override
+  String reminderShiftBody(String time) {
+    return 'Your shift starts at $time';
+  }
+
+  @override
+  String reminderNow(String time) {
+    return 'Now: $time';
+  }
+
+  @override
+  String reminderLeft(String left, String time) {
+    return '$left to go, at $time';
+  }
+
+  @override
+  String get notebookTitle => 'Notebook and reminders';
+
+  @override
+  String get notebookAdd => 'Add';
+
+  @override
+  String get notebookShift => 'Before a shift';
+
+  @override
+  String get notebookShiftHint =>
+      'Alerts start this long before the shift, then repeat every half hour until you clock in.';
+
+  @override
+  String get notebookShiftOff => 'No alerts before a shift.';
+
+  @override
+  String get notebookNoShifts =>
+      'You have no scheduled shifts now. You can set your own work times.';
+
+  @override
+  String get notebookWorkTimes => 'Set my work times';
+
+  @override
+  String get notebookWorkText => 'Work';
+
+  @override
+  String get notebookClockOut => 'Remind me to clock out';
+
+  @override
+  String get notebookMine => 'My notebook';
+
+  @override
+  String get notebookEmpty =>
+      'Nothing here yet. Add a note, or a time with an alert.';
+
+  @override
+  String get notebookPrivate =>
+      'Your notebook stays on this phone. Your manager and company cannot see it.';
+
+  @override
+  String get notebookExact =>
+      'Allow alerts at the exact time. Without this they may be late.';
+
+  @override
+  String get notebookItem => 'Note';
+
+  @override
+  String get notebookText => 'Your note or appointment';
+
+  @override
+  String get notebookAlert => 'Alert me';
+
+  @override
+  String get notebookOnce => 'Once';
+
+  @override
+  String get notebookWeekly => 'Weekly';
+
+  @override
+  String get notebookEveryDay => 'Every day';
+
+  @override
+  String get notebookLead => 'Start alerting';
+
+  @override
+  String get notebookLeadHint =>
+      'When you pick a time ahead, it repeats every half hour until then.';
+
+  @override
+  String get notebookDelete => 'Delete';
+
+  @override
+  String get notebookDeleted => 'Deleted';
+
+  @override
+  String get notebookUndo => 'Undo';
+
+  @override
+  String get notebookErrText => 'Write the note first.';
+
+  @override
+  String get notebookErrDays => 'Pick at least one day.';
+
+  @override
+  String get notebookErrPast => 'That time has passed. Pick a later one.';
+
+  @override
+  String get clockOutReminderTitle => 'Finished for today?';
+
+  @override
+  String get clockOutReminderBody => 'Don\'t forget to clock out in the app.';
+
+  @override
   String homeWorked(String time) {
     return 'Worked: $time';
   }

@@ -8,6 +8,7 @@ import 'month_tracker.dart';
 import '../api/models.dart';
 import '../clock/clock_service.dart';
 import '../clock/location_service.dart';
+import '../reminders/reminders.dart';
 import '../api/api_client.dart';
 import '../api/saved_answers.dart';
 import 'app_scope.dart';
@@ -362,12 +363,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       await _syncQueued();
     }
     if (!mounted) throw StateError('disposed');
+    var scheduleKnown = true;
     final results = await Future.wait<Object?>([
       _dashboard(),
       api.schedule().then<List<ScheduleDay>>(
         (value) => value,
         onError: (Object error) {
           if (error is ApiException && error.isNetworkError) {
+            scheduleKnown = false;
             return const <ScheduleDay>[];
           }
           throw error;
@@ -409,11 +412,40 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (!saved || _loads < 2 && _zones.isEmpty) {
       unawaited(_checkZone(dashboard.clockZones, quiet: true));
     }
+    // Without internet the schedule is unknown: the reminders already set stay.
+    if (!saved && !offline && scheduleKnown && mounted) {
+      unawaited(_remind(dashboard, schedule));
+    }
     if (!saved && !offline) {
       unawaited(_checkMissingOut());
       unawaited(clock.prepare());
     }
     return HomeData(dashboard, upcoming, missions, tasks);
+  }
+
+  /// Hands the coming shifts and the current punch to the phone's reminders.
+  Future<void> _remind(Dashboard dashboard, List<ScheduleDay> schedule) async {
+    final reminders = Reminders.instance;
+    final locale = Localizations.localeOf(context);
+    await reminders.open(AppScope.of(context).auth.userId);
+    final last = dashboard.lastPunch;
+    await reminders.updateWork(
+      shifts: [
+        for (final day in schedule)
+          if (day.expectedStart != null &&
+              (day.status == null || day.status == 'SCHEDULED'))
+            WorkShift(
+              start: day.expectedStart!.toLocal(),
+              end: day.expectedEnd?.toLocal(),
+              branch: day.branchName,
+            ),
+      ],
+      onTheClock: dashboard.nextAction == PunchType.clockOut,
+      clockedInAt: last?.type == PunchType.clockIn
+          ? last?.timestamp?.toLocal()
+          : null,
+      locale: locale,
+    );
   }
 
   Future<void> _refresh() async {

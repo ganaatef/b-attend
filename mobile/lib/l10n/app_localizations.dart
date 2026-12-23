@@ -6155,6 +6155,240 @@ abstract class AppLocalizations {
   /// **'They clocked in during this leave. Refresh and review it.'**
   String get errWorkedDuringLeave;
 
+  /// No description provided for @reminderHalfHour.
+  ///
+  /// In en, this message translates to:
+  /// **'30 minutes'**
+  String get reminderHalfHour;
+
+  /// No description provided for @reminderHour.
+  ///
+  /// In en, this message translates to:
+  /// **'1 hour'**
+  String get reminderHour;
+
+  /// No description provided for @reminderHourAndHalf.
+  ///
+  /// In en, this message translates to:
+  /// **'1 hour 30 minutes'**
+  String get reminderHourAndHalf;
+
+  /// No description provided for @reminderTwoHours.
+  ///
+  /// In en, this message translates to:
+  /// **'2 hours'**
+  String get reminderTwoHours;
+
+  /// No description provided for @reminderOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get reminderOff;
+
+  /// No description provided for @reminderAtTime.
+  ///
+  /// In en, this message translates to:
+  /// **'On time'**
+  String get reminderAtTime;
+
+  /// No description provided for @reminderShiftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} until you start work'**
+  String reminderShiftTitle(String left);
+
+  /// No description provided for @reminderShiftBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your shift starts at {time}'**
+  String reminderShiftBody(String time);
+
+  /// No description provided for @reminderNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now: {time}'**
+  String reminderNow(String time);
+
+  /// No description provided for @reminderLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} to go, at {time}'**
+  String reminderLeft(String left, String time);
+
+  /// No description provided for @notebookTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebook and reminders'**
+  String get notebookTitle;
+
+  /// No description provided for @notebookAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get notebookAdd;
+
+  /// No description provided for @notebookShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Before a shift'**
+  String get notebookShift;
+
+  /// No description provided for @notebookShiftHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts start this long before the shift, then repeat every half hour until you clock in.'**
+  String get notebookShiftHint;
+
+  /// No description provided for @notebookShiftOff.
+  ///
+  /// In en, this message translates to:
+  /// **'No alerts before a shift.'**
+  String get notebookShiftOff;
+
+  /// No description provided for @notebookNoShifts.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no scheduled shifts now. You can set your own work times.'**
+  String get notebookNoShifts;
+
+  /// No description provided for @notebookWorkTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Set my work times'**
+  String get notebookWorkTimes;
+
+  /// No description provided for @notebookWorkText.
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get notebookWorkText;
+
+  /// No description provided for @notebookClockOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind me to clock out'**
+  String get notebookClockOut;
+
+  /// No description provided for @notebookMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My notebook'**
+  String get notebookMine;
+
+  /// No description provided for @notebookEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet. Add a note, or a time with an alert.'**
+  String get notebookEmpty;
+
+  /// No description provided for @notebookPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Your notebook stays on this phone. Your manager and company cannot see it.'**
+  String get notebookPrivate;
+
+  /// No description provided for @notebookExact.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow alerts at the exact time. Without this they may be late.'**
+  String get notebookExact;
+
+  /// No description provided for @notebookItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get notebookItem;
+
+  /// No description provided for @notebookText.
+  ///
+  /// In en, this message translates to:
+  /// **'Your note or appointment'**
+  String get notebookText;
+
+  /// No description provided for @notebookAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert me'**
+  String get notebookAlert;
+
+  /// No description provided for @notebookOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Once'**
+  String get notebookOnce;
+
+  /// No description provided for @notebookWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get notebookWeekly;
+
+  /// No description provided for @notebookEveryDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get notebookEveryDay;
+
+  /// No description provided for @notebookLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Start alerting'**
+  String get notebookLead;
+
+  /// No description provided for @notebookLeadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When you pick a time ahead, it repeats every half hour until then.'**
+  String get notebookLeadHint;
+
+  /// No description provided for @notebookDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get notebookDelete;
+
+  /// No description provided for @notebookDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted'**
+  String get notebookDeleted;
+
+  /// No description provided for @notebookUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get notebookUndo;
+
+  /// No description provided for @notebookErrText.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the note first.'**
+  String get notebookErrText;
+
+  /// No description provided for @notebookErrDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one day.'**
+  String get notebookErrDays;
+
+  /// No description provided for @notebookErrPast.
+  ///
+  /// In en, this message translates to:
+  /// **'That time has passed. Pick a later one.'**
+  String get notebookErrPast;
+
+  /// No description provided for @clockOutReminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished for today?'**
+  String get clockOutReminderTitle;
+
+  /// No description provided for @clockOutReminderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t forget to clock out in the app.'**
+  String get clockOutReminderBody;
+
   /// No description provided for @homeWorked.
   ///
   /// In en, this message translates to:

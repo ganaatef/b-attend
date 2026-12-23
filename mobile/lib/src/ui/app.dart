@@ -15,10 +15,12 @@ import 'fx.dart';
 import 'attendance_screen.dart';
 import 'home_screen.dart';
 import 'manager_screens.dart';
+import 'notebook_screen.dart';
 import 'team_screens.dart';
 import 'my_documents_screen.dart';
 import 'tasks_screen.dart';
 import 'salary_screen.dart';
+import '../reminders/reminders.dart';
 import '../api/staff_extras.dart';
 import 'login_screen.dart';
 import 'messages.dart';
@@ -160,6 +162,13 @@ class _MainShellState extends State<MainShell> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_manager == null) unawaited(_loadManager());
+    // Also carries the notebook's weekly alerts forward a few more weeks.
+    final locale = Localizations.localeOf(context);
+    unawaited(
+      Reminders.instance
+          .open(AppScope.of(context).auth.userId)
+          .then((_) => Reminders.instance.sync(locale)),
+    );
   }
 
   /// An owner or HR login with no employee record: no clock-in, no "my" pages.
@@ -448,6 +457,12 @@ class MoreScreen extends StatelessWidget {
             Icons.task_alt,
             l.myTasksTitle,
             () => go(const MyTasksScreen()),
+          ),
+          (
+            const Key('more.notebook'),
+            Icons.edit_note,
+            l.notebookTitle,
+            () => go(const NotebookScreen()),
           ),
           if (!managerOnly) ...[
             (

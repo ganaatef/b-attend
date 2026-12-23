@@ -253,7 +253,7 @@ void main() {
       await tester.tap(verify);
       await tester.pumpAndSettle();
       expect(
-        find.text('اكتب كود التحقق الصحيح المكوّن من ٦ أرقام.'),
+        find.text('اكتب كود التحقق الصحيح المكوّن من 6 أرقام.'),
         findsOneWidget,
       );
       await tester.ensureVisible(verify);

@@ -138,8 +138,8 @@ const day = (date: Date) => formatDayKey(date, "ar-EG-u-nu-latn", { weekday: "lo
 /** Tells everyone in those companies: the staff app's updates and the website's bell. */
 export async function announceHolidayChange(companies: string[], change: { nameAr: string; from: Date; to: Date | null }) {
   const users = await db.user.findMany({ where: { companyId: { in: companies }, status: "ACTIVE", deletedAt: null }, select: { id: true, companyId: true } });
-  const title = change.to ? `إجازة ${change.nameAr} بقت ${day(change.to)}` : `اتلغت إجازة ${change.nameAr}`;
-  const body = change.to ? `${day(change.from)} يوم شغل عادي، والإجازة الرسمية ${day(change.to)}.` : `${day(change.from)} بقى يوم شغل عادي.`;
+  const title = change.to ? `تغيّر موعد عطلة ${change.nameAr} إلى ${day(change.to)}` : `أُلغيت عطلة ${change.nameAr}`;
+  const body = change.to ? `${day(change.from)} يوم عمل عادي، والعطلة الرسمية ${day(change.to)}.` : `أصبح ${day(change.from)} يوم عمل عاديًا.`;
   for (let i = 0; i < users.length; i += 2000) {
     await notifyUsers(users.slice(i, i + 2000).map((u) => ({ companyId: u.companyId, userId: u.id, eventType: "PLATFORM_ANNOUNCEMENT", title, body, link: null })));
   }

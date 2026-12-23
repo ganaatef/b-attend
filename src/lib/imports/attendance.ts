@@ -215,7 +215,7 @@ export function attendanceTemplate(locale: "ar" | "en"): Promise<Buffer> {
       { title: ar ? "الانصراف" : "Clock out", width: 12, format: "hh:mm" },
     ],
     help: ar
-      ? ["• كل سطر وردية واحدة لموظف واحد.", "• التاريخ هو يوم بداية الوردية. لو الانصراف بعد نص الليل، اكتب وقته عادي في نفس السطر.", "• الوقت بنظام 24 ساعة (17:30) أو 5:30 م."]
+      ? ["• كل سطر وردية واحدة لموظف واحد.", "• التاريخ هو يوم بداية الوردية. إذا كان الانصراف بعد منتصف الليل، اكتب وقته في السطر نفسه.", "• الوقت بنظام 24 ساعة (17:30) أو 5:30 م."]
       : ["• One shift of one employee per row.", "• The date is the day the shift started. A clock-out after midnight goes on the same row.", "• Times as 17:30 or 5:30 PM."],
   });
 }

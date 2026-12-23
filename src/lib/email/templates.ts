@@ -22,9 +22,9 @@ export function invitationEmail(input: { to: string; name: string; company: stri
   return email({
     to: input.to,
     subject: `دعوة للانضمام إلى ${input.company} على B-Attend`,
-    ar: [`أهلاً ${input.name}،`, `${input.company} ضافتك على B-Attend بدور «${input.role.ar}». اضغط الزرار واختار كلمة المرور بتاعتك.`, `الرابط شغال ${days} أيام. لو مش متوقع الدعوة دي، تجاهل الرسالة.`],
+    ar: [`أهلاً ${input.name}،`, `${input.company} أضافتك على B-Attend بدور «${input.role.ar}». اضغط الزر لاختيار كلمة المرور.`, `الرابط صالح ${days} أيام. إذا لم تكن تتوقع هذه الدعوة، تجاهل الرسالة.`],
     en: [`${input.company} added you to B-Attend as ${input.role.en}. Use the button to set your password.`, `The link works for ${days} days. If you did not expect it, ignore this email.`],
-    button: { ar: "اقبل الدعوة", en: "Accept", url: input.url },
+    button: { ar: "قبول الدعوة", en: "Accept", url: input.url },
   });
 }
 
@@ -32,9 +32,9 @@ export function passwordResetEmail(input: { to: string; url: string }) {
   return email({
     to: input.to,
     subject: "تغيير كلمة المرور في B-Attend",
-    ar: ["وصلنا طلب لتغيير كلمة المرور بتاعتك.", "اضغط الزرار واختار كلمة مرور جديدة. الرابط بينتهي بعد وقت قصير.", "لو مش إنت اللي طلبت، تجاهل الرسالة وكلمة المرور هتفضل زي ما هي."],
+    ar: ["وصلنا طلب لتغيير كلمة المرور الخاصة بك.", "اضغط الزر لاختيار كلمة مرور جديدة. تنتهي صلاحية الرابط بعد وقت قصير.", "إذا لم تطلب ذلك، تجاهل الرسالة ولن تتغيّر كلمة المرور."],
     en: ["We received a request to change your password. The link expires soon.", "If it wasn't you, ignore this email; your password stays the same."],
-    button: { ar: "غيّر كلمة المرور", en: "Set a new password", url: input.url },
+    button: { ar: "تغيير كلمة المرور", en: "Set a new password", url: input.url },
   });
 }
 
@@ -42,7 +42,7 @@ export function trialReadyEmail(input: { to: string; name: string; company: stri
   return email({
     to: input.to,
     subject: `حساب ${input.company} جاهز على B-Attend`,
-    ar: [`أهلاً ${input.name}،`, `جهّزنا حساب ${input.company}. التجربة مجانية ${input.trialDays} يوم، ومش محتاجة كارت.`, "اضغط الزرار عشان نتأكد إن الإيميل ده بتاعك وتختار كلمة المرور. الرابط شغال 7 أيام."],
+    ar: [`أهلاً ${input.name}،`, `تم تجهيز حساب ${input.company}. التجربة مجانية ${input.trialDays} يوم، دون بطاقة دفع.`, "اضغط الزر لتأكيد بريدك الإلكتروني واختيار كلمة المرور. الرابط صالح 7 أيام."],
     en: [`${input.company} is ready on B-Attend. The trial is free for ${input.trialDays} days, no card needed.`, "Use the button to confirm this address and set your password. The link works for 7 days."],
     button: { ar: "ابدأ التجربة", en: "Start the trial", url: input.url },
   });
@@ -52,13 +52,13 @@ export function trialReadyEmail(input: { to: string; name: string; company: stri
 export function alreadyRegisteredEmail(input: { to: string; appUrl: string }) {
   return email({
     to: input.to,
-    subject: "عندك حساب بالفعل على B-Attend",
-    ar: ["حد حاول يعمل حساب جديد بالإيميل ده، بس عليه حساب أو دعوة بالفعل.", "سجّل دخولك، أو اختار «نسيت كلمة المرور». لو مش إنت، تجاهل الرسالة."],
+    subject: "لديك حساب بالفعل على B-Attend",
+    ar: ["جرت محاولة إنشاء حساب جديد بهذا البريد الإلكتروني، ولديه حساب أو دعوة بالفعل.", "سجّل الدخول، أو اختر «نسيت كلمة المرور». إذا لم تكن أنت، تجاهل الرسالة."],
     en: ["Someone tried to create an account with this address, but it already has an account or an invitation.", "Sign in, or choose Forgot password. If it wasn't you, ignore this email."],
     button: { ar: "تسجيل الدخول", en: "Sign in", url: `${input.appUrl}/login` },
   });
 }
 
 export function testEmail(input: { to: string }) {
-  return email({ to: input.to, subject: "تجربة إرسال من B-Attend", ar: ["لو وصلتك الرسالة دي، يبقى إرسال الإيميلات شغال."], en: ["If you can read this, email delivery works."] });
+  return email({ to: input.to, subject: "تجربة إرسال من B-Attend", ar: ["وصول هذه الرسالة يعني أن إرسال البريد الإلكتروني يعمل."], en: ["If you can read this, email delivery works."] });
 }

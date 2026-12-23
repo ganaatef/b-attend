@@ -159,7 +159,7 @@ export async function balancesTemplate(companyId: string, kind: BalanceKind, loc
       headers: [code, who, { title: ar ? "نوع الإجازة *" : "Leave type *", width: 22 }, { title: ar ? "الأيام المتبقية *" : "Days left *", width: 16 }],
       rows: staff.flatMap((e) => types.map((type) => [e.employeeCode, name(e), (ar && leaveTypeArabicName(type)) || type.name, ""])),
       help: ar
-        ? ["• اكتب الأيام الباقية لكل موظف النهارده، بعد خصم اللي أخده السنة دي.", "• أيام صحيحة بس، من غير كسور.", "• السطر اللي تسيب خانته فاضية رصيده مش بيتغير."]
+        ? ["• اكتب الأيام المتبقية لكل موظف حتى اليوم، بعد خصم ما استخدمه هذه السنة.", "• أيام صحيحة فقط، دون كسور.", "• لا يتغيّر رصيد السطر الذي تُترك خانته فارغة."]
         : ["• Type the days each employee has left today, after what they took this year.", "• Whole days only.", "• A row left empty keeps its balance."],
     });
   }
@@ -168,7 +168,7 @@ export async function balancesTemplate(companyId: string, kind: BalanceKind, loc
     headers: [code, who, { title: ar ? "المبلغ المتبقي *" : "Amount left *", width: 16 }, { title: ar ? "عدد الأقساط" : "Instalments", width: 14 }, { title: ar ? "أول شهر خصم" : "First deduction month", width: 18, format: "@" }],
     rows: staff.map((e) => [e.employeeCode, name(e), "", "", ""]),
     help: ar
-      ? ["• اكتب اللي لسه على الموظف بالجنيه، والسطر اللي مفيش عليه سلفة سيبه فاضي.", "• عدد الأقساط: لو فاضي، المبلغ كله بيتخصم مرة واحدة.", "• أول شهر خصم بالشكل 2027-01. لو فاضي يبقى الشهر الجاي."]
+      ? ["• اكتب المبلغ المتبقي على الموظف بالجنيه، واترك سطر من ليست عليه سلفة فارغًا.", "• عدد الأقساط: إذا تُرك فارغًا، يُخصم المبلغ مرة واحدة.", "• أول شهر خصم بالشكل 2027-01. إذا تُرك فارغًا، يُعتمد الشهر التالي."]
       : ["• Type what the employee still owes in EGP; leave the row empty when nothing is owed.", "• Instalments: empty means one deduction.", "• First deduction month as 2027-01; empty means next month."],
   });
 }

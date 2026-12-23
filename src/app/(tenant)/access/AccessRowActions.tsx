@@ -43,7 +43,7 @@ export function UnlockUserAction({ userId, isArabic }: { userId: string; isArabi
 
   return (
     <div className="mt-2">
-      <p className="text-xs text-muted-foreground">{isArabic ? "الدخول مقفول مؤقتاً بعد 5 محاولات غلط." : "Sign-in is locked after 5 wrong passwords."}</p>
+      <p className="text-xs text-muted-foreground">{isArabic ? "الدخول موقوف مؤقتًا بعد 5 محاولات خاطئة." : "Sign-in is locked after 5 wrong passwords."}</p>
       <Button type="button" size="sm" variant="outline" className="mt-1" disabled={pending} onClick={() => startTransition(async () => {
         setError(null);
         const result = await unlockUserAction(userId);
