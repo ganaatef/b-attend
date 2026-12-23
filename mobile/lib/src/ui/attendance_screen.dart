@@ -360,6 +360,11 @@ class _DayCard extends StatelessWidget {
                       label: dayStatusLabel(l, day.status),
                       color: color,
                     ),
+                    if (day.outsideShift)
+                      StatusChip(
+                        label: l.outsideShift,
+                        color: BrandTheme.of(context).warning,
+                      ),
                     if (day.pendingReview)
                       StatusChip(
                         label: l.pendingReview,

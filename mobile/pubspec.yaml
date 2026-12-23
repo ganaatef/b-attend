@@ -1,7 +1,7 @@
 name: battend_staff
 description: "B-Attend Staff: employee attendance and HR self-service app."
 publish_to: 'none'
-version: 1.0.13+14
+version: 1.0.14+15
 
 environment:
   sdk: ^3.10.0

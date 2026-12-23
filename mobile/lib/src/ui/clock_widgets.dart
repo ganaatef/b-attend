@@ -149,8 +149,14 @@ class _DayRulerPainter extends CustomPainter {
     void bar((DateTime, DateTime) span, Color color) {
       final a = x(span.$1);
       final b = x(span.$2);
-      canvas.drawRect(
-        Rect.fromLTRB(math.min(a, b), _top, math.max(a, b), _top + _bar),
+      canvas.drawRRect(
+        RRect.fromLTRBR(
+          math.min(a, b),
+          _top,
+          math.max(a, b),
+          _top + _bar,
+          const Radius.circular(6),
+        ),
         Paint()..color = color,
       );
     }
@@ -192,10 +198,11 @@ class _DayRulerPainter extends CustomPainter {
     }
     canvas.drawLine(Offset(0, _base), Offset(size.width, _base), paint);
     final dx = x(now);
-    canvas.drawRect(
-      Rect.fromLTRB(dx - 1.5, 0, dx + 1.5, _base),
+    canvas.drawRRect(
+      RRect.fromLTRBR(dx - 1.5, 0, dx + 1.5, _base, const Radius.circular(2)),
       Paint()..color = needle,
     );
+    canvas.drawCircle(Offset(dx, 4), 5, Paint()..color = needle);
   }
 
   @override
@@ -292,8 +299,8 @@ class _EveryMinuteState extends State<EveryMinute> {
   Widget build(BuildContext context) => widget.builder(context, _now);
 }
 
-/// The clock-in / clock-out button, the largest thing on the page. In is the
-/// clock blue; out is plain ink, so the two never look alike.
+/// The clock-in / clock-out button, on the midnight panel. In is brass; out
+/// is white, so the two never look alike.
 class ClockActionButton extends StatelessWidget {
   const ClockActionButton({
     super.key,
@@ -310,10 +317,8 @@ class ClockActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final (ground, text) = clockedIn
-        ? (scheme.primary, scheme.onPrimary)
-        : (BrandColors.clock, Colors.white);
+    final ground = clockedIn ? Colors.white : BrandColors.brass;
+    const text = BrandColors.night;
     return MergeSemantics(
       child: Semantics(
         button: true,
@@ -324,7 +329,7 @@ class ClockActionButton extends StatelessWidget {
               ? Duration.zero
               : AppMotion.standard,
           curve: AppMotion.standardCurve,
-          constraints: const BoxConstraints(minHeight: 96),
+          constraints: const BoxConstraints(minHeight: 76),
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: ground,
@@ -335,11 +340,11 @@ class ClockActionButton extends StatelessWidget {
             child: InkWell(
               onTap: busy ? null : onPressed,
               child: Container(
-                constraints: const BoxConstraints(minHeight: 96),
+                constraints: const BoxConstraints(minHeight: 76),
                 alignment: Alignment.center,
                 padding: const EdgeInsets.all(Gap.l),
                 child: busy
-                    ? SizedBox(
+                    ? const SizedBox(
                         width: 28,
                         height: 28,
                         child: CircularProgressIndicator(
@@ -347,12 +352,25 @@ class ClockActionButton extends StatelessWidget {
                           color: text,
                         ),
                       )
-                    : Text(
-                        label,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(
-                          context,
-                        ).textTheme.headlineMedium?.copyWith(color: text),
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            clockedIn ? Icons.logout : Icons.fingerprint,
+                            size: 30,
+                            color: text,
+                          ),
+                          const SizedBox(width: Gap.m),
+                          Flexible(
+                            child: Text(
+                              label,
+                              textAlign: TextAlign.center,
+                              style: Theme.of(
+                                context,
+                              ).textTheme.headlineSmall?.copyWith(color: text),
+                            ),
+                          ),
+                        ],
                       ),
               ),
             ),

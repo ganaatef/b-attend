@@ -2347,7 +2347,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get teamStateOut => 'Done';
 
   @override
-  String get teamStateNotYet => 'Later';
+  String get teamStateNotYet => 'Not in yet';
 
   @override
   String get teamStateNoShow => 'No-show';
@@ -2356,7 +2356,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get teamStateLeave => 'On leave';
 
   @override
-  String get teamStateOff => 'No shift';
+  String get teamStateOff => 'Day off';
 
   @override
   String get teamStateAway => 'Off';
@@ -3499,4 +3499,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errWorkedDuringLeave =>
       'They clocked in during this leave. Refresh and review it.';
+
+  @override
+  String get homeNoShift => 'No shift today. Clock in as usual';
+
+  @override
+  String get outsideShift => 'Outside shift time';
+
+  @override
+  String teamNoShiftCount(int count) {
+    return '$count in with no shift';
+  }
+
+  @override
+  String teamOutsideShiftCount(int count) {
+    return '$count in outside their shift';
+  }
 }

@@ -496,182 +496,211 @@ class _HomeScreenState extends State<HomeScreen> {
       null => null,
     };
 
+    final side = pagePadding(context).start;
     return ListView(
-      padding: pagePadding(context, top: Gap.m, bottom: Gap.xxl + Gap.s),
+      padding: EdgeInsets.zero,
       children: [
-        const FaceCheckNotice(),
-        if (_offlineMode || _queued > 0) ...[
-          _OfflineBanner(offline: _offlineMode, queued: _queued),
-          const SizedBox(height: Gap.m),
-        ],
-        Column(
-          key: const Key('home.today'),
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              l.hello(dashboard.displayName(arabic: arabic)),
-              style: theme.textTheme.titleMedium,
-            ),
-            EveryMinute(
-              builder: (context, now) => Column(
+        NightPanel(
+          borderRadius: const BorderRadius.vertical(
+            bottom: Radius.circular(Radii.xl),
+          ),
+          padding: EdgeInsets.fromLTRB(side, Gap.xs, side, Gap.xxl),
+          child: Builder(
+            builder: (context) {
+              final theme = Theme.of(context);
+              final scheme = theme.colorScheme;
+              return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      formatTime(locale, now),
-                      maxLines: 1,
-                      style: theme.textTheme.displayLarge,
-                    ),
-                  ),
-                  Text(
-                    formatDate(locale, now),
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: Gap.xl),
-                  _ruler(now, dashboard, shiftText),
-                ],
-              ),
-            ),
-            const SizedBox(height: Gap.s),
-            Text(
-              today == null ? shiftText : '${l.todayShift} $shiftText',
-              style: theme.textTheme.titleMedium,
-            ),
-            if (branch != null)
-              Text(
-                branch,
-                key: const Key('home.branch'),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            const SizedBox(height: Gap.s),
-            // The gate below says the same thing until the phone is inside.
-            if (geofence != GeofenceStatus.unknown ||
-                dashboard.clockZones.isEmpty ||
-                _zone == _ZoneState.inside)
-              GeofencePill(status: geofence, label: geofenceText),
-            const SizedBox(height: Gap.l),
-            if (_missingOut != null &&
-                (!nextIsClockOut || _missingOut!.pending)) ...[
-              MissingClockOutBanner(
-                day: _missingOut!,
-                onRequest: () => _askForgotOut(_missingOut!),
-              ),
-              const SizedBox(height: Gap.m),
-            ],
-            if (!canClock)
-              ErrorBanner(message: l.mobileClockDisabledBanner)
-            else if (dashboard.clockZones.isNotEmpty &&
-                _zone != _ZoneState.inside &&
-                _stage == null)
-              _ZoneGate(
-                state: _zone,
-                nearest: _nearest,
-                error: _zoneError,
-                onRecheck: () => _checkZone(dashboard.clockZones),
-                // On the clock but away from the branch: they may have
-                // left without clocking out.
-                onForgotOut:
-                    nextIsClockOut &&
-                        _missingOut != null &&
-                        !_missingOut!.pending
-                    ? () => _askForgotOut(_missingOut!)
-                    : null,
-              )
-            else
-              ClockActionButton(
-                clockedIn: nextIsClockOut,
-                busy: _stage != null,
-                label: nextIsClockOut ? l.clockOut : l.clockIn,
-                onPressed: () => _clock(
-                  nextIsClockOut ? PunchType.clockOut : PunchType.clockIn,
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: Gap.m),
-        if (data.missions?.onMissionToday ?? false) ...[
-          MissionTodayBanner(mission: data.missions!.missionToday),
-          const SizedBox(height: Gap.m),
-        ],
-        AnimatedSize(
-          duration: AppMotion.reduced(context)
-              ? Duration.zero
-              : AppMotion.standard,
-          curve: AppMotion.standardCurve,
-          child: stageText == null
-              ? const SizedBox(width: double.infinity)
-              : Padding(
-                  padding: const EdgeInsets.only(top: Gap.m),
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      stageText,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: scheme.primary,
+                  const FaceCheckNotice(),
+                  if (_offlineMode || _queued > 0) ...[
+                    _OfflineBanner(offline: _offlineMode, queued: _queued),
+                    const SizedBox(height: Gap.m),
+                  ],
+                  Column(
+                    key: const Key('home.today'),
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        l.hello(dashboard.displayName(arabic: arabic)),
+                        style: theme.textTheme.titleMedium,
                       ),
-                    ),
-                  ),
-                ),
-        ),
-        const SizedBox(height: Gap.l),
-        _AttendanceEvidence(
-          confirmed: confirmed,
-          attempt: attempt,
-          locale: locale,
-        ),
-        if (data.tasks.isNotEmpty) ...[
-          const SizedBox(height: Gap.xl),
-          SectionHeader(
-            l.homeTasks(data.tasks.length),
-            trailing: data.tasks.length > 3
-                ? TextButton(
-                    key: const Key('home.allTasks'),
-                    onPressed: () => _openTask(null),
-                    child: Text(l.seeAll),
-                  )
-                : null,
-          ),
-          for (final task in data.tasks.take(3))
-            TaskRow(
-              key: Key('home.task.${task['id']}'),
-              task: task,
-              onTap: () => _openTask(task['id'] as String),
-            ),
-        ],
-        const SizedBox(height: Gap.xl),
-        MonthTrackerCard(key: ValueKey('home.month.$_loads')),
-        const SizedBox(height: Gap.xl),
-        SectionHeader(l.upcomingShifts),
-        if (data.upcoming.isEmpty)
-          EmptyState(message: l.noUpcomingShifts, compact: true)
-        else
-          for (final day in data.upcoming)
-            SurfaceCard(
-              padding: const EdgeInsets.symmetric(vertical: Gap.m),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      formatDate(locale, day.date),
-                      style: theme.textTheme.titleSmall,
-                    ),
-                  ),
-                  Text(
-                    _scheduleLine(l, locale, day),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                      EveryMinute(
+                        builder: (context, now) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(
+                                formatTime(locale, now),
+                                maxLines: 1,
+                                style: theme.textTheme.displayLarge,
+                              ),
+                            ),
+                            Text(
+                              formatDate(locale, now),
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: Gap.xl),
+                            _ruler(now, dashboard, shiftText),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: Gap.s),
+                      Text(
+                        today == null
+                            ? (nextIsClockOut
+                                  ? l.dayOn_NO_SCHEDULE
+                                  : l.homeNoShift)
+                            : '${l.todayShift} $shiftText',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      if (branch != null)
+                        Text(
+                          branch,
+                          key: const Key('home.branch'),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      const SizedBox(height: Gap.s),
+                      // The gate below says the same thing until the phone is inside.
+                      if (geofence != GeofenceStatus.unknown ||
+                          dashboard.clockZones.isEmpty ||
+                          _zone == _ZoneState.inside)
+                        GeofencePill(status: geofence, label: geofenceText),
+                      const SizedBox(height: Gap.l),
+                      if (_missingOut != null &&
+                          (!nextIsClockOut || _missingOut!.pending)) ...[
+                        MissingClockOutBanner(
+                          day: _missingOut!,
+                          onRequest: () => _askForgotOut(_missingOut!),
+                        ),
+                        const SizedBox(height: Gap.m),
+                      ],
+                      if (!canClock)
+                        ErrorBanner(message: l.mobileClockDisabledBanner)
+                      else if (dashboard.clockZones.isNotEmpty &&
+                          _zone != _ZoneState.inside &&
+                          _stage == null)
+                        _ZoneGate(
+                          state: _zone,
+                          nearest: _nearest,
+                          error: _zoneError,
+                          onRecheck: () => _checkZone(dashboard.clockZones),
+                          // On the clock but away from the branch: they may have
+                          // left without clocking out.
+                          onForgotOut:
+                              nextIsClockOut &&
+                                  _missingOut != null &&
+                                  !_missingOut!.pending
+                              ? () => _askForgotOut(_missingOut!)
+                              : null,
+                        )
+                      else
+                        ClockActionButton(
+                          clockedIn: nextIsClockOut,
+                          busy: _stage != null,
+                          label: nextIsClockOut ? l.clockOut : l.clockIn,
+                          onPressed: () => _clock(
+                            nextIsClockOut
+                                ? PunchType.clockOut
+                                : PunchType.clockIn,
+                          ),
+                        ),
+                    ],
                   ),
                 ],
+              );
+            },
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(side, Gap.l, side, Gap.xxl + Gap.s),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (data.missions?.onMissionToday ?? false) ...[
+                MissionTodayBanner(mission: data.missions!.missionToday),
+                const SizedBox(height: Gap.m),
+              ],
+              AnimatedSize(
+                duration: AppMotion.reduced(context)
+                    ? Duration.zero
+                    : AppMotion.standard,
+                curve: AppMotion.standardCurve,
+                child: stageText == null
+                    ? const SizedBox(width: double.infinity)
+                    : Padding(
+                        padding: const EdgeInsets.only(top: Gap.m),
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            stageText,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: scheme.primary,
+                            ),
+                          ),
+                        ),
+                      ),
               ),
-            ),
+              _AttendanceEvidence(
+                confirmed: confirmed,
+                attempt: attempt,
+                locale: locale,
+              ),
+              if (data.tasks.isNotEmpty) ...[
+                const SizedBox(height: Gap.s),
+                SectionHeader(
+                  l.homeTasks(data.tasks.length),
+                  trailing: data.tasks.length > 3
+                      ? TextButton(
+                          key: const Key('home.allTasks'),
+                          onPressed: () => _openTask(null),
+                          child: Text(l.seeAll),
+                        )
+                      : null,
+                ),
+                for (final task in data.tasks.take(3))
+                  TaskRow(
+                    key: Key('home.task.${task['id']}'),
+                    task: task,
+                    onTap: () => _openTask(task['id'] as String),
+                  ),
+              ],
+              MonthTrackerCard(key: ValueKey('home.month.$_loads')),
+              const SizedBox(height: Gap.s),
+              SectionHeader(l.upcomingShifts),
+              if (data.upcoming.isEmpty)
+                EmptyState(message: l.noUpcomingShifts, compact: true)
+              else
+                for (final day in data.upcoming)
+                  SurfaceCard(
+                    padding: const EdgeInsets.symmetric(vertical: Gap.m),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            formatDate(locale, day.date),
+                            style: theme.textTheme.titleSmall,
+                          ),
+                        ),
+                        Text(
+                          _scheduleLine(l, locale, day),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -767,32 +796,35 @@ class _AttendanceEvidence extends StatelessWidget {
       _ => l.homeAttemptUnconfirmed,
     };
     final rejected = recentAttempt?.status == PunchStatus.rejected;
-    return Column(
-      children: [
-        ListTile(
-          key: const Key('home.confirmed'),
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(
-            accepted == null ? Icons.info_outline : Icons.check_circle,
-            color: accepted == null ? scheme.onSurfaceVariant : brand.success,
-          ),
-          title: Text(
-            accepted == null ? l.homeNoConfirmedPunch : l.homeConfirmedPunch,
-          ),
-          subtitle: accepted == null ? null : Text(entry(accepted)),
-        ),
-        if (recentAttempt != null && attemptTitle != null)
+    return SurfaceCard(
+      padding: const EdgeInsets.symmetric(vertical: Gap.xs),
+      child: Column(
+        children: [
           ListTile(
-            key: const Key('home.attempt'),
+            key: const Key('home.confirmed'),
             contentPadding: EdgeInsets.zero,
             leading: Icon(
-              rejected ? Icons.cancel_outlined : Icons.hourglass_top,
-              color: rejected ? scheme.error : brand.warning,
+              accepted == null ? Icons.info_outline : Icons.check_circle,
+              color: accepted == null ? scheme.onSurfaceVariant : brand.success,
             ),
-            title: Text(attemptTitle),
-            subtitle: Text(entry(recentAttempt, isAttempt: true)),
+            title: Text(
+              accepted == null ? l.homeNoConfirmedPunch : l.homeConfirmedPunch,
+            ),
+            subtitle: accepted == null ? null : Text(entry(accepted)),
           ),
-      ],
+          if (recentAttempt != null && attemptTitle != null)
+            ListTile(
+              key: const Key('home.attempt'),
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                rejected ? Icons.cancel_outlined : Icons.hourglass_top,
+                color: rejected ? scheme.error : brand.warning,
+              ),
+              title: Text(attemptTitle),
+              subtitle: Text(entry(recentAttempt, isAttempt: true)),
+            ),
+        ],
+      ),
     );
   }
 }

@@ -830,6 +830,7 @@ class AttendanceDayRecord {
     this.workedMinutes = 0,
     this.overtimeMinutes = 0,
     this.pendingReview = false,
+    this.outsideShift = false,
     this.branch,
   });
 
@@ -847,6 +848,7 @@ class AttendanceDayRecord {
       workedMinutes: _int(json['workedMinutes']) ?? 0,
       overtimeMinutes: _int(json['overtimeMinutes']) ?? 0,
       pendingReview: json['pendingReview'] == true,
+      outsideShift: json['flag'] == 'OUTSIDE_SHIFT',
       branch: _string(json['branch']),
     );
   }
@@ -863,6 +865,9 @@ class AttendanceDayRecord {
   final int workedMinutes;
   final int overtimeMinutes;
   final bool pendingReview;
+
+  /// Worked at another time than the shift planned for the day.
+  final bool outsideShift;
   final String? branch;
 }
 

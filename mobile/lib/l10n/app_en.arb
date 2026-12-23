@@ -1209,10 +1209,10 @@
   "teamStateIn": "On time",
   "teamStateLate": "Late",
   "teamStateOut": "Done",
-  "teamStateNotYet": "Later",
+  "teamStateNotYet": "Not in yet",
   "teamStateNoShow": "No-show",
   "teamStateLeave": "On leave",
-  "teamStateOff": "No shift",
+  "teamStateOff": "Day off",
   "teamStateAway": "Off",
   "teamInAt": "In {time}",
   "@teamInAt": {
@@ -1924,6 +1924,24 @@
     "placeholders": {
       "days": {
         "type": "String"
+      }
+    }
+  },
+  "homeNoShift": "No shift today. Clock in as usual",
+  "outsideShift": "Outside shift time",
+  "teamNoShiftCount": "{count} in with no shift",
+  "teamOutsideShiftCount": "{count} in outside their shift",
+  "@teamNoShiftCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@teamOutsideShiftCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   }

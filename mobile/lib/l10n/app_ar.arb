@@ -795,10 +795,10 @@
   "teamStateIn": "حاضر",
   "teamStateLate": "متأخر",
   "teamStateOut": "خلّص",
-  "teamStateNotYet": "لسه ميعاده",
+  "teamStateNotYet": "لسه ما سجّلش",
   "teamStateNoShow": "ما جاش",
   "teamStateLeave": "إجازة",
-  "teamStateOff": "مالوش وردية",
+  "teamStateOff": "راحة",
   "teamStateAway": "إجازة أو راحة",
   "teamInAt": "حضر {time}",
   "@teamInAt": {
@@ -1330,6 +1330,24 @@
     "placeholders": {
       "days": {
         "type": "String"
+      }
+    }
+  },
+  "homeNoShift": "من غير وردية النهارده. سجّل حضورك عادي",
+  "outsideShift": "برّه ميعاد الوردية",
+  "teamNoShiftCount": "{count, plural, one{واحد حضر من غير وردية} two{اتنين حضروا من غير وردية} other{{count} حضروا من غير وردية}}",
+  "teamOutsideShiftCount": "{count, plural, one{واحد حضر برّه ميعاده} two{اتنين حضروا برّه ميعادهم} other{{count} حضروا برّه ميعادهم}}",
+  "@teamNoShiftCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@teamOutsideShiftCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   }

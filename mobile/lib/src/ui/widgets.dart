@@ -117,7 +117,7 @@ class ErrorBanner extends StatelessWidget {
   }
 }
 
-/// A request's status: the word, in its colour.
+/// A state in a word, on a tint of its colour.
 class StatusChip extends StatelessWidget {
   const StatusChip({super.key, required this.label, required this.color});
 
@@ -125,11 +125,18 @@ class StatusChip extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => Text(
-    label,
-    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-      color: readable(context, color),
-      fontWeight: FontWeight.w700,
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+    decoration: BoxDecoration(
+      color: readable(context, color).withValues(alpha: 0.11),
+      borderRadius: BorderRadius.circular(Radii.s),
+    ),
+    child: Text(
+      label,
+      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+        color: readable(context, color),
+        fontWeight: FontWeight.w700,
+      ),
     ),
   );
 }
@@ -185,16 +192,37 @@ class AsyncBody<T> extends StatelessWidget {
   }
 }
 
+/// The page's shape while its content is on the way.
 class _Loading extends StatelessWidget {
   const _Loading();
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: SizedBox(
-        width: 32,
-        height: 32,
-        child: CircularProgressIndicator(strokeWidth: 3),
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      label: MaterialLocalizations.of(context).refreshIndicatorSemanticLabel,
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: pagePadding(context, top: Gap.m),
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(2),
+            child: LinearProgressIndicator(
+              minHeight: 3,
+              backgroundColor: scheme.surfaceContainerHighest,
+            ),
+          ),
+          const SizedBox(height: Gap.l),
+          for (final height in const [150.0, 84.0, 84.0, 84.0])
+            Container(
+              height: height,
+              margin: const EdgeInsets.only(bottom: Gap.m),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(Radii.l),
+              ),
+            ),
+        ],
       ),
     );
   }

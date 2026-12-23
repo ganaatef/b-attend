@@ -2336,7 +2336,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get teamStateOut => 'خلّص';
 
   @override
-  String get teamStateNotYet => 'لسه ميعاده';
+  String get teamStateNotYet => 'لسه ما سجّلش';
 
   @override
   String get teamStateNoShow => 'ما جاش';
@@ -2345,7 +2345,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get teamStateLeave => 'إجازة';
 
   @override
-  String get teamStateOff => 'مالوش وردية';
+  String get teamStateOff => 'راحة';
 
   @override
   String get teamStateAway => 'إجازة أو راحة';
@@ -3497,4 +3497,34 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get errWorkedDuringLeave =>
       'الموظف سجّل حضور في أيام من الإجازة. حدّث الطلبات وراجعها.';
+
+  @override
+  String get homeNoShift => 'من غير وردية النهارده. سجّل حضورك عادي';
+
+  @override
+  String get outsideShift => 'برّه ميعاد الوردية';
+
+  @override
+  String teamNoShiftCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count حضروا من غير وردية',
+      two: 'اتنين حضروا من غير وردية',
+      one: 'واحد حضر من غير وردية',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teamOutsideShiftCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count حضروا برّه ميعادهم',
+      two: 'اتنين حضروا برّه ميعادهم',
+      one: 'واحد حضر برّه ميعاده',
+    );
+    return '$_temp0';
+  }
 }

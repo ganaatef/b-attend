@@ -1,22 +1,22 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'theme.dart';
 
-/// One ruled entry on a page: no box, no shadow, a hairline under it. Text
-/// lines up with the page's headings. [accent] draws a bar at the start.
+/// A white sheet lying on the page. [accent] draws a bar at the start.
 class SurfaceCard extends StatelessWidget {
   const SurfaceCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(Gap.l),
-    this.margin = EdgeInsets.zero,
+    this.margin = const EdgeInsets.only(bottom: Gap.m),
     this.onTap,
     this.accent,
   });
 
   final Widget child;
 
-  /// Only the vertical part is used: entries run the full column.
+  /// Only the vertical part is used: the sides are the same on every sheet.
   final EdgeInsetsGeometry padding;
   final EdgeInsetsGeometry margin;
   final VoidCallback? onTap;
@@ -24,33 +24,34 @@ class SurfaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final inset = padding.resolve(Directionality.of(context));
     Widget content = Padding(
-      padding: EdgeInsets.only(top: inset.top, bottom: inset.bottom),
+      padding: EdgeInsets.fromLTRB(Gap.l, inset.top, Gap.l, inset.bottom),
       child: child,
     );
     if (accent != null) {
-      content = IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(width: 3, color: accent),
-            const SizedBox(width: Gap.m),
-            Expanded(child: content),
-          ],
+      content = DecoratedBox(
+        decoration: BoxDecoration(
+          border: BorderDirectional(
+            start: BorderSide(color: accent!, width: 4),
+          ),
         ),
+        child: content,
       );
     }
+    final shape = BorderRadius.circular(Radii.l);
     return Padding(
       padding: margin,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: BrandTheme.of(context).rule),
-          ),
+          borderRadius: shape,
+          boxShadow: sheetShadow(context),
         ),
         child: Material(
-          type: MaterialType.transparency,
+          color: scheme.surfaceContainerLow,
+          borderRadius: shape,
+          clipBehavior: Clip.antiAlias,
           child: ListTileTheme.merge(
             contentPadding: EdgeInsets.zero,
             child: onTap == null
@@ -59,6 +60,76 @@ class SurfaceCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The soft navy shadow that lifts a sheet off the page; none at night.
+List<BoxShadow> sheetShadow(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? const []
+    : const [
+        BoxShadow(
+          color: Color(0x0A10233B),
+          blurRadius: 2,
+          offset: Offset(0, 1),
+        ),
+        BoxShadow(
+          color: Color(0x0F10233B),
+          blurRadius: 24,
+          offset: Offset(0, 8),
+        ),
+      ];
+
+final _nightTheme = buildAppTheme(Brightness.dark);
+
+/// The midnight panel that opens a main page. What is inside uses the night
+/// colours in both modes.
+class NightPanel extends StatelessWidget {
+  const NightPanel({
+    super.key,
+    required this.child,
+    required this.padding,
+    required this.borderRadius,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final BorderRadius borderRadius;
+
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: _nightTheme,
+    // White status bar icons where the panel runs under them.
+    child: AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Material(
+        color: BrandColors.night,
+        borderRadius: borderRadius,
+        textStyle: _nightTheme.textTheme.bodyMedium,
+        child: Padding(padding: padding, child: child),
+      ),
+    ),
+  );
+}
+
+/// An icon in a small tinted square.
+class IconTile extends StatelessWidget {
+  const IconTile(this.icon, {super.key});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: 42,
+      height: 42,
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer,
+        borderRadius: BorderRadius.circular(Radii.m),
+      ),
+      child: Icon(icon, size: 22, color: scheme.onPrimaryContainer),
     );
   }
 }
@@ -111,7 +182,7 @@ class Pill extends StatelessWidget {
   }
 }
 
-/// A group's title. The rule under it starts the list.
+/// A group's title.
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.title, {super.key, this.trailing});
 
@@ -119,16 +190,8 @@ class SectionHeader extends StatelessWidget {
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.only(top: Gap.l, bottom: Gap.s),
-    decoration: BoxDecoration(
-      border: Border(
-        bottom: BorderSide(
-          color: Theme.of(context).colorScheme.onSurface,
-          width: 1.5,
-        ),
-      ),
-    ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: Gap.m, bottom: Gap.m),
     child: Row(
       children: [
         Expanded(
@@ -158,8 +221,8 @@ class EmptyState extends StatelessWidget {
   final Widget? action;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.symmetric(vertical: compact ? Gap.m : Gap.xxl),
+  Widget build(BuildContext context) => SurfaceCard(
+    padding: EdgeInsets.symmetric(vertical: compact ? Gap.l : Gap.xxl),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

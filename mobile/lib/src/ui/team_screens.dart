@@ -214,7 +214,11 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
       padding: pagePadding(context, top: Gap.m),
       children: [
         if (_can('today')) ...[
-          _TodayPanel(counts: counts),
+          NightPanel(
+            borderRadius: BorderRadius.circular(Radii.xl),
+            padding: const EdgeInsets.all(Gap.xl),
+            child: _TodayPanel(counts: counts),
+          ),
           const SizedBox(height: Gap.l),
         ],
         if (_can('tasks')) ...[
@@ -223,7 +227,7 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
             label: l.taskGive,
             onPressed: () => _go(const TaskFormScreen()),
           ),
-          const SizedBox(height: Gap.s),
+          const SizedBox(height: Gap.m),
         ],
         if (['overtime', 'leave', 'advances', 'swaps'].any(_can))
           SurfaceCard(
@@ -286,6 +290,19 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
             ),
           ),
         const SizedBox(height: Gap.m),
+        if (_n(counts['noShift']) + _n(counts['outsideShift']) > 0)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Gap.m),
+            child: _Notice(
+              icon: Icons.event_busy_outlined,
+              text: [
+                if (_n(counts['noShift']) > 0)
+                  l.teamNoShiftCount(_n(counts['noShift'])),
+                if (_n(counts['outsideShift']) > 0)
+                  l.teamOutsideShiftCount(_n(counts['outsideShift'])),
+              ].join(l.comma),
+            ),
+          ),
         for (final alert in alerts)
           Padding(
             padding: const EdgeInsets.only(bottom: Gap.m),
@@ -300,13 +317,11 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
                   : null,
             ),
           ),
-        const SizedBox(height: Gap.l),
         SectionHeader(l.teamTools),
         for (var i = 0; i < tools.length; i += 2)
-          SurfaceCard(
-            padding: EdgeInsets.zero,
+          IntrinsicHeight(
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(child: _tool(tools[i])),
                 const SizedBox(width: Gap.m),
@@ -318,10 +333,8 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
               ],
             ),
           ),
-        const SizedBox(height: Gap.xl),
         if (people.isNotEmpty) ...[
           SectionHeader(l.teamTodayPeople),
-          const SizedBox(height: Gap.m),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -372,25 +385,19 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
     );
   }
 
-  Widget _tool((Key, IconData, String, int, Widget) tool) => InkWell(
+  Widget _tool((Key, IconData, String, int, Widget) tool) => SurfaceCard(
     key: tool.$1,
     onTap: () => _go(tool.$5),
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 60),
-      child: Row(
-        children: [
-          Icon(
-            tool.$2,
-            size: 20,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: Gap.s),
-          Expanded(
-            child: Text(tool.$3, style: Theme.of(context).textTheme.titleSmall),
-          ),
-          if (tool.$4 > 0) _Count(tool.$4),
-        ],
-      ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [IconTile(tool.$2), if (tool.$4 > 0) _Count(tool.$4)],
+        ),
+        const SizedBox(height: Gap.m),
+        Text(tool.$3, style: Theme.of(context).textTheme.titleSmall),
+      ],
     ),
   );
 
@@ -580,6 +587,8 @@ String _personLine(BuildContext context, AppLocalizations l, Json person) {
       if (clockOut != null) l.teamOutAt(formatTime(locale, clockOut)),
       if (_n(person['lateMinutes']) > 0)
         l.teamLateBy(_n(person['lateMinutes'])),
+      if (person['flag'] == 'NO_SHIFT') l.dayOn_NO_SCHEDULE,
+      if (person['flag'] == 'OUTSIDE_SHIFT') l.outsideShift,
     ].join(l.comma);
   }
   if (start != null &&
@@ -744,24 +753,27 @@ class _TodayPanel extends StatelessWidget {
         ),
         const SizedBox(height: Gap.s),
         if (parts.isNotEmpty)
-          SizedBox(
-            height: 22,
-            child: Row(
-              children: [
-                for (final (index, part) in parts.indexed) ...[
-                  if (index > 0) const SizedBox(width: 2),
-                  Expanded(
-                    flex: part.$2,
-                    child: ColoredBox(
-                      color: part.$3,
-                      child: const SizedBox.expand(),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: SizedBox(
+              height: 14,
+              child: Row(
+                children: [
+                  for (final (index, part) in parts.indexed) ...[
+                    if (index > 0) const SizedBox(width: 2),
+                    Expanded(
+                      flex: part.$2,
+                      child: ColoredBox(
+                        color: part.$3,
+                        child: const SizedBox.expand(),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
-        const SizedBox(height: Gap.s),
+        const SizedBox(height: Gap.m),
         Wrap(
           spacing: Gap.l,
           runSpacing: Gap.xs,

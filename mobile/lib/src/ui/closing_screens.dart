@@ -152,12 +152,13 @@ class _ClosingScreenState extends State<ClosingScreen> {
                       },
                     ),
                   const SizedBox(height: Gap.s),
-                  Text(
-                    l.closingCount(rows.length),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  if (rows.isNotEmpty)
+                    Text(
+                      l.closingCount(rows.length),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
                   const SizedBox(height: Gap.s),
                   if (rows.isEmpty) EmptyState(message: l.closingEmpty),
                   for (final row in rows)

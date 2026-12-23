@@ -9,6 +9,7 @@ import '../auth/auth_controller.dart';
 import 'app_scope.dart';
 import 'messages.dart';
 import 'phone_login_form.dart';
+import 'fx.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -170,33 +171,53 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final theme = Theme.of(context);
+    final side = pagePadding(context).start;
     return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 4, 24, 32),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
+      body: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            NightPanel(
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(Radii.xl),
+              ),
+              padding: EdgeInsets.fromLTRB(
+                side,
+                MediaQuery.paddingOf(context).top + Gap.s,
+                side,
+                Gap.xxl,
+              ),
+              child: Builder(
+                builder: (context) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: LanguageButton(),
+                    ),
+                    const SizedBox(height: 56),
+                    Text(
+                      l.appTitle,
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: Gap.xs),
+                    Text(
+                      _usePhonePassword
+                          ? l.loginPilotMobileSubtitle
+                          : l.loginSubtitle,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(side, Gap.xxl, side, Gap.xxl),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: LanguageButton(),
-                  ),
-                  const SizedBox(height: 40),
-                  Text(l.appTitle, style: theme.textTheme.headlineMedium),
-                  const SizedBox(height: Gap.xs),
-                  Text(
-                    _usePhonePassword
-                        ? l.loginPilotMobileSubtitle
-                        : l.loginSubtitle,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: Gap.xxl),
                   if (!_ready)
                     const SizedBox(
                       height: 220,
@@ -244,7 +265,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ],
               ),
             ),
-          ),
+          ],
         ),
       ),
     );

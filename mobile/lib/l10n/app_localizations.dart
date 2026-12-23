@@ -4208,7 +4208,7 @@ abstract class AppLocalizations {
   /// No description provided for @teamStateNotYet.
   ///
   /// In en, this message translates to:
-  /// **'Later'**
+  /// **'Not in yet'**
   String get teamStateNotYet;
 
   /// No description provided for @teamStateNoShow.
@@ -4226,7 +4226,7 @@ abstract class AppLocalizations {
   /// No description provided for @teamStateOff.
   ///
   /// In en, this message translates to:
-  /// **'No shift'**
+  /// **'Day off'**
   String get teamStateOff;
 
   /// No description provided for @teamStateAway.
@@ -6112,6 +6112,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'They clocked in during this leave. Refresh and review it.'**
   String get errWorkedDuringLeave;
+
+  /// No description provided for @homeNoShift.
+  ///
+  /// In en, this message translates to:
+  /// **'No shift today. Clock in as usual'**
+  String get homeNoShift;
+
+  /// No description provided for @outsideShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside shift time'**
+  String get outsideShift;
+
+  /// No description provided for @teamNoShiftCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} in with no shift'**
+  String teamNoShiftCount(int count);
+
+  /// No description provided for @teamOutsideShiftCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} in outside their shift'**
+  String teamOutsideShiftCount(int count);
 }
 
 class _AppLocalizationsDelegate

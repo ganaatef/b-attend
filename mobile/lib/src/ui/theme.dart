@@ -1,23 +1,23 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The app is drawn in ink on paper: neutral grounds, ruled lines, one blue.
-/// The blue marks "now" and the clock-in button; other colours only ever mean
-/// a state (done, waiting, wrong).
+/// Midnight navy, white sheets on a cool ground, and brass. Brass marks "now"
+/// and the clock-in button and nothing else; other colours only ever mean a
+/// state (done, waiting, wrong).
 abstract final class BrandColors {
   /// Ink and paper.
-  static const ink = Color(0xFF17191A);
-  static const paper = Color(0xFFF3F4F3);
+  static const ink = Color(0xFF10233B);
+  static const paper = Color(0xFFEFF2F6);
   static const sheet = Color(0xFFFFFFFF);
 
   /// The same two at night.
-  static const night = Color(0xFF17191A);
-  static const nightSheet = Color(0xFF222526);
-  static const chalk = Color(0xFFF1F1EE);
+  static const night = Color(0xFF0C1A2C);
+  static const nightSheet = Color(0xFF16283F);
+  static const chalk = Color(0xFFF4F6F9);
 
-  /// The clock blue: 6.0:1 under white text.
-  static const clock = Color(0xFF1C5BC7);
-  static const clockAtNight = Color(0xFF7FAAF2);
+  /// Brass: 8.9:1 against midnight.
+  static const brass = Color(0xFFE6B65C);
+  static const brassDeep = Color(0xFF8A5B0B);
 }
 
 /// Colours the ColorScheme has no slot for.
@@ -41,8 +41,8 @@ class BrandTheme extends ThemeExtension<BrandTheme> {
     warning: Color(0xFF94560A),
     warningContainer: Color(0xFFF7E8CB),
     onWarningContainer: Color(0xFF5C3505),
-    rule: Color(0xFFD9DCDB),
-    now: BrandColors.clock,
+    rule: Color(0xFFE4E8EE),
+    now: BrandColors.brassDeep,
   );
 
   static const dark = BrandTheme(
@@ -52,8 +52,8 @@ class BrandTheme extends ThemeExtension<BrandTheme> {
     warning: Color(0xFFE5B567),
     warningContainer: Color(0xFF3D3019),
     onWarningContainer: Color(0xFFF3DDB3),
-    rule: Color(0xFF35393B),
-    now: BrandColors.clockAtNight,
+    rule: Color(0xFF263A54),
+    now: BrandColors.brass,
   );
 
   /// Text and icons for accepted / approved.
@@ -125,10 +125,10 @@ abstract final class Gap {
 /// Corner radii.
 abstract final class Radii {
   /// Fields and buttons, notices, sheets.
-  static const double s = 6;
-  static const double m = 8;
-  static const double l = 10;
-  static const double xl = 18;
+  static const double s = 10;
+  static const double m = 14;
+  static const double l = 20;
+  static const double xl = 28;
 }
 
 const String fontFamily = 'IBM Plex Sans Arabic';
@@ -137,31 +137,31 @@ ThemeData buildAppTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
   final brand = dark ? BrandTheme.dark : BrandTheme.light;
   final base = ColorScheme.fromSeed(
-    seedColor: BrandColors.clock,
+    seedColor: BrandColors.ink,
     brightness: brightness,
   );
   final scheme = dark
       ? base.copyWith(
           primary: BrandColors.chalk,
           onPrimary: BrandColors.ink,
-          primaryContainer: const Color(0xFF33383A),
+          primaryContainer: const Color(0xFF223753),
           onPrimaryContainer: BrandColors.chalk,
-          secondary: BrandColors.clockAtNight,
+          secondary: BrandColors.brass,
           onSecondary: BrandColors.ink,
-          secondaryContainer: const Color(0xFF33383A),
+          secondaryContainer: const Color(0xFF223753),
           onSecondaryContainer: BrandColors.chalk,
-          tertiary: const Color(0xFFB4BBBD),
+          tertiary: const Color(0xFFB3C0D0),
           onTertiary: BrandColors.ink,
           surface: BrandColors.night,
           onSurface: BrandColors.chalk,
-          onSurfaceVariant: const Color(0xFFA7ADAE),
-          surfaceContainerLowest: const Color(0xFF101112),
+          onSurfaceVariant: const Color(0xFFA5B3C5),
+          surfaceContainerLowest: const Color(0xFF081322),
           surfaceContainerLow: BrandColors.nightSheet,
           surfaceContainer: BrandColors.nightSheet,
-          surfaceContainerHigh: const Color(0xFF2A2E2F),
-          surfaceContainerHighest: const Color(0xFF33383A),
-          outline: const Color(0xFF80878A),
-          outlineVariant: const Color(0xFF35393B),
+          surfaceContainerHigh: const Color(0xFF1C304A),
+          surfaceContainerHighest: const Color(0xFF223753),
+          outline: const Color(0xFF7C8DA3),
+          outlineVariant: const Color(0xFF263A54),
           error: const Color(0xFFF08A7E),
           onError: const Color(0xFF35100B),
           errorContainer: const Color(0xFF432420),
@@ -173,24 +173,24 @@ ThemeData buildAppTheme(Brightness brightness) {
       : base.copyWith(
           primary: BrandColors.ink,
           onPrimary: Colors.white,
-          primaryContainer: const Color(0xFFE4E7E6),
+          primaryContainer: const Color(0xFFE6ECF4),
           onPrimaryContainer: BrandColors.ink,
-          secondary: BrandColors.clock,
+          secondary: BrandColors.brassDeep,
           onSecondary: Colors.white,
-          secondaryContainer: const Color(0xFFE4E7E6),
+          secondaryContainer: const Color(0xFFE6ECF4),
           onSecondaryContainer: BrandColors.ink,
-          tertiary: const Color(0xFF4C5557),
+          tertiary: const Color(0xFF42566E),
           onTertiary: Colors.white,
           surface: BrandColors.paper,
           onSurface: BrandColors.ink,
-          onSurfaceVariant: const Color(0xFF5A6264),
+          onSurfaceVariant: const Color(0xFF55657A),
           surfaceContainerLowest: Colors.white,
           surfaceContainerLow: BrandColors.sheet,
-          surfaceContainer: const Color(0xFFEBEDEC),
-          surfaceContainerHigh: const Color(0xFFE4E7E6),
-          surfaceContainerHighest: const Color(0xFFDCE0DF),
-          outline: const Color(0xFF6E7678),
-          outlineVariant: const Color(0xFFD9DCDB),
+          surfaceContainer: const Color(0xFFF3F5F9),
+          surfaceContainerHigh: const Color(0xFFE6ECF4),
+          surfaceContainerHighest: const Color(0xFFD7DFE9),
+          outline: const Color(0xFF6B7A8F),
+          outlineVariant: const Color(0xFFE0E5EC),
           error: const Color(0xFFB3301F),
           onError: Colors.white,
           errorContainer: const Color(0xFFF7E0DB),
@@ -339,7 +339,7 @@ ThemeData buildAppTheme(Brightness brightness) {
     chipTheme: ChipThemeData(
       shape: buttonShape,
       side: BorderSide(color: brand.rule),
-      backgroundColor: scheme.surface,
+      backgroundColor: scheme.surfaceContainerLow,
       selectedColor: scheme.primary,
       showCheckmark: false,
       labelStyle: text.labelMedium?.copyWith(
@@ -371,12 +371,12 @@ ThemeData buildAppTheme(Brightness brightness) {
     ),
     dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1),
     navigationBarTheme: NavigationBarThemeData(
-      height: 64,
+      height: 68,
       elevation: 0,
-      backgroundColor: scheme.surface,
+      backgroundColor: scheme.surfaceContainerLow,
       surfaceTintColor: Colors.transparent,
       shadowColor: Colors.transparent,
-      indicatorColor: Colors.transparent,
+      indicatorColor: scheme.primaryContainer,
       indicatorShape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.m),
       ),

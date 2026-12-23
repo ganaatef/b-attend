@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -229,8 +230,18 @@ class _MainShellState extends State<MainShell> {
         pages[i].$1 == const Key('nav.team') && waiting > 0
         ? Badge.count(count: waiting, child: Icon(data))
         : Icon(data);
+    // The home page opens with the midnight panel, and its bar is part of it.
+    final night = pages[index].$1 == const Key('nav.home');
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: night ? BrandColors.night : null,
+        foregroundColor: night ? BrandColors.chalk : null,
+        titleTextStyle: night
+            ? Theme.of(
+                context,
+              ).textTheme.headlineSmall?.copyWith(color: BrandColors.chalk)
+            : null,
+        systemOverlayStyle: night ? SystemUiOverlayStyle.light : null,
         title: Text(pages[index].$4),
         actions: [
           IconButton(
@@ -338,10 +349,7 @@ class MoreScreen extends StatelessWidget {
     ) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (title != null) ...[
-          const SizedBox(height: Gap.m),
-          SectionHeader(title),
-        ],
+        if (title != null) ...[SectionHeader(title)],
         SurfaceCard(
           padding: EdgeInsets.zero,
           child: Column(
@@ -350,7 +358,7 @@ class MoreScreen extends StatelessWidget {
                 if (index > 0) const Divider(height: 1),
                 ListTile(
                   key: item.$1,
-                  leading: Icon(item.$2),
+                  leading: IconTile(item.$2),
                   title: Text(
                     item.$3,
                     style: const TextStyle(fontWeight: FontWeight.w600),

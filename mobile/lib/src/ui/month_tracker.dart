@@ -45,18 +45,20 @@ class _MonthTrackerCardState extends State<MonthTrackerCard> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SectionHeader(l.monthTitle),
-            if (data?.from != null && data?.to != null)
-              Padding(
-                padding: const EdgeInsets.only(top: Gap.s),
-                child: Text(
-                  l.periodRange(
-                    periodDay(context, data!.from!),
-                    periodDay(context, data.to!),
-                  ),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
+            SectionHeader(
+              l.monthTitle,
+              trailing: data?.from == null || data?.to == null
+                  ? null
+                  : Text(
+                      l.periodRange(
+                        periodDay(context, data!.from!),
+                        periodDay(context, data.to!),
+                      ),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+            ),
             if (snapshot.hasError)
               TextButton(onPressed: reload, child: Text(l.retry))
             else if (data == null)
