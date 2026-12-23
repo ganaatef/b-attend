@@ -85,7 +85,7 @@ export async function decideMission(input: {
   const { companyId, actor } = input;
   const mission = await db.missionRequest.findFirst({
     where: { id: input.missionId, companyId },
-    include: { employee: { select: { userId: true, branchId: true, departmentId: true, divisionId: true } } },
+    include: { employee: { select: { id: true, userId: true, branchId: true, departmentId: true, divisionId: true } } },
   });
   if (!mission) return { ok: false, error: "NOT_FOUND" };
   if (mission.status !== "PENDING") return { ok: false, error: "NOT_PENDING" };

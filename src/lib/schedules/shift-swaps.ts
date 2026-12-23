@@ -12,7 +12,8 @@
 
 import type { Prisma, ShiftSwapRequest } from "@prisma/client";
 import { db } from "@/lib/db";
-import { getPermissionAccessScopes } from "@/lib/auth/authorization";
+import { getPermissionAccessScopes, type PermissionAccessScopes } from "@/lib/auth/authorization";
+import { nearestManagers } from "@/lib/notifications/request-events";
 import { employeeLoginUserIds } from "@/lib/attendance/overtime-requests";
 import { notifyUsers } from "@/lib/notifications/push";
 
@@ -82,7 +83,16 @@ async function notify(companyId: string, employeeIds: string[], eventType: strin
 }
 
 /** Managers who may approve swaps in this branch (schedules.manage), never the two employees. */
-export async function swapApproverUserIds(companyId: string, branchId: string | null, exclude: string[]): Promise<string[]> {
+/** A swap belongs to the branch of the shift, and to whoever the requester works under. */
+export function swapInScope(scopes: PermissionAccessScopes, branchId: string | null | undefined, requesterEmployeeId: string): boolean {
+  if (scopes.tenant) return true;
+  if (scopes.superiorIds?.includes(requesterEmployeeId)) return false;
+  return Boolean((branchId && scopes.branchIds.includes(branchId)) || scopes.employeeIds?.includes(requesterEmployeeId));
+}
+
+export async function swapApproverUserIds(companyId: string, branchId: string | null, exclude: string[], requesterEmployeeId: string): Promise<string[]> {
+  const nearest = (await nearestManagers(companyId, requesterEmployeeId, "schedules.manage")).filter((id) => !exclude.includes(id));
+  if (nearest.length > 0) return nearest;
   const candidates = await db.user.findMany({
     where: { companyId, status: "ACTIVE", deletedAt: null, OR: [{ role: { not: "EMPLOYEE" } }, { roleAssignments: { some: { revokedAt: null, role: { code: { not: "EMPLOYEE" } } } } }] },
     select: { id: true, role: true },
@@ -93,7 +103,7 @@ export async function swapApproverUserIds(companyId: string, branchId: string | 
   for (const user of candidates) {
     if (skip.has(user.id)) continue;
     const scopes = await getPermissionAccessScopes({ companyId, userId: user.id, legacyRole: user.role, permission: "schedules.manage" });
-    if (scopes.tenant || (branchId && scopes.branchIds.includes(branchId))) out.push(user.id);
+    if (swapInScope(scopes, branchId, requesterEmployeeId)) out.push(user.id);
   }
   return out;
 }
@@ -174,9 +184,10 @@ export async function respondToShiftSwap(params: {
       ...(await employeeLoginUserIds(params.companyId, swap.requesterEmployeeId, null)),
       ...(await employeeLoginUserIds(params.companyId, swap.targetEmployeeId, null)),
     ];
-    const approvers = await swapApproverUserIds(params.companyId, schedule?.branchId ?? null, own);
+    const approvers = await swapApproverUserIds(params.companyId, schedule?.branchId ?? null, own, swap.requesterEmployeeId);
     if (approvers.length > 0) {
-      await notifyUsers(approvers.map((userId) => ({ companyId: params.companyId, userId, eventType: "SHIFT_SWAP_TO_APPROVE", title: "SHIFT_SWAP_TO_APPROVE", body: "{}", link: "/schedules/swaps" })));
+      const who = await db.employee.findFirst({ where: { id: swap.requesterEmployeeId, companyId: params.companyId }, select: { fullName: true, arabicName: true } });
+      await notifyUsers(approvers.map((userId) => ({ companyId: params.companyId, userId, eventType: "SHIFT_SWAP_TO_APPROVE", title: who?.arabicName || who?.fullName || "SHIFT_SWAP_TO_APPROVE", body: "{}", link: "/schedules/swaps" })));
     }
   }
   return { ok: true, status };
@@ -214,7 +225,7 @@ export async function decideShiftSwap(params: {
   if (own.includes(params.actor.userId)) return { ok: false, error: "OWN_SWAP" };
   const schedule = await db.schedule.findFirst({ where: { id: swap.requesterScheduleId, companyId: params.companyId }, select: { branchId: true } });
   const scopes = await getPermissionAccessScopes({ companyId: params.companyId, userId: params.actor.userId, legacyRole: params.actor.role, permission: "schedules.manage" });
-  if (!scopes.tenant && !(schedule?.branchId && scopes.branchIds.includes(schedule.branchId))) return { ok: false, error: "OUT_OF_SCOPE" };
+  if (!swapInScope(scopes, schedule?.branchId, swap.requesterEmployeeId)) return { ok: false, error: "OUT_OF_SCOPE" };
 
   if (!params.approve) {
     const updated = await db.shiftSwapRequest.updateMany({

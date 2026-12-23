@@ -72,7 +72,7 @@ describe("task scope", () => {
   it("never lets someone review their own task", () => {
     const scopes = { view: { ...none, tenant: true }, manage: { ...none, tenant: true } };
     const actor = { companyId: "c", userId: "u1", role: "HR_ADMIN", email: "" };
-    expect(relationTo(scopes, actor, { assigneeUserId: "u1", branchId: null, departmentId: null })).toEqual({ assignee: true, reviewer: false, viewer: true });
-    expect(relationTo(scopes, actor, { assigneeUserId: "u2", branchId: null, departmentId: null }).reviewer).toBe(true);
+    expect(relationTo(scopes, actor, { assigneeEmployeeId: "e", assigneeUserId: "u1", branchId: null, departmentId: null })).toEqual({ assignee: true, reviewer: false, viewer: true });
+    expect(relationTo(scopes, actor, { assigneeEmployeeId: "e", assigneeUserId: "u2", branchId: null, departmentId: null }).reviewer).toBe(true);
   });
 });

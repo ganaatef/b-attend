@@ -10,6 +10,8 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { formatDayKey, formatTenantTime } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
+import { hasTeamAccess } from "@/lib/auth/employee-directory-scope";
+import { swapInScope } from "@/lib/schedules/shift-swaps";
 import { SwapDecision } from "./SwapDecision";
 import { NoAccess } from "@/components/ui-empty/NoAccess";
 
@@ -22,7 +24,7 @@ export default async function ShiftSwapsPage() {
   const locale = await getLocale();
   const companyId = session.tenantId;
   const scopes = await getPermissionAccessScopes({ companyId, userId: session.sub, legacyRole: session.role, permission: "schedules.manage" });
-  if (!scopes.tenant && scopes.branchIds.length === 0) return <div className="p-4 text-sm text-muted-foreground">{t("forbidden")}</div>;
+  if (!hasTeamAccess(scopes)) return <div className="p-4 text-sm text-muted-foreground">{t("forbidden")}</div>;
   const timeZone = await getCompanyTimeZone(companyId);
   const dtLocale = locale === "ar" ? "ar-EG" : "en-GB";
 
@@ -37,9 +39,8 @@ export default async function ShiftSwapsPage() {
     db.employee.findMany({ where: { companyId, id: { in: swaps.flatMap((s) => [s.requesterEmployeeId, s.targetEmployeeId]) } }, select: { id: true, fullName: true } }),
   ]);
   const visible = swaps.filter((s) => {
-    if (scopes.tenant) return true;
     const branchId = schedules.find((row) => row.id === s.requesterScheduleId)?.branchId;
-    return Boolean(branchId && scopes.branchIds.includes(branchId));
+    return swapInScope(scopes, branchId, s.requesterEmployeeId);
   });
   const name = (id: string) => employees.find((e) => e.id === id)?.fullName ?? "—";
   const shiftText = (id: string | null) => {

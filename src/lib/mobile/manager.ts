@@ -8,6 +8,7 @@
  */
 import { db } from "@/lib/db";
 import { getPermissionAccessScopes, evaluatePermission, type PermissionAccessScopes } from "@/lib/auth/authorization";
+import { hasTeamAccess, scopeReaches, teamEmployeeScopeWhere } from "@/lib/auth/employee-directory-scope";
 import { logTenantEvent } from "@/lib/auth/audit";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { decideOvertimeRequest } from "@/lib/attendance/overtime-decisions";
@@ -15,7 +16,7 @@ import { CLOCK_FIX_TYPES, decideClockFixRequest, resolveClockFix } from "@/lib/a
 import { decideDevice } from "@/lib/attendance/device-lock";
 import { decideMission } from "@/lib/attendance/missions";
 import { overtimeRequestPolicy } from "@/lib/attendance/overtime-requests";
-import { decideShiftSwap } from "@/lib/schedules/shift-swaps";
+import { decideShiftSwap, swapInScope } from "@/lib/schedules/shift-swaps";
 import { WORKED_DURING_LEAVE, workedLeaveDays } from "@/lib/hr/worked-leave-days";
 import { approveLeaveRequest, rejectLeaveRequest } from "@/lib/hr/leave-decisions";
 import { leaveTypeArabicName } from "@/lib/hr/leave-rules";
@@ -58,7 +59,7 @@ export async function managerScopes(actor: ManagerActor): Promise<ManagerScopes>
 
 /** Team scope only: a SELF scope does not make anyone a manager. */
 export function hasTeam(scope: PermissionAccessScopes) {
-  return scope.tenant || scope.branchIds.length > 0 || scope.departmentIds.length > 0 || (scope.divisionIds?.length ?? 0) > 0;
+  return hasTeamAccess(scope);
 }
 
 /** Payroll covers the whole company, so only a company-wide permission opens it, as on the website. */
@@ -93,20 +94,10 @@ export async function managerAreas(actor: ManagerActor) {
   return { can, scopes, taskScopes };
 }
 
-export function inScope(scope: PermissionAccessScopes, employee: { branchId: string | null; departmentId: string | null; divisionId?: string | null }) {
-  if (scope.tenant) return true;
-  return Boolean(
-    (employee.branchId && scope.branchIds.includes(employee.branchId)) ||
-    (employee.departmentId && scope.departmentIds.includes(employee.departmentId)) ||
-    (employee.divisionId && scope.divisionIds?.includes(employee.divisionId)),
-  );
-}
+export const inScope = scopeReaches;
 
 /** Prisma filter for employees in a scope. */
-export function scopeWhere(scope: PermissionAccessScopes) {
-  if (scope.tenant) return {};
-  return { OR: [{ branchId: { in: scope.branchIds } }, { departmentId: { in: scope.departmentIds } }, { divisionId: { in: scope.divisionIds ?? [] } }] };
-}
+export const scopeWhere = teamEmployeeScopeWhere;
 
 export type InboxItem = {
   kind: "OVERTIME" | "LEAVE" | "ADVANCE" | "SWAP" | "CLOCK_FIX" | "MISSION" | "DEVICE";
@@ -182,7 +173,7 @@ export async function managerInboxPage(actor: ManagerActor, scopes: ManagerScope
     for (const r of rows) {
       const p = people.get(r.employeeId);
       const d = otDays.find((x) => x.employeeId === r.employeeId && r.date && x.date.getTime() === r.date.getTime());
-      if (!p || !notMine(r.employeeId) || !inScope(scopes.overtime, { branchId: r.branchId ?? p.branchId, departmentId: p.departmentId, divisionId: p.divisionId })) continue;
+      if (!p || !notMine(r.employeeId) || !inScope(scopes.overtime, { id: p.id, branchId: r.branchId ?? p.branchId, departmentId: p.departmentId, divisionId: p.divisionId })) continue;
       // Step 2 waits for HR (tenant scope) only.
       if (r.approvalStep >= 2 && !scopes.overtime.tenant) continue;
       items.push({ kind: "OVERTIME", id: r.id, employee: person(r.employeeId), createdAt: r.createdAt.toISOString(), date: r.date ? ymdFromDayKey(r.date) : null, minutes: r.firstApprovedMinutes ?? r.proposedMinutes, step: r.approvalStep, steps, reason: r.reason,
@@ -258,7 +249,7 @@ export async function managerInboxPage(actor: ManagerActor, scopes: ManagerScope
     for (const r of rows) {
       const shift = schedules.find((s) => s.id === r.requesterScheduleId);
       if (!shift || r.requesterEmployeeId === actor.employeeId || r.targetEmployeeId === actor.employeeId) continue;
-      if (!scopes.swaps.tenant && !(shift.branchId && scopes.swaps.branchIds.includes(shift.branchId))) continue;
+      if (!swapInScope(scopes.swaps, shift.branchId, r.requesterEmployeeId)) continue;
       items.push({
         kind: "SWAP", id: r.id, employee: person(r.requesterEmployeeId), createdAt: r.createdAt.toISOString(), date: ymdFromDayKey(shift.date), reason: r.reason,
         swap: { colleague: people.get(r.targetEmployeeId)?.fullName ?? null, exchange: Boolean(r.targetScheduleId) },

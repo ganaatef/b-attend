@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 
 /// Firebase options compiled into the build with `--dart-define`.
 /// Push stays off when any of them is missing, so builds without Firebase
@@ -25,6 +26,18 @@ class PushService {
   PushService({required this.register});
 
   final Future<void> Function(String token) register;
+
+  /// Where a tapped notification leads: `inbox` (requests waiting for this
+  /// manager) or `updates`. The shell opens it and sets it back to null.
+  static final ValueNotifier<String?> opened = ValueNotifier(null);
+
+  /// The last notification that came while the app was open. Android shows
+  /// none then, so the shell does.
+  static final ValueNotifier<({String title, String body, String route})?>
+  arrived = ValueNotifier(null);
+
+  static String _route(RemoteMessage message) =>
+      message.data['route'] == 'inbox' ? 'inbox' : 'updates';
   bool _started = false;
 
   Future<void> start() async {
@@ -50,6 +63,21 @@ class PushService {
       if (token != null) await register(token);
       // ignore: deprecated_member_use
       messaging.onTokenRefresh.listen((next) => unawaited(register(next)));
+      FirebaseMessaging.onMessage.listen((message) {
+        final note = message.notification;
+        if (note == null) return;
+        arrived.value = (
+          title: note.title ?? '',
+          body: note.body ?? '',
+          route: _route(message),
+        );
+      });
+      FirebaseMessaging.onMessageOpenedApp.listen(
+        (message) => opened.value = _route(message),
+      );
+      // The app was closed and this tap started it.
+      final first = await messaging.getInitialMessage();
+      if (first != null) opened.value = _route(first);
     } on Object {
       _started = false;
     }

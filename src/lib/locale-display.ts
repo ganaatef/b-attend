@@ -512,6 +512,8 @@ export const auditActionLabelsAr: Record<string, string> = {
   DIVISION_UPDATED: "تعديل إدارة",
   DIVISION_DELETED: "حذف إدارة",
   DIVISION_MEMBERS_UPDATED: "تعديل موظفي إدارة",
+  DIRECT_MANAGER_SET: "اختيار المدير المباشر",
+  STRUCTURE_APPLIED: "إضافة هيكل جاهز",
   TASK_APPROVED: "اعتماد مهمة",
   TASK_CLOSED_NOT_DONE: "قفل مهمة لم تتم",
   TASK_CHANGES_REQUESTED: "طلب تعديل على مهمة",

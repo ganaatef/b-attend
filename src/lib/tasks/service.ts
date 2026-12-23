@@ -224,7 +224,7 @@ export async function createTasks(actor: TaskActor, input: CreateTaskInput, now:
   if (projectId && !(await db.taskProject.findFirst({ where: { id: projectId, companyId: actor.companyId, closedAt: null }, select: { id: true } }))) return fail("PROJECT_NOT_FOUND");
   const dependsOnId = cleanText(input.dependsOnId) || null;
   if (dependsOnId) {
-    const before = await db.task.findFirst({ where: { id: dependsOnId, companyId: actor.companyId }, select: { divisionId: true, branchId: true, departmentId: true } });
+    const before = await db.task.findFirst({ where: { id: dependsOnId, companyId: actor.companyId }, select: { assigneeEmployeeId: true, divisionId: true, branchId: true, departmentId: true } });
     if (!before || !scopeCovers(mergeScopes(scopes.view, scopes.manage), before)) return fail("NOT_FOUND");
   }
 
@@ -540,7 +540,7 @@ export async function transitionTask(actor: TaskActor, taskId: string, input: Tr
 export async function setChecklistItem(actor: TaskActor, taskId: string, itemId: string, done: boolean, now: Date = new Date()): Promise<TaskResult> {
   const task = await db.task.findFirst({
     where: { id: taskId, companyId: actor.companyId },
-    select: { id: true, status: true, assigneeUserId: true, divisionId: true, branchId: true, departmentId: true },
+    select: { id: true, status: true, assigneeEmployeeId: true, assigneeUserId: true, divisionId: true, branchId: true, departmentId: true },
   });
   if (!task) return fail("NOT_FOUND");
   const relation = relationTo(await loadTaskScopes(actor), actor, task);
@@ -564,7 +564,7 @@ export async function commentOnTask(actor: TaskActor, taskId: string, rawComment
   if (comment.length > TASK_LIMITS.comment) return fail("COMMENT_TOO_LONG");
   const task = await db.task.findFirst({
     where: { id: taskId, companyId: actor.companyId },
-    select: { id: true, title: true, createdByUserId: true, assigneeUserId: true, divisionId: true, branchId: true, departmentId: true },
+    select: { id: true, title: true, createdByUserId: true, assigneeEmployeeId: true, assigneeUserId: true, divisionId: true, branchId: true, departmentId: true },
   });
   if (!task) return fail("NOT_FOUND");
   const relation = relationTo(await loadTaskScopes(actor), actor, task);

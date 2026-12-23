@@ -3,6 +3,7 @@
  */
 import { FileUp, UserX } from "lucide-react";
 import {
+  GitFork,
   Network,
   ListChecks,
   ListTodo,
@@ -118,6 +119,7 @@ export const tenantManagementNavKeys: NavItem[] = [
   { href: "/clock", labelKey: "clockInOut", icon: Clock, permission: "attendance.self.clock", group: "attendance" },
   { href: "/branches", labelKey: "branches", icon: Building2, permission: "branches.view", group: "company" },
   { href: "/employees", labelKey: "employees", icon: Users, permission: "employees.view", group: "company" },
+  { href: "/hr/org", hiddenForRoles: ["EMPLOYEE"], labelKey: "orgStructure", icon: GitFork, permission: "departments.manage", group: "company" },
   { href: "/hr/divisions", hiddenForRoles: ["EMPLOYEE"], labelKey: "divisions", icon: Network, permission: "departments.manage", group: "company" },
   { href: "/hr/departments", hiddenForRoles: ["EMPLOYEE"], labelKey: "departments", icon: FolderTree, permission: "employees.view", group: "company" },
   { href: "/hr/job-titles", hiddenForRoles: ["EMPLOYEE"], labelKey: "jobTitles", icon: Award, permission: "employees.view", group: "company" },

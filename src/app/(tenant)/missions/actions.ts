@@ -91,7 +91,7 @@ export async function cancelMissionAction(missionId: string): Promise<MissionAct
     const s = await requireTenant();
     const mission = await db.missionRequest.findFirst({
       where: { id: missionId, companyId: s.tenantId },
-      include: { employee: { select: { userId: true, branchId: true, departmentId: true, divisionId: true } } },
+      include: { employee: { select: { id: true, userId: true, branchId: true, departmentId: true, divisionId: true } } },
     });
     if (!mission) return { ok: false, errorCode: "NOT_FOUND", error: "Mission not found" };
     const isOwn = mission.employee.userId === s.sub;

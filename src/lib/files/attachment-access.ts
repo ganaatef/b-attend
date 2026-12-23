@@ -37,7 +37,7 @@ export async function canViewAttachment(viewer: AttachmentViewer, attachment: { 
   });
   if (!employee) return false;
   if (employee.userId && employee.userId === viewer.userId) return true;
-  const scope = { branchId: employee.branchId, departmentId: employee.departmentId, targetUserId: employee.userId, divisionId: employee.divisionId };
+  const scope = { branchId: employee.branchId, departmentId: employee.departmentId, targetUserId: employee.userId, divisionId: employee.divisionId, targetEmployeeId: attachment.employeeId };
   const check = (permission: Parameters<typeof evaluatePermission>[0]["permission"]) =>
     evaluatePermission({ companyId: viewer.companyId, userId: viewer.userId, legacyRole: viewer.role, permission, scope });
   let decision;
@@ -62,7 +62,7 @@ export async function canViewAttachment(viewer: AttachmentViewer, attachment: { 
 async function canViewTaskFile(viewer: AttachmentViewer, attachmentId: string) {
   const task = await db.task.findFirst({
     where: { companyId: viewer.companyId, files: { some: { attachmentId } } },
-    select: { assigneeUserId: true, divisionId: true, branchId: true, departmentId: true },
+    select: { assigneeEmployeeId: true, assigneeUserId: true, divisionId: true, branchId: true, departmentId: true },
   });
   if (!task) return false;
   const actor = { companyId: viewer.companyId, userId: viewer.userId, role: viewer.role, email: "" };

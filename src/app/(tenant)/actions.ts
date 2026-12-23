@@ -12,6 +12,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { divisionForEmployee } from "@/lib/org/divisions";
 import { getSession } from "@/lib/auth/session";
+import { setDirectManager } from "@/lib/org/reporting";
 import { evaluatePermission, requirePermission } from "@/lib/auth/authorization";
 import { logTenantEvent } from "@/lib/auth/audit";
 import { hashPassword } from "@/lib/auth/password";
@@ -782,7 +783,7 @@ export async function createScheduleAction(prev: any, formData: FormData) {
       userId: s.sub,
       legacyRole: s.role,
       permission: "schedules.manage",
-      scope: { branchId: d.branchId, departmentId: employee.departmentId, targetUserId: employee.userId, divisionId: employee.divisionId },
+      scope: { branchId: d.branchId, departmentId: employee.departmentId, targetEmployeeId: employee.id, targetUserId: employee.userId, divisionId: employee.divisionId },
     });
     if (!authorization.allowed) return { ok: false, error: "Permission denied" };
 
@@ -839,7 +840,7 @@ export async function updateScheduleAction(scheduleId: string, data: { shiftPoli
     if (!schedule) return { ok: false, error: "Schedule not found" };
     const employee = await db.employee.findFirst({
       where: { id: schedule.employeeId, companyId: s.tenantId, deletedAt: null },
-      select: { branchId: true, departmentId: true, userId: true, divisionId: true },
+      select: { id: true, branchId: true, departmentId: true, userId: true, divisionId: true },
     });
     if (!employee) return { ok: false, error: "Employee not found" };
     const authorization = await evaluatePermission({
@@ -847,7 +848,7 @@ export async function updateScheduleAction(scheduleId: string, data: { shiftPoli
       userId: s.sub,
       legacyRole: s.role,
       permission: "schedules.manage",
-      scope: { branchId: schedule.branchId ?? employee.branchId, departmentId: employee.departmentId, targetUserId: employee.userId, divisionId: employee.divisionId },
+      scope: { branchId: schedule.branchId ?? employee.branchId, departmentId: employee.departmentId, targetEmployeeId: employee.id, targetUserId: employee.userId, divisionId: employee.divisionId },
     });
     if (!authorization.allowed) return { ok: false, error: "Permission denied" };
 
@@ -991,7 +992,7 @@ export async function deleteScheduleAction(scheduleId: string) {
     if (!schedule) return { ok: false, error: "Schedule not found" };
     const employee = await db.employee.findFirst({
       where: { id: schedule.employeeId, companyId: s.tenantId, deletedAt: null },
-      select: { branchId: true, departmentId: true, userId: true, divisionId: true },
+      select: { id: true, branchId: true, departmentId: true, userId: true, divisionId: true },
     });
     if (!employee) return { ok: false, error: "Employee not found" };
     const authorization = await evaluatePermission({
@@ -999,7 +1000,7 @@ export async function deleteScheduleAction(scheduleId: string) {
       userId: s.sub,
       legacyRole: s.role,
       permission: "schedules.manage",
-      scope: { branchId: schedule.branchId ?? employee.branchId, departmentId: employee.departmentId, targetUserId: employee.userId, divisionId: employee.divisionId },
+      scope: { branchId: schedule.branchId ?? employee.branchId, departmentId: employee.departmentId, targetEmployeeId: employee.id, targetUserId: employee.userId, divisionId: employee.divisionId },
     });
     if (!authorization.allowed) return { ok: false, error: "Permission denied" };
     if (authorization.source === "legacy" && typeof s.role === "string" && isManager(s.role) && schedule.branchId) {
@@ -1017,7 +1018,7 @@ export async function deleteScheduleAction(scheduleId: string) {
   }
 }
 
-export type PlacementFormState = { ok: boolean; errorCode?: "FORBIDDEN" | "NOT_FOUND" | "BRANCH_REQUIRED" | "BRANCH_NOT_FOUND" | "DEPARTMENT_NOT_FOUND" | "DIVISION_NOT_FOUND" } | null;
+export type PlacementFormState = { ok: boolean; errorCode?: "FORBIDDEN" | "NOT_FOUND" | "BRANCH_REQUIRED" | "BRANCH_NOT_FOUND" | "DEPARTMENT_NOT_FOUND" | "DIVISION_NOT_FOUND" | "MANAGER_NOT_FOUND" | "LOOP" } | null;
 
 /**
  * Moves an employee to another branch / department / directorate. The editor
@@ -1054,13 +1055,23 @@ export async function updateEmployeePlacementAction(employeeId: string, _prev: P
     if (!(await check({ branchId: emp.branchId, departmentId: emp.departmentId, targetUserId: emp.userId }))) return { ok: false, errorCode: "FORBIDDEN" };
     if (!(await check({ branchId, departmentId }))) return { ok: false, errorCode: "FORBIDDEN" };
 
+    // The direct manager gets the team's requests, so only whoever runs the company structure may choose one.
+    const managerField = formData.get("managerId");
+    const managerId = managerField === null ? emp.managerId : String(managerField) || null;
+    if (managerId !== emp.managerId) {
+      const structure = await evaluatePermission({ companyId: base.tenantId, userId: base.sub, legacyRole: base.role, permission: "departments.manage" });
+      if (!structure.allowed) return { ok: false, errorCode: "FORBIDDEN" };
+      const set = await setDirectManager(base.tenantId, [employeeId], managerId);
+      if (!set.ok) return { ok: false, errorCode: set.error };
+    }
     const divisionId = await divisionForEmployee(base.tenantId, departmentId, requestedDivision);
     const before = { branchId: emp.branchId, departmentId: emp.departmentId, divisionId: emp.divisionId };
     const after = { branchId, departmentId, divisionId };
     await db.employee.update({ where: { id: employeeId, companyId: base.tenantId }, data: after });
-    await logTenantEvent({ companyId: base.tenantId, actorId: base.sub, actorEmail: base.email, action: "EMPLOYEE_TRANSFERRED", entityType: "Employee", entityId: employeeId, beforeData: before, afterData: after });
+    await logTenantEvent({ companyId: base.tenantId, actorId: base.sub, actorEmail: base.email, action: "EMPLOYEE_TRANSFERRED", entityType: "Employee", entityId: employeeId, beforeData: { ...before, managerId: emp.managerId }, afterData: { ...after, managerId } });
     revalidatePath(`/employees/${employeeId}`);
     revalidatePath("/employees");
+    revalidatePath("/hr/org");
     return { ok: true };
   } catch (e) {
     console.error("[actions] updateEmployeePlacementAction failed:", e);

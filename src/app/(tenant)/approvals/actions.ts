@@ -115,6 +115,7 @@ export async function submitRequestAction(prev: any, formData: FormData) {
       scope: {
         branchId: employee.branchId,
         departmentId: employee.departmentId,
+        targetEmployeeId: employee.id,
         targetUserId: employee.userId,
       },
     });
@@ -261,6 +262,7 @@ export async function decideRequestAction(prev: any, formData: FormData) {
       scope: {
         branchId: req.branchId ?? employee.branchId,
         departmentId: employee.departmentId,
+        targetEmployeeId: employee.id,
         targetUserId: employee.userId,
       },
     });
@@ -404,6 +406,7 @@ export async function cancelRequestAction(requestId: string) {
         scope: {
           branchId: req.branchId ?? employee.branchId,
           departmentId: employee.departmentId,
+          targetEmployeeId: req.employeeId,
           targetUserId: employee.userId,
         },
       });

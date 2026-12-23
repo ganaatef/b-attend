@@ -145,7 +145,7 @@ export async function setRecurrenceActive(actor: TaskActor, id: string, active: 
   if (!rec) return { ok: false, error: "NOT_FOUND" };
   if (rec.createdByUserId !== actor.userId) {
     const scopes = await loadTaskScopes(actor);
-    const people = await db.employee.findMany({ where: { id: { in: rec.assigneeEmployeeIds }, companyId: actor.companyId }, select: { divisionId: true, branchId: true, departmentId: true } });
+    const people = await db.employee.findMany({ where: { id: { in: rec.assigneeEmployeeIds }, companyId: actor.companyId }, select: { id: true, divisionId: true, branchId: true, departmentId: true } });
     if (!scopes.manage.tenant && !people.every((p) => scopeCovers(scopes.manage, p))) return { ok: false, error: "FORBIDDEN" };
   }
   await db.taskRecurrence.update({ where: { id: rec.id }, data: { active, lastError: null } });

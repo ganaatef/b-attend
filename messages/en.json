@@ -221,7 +221,8 @@
     "overtimeLog": "Overtime log",
     "dataImport": "Import data",
     "absences": "Absences",
-    "officialHolidays": "Official holidays"
+    "officialHolidays": "Official holidays",
+    "orgStructure": "Company structure"
   },
   "navGroups": {
     "company": "Company",
@@ -743,9 +744,9 @@
     "divisionLabel": "Directorate",
     "divisionHint": "If the department belongs to a directorate, the employee takes that one.",
     "division": "Directorate",
-    "placementTitle": "Branch, department and directorate",
+    "placementTitle": "Branch, department and manager",
     "placementHint": "If the department belongs to a directorate, the employee takes it. Past attendance, payroll and tasks stay as recorded.",
-    "placementSave": "Move",
+    "placementSave": "Save",
     "placementSaved": "Moved",
     "placementError_FORBIDDEN": "You can't move them there.",
     "placementError_NOT_FOUND": "Employee not found.",
@@ -776,7 +777,13 @@
     "searchEmpty": "No employee matches",
     "previousPage": "Previous",
     "nextPage": "Next",
-    "pageOf": "Page {page} of {pages}"
+    "pageOf": "Page {page} of {pages}",
+    "directManager": "Direct manager",
+    "directManagerAuto": "Automatic: {name}",
+    "directManagerNone": "Automatic (no manager now)",
+    "directManagerHint": "Their requests go to their direct manager.",
+    "placementError_MANAGER_NOT_FOUND": "That manager does not exist or has left.",
+    "placementError_LOOP": "That manager works under this employee."
   },
   "branches": {
     "title": "Branches",
@@ -5086,5 +5093,38 @@
     "result_DUPLICATE_DATE": "Another official holiday has the same day or name.",
     "result_NOT_FOUND": "This holiday was removed. Refresh the page.",
     "result_FAILED": "Not saved. Try again."
+  },
+  "orgStructure": {
+    "title": "Company structure",
+    "subtitle": "Who reports to whom. Every manager sees everyone below them, and a request goes to the employee's direct manager.",
+    "how": "The direct manager is worked out for you: the branch manager, else the head of department, then the directorate manager. A manager you choose by name always wins.",
+    "tree": "Structure",
+    "top": "Nobody above them",
+    "topHint": "The owner and directorate managers belong here. Choose a manager for anyone else.",
+    "people": "{count} below",
+    "chosen": "Chosen by you",
+    "empty": "No employees yet.",
+    "more": "and {count} more",
+    "assign": "Choose a direct manager",
+    "assignHint": "Pick the manager, then tick the people under them. For example: the operations manager, and the area managers under him.",
+    "manager": "Manager",
+    "chooseManager": "Choose the manager",
+    "auto": "Back to automatic (from branch or department)",
+    "search": "Search by name, code or job title",
+    "selected": "{count} selected",
+    "save": "Save",
+    "saved": "Saved",
+    "currentManager": "Manager: {name}",
+    "noManager": "No manager",
+    "templates": "Ready-made structures",
+    "templatesHint": "Adds only the missing directorates, departments and job titles. Nothing is removed and nobody is moved; edit anything afterwards.",
+    "chain": "Reporting line",
+    "apply": "Add this structure",
+    "applied": "Added: {divisions} directorates, {departments} departments, {titles} job titles.",
+    "suggested": "Fits your business",
+    "error_NOT_FOUND": "Choose at least one employee.",
+    "error_MANAGER_NOT_FOUND": "That manager does not exist or has left.",
+    "error_LOOP": "Not possible: that manager works under someone you selected.",
+    "error_FORBIDDEN": "You are not allowed to do this."
   }
 }

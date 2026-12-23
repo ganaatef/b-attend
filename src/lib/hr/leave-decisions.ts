@@ -34,6 +34,7 @@ export async function approveLeaveRequest(s: Actor, leaveRequestId: string, opti
     scope: {
       branchId: targetEmployee.branchId,
       departmentId: targetEmployee.departmentId,
+      targetEmployeeId: lr.employeeId,
       targetUserId: targetEmployee.userId,
       divisionId: targetEmployee.divisionId,
     },
@@ -108,6 +109,7 @@ export async function rejectLeaveRequest(s: Actor, leaveRequestId: string, manag
     scope: {
       branchId: targetEmployee.branchId,
       departmentId: targetEmployee.departmentId,
+      targetEmployeeId: lr.employeeId,
       targetUserId: targetEmployee.userId,
       divisionId: targetEmployee.divisionId,
     },

@@ -29,7 +29,7 @@ export default async function PrintAttendancePage({ params, searchParams }: { pa
   });
   if (!employee) return <NoAccess />;
   if (employee.userId !== session.sub) {
-    const allowed = await evaluatePermission({ companyId, userId: session.sub, legacyRole: session.role, permission: "attendance.team.view", scope: { branchId: employee.branchId, departmentId: employee.departmentId, targetUserId: employee.userId } });
+    const allowed = await evaluatePermission({ companyId, userId: session.sub, legacyRole: session.role, permission: "attendance.team.view", scope: { branchId: employee.branchId, departmentId: employee.departmentId, targetEmployeeId: employee.id, targetUserId: employee.userId } });
     if (!allowed.allowed) return <NoAccess />;
   }
   const timeZone = await getCompanyTimeZone(companyId);

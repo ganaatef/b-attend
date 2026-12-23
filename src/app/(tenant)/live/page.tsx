@@ -85,9 +85,10 @@ export default async function LivePage() {
   if (scopes.branchIds.length > 0) scopedOr.push({ branchId: { in: scopes.branchIds } });
   if (scopes.departmentIds.length > 0) scopedOr.push({ employee: { departmentId: { in: scopes.departmentIds } } });
   if (scopes.divisionIds?.length) scopedOr.push({ employee: { divisionId: { in: scopes.divisionIds } } });
+  if (scopes.employeeIds?.length) scopedOr.push({ employeeId: { in: scopes.employeeIds } });
   if (scopes.self) scopedOr.push({ employee: { userId: session.sub } });
   if (!scopes.tenant && scopedOr.length === 0) return <NoAccess />;
-  const accessFilter: any = scopes.tenant ? {} : { OR: scopedOr };
+  const accessFilter: any = scopes.tenant ? {} : { OR: scopedOr, ...(scopes.superiorIds?.length ? { NOT: { employeeId: { in: scopes.superiorIds } } } : {}) };
 
   // Today is the tenant's calendar date; punches are instants in its local day.
   // Yesterday's shifts still running (a 22:00–06:00 night shift) count as live too.

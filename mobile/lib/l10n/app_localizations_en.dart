@@ -2308,6 +2308,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get teamNow => 'At work now';
 
   @override
+  String get updateOpen => 'Open';
+
+  @override
+  String get teamDirect => 'Directly under me';
+
+  @override
+  String get teamEveryone => 'Everyone below';
+
+  @override
+  String teamOf(String name) {
+    return '$name\'s team';
+  }
+
+  @override
+  String teamPresentOf(int present, int total) {
+    return '$present of $total in their team are here';
+  }
+
+  @override
+  String get teamBack => 'Back up';
+
+  @override
   String get teamAll => 'All';
 
   @override

@@ -23,7 +23,21 @@ describe("push notifications", () => {
     expect(pushEnabled()).toBe(true);
   });
 
-  it("uses only generic lock-screen copy in the phone's language", () => {
+  it("says who asked for what, without amounts or reasons", () => {
+    expect(pushText("ar", { eventType: "LEAVE_REQUESTED", title: "أحمد علي" })).toEqual({ title: "طلب إجازة", body: "من أحمد علي. افتح التطبيق للموافقة أو الرفض" });
+    expect(pushText("ar", { eventType: "CLOCK_OUT_REQUESTED", title: "أحمد علي · Ahmed Ali" }).body).toContain("من أحمد علي.");
+    expect(pushText("en", { eventType: "SHIFT_SWAP_TO_APPROVE", title: "SHIFT_SWAP_TO_APPROVE" })).toEqual({ title: "Shift swap request", body: "Open the app to approve or reject" });
+    expect(pushText("ar", { eventType: "LEAVE_APPROVED", title: "LEAVE_APPROVED" }).title).toBe("إجازتك اتوافق عليها");
+  });
+
+  it("keeps penalties, investigations and pay generic on the lock screen", () => {
+    for (const eventType of ["PENALTY_APPROVED", "PENALTY_STATEMENT_ASKED", "INVESTIGATION_OPENED", "EMPLOYEE_SUSPENDED", "ADVANCE_APPROVED", "ADVANCE_REJECTED", "DEVICE_MISUSE", "GENERIC"]) {
+      expect(pushText("ar", { eventType, title: "أحمد" }).title, eventType).toBe("B-Attend");
+      expect(pushText("ar", { eventType, title: "أحمد" }).body).not.toContain("أحمد");
+    }
+  });
+
+  it("falls back to generic copy in the phone's language", () => {
     expect(pushText("ar")).toEqual({ title: "B-Attend", body: "عندك تحديث جديد. افتح التطبيق للاطلاع عليه." });
     expect(pushText("en")).toEqual({ title: "B-Attend", body: "Open the app to view a new update." });
   });

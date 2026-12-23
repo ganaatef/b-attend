@@ -55,8 +55,61 @@ async function accessToken(account: ServiceAccount): Promise<string> {
 }
 
 type Locale = "ar" | "en";
-/** Do not expose HR details on the lock screen or in the FCM payload. */
-export function pushText(locale: Locale): { title: string; body: string } {
+export type PushRow = { userId: string; eventType: string; title?: string | null };
+
+/** Requests waiting for a manager: the notification title is the employee's name. */
+const TO_DECIDE: Record<string, [ar: string, en: string]> = {
+  LEAVE_REQUESTED: ["طلب إجازة", "Leave request"],
+  MISSION_REQUESTED: ["طلب مأمورية", "Mission request"],
+  ADVANCE_REQUESTED: ["طلب سلفة", "Advance request"],
+  OVERTIME_REQUESTED: ["طلب وقت إضافي", "Overtime request"],
+  OVERTIME_AWAITING_HR: ["طلب وقت إضافي مستني موافقتك النهائية", "Overtime waiting for your final approval"],
+  CLOCK_OUT_REQUESTED: ["طلب تسجيل انصراف", "Clock-out request"],
+  DEVICE_REQUESTED: ["طلب موبايل جديد للبصمة", "New phone for clocking in"],
+  SHIFT_SWAP_TO_APPROVE: ["طلب تبديل وردية", "Shift swap request"],
+};
+const TOLD: Record<string, [ar: string, en: string]> = {
+  LEAVE_APPROVED: ["إجازتك اتوافق عليها", "Your leave was approved"],
+  LEAVE_REJECTED: ["إجازتك ما اتوافقش عليها", "Your leave was not approved"],
+  MISSION_APPROVED: ["المأمورية اتوافق عليها", "Your mission was approved"],
+  MISSION_REJECTED: ["المأمورية ما اتوافقش عليها", "Your mission was not approved"],
+  OVERTIME_APPROVED: ["الوقت الإضافي اتوافق عليه", "Your overtime was approved"],
+  OVERTIME_REJECTED: ["الوقت الإضافي ما اتوافقش عليه", "Your overtime was not approved"],
+  CLOCK_FIX_APPROVED: ["تعديل البصمة اتوافق عليه", "Your clock correction was approved"],
+  CLOCK_FIX_REJECTED: ["تعديل البصمة ما اتوافقش عليه", "Your clock correction was not approved"],
+  DEVICE_APPROVED: ["موبايلك الجديد اتوافق عليه", "Your new phone was approved"],
+  SHIFT_SWAP_ASKED: ["زميل طلب منك تبديل وردية", "A colleague asked to swap a shift"],
+  SHIFT_SWAP_ACCEPTED: ["زميلك وافق على تبديل الوردية", "Your colleague accepted the swap"],
+  SHIFT_SWAP_DECLINED: ["زميلك اعتذر عن تبديل الوردية", "Your colleague declined the swap"],
+  SHIFT_SWAP_APPROVED: ["تبديل الوردية اتوافق عليه", "The shift swap was approved"],
+  SHIFT_SWAP_REJECTED: ["تبديل الوردية ما اتوافقش عليه", "The shift swap was not approved"],
+  TASK_ASSIGNED: ["مهمة جديدة ليك", "A new task for you"],
+  TASK_DUE_SOON: ["موعد مهمة قرّب", "A task is due soon"],
+  TASK_SUBMITTED: ["مهمة مستنية مراجعتك", "A task is waiting for your review"],
+  TASK_CHANGES_REQUESTED: ["مطلوب تعديل على مهمة", "Changes requested on a task"],
+  TASK_APPROVED: ["مهمتك اتعمدت", "Your task was approved"],
+  TASK_COMMENTED: ["تعليق جديد على مهمة", "A new comment on a task"],
+};
+
+export function isManagerRequest(eventType: string) {
+  return eventType in TO_DECIDE;
+}
+
+/**
+ * What the phone shows. The kind of request and who asked, never amounts,
+ * dates or reasons. Penalties, investigations, suspensions and advance
+ * decisions stay generic: others may see the screen.
+ */
+export function pushText(locale: Locale, row?: Pick<PushRow, "eventType" | "title">): { title: string; body: string } {
+  const pick = (pair: [string, string]) => pair[locale === "ar" ? 0 : 1];
+  const request = row && TO_DECIDE[row.eventType];
+  if (request) {
+    const name = row.title && row.title !== row.eventType ? row.title.split(" · ")[0].trim().slice(0, 80) : "";
+    const open = locale === "ar" ? "افتح التطبيق للموافقة أو الرفض" : "Open the app to approve or reject";
+    return { title: pick(request), body: name ? (locale === "ar" ? `من ${name}. ${open}` : `From ${name}. ${open}`) : open };
+  }
+  const told = row && TOLD[row.eventType];
+  if (told) return { title: pick(told), body: locale === "ar" ? "افتح التطبيق للتفاصيل" : "Open the app for details" };
   return {
     title: "B-Attend",
     body: locale === "ar" ? "عندك تحديث جديد. افتح التطبيق للاطلاع عليه." : "Open the app to view a new update.",
@@ -75,21 +128,23 @@ export function isUnregisteredFcmError(status: number, body: unknown): boolean {
 }
 
 /**
- * Sends a generic push to phones registered by the specified tenant users.
+ * Sends each row to the phones its user registered in this company.
  */
 export async function sendPush(params: {
   companyId: string;
-  userIds: string[];
+  rows: PushRow[];
 }): Promise<{ sent: number; skipped: boolean }> {
   const account = pushServiceAccount();
-  if (!account || params.userIds.length === 0) return { sent: 0, skipped: true };
+  if (!account || params.rows.length === 0) return { sent: 0, skipped: true };
   try {
-    const devices = await db.pushDevice.findMany({ where: { companyId: params.companyId, userId: { in: params.userIds } } });
+    const devices = await db.pushDevice.findMany({ where: { companyId: params.companyId, userId: { in: [...new Set(params.rows.map((row) => row.userId))] } } });
     if (devices.length === 0) return { sent: 0, skipped: false };
     const token = await accessToken(account);
     let sent = 0;
-    for (const device of devices) {
-      const text = pushText(device.locale === "en" ? "en" : "ar");
+    const gone = new Set<string>();
+    for (const { row, device } of params.rows.flatMap((row) => devices.filter((d) => d.userId === row.userId).map((device) => ({ row, device })))) {
+      if (gone.has(device.id)) continue;
+      const text = pushText(device.locale === "en" ? "en" : "ar", row);
       const response = await fetch(`https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`, {
         method: "POST",
         headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
@@ -97,14 +152,16 @@ export async function sendPush(params: {
           message: {
             token: device.token,
             notification: { title: text.title, body: text.body || undefined },
-            data: { route: "updates" },
-            android: { priority: "high", notification: { channel_id: "b_attend_updates" } },
+            data: { route: isManagerRequest(row.eventType) ? "inbox" : "updates" },
+            // PRIVATE: hidden on a lock screen set to hide sensitive content.
+            android: { priority: "high", notification: { channel_id: "b_attend_updates", visibility: "PRIVATE" } },
           },
         }),
       });
       if (response.ok) {
         sent++;
       } else if (response.status === 404 && isUnregisteredFcmError(404, await response.json().catch(() => null))) {
+        gone.add(device.id);
         await db.pushDevice.deleteMany({ where: { id: device.id, companyId: params.companyId, userId: device.userId, token: device.token } });
       }
     }
@@ -118,10 +175,11 @@ export async function sendPush(params: {
 /** Push for rows just written to Notification (same users, event and link). */
 export function pushNotificationRows(companyId: string, rows: Array<{ userId: string | null; eventType: string | null; title?: string | null; link?: string | null }>) {
   if (!pushEnabled()) return;
-  const userIds = [...new Set(rows.flatMap((row) => row.userId && row.eventType ? [row.userId] : []))];
-  if (userIds.length === 0) return;
+  // The same news twice for one person is one notification.
+  const wanted = [...new Map(rows.flatMap((row) => row.userId && row.eventType ? [{ userId: row.userId, eventType: row.eventType, title: row.title ?? null }] : []).map((row) => [`${row.userId}|${row.eventType}|${row.title}`, row])).values()];
+  if (wanted.length === 0) return;
   try {
-    after(async () => { await sendPush({ companyId, userIds }); });
+    after(async () => { await sendPush({ companyId, rows: wanted }); });
   } catch {
     // Outside a Next request scope, keep the in-app notification authoritative.
   }

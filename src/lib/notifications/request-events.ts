@@ -7,6 +7,8 @@ import { db } from "@/lib/db";
 import { getPermissionAccessScopes } from "@/lib/auth/authorization";
 import type { PermissionKey } from "@/lib/auth/permission-catalog";
 import { employeeLoginUserIds } from "@/lib/attendance/overtime-requests";
+import { scopeReaches } from "@/lib/auth/employee-directory-scope";
+import { loadChart, managersAbove } from "@/lib/org/reporting";
 import { notifyUsers } from "./push";
 
 export type RequestKind = "LEAVE" | "MISSION" | "ADVANCE" | "PENALTY" | "DEVICE";
@@ -29,11 +31,41 @@ const DECIDER: Record<RequestKind, PermissionKey> = {
 const LINK: Record<RequestKind, string> = { LEAVE: "/hr/leaves", MISSION: "/missions", ADVANCE: "/hr/advances", PENALTY: "/hr/penalties", DEVICE: "/approvals" };
 const OWN_LINK: Record<RequestKind, string> = { LEAVE: "/requests", MISSION: "/missions", ADVANCE: "/requests", PENALTY: "/my-warnings", DEVICE: "/clock" };
 
-/** The employee's direct managers who hold the permission; HR/owner when there is none. */
+/**
+ * Who should hear about an employee's request: their direct manager, else that
+ * manager's own manager, and so on up. Someone who cannot decide it (no login,
+ * no permission) is passed over. Managers further up still see it in their list.
+ */
+export async function nearestManagers(companyId: string, employeeId: string, permission: PermissionKey): Promise<string[]> {
+  const chart = await loadChart(companyId);
+  const employee = chart.people.get(employeeId);
+  if (!employee) return [];
+  for (const managerId of managersAbove(chart, employeeId)) {
+    // Two people can run the same branch: both are the direct manager.
+    const lead = chart.leads.get(managerId);
+    const same = chart.chosen.has(employeeId) || !lead ? [managerId] : [...chart.leads.values()].filter((l) => l.employeeId !== employeeId && sameScope(l, lead)).map((l) => l.employeeId);
+    const users = await db.user.findMany({ where: { companyId, id: { in: same.flatMap((id) => chart.people.get(id)?.userId ?? []) }, status: "ACTIVE", deletedAt: null }, select: { id: true, role: true } });
+    const able: string[] = [];
+    for (const user of users) {
+      const scopes = await getPermissionAccessScopes({ companyId, userId: user.id, legacyRole: user.role, permission });
+      if (scopeReaches(scopes, employee)) able.push(user.id);
+    }
+    if (able.length > 0) return able;
+  }
+  return [];
+}
+
+const sameSet = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every((x) => b.has(x));
+type Places = { branchIds: Set<string>; departmentIds: Set<string>; divisionIds: Set<string> };
+const sameScope = (a: Places, b: Places) => sameSet(a.branchIds, b.branchIds) && sameSet(a.departmentIds, b.departmentIds) && sameSet(a.divisionIds, b.divisionIds);
+
+/** The employee's nearest manager who holds the permission; HR/owner when there is none. */
 export async function approverUserIds(companyId: string, employeeId: string, permission: PermissionKey): Promise<string[]> {
   const employee = await db.employee.findFirst({ where: { id: employeeId, companyId }, select: { userId: true, branchId: true, departmentId: true, divisionId: true } });
   if (!employee) return [];
   const own = new Set(await employeeLoginUserIds(companyId, employeeId, employee.userId));
+  const nearest = (await nearestManagers(companyId, employeeId, permission)).filter((id) => !own.has(id));
+  if (nearest.length > 0) return nearest;
   const divisionManagers = (await db.division.findMany({ where: { companyId, active: true, managerUserId: { not: null } }, select: { managerUserId: true } })).flatMap((d) => d.managerUserId ?? []);
   const users = await db.user.findMany({
     where: { companyId, status: "ACTIVE", deletedAt: null, OR: [{ role: { not: "EMPLOYEE" } }, { roleAssignments: { some: { revokedAt: null, role: { code: { not: "EMPLOYEE" } } } } }, { id: { in: divisionManagers } }] },
@@ -46,11 +78,7 @@ export async function approverUserIds(companyId: string, employeeId: string, per
     if (own.has(user.id)) continue;
     const scopes = await getPermissionAccessScopes({ companyId, userId: user.id, legacyRole: user.role, permission });
     if (scopes.tenant) companyWide.push(user.id);
-    else if (
-      (employee.branchId && scopes.branchIds.includes(employee.branchId)) ||
-      (employee.departmentId && scopes.departmentIds.includes(employee.departmentId)) ||
-      (employee.divisionId && scopes.divisionIds?.includes(employee.divisionId))
-    ) direct.push(user.id);
+    else if (scopeReaches(scopes, { ...employee, id: employeeId })) direct.push(user.id);
   }
   return direct.length > 0 ? direct : companyWide;
 }

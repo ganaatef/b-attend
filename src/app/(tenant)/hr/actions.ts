@@ -788,6 +788,7 @@ export async function cancelLeaveRequestAction(leaveRequestId: string) {
       scope: {
         branchId: targetEmployee.branchId,
         departmentId: targetEmployee.departmentId,
+        targetEmployeeId: lr.employeeId,
         targetUserId: targetEmployee.userId,
       },
     });

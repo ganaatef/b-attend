@@ -91,6 +91,12 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
   Future<Json>? _future;
   String _filter = 'ALL';
 
+  /// Everyone below, or one level of the company at a time.
+  bool _everyone = false;
+
+  /// The managers opened on the way down, from the top.
+  final List<String> _path = [];
+
   /// People drawn so far; a large company's list grows on request.
   int _visible = 50;
 
@@ -143,7 +149,29 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
     final brand = BrandTheme.of(context);
     final counts = data['counts'] as Json? ?? const {};
     final alerts = _rows(data['alerts']);
-    final people = _rows(data['people']);
+    final all = _rows(data['people']);
+    // A team with managers in it is shown a level at a time: my own people,
+    // then a manager's people when he is opened.
+    final under = <String?, List<Json>>{};
+    final known = {for (final p in all) p['id']};
+    for (final p in all) {
+      final boss = p['managerId'] as String?;
+      (under[known.contains(boss) ? boss : null] ??= []).add(p);
+    }
+    final levels = under.length > 1;
+    List<Json> managersFirst(List<Json> list) => [
+      ...list.where((p) => under.containsKey(p['id'])),
+      ...list.where((p) => !under.containsKey(p['id'])),
+    ];
+    _path.removeWhere((id) => !under.containsKey(id));
+    final opened = _path.isEmpty
+        ? null
+        : all.firstWhere((p) => p['id'] == _path.last);
+    final people = !levels || _everyone
+        ? all
+        : opened == null
+        ? managersFirst(under[null] ?? const <Json>[])
+        : [opened, ...managersFirst(under[_path.last]!)];
     final states = {
       'ALL': people.length,
       for (final state in _stateOrder)
@@ -337,7 +365,45 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
             ),
           ),
         if (people.isNotEmpty) ...[
-          SectionHeader(l.teamTodayPeople),
+          SectionHeader(
+            levels && !_everyone && opened != null
+                ? l.teamOf(opened['name'] as String? ?? '')
+                : l.teamTodayPeople,
+          ),
+          if (levels) ...[
+            SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<bool>(
+                key: const Key('team.levels'),
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(value: false, label: Text(l.teamDirect)),
+                  ButtonSegment(value: true, label: Text(l.teamEveryone)),
+                ],
+                selected: {_everyone},
+                onSelectionChanged: (value) => setState(() {
+                  _everyone = value.first;
+                  _path.clear();
+                  _filter = 'ALL';
+                  _visible = 50;
+                }),
+              ),
+            ),
+            if (!_everyone && opened != null)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  key: const Key('team.up'),
+                  onPressed: () => setState(() {
+                    _path.removeLast();
+                    _filter = 'ALL';
+                  }),
+                  icon: const Icon(Icons.arrow_upward, size: 18),
+                  label: Text(l.teamBack),
+                ),
+              ),
+            const SizedBox(height: Gap.m),
+          ],
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -369,10 +435,24 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
               children: [
                 for (final (index, person) in shown.take(_visible).indexed) ...[
                   if (index > 0) const Divider(height: 1),
-                  _PersonRow(
-                    person: person,
-                    onTap: () => _personSheet(person, data),
-                  ),
+                  if (levels &&
+                      !_everyone &&
+                      under.containsKey(person['id']) &&
+                      person['id'] != _path.lastOrNull)
+                    _ManagerRow(
+                      person: person,
+                      team: _below(under, person['id'] as String),
+                      onTap: () => setState(() {
+                        _path.add(person['id'] as String);
+                        _filter = 'ALL';
+                        _visible = 50;
+                      }),
+                    )
+                  else
+                    _PersonRow(
+                      person: person,
+                      onTap: () => _personSheet(person, data),
+                    ),
                 ],
               ],
             ),
@@ -603,6 +683,58 @@ String _personLine(BuildContext context, AppLocalizations l, Json person) {
     person['jobTitle'] as String?,
     person['branch'] as String?,
   ].whereType<String>().join(l.comma);
+}
+
+/// Everyone under [id], at any depth.
+List<Json> _below(Map<String?, List<Json>> under, String id) => [
+  for (final p in under[id] ?? const <Json>[]) ...[
+    p,
+    ..._below(under, p['id'] as String),
+  ],
+];
+
+/// A manager in my team: how his people are doing; opens his team.
+class _ManagerRow extends StatelessWidget {
+  const _ManagerRow({
+    required this.person,
+    required this.team,
+    required this.onTap,
+  });
+
+  final Json person;
+  final List<Json> team;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final here = team
+        .where((p) => p['state'] == 'IN' || p['state'] == 'LATE')
+        .length;
+    final place = [
+      person['jobTitle'],
+      person['branch'],
+    ].whereType<String>().where((t) => t.isNotEmpty).join(' · ');
+    return ListTile(
+      key: Key('team.manager.${person['id']}'),
+      onTap: onTap,
+      isThreeLine: place.isNotEmpty,
+      leading: PersonAvatar(person['name'] as String? ?? '', size: 40),
+      title: Text(
+        person['name'] as String? ?? '',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
+      subtitle: Text(
+        [
+          if (place.isNotEmpty) place,
+          l.teamPresentOf(here, team.length),
+        ].join('\n'),
+      ),
+      trailing: const Icon(Icons.chevron_right),
+    );
+  }
 }
 
 class _PersonRow extends StatelessWidget {

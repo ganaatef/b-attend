@@ -89,7 +89,7 @@ export async function decideClockFixRequest(params: {
   const branchId = req.branchId ?? employee.branchId;
   const authorization = await evaluatePermission({
     companyId, userId: actor.userId, legacyRole: actor.role, permission: "attendance.approve",
-    scope: { branchId, departmentId: employee.departmentId, targetUserId: employee.userId, divisionId: employee.divisionId },
+    scope: { branchId, departmentId: employee.departmentId, targetEmployeeId: employee.id, targetUserId: employee.userId, divisionId: employee.divisionId },
   });
   if (!authorization.allowed) return { ok: false, error: "OUT_OF_SCOPE" };
   if (authorization.source === "legacy" && actor.role === "BRANCH_MANAGER") {

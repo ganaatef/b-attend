@@ -64,7 +64,7 @@ export async function setTeamShift(actor: Actor, input: { employeeId: string; ym
   const e = await db.employee.findFirst({ where: { id: input.employeeId, companyId, deletedAt: null, status: "ACTIVE" }, select: EMPLOYEE_SELECT });
   if (!e) return { ok: false, error: "NOT_FOUND" };
   if (e.userId === actor.userId || e.id === actor.employeeId) return { ok: false, error: "OWN_SCHEDULE" };
-  const decision = await evaluatePermission({ companyId, userId: actor.userId, legacyRole: actor.role, permission: "schedules.manage", scope: { branchId: e.branchId, departmentId: e.departmentId, divisionId: e.divisionId, targetUserId: e.userId } });
+  const decision = await evaluatePermission({ companyId, userId: actor.userId, legacyRole: actor.role, permission: "schedules.manage", scope: { branchId: e.branchId, departmentId: e.departmentId, divisionId: e.divisionId, targetEmployeeId: e.id, targetUserId: e.userId } });
   if (!decision.allowed) return { ok: false, error: "OUT_OF_SCOPE" };
   if (decision.source === "legacy" && actor.role === "BRANCH_MANAGER" && !(e.branchId && (await getManagedBranchIds(actor.userId, companyId)).includes(e.branchId))) return { ok: false, error: "OUT_OF_SCOPE" };
   if (!e.branchId) return { ok: false, error: "NO_BRANCH" };

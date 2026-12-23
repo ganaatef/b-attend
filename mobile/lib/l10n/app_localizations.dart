@@ -4157,6 +4157,42 @@ abstract class AppLocalizations {
   /// **'At work now'**
   String get teamNow;
 
+  /// No description provided for @updateOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get updateOpen;
+
+  /// No description provided for @teamDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Directly under me'**
+  String get teamDirect;
+
+  /// No description provided for @teamEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone below'**
+  String get teamEveryone;
+
+  /// No description provided for @teamOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s team'**
+  String teamOf(String name);
+
+  /// No description provided for @teamPresentOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{present} of {total} in their team are here'**
+  String teamPresentOf(int present, int total);
+
+  /// No description provided for @teamBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up'**
+  String get teamBack;
+
   /// No description provided for @teamAll.
   ///
   /// In en, this message translates to:

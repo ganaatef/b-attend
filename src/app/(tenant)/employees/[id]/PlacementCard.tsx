@@ -10,11 +10,16 @@ import { updateEmployeePlacementAction, type PlacementFormState } from "../../ac
 type Option = { id: string; name: string };
 
 /** Move the employee to another branch, department or directorate. */
-export function PlacementCard({ employeeId, branchId, departmentId, divisionId, branches, departments, divisions }: {
+export function PlacementCard({ employeeId, branchId, departmentId, divisionId, managerId, managers, autoManager, branches, departments, divisions }: {
   employeeId: string;
   branchId: string | null;
   departmentId: string | null;
   divisionId: string | null;
+  managerId: string | null;
+  /** Null when this user may not choose managers. */
+  managers: Option[] | null;
+  /** Who the manager is while none is chosen. */
+  autoManager: string | null;
   branches: Option[];
   departments: Array<Option & { divisionName: string | null }>;
   divisions: Option[];
@@ -24,7 +29,7 @@ export function PlacementCard({ employeeId, branchId, departmentId, divisionId, 
   const field = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
   return (
     <form action={action} className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <Label htmlFor="placement-branch">{t("branch")}</Label>
           <select id="placement-branch" name="branchId" defaultValue={branchId ?? ""} required className={field}>
@@ -48,8 +53,17 @@ export function PlacementCard({ employeeId, branchId, departmentId, divisionId, 
             </select>
           </div>
         )}
+        {managers && (
+          <div>
+            <Label htmlFor="placement-manager">{t("directManager")}</Label>
+            <select id="placement-manager" name="managerId" defaultValue={managerId ?? ""} className={field}>
+              <option value="">{autoManager ? t("directManagerAuto", { name: autoManager }) : t("directManagerNone")}</option>
+              {managers.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </select>
+          </div>
+        )}
       </div>
-      <p className="text-xs text-muted-foreground">{t("placementHint")}</p>
+      <p className="text-xs text-muted-foreground">{t("placementHint")} {managers ? t("directManagerHint") : null}</p>
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" size="sm" disabled={pending}><ArrowLeftRight className="me-1.5 h-4 w-4" />{t("placementSave")}</Button>
         {state?.ok && <span className="text-sm text-emerald-700">{t("placementSaved")}</span>}

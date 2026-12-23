@@ -2295,6 +2295,28 @@ class AppLocalizationsAr extends AppLocalizations {
   String get teamNow => 'في الشغل دلوقتي';
 
   @override
+  String get updateOpen => 'افتح';
+
+  @override
+  String get teamDirect => 'تحتي مباشرة';
+
+  @override
+  String get teamEveryone => 'كل اللي تحتي';
+
+  @override
+  String teamOf(String name) {
+    return 'فريق $name';
+  }
+
+  @override
+  String teamPresentOf(int present, int total) {
+    return 'موجود $present من $total في فريقه';
+  }
+
+  @override
+  String get teamBack => 'رجوع لفوق';
+
+  @override
   String get teamAll => 'الكل';
 
   @override

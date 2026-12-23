@@ -13,6 +13,7 @@ const dbMock = vi.hoisted(() => ({
   employee: { findFirst: vi.fn(), findUnique: vi.fn() },
   user: { findUnique: vi.fn() },
   userRoleAssignment: { findMany: vi.fn() },
+  division: { findMany: vi.fn(async () => []) },
   shiftPolicy: { findFirst: vi.fn() },
   schedule: { findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
   punch: { findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn() },
@@ -24,6 +25,7 @@ const dbMock = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/db", () => ({ db: dbMock }));
+vi.mock("@/lib/org/reporting", () => ({ reportingReach: async () => ({ employeeIds: [], chosenIds: [], superiorIds: [] }) }));
 vi.mock("@/lib/auth/session", () => ({ getSession: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));

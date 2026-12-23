@@ -28,6 +28,7 @@ import { ensureLeaveBalances } from "@/lib/hr/leave-balances";
 import { leaveTypeDisplayName } from "@/lib/hr/leave-rules";
 import { formatDayKey, tenantToday } from "@/lib/time/tenant-time";
 import { WorkRulesCard } from "./WorkRulesCard";
+import { loadChart, peopleUnder } from "@/lib/org/reporting";
 import { PlacementCard } from "./PlacementCard";
 import { parseWeekendDays } from "@/lib/weekdays";
 import { whatsappLink, whatsappNumber } from "@/lib/share/whatsapp";
@@ -125,7 +126,22 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
       db.department.findMany({ where: { companyId: tid, active: true }, select: { id: true, name: true, division: { select: { name: true } } }, orderBy: { name: "asc" } }),
       db.division.findMany({ where: { companyId: tid, active: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     ]);
-    return { branches, departments: departments.map((d) => ({ id: d.id, name: d.name, divisionName: d.division?.name ?? null })), divisions };
+    const [canChoose, chart] = await Promise.all([
+      evaluatePermission({ companyId: tid, userId: session.sub, legacyRole: session.role, permission: "departments.manage" }),
+      loadChart(tid),
+    ]);
+    const below = new Set([employee.id, ...peopleUnder(chart, employee.id)]);
+    const bossId = chart.bossOf.get(employee.id);
+    const people = canChoose.allowed
+      ? await db.employee.findMany({ where: { companyId: tid, deletedAt: null, status: { not: "LEFT" } }, select: { id: true, fullName: true, arabicName: true, jobTitle: true }, orderBy: { fullName: "asc" }, take: 5000 })
+      : [];
+    const label = (p: { fullName: string; arabicName: string | null; jobTitle: string | null }) => [p.arabicName || p.fullName, p.jobTitle].filter(Boolean).join(" · ");
+    const boss = people.find((p) => p.id === bossId);
+    return {
+      // Someone under this employee in the chain cannot be their manager.
+      managers: canChoose.allowed ? people.filter((p) => p.id === employee.managerId || !below.has(p.id)).map((p) => ({ id: p.id, name: label(p) })) : null,
+      autoManager: boss && !chart.chosen.has(employee.id) ? label(boss) : null,
+      branches, departments: departments.map((d) => ({ id: d.id, name: d.name, divisionName: d.division?.name ?? null })), divisions };
   })() : null;
   const isSelf = session.sub === employee.userId;
   const isBranchManager = role === "BRANCH_MANAGER";
@@ -312,6 +328,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                   branchId={employee.branchId}
                   departmentId={employee.departmentId}
                   divisionId={employee.divisionId}
+                  managerId={employee.managerId}
                   {...placementOptions}
                 />
               </CardContent>

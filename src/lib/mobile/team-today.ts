@@ -8,6 +8,7 @@ import { getPermissionAccessScopes } from "@/lib/auth/authorization";
 import { hasTeamAccess, teamEmployeeScopeWhere } from "@/lib/auth/employee-directory-scope";
 import { addDaysYmd, dayKeyFromYmd, tenantToday, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
+import { loadChart, peopleUnder } from "@/lib/org/reporting";
 import type { ManagerActor } from "./manager";
 
 export type TodayState = "IN" | "LATE" | "OUT" | "NOT_YET" | "NO_SHOW" | "LEAVE" | "OFF" | "SUSPENDED";
@@ -28,7 +29,8 @@ export async function teamToday(actor: ManagerActor, now: Date = new Date()) {
   });
   const ids = employees.map((e) => e.id);
   const week = weekOf(ymd);
-  const [days, schedules, leaves, recent, suspended, plannedWeek, holidayYmds] = await Promise.all([
+  const [chart, days, schedules, leaves, recent, suspended, plannedWeek, holidayYmds] = await Promise.all([
+    loadChart(companyId),
     db.attendanceDay.findMany({ where: { companyId, employeeId: { in: ids }, date: { in: [key, yesterday] } }, select: { employeeId: true, date: true, status: true, actualClockIn: true, actualClockOut: true, scheduledEnd: true, lateMinutes: true, workedMinutes: true, exceptionFlags: true } }),
     db.schedule.findMany({ where: { companyId, employeeId: { in: ids }, date: key, status: "SCHEDULED" }, select: { employeeId: true, expectedStart: true, expectedEnd: true } }),
     db.leaveRequest.findMany({ where: { companyId, employeeId: { in: ids }, status: "APPROVED", startDate: { lte: key }, endDate: { gte: key } }, select: { employeeId: true } }),
@@ -78,12 +80,15 @@ export async function teamToday(actor: ManagerActor, now: Date = new Date()) {
       state, clockIn: day?.actualClockIn ?? null, clockOut: day?.actualClockOut ?? null, lateMinutes: day?.lateMinutes ?? 0,
       flag: day?.actualClockIn ? shiftFlag(day) : null,
       shiftStart: shift?.expectedStart ?? null, shiftEnd: shift?.expectedEnd ?? null, absentRun,
+      /** Their own manager, and how many people are under them: the app groups a big team by its managers. */
+      managerId: chart.bossOf.get(e.id) ?? null, teamSize: chart.reportsOf.has(e.id) ? peopleUnder(chart, e.id).length : 0,
     };
   });
   const count = (...states: TodayState[]) => people.filter((p) => states.includes(p.state)).length;
   const order: TodayState[] = ["NO_SHOW", "LATE", "IN", "NOT_YET", "OUT", "LEAVE", "SUSPENDED", "OFF"];
   return {
     date: ymd,
+    me: actor.employeeId || null,
     counts: { total: people.length, present: count("IN", "LATE"), late: people.filter((p) => p.lateMinutes > 0).length, noShow: count("NO_SHOW"), leave: count("LEAVE"), notYet: count("NOT_YET"), off: count("OFF", "SUSPENDED"), out: count("OUT"), noShift: people.filter((p) => p.flag === "NO_SHIFT").length, outsideShift: people.filter((p) => p.flag === "OUTSIDE_SHIFT").length },
     alerts: people.filter((p) => p.absentRun >= ABSENCE_ALERT_DAYS).map((p) => ({ id: p.id, name: p.name, nameEn: p.nameEn, days: p.absentRun })),
     people: people.sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state)),

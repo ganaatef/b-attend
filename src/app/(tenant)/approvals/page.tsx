@@ -56,7 +56,9 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
       ...(scopes.branchIds.length ? [{ branchId: { in: scopes.branchIds } }] : []),
       ...(scopes.departmentIds.length ? [{ employee: { departmentId: { in: scopes.departmentIds } } }] : []),
       ...(scopes.divisionIds?.length ? [{ employee: { divisionId: { in: scopes.divisionIds } } }] : []),
+      ...(scopes.employeeIds?.length ? [{ employeeId: { in: scopes.employeeIds } }] : []),
     ];
+    if (scopes.superiorIds?.length) where.NOT = { employeeId: { in: scopes.superiorIds } };
   }
 
   // Waiting: every kind of request in one list (the same list the staff app shows).

@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { canUseFeature } from "@/lib/auth/tenant";
+import { reportingReach } from "@/lib/org/reporting";
 import {
   PERMISSIONS,
   SYSTEM_ROLE_CODES,
@@ -18,12 +19,14 @@ export type AuthorizationScope = {
   targetUserId?: string | null;
   /** The target employee's directorate (its manager may act on them). */
   divisionId?: string | null;
+  /** The target employee, for people reached through the reporting chart. */
+  targetEmployeeId?: string | null;
 };
 
 export type AuthorizationDecision = {
   allowed: boolean;
   permission: PermissionKey;
-  source: "owner" | "assignment" | "legacy" | "none" | "entitlement" | "division";
+  source: "owner" | "assignment" | "legacy" | "none" | "entitlement" | "division" | "reporting";
   matchedRoleCode?: string;
   matchedScopeType?: AccessScopeType;
   matchedScopeId?: string | null;
@@ -37,11 +40,15 @@ export type PermissionAccessScopes = {
   self: boolean;
   /** Directorates the user manages: everyone whose employee record is in one. */
   divisionIds?: string[];
+  /** People under the user in the reporting chart (src/lib/org/reporting-chart.ts). */
+  employeeIds?: string[];
+  /** The user's own managers: never part of the team, even inside its branch. */
+  superiorIds?: string[];
 };
 
 /**
- * What a directorate (Division) manager may do for the people of their
- * directorate, on top of their own role: see the team, plan its shifts, decide
+ * What a directorate (Division) manager, or anyone's direct manager, may do for
+ * the people under them, on top of their own role: see the team, plan its shifts, decide
  * its requests (overtime follows the company's approval steps, so with two
  * steps HR still has the final word), and give and review tasks. Salaries,
  * advances, payroll and employee files are not included.
@@ -225,10 +232,18 @@ export async function getPermissionAccessScopes(input: {
 }): Promise<PermissionAccessScopes> {
   const base = await baseAccessScopes(input);
   if (base.tenant || !DIVISION_MANAGER_PERMISSIONS.includes(input.permission)) return base;
-  // A directorate manager also covers the departments of their directorate.
-  const division = await managedDivisionScope(input.companyId, input.userId);
-  if (division.divisionIds.length === 0) return base;
-  return { ...base, departmentIds: [...new Set([...base.departmentIds, ...division.departmentIds])], divisionIds: division.divisionIds };
+  // A directorate manager also covers the departments of their directorate, and
+  // every manager covers whoever is under them in the reporting chart.
+  const [division, reach] = await Promise.all([managedDivisionScope(input.companyId, input.userId), reportingReach(input.companyId, input.userId)]);
+  // Without this permission over a place, only people whose file names the user count.
+  const holds = base.branchIds.length > 0 || base.departmentIds.length > 0 || division.divisionIds.length > 0;
+  const employeeIds = holds ? reach.employeeIds : reach.chosenIds;
+  return {
+    ...base,
+    ...(division.divisionIds.length ? { departmentIds: [...new Set([...base.departmentIds, ...division.departmentIds])], divisionIds: division.divisionIds } : {}),
+    ...(employeeIds.length ? { employeeIds } : {}),
+    ...(reach.superiorIds.length ? { superiorIds: reach.superiorIds } : {}),
+  };
 }
 
 async function baseAccessScopes(input: {
@@ -285,20 +300,28 @@ export async function evaluatePermission(input: {
   scope?: AuthorizationScope;
 }): Promise<AuthorizationDecision> {
   const decision = await baseEvaluatePermission(input);
-  if (decision.allowed || !DIVISION_MANAGER_PERMISSIONS.includes(input.permission) || !input.scope) return decision;
-  // A directorate manager, for someone in their directorate (by department, or
-  // the target person's own directorate). Never to decide or plan for
-  // themselves, even when they sit inside the directorate they manage.
-  if (input.scope.targetUserId === input.userId && !input.permission.endsWith(".view")) return decision;
-  const division = await managedDivisionScope(input.companyId, input.userId);
-  if (division.divisionIds.length === 0) return decision;
-  let covered = Boolean(input.scope.departmentId && division.departmentIds.includes(input.scope.departmentId));
-  if (!covered && input.scope.divisionId) covered = division.divisionIds.includes(input.scope.divisionId);
-  if (!covered && input.scope.targetUserId) {
-    const target = await db.employee.findFirst({ where: { companyId: input.companyId, userId: input.scope.targetUserId, deletedAt: null }, select: { divisionId: true } });
-    covered = Boolean(target?.divisionId && division.divisionIds.includes(target.divisionId));
+  if (!input.scope || !DIVISION_MANAGER_PERMISSIONS.includes(input.permission)) return decision;
+  if (decision.source === "owner" || decision.matchedScopeType === "TENANT" || (decision.source === "legacy" && input.legacyRole === "HR_ADMIN")) return decision;
+  const { scope } = input;
+  const self = Boolean(scope.targetUserId && scope.targetUserId === input.userId);
+  // Never to decide or plan for themselves through the chart, even when they
+  // sit inside the directorate they manage.
+  if (self) return decision;
+  const [scopes, target] = await Promise.all([
+    getPermissionAccessScopes(input),
+    scope.targetEmployeeId || scope.targetUserId
+      ? db.employee.findFirst({ where: { companyId: input.companyId, deletedAt: null, ...(scope.targetEmployeeId ? { id: scope.targetEmployeeId } : { userId: scope.targetUserId! }) }, select: { id: true, divisionId: true } })
+      : null,
+  ]);
+  if (target && scopes.superiorIds?.includes(target.id)) return { allowed: false, permission: input.permission, source: "none", reason: "The target is one of the actor's own managers" };
+  const reached = Boolean(target && scopes.employeeIds?.includes(target.id));
+  // An old branch manager login is allowed here without a place; say so when the chart covers the person.
+  if (decision.allowed && !(decision.source === "legacy" && reached)) return decision;
+  const divisionId = scope.divisionId ?? target?.divisionId;
+  if ((divisionId && scopes.divisionIds?.includes(divisionId)) || (scopes.divisionIds?.length && scope.departmentId && scopes.departmentIds.includes(scope.departmentId))) {
+    return { allowed: true, permission: input.permission, source: "division", matchedScopeType: "DEPARTMENT" };
   }
-  return covered ? { allowed: true, permission: input.permission, source: "division", matchedScopeType: "DEPARTMENT" } : decision;
+  return reached ? { allowed: true, permission: input.permission, source: "reporting" } : decision;
 }
 
 async function baseEvaluatePermission(input: {
@@ -393,11 +416,12 @@ export async function getEffectivePermissions(input: {
   legacyRole: string;
 }): Promise<PermissionKey[]> {
   if (input.legacyRole === "COMPANY_OWNER") return [...PERMISSIONS];
-  const [{ active: assignments, provisioned }, division] = await Promise.all([
+  const [{ active: assignments, provisioned }, division, reach] = await Promise.all([
     loadAssignments(input.companyId, input.userId),
     managedDivisionScope(input.companyId, input.userId),
+    reportingReach(input.companyId, input.userId),
   ]);
-  const extra = division.divisionIds.length > 0 ? DIVISION_MANAGER_PERMISSIONS : [];
+  const extra = division.divisionIds.length > 0 || reach.chosenIds.length > 0 ? DIVISION_MANAGER_PERMISSIONS : [];
   if (!provisioned) return [...new Set([...permissionsForLegacyRole(input.legacyRole), ...extra])];
   const keys = new Set<PermissionKey>(extra);
   for (const assignment of assignments) {

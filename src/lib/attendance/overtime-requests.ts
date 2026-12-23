@@ -129,14 +129,17 @@ export function overtimeDedupeKey(employeeId: string, dayKey: Date) {
 export function scopesAllowDecision(
   scopes: PermissionAccessScopes,
   level: OvertimeApproverLevel,
-  target: { branchId: string | null; departmentId: string | null; divisionId?: string | null },
+  target: { employeeId?: string; branchId: string | null; departmentId: string | null; divisionId?: string | null },
 ): boolean {
   if (scopes.tenant) return true;
+  if (target.employeeId && scopes.superiorIds?.includes(target.employeeId)) return false;
   // The manager of the employee's directorate counts as their direct manager.
   if (level !== "HR" && target.divisionId && scopes.divisionIds?.includes(target.divisionId)) return true;
-  if (level === "BRANCH") return Boolean(target.branchId && scopes.branchIds.includes(target.branchId));
-  if (level === "DEPARTMENT") return Boolean(target.departmentId && scopes.departmentIds.includes(target.departmentId));
-  return false;
+  const branch = Boolean(target.branchId && scopes.branchIds.includes(target.branchId));
+  const department = Boolean(target.departmentId && scopes.departmentIds.includes(target.departmentId));
+  if (level === "BRANCH" ? branch : level === "DEPARTMENT" && department) return true;
+  // Managers up the reporting line, but not someone who only runs the other kind of place.
+  return level !== "HR" && !branch && !department && Boolean(target.employeeId && scopes.employeeIds?.includes(target.employeeId));
 }
 
 export type OvertimeDecisionBlock = "OWN_REQUEST" | "OUT_OF_SCOPE";
@@ -174,7 +177,7 @@ export async function overtimeDecisionBlock(params: {
     legacyRole: params.actorRole,
     permission: "attendance.approve",
   });
-  const target = { branchId: params.requestBranchId ?? params.employee.branchId, departmentId: params.employee.departmentId, divisionId: await employeeDivisionId(params.companyId, params.employee.id) };
+  const target = { employeeId: params.employee.id, branchId: params.requestBranchId ?? params.employee.branchId, departmentId: params.employee.departmentId, divisionId: await employeeDivisionId(params.companyId, params.employee.id) };
   return scopesAllowDecision(scopes, params.level, target) ? null : "OUT_OF_SCOPE";
 }
 
@@ -210,7 +213,7 @@ export async function overtimeDeciderRole(params: {
   });
   if (scopes.tenant) return { ok: true, role: "HR" };
   if (params.policy.steps === 2 && params.step >= 2) return { ok: false, block: "WAITING_FOR_HR" };
-  const target = { branchId: params.requestBranchId ?? params.employee.branchId, departmentId: params.employee.departmentId, divisionId: await employeeDivisionId(params.companyId, params.employee.id) };
+  const target = { employeeId: params.employee.id, branchId: params.requestBranchId ?? params.employee.branchId, departmentId: params.employee.departmentId, divisionId: await employeeDivisionId(params.companyId, params.employee.id) };
   return scopesAllowDecision(scopes, params.policy.level, target) ? { ok: true, role: "MANAGER" } : { ok: false, block: "OUT_OF_SCOPE" };
 }
 
@@ -249,7 +252,7 @@ export async function overtimeApproverUserIds(params: {
   });
   const levelMatch: string[] = [];
   const tenantWide: string[] = [];
-  const target = { branchId: params.employee.branchId, departmentId: params.employee.departmentId, divisionId: await employeeDivisionId(params.companyId, params.employee.id) };
+  const target = { employeeId: params.employee.id, branchId: params.employee.branchId, departmentId: params.employee.departmentId, divisionId: await employeeDivisionId(params.companyId, params.employee.id) };
   for (const user of candidates) {
     if (own.has(user.id)) continue;
     const scopes = await getPermissionAccessScopes({
@@ -265,6 +268,17 @@ export async function overtimeApproverUserIds(params: {
       levelMatch.push(user.id);
     }
   }
+  if (params.level === "HR") return levelMatch.length > 0 ? levelMatch : tenantWide;
+  // The nearest manager hears about it, not everyone above them.
+  const { nearestManagers } = await import("@/lib/notifications/request-events");
+  const nearest = (await nearestManagers(params.companyId, params.employee.id, "attendance.approve")).filter((id) => !own.has(id) && !tenantWide.includes(id));
+  const nearestAtLevel: string[] = [];
+  for (const id of nearest) {
+    if (levelMatch.includes(id)) { nearestAtLevel.push(id); continue; }
+    const user = await db.user.findUnique({ where: { id }, select: { role: true } });
+    if (user && scopesAllowDecision(await getPermissionAccessScopes({ companyId: params.companyId, userId: id, legacyRole: user.role, permission: "attendance.approve" }), params.level, target)) nearestAtLevel.push(id);
+  }
+  if (nearestAtLevel.length > 0) return nearestAtLevel;
   return levelMatch.length > 0 ? levelMatch : tenantWide;
 }
 

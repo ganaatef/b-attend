@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/saved_answers.dart';
+import '../push/push_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/battend_api.dart';
 import '../auth/auth_controller.dart';
@@ -13,6 +14,7 @@ import 'app_scope.dart';
 import 'fx.dart';
 import 'attendance_screen.dart';
 import 'home_screen.dart';
+import 'manager_screens.dart';
 import 'team_screens.dart';
 import 'my_documents_screen.dart';
 import 'tasks_screen.dart';
@@ -101,6 +103,58 @@ class _MainShellState extends State<MainShell> {
   /// What this person manages; null until known, then the Team tab appears.
   ManagerSummary? _manager;
   Object? _managerError;
+
+  @override
+  void initState() {
+    super.initState();
+    PushService.opened.addListener(_openPush);
+    PushService.arrived.addListener(_showPush);
+    // The tap that started the app came before this screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openPush());
+  }
+
+  @override
+  void dispose() {
+    PushService.opened.removeListener(_openPush);
+    PushService.arrived.removeListener(_showPush);
+    super.dispose();
+  }
+
+  void _openPush() {
+    final route = PushService.opened.value;
+    if (route == null || !mounted) return;
+    PushService.opened.value = null;
+    unawaited(_goPush(route));
+  }
+
+  Future<void> _goPush(String route) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            route == 'inbox' ? const TeamInboxScreen() : const UpdatesScreen(),
+      ),
+    );
+    if (mounted) await _loadManager();
+  }
+
+  void _showPush() {
+    final note = PushService.arrived.value;
+    if (note == null || !mounted) return;
+    PushService.arrived.value = null;
+    if (note.route == 'inbox') unawaited(_loadManager());
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 6),
+        content: Text(
+          [note.title, note.body].where((t) => t.isNotEmpty).join('\n'),
+        ),
+        action: SnackBarAction(
+          label: AppLocalizations.of(context).updateOpen,
+          onPressed: () => unawaited(_goPush(note.route)),
+        ),
+      ),
+    );
+  }
 
   @override
   void didChangeDependencies() {

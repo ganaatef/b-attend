@@ -27,6 +27,7 @@ import { CalendarDays as PageIcon } from "lucide-react";
 import { StatCard, StatGrid } from "@/components/app/StatCard";
 import { CheckCircle2 as CheckCircle2Icon, Hourglass as HourglassIcon, Plane as PlaneIcon } from "lucide-react";
 import { NoAccess } from "@/components/ui-empty/NoAccess";
+import { teamEmployeeScopeWhere } from "@/lib/auth/employee-directory-scope";
 import { getPermissionAccessScopes } from "@/lib/auth/authorization";
 
 export const dynamic = "force-dynamic";
@@ -36,12 +37,12 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const tid = session.tenantId;
-  // Employees see this page only as a directorate manager: read-only, their directorate's people.
-  let directorateFilter: { employee: { OR: Array<Record<string, unknown>> } } | null = null;
+  // Employees see this page only as someone's manager: read-only, their team.
+  let directorateFilter: { employee: ReturnType<typeof teamEmployeeScopeWhere> } | null = null;
   if (session.role === "EMPLOYEE") {
     const scope = await getPermissionAccessScopes({ companyId: tid, userId: session.sub, legacyRole: session.role, permission: "leave.team.view" });
-    if (!scope.divisionIds?.length) return <NoAccess />;
-    directorateFilter = { employee: { OR: [{ divisionId: { in: scope.divisionIds } }, ...(scope.departmentIds.length ? [{ departmentId: { in: scope.departmentIds } }] : [])] } };
+    if (!scope.divisionIds?.length && !scope.employeeIds?.length) return <NoAccess />;
+    directorateFilter = { employee: teamEmployeeScopeWhere(scope) };
   }
   const { tab } = await searchParams;
   const t = await getTranslations("hrLeaves");
