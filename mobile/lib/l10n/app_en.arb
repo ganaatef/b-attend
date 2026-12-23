@@ -1807,5 +1807,35 @@
         "type": "int"
       }
     }
+  },
+  "noTeamYet": "Your account works, but no branch or management permission is set for you yet. Ask the owner or HR to set it. Until then, your tasks and account are under More.",
+  "payrollTitle": "Payroll",
+  "payrollEmpty": "No payroll run yet. Runs are created on the website.",
+  "payrollNet": "Net pay",
+  "payrollBase": "Base",
+  "payrollAdditions": "Additions",
+  "payrollDeductions": "Deductions",
+  "payrollSearch": "Name or code",
+  "payrollReadOnly": "View only. Edit and approve on the website.",
+  "payrollStatusDraft": "Draft",
+  "payrollStatusReview": "In review",
+  "payrollStatusApproved": "Approved",
+  "payrollStatusLocked": "Closed",
+  "payrollStatusCancelled": "Cancelled",
+  "payrollEmployees": "{count, plural, one{{count} employee} other{{count} employees}}",
+  "@payrollEmployees": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "showMorePeople": "Show more ({count} left)",
+  "@showMorePeople": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

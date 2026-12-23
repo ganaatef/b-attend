@@ -20,7 +20,7 @@ export async function teamToday(actor: ManagerActor, now: Date = new Date()) {
   const employees = await db.employee.findMany({
     where: { companyId, deletedAt: null, status: "ACTIVE", id: { not: actor.employeeId }, ...teamEmployeeScopeWhere(scopes) },
     select: { id: true, fullName: true, arabicName: true, employeeCode: true, jobTitle: true, branchId: true, branch: { select: { name: true } } },
-    orderBy: { fullName: "asc" }, take: 500,
+    orderBy: { fullName: "asc" }, take: 5000,
   });
   const ids = employees.map((e) => e.id);
   const [days, schedules, leaves, recent, suspended] = await Promise.all([
@@ -32,12 +32,19 @@ export async function teamToday(actor: ManagerActor, now: Date = new Date()) {
   ]);
   const isSuspended = new Set(suspended.map((s) => s.employeeId));
   const onLeave = new Set(leaves.map((l) => l.employeeId));
+  const byEmployee = <T extends { employeeId: string }>(rows: T[]) => {
+    const map = new Map<string, T[]>();
+    for (const row of rows) { const list = map.get(row.employeeId); if (list) list.push(row); else map.set(row.employeeId, [row]); }
+    return map;
+  };
+  const daysOf = byEmployee(days), recentOf = byEmployee(recent);
   const shiftOf = new Map(schedules.map((s) => [s.employeeId, s]));
 
   const people = employees.map((e) => {
-    const today = days.find((d) => d.employeeId === e.id && ymdFromDayKey(d.date) === ymd);
+    const own = daysOf.get(e.id) ?? [];
+    const today = own.find((d) => ymdFromDayKey(d.date) === ymd);
     // Last night's shift still open counts as working now.
-    const night = days.find((d) => d.employeeId === e.id && ymdFromDayKey(d.date) !== ymd && d.actualClockIn && !d.actualClockOut && d.scheduledEnd && d.scheduledEnd > now);
+    const night = own.find((d) => ymdFromDayKey(d.date) !== ymd && d.actualClockIn && !d.actualClockOut && d.scheduledEnd && d.scheduledEnd > now);
     const day = today?.actualClockIn ? today : night ?? today;
     const shift = shiftOf.get(e.id);
     let state: TodayState;
@@ -49,8 +56,8 @@ export async function teamToday(actor: ManagerActor, now: Date = new Date()) {
     // Consecutive recorded absences before today (days off in between don't break the run).
     let absentRun = 0;
     if (!day?.actualClockIn && state !== "SUSPENDED") {
-      for (const d of recent) {
-        if (d.employeeId !== e.id || ["OFF", "HOLIDAY"].includes(d.status)) continue;
+      for (const d of recentOf.get(e.id) ?? []) {
+        if (["OFF", "HOLIDAY"].includes(d.status)) continue;
         if (d.status !== "ABSENT") break;
         absentRun++;
       }

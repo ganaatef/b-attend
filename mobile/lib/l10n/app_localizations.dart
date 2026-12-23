@@ -5788,6 +5788,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This login has no employee record and no team. Ask HR to link it to an employee.'**
   String get errNoAppAccess;
+
+  /// No description provided for @noTeamYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account works, but no branch or management permission is set for you yet. Ask the owner or HR to set it. Until then, your tasks and account are under More.'**
+  String get noTeamYet;
+
+  /// No description provided for @payrollTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payroll'**
+  String get payrollTitle;
+
+  /// No description provided for @payrollEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No payroll run yet. Runs are created on the website.'**
+  String get payrollEmpty;
+
+  /// No description provided for @payrollNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net pay'**
+  String get payrollNet;
+
+  /// No description provided for @payrollBase.
+  ///
+  /// In en, this message translates to:
+  /// **'Base'**
+  String get payrollBase;
+
+  /// No description provided for @payrollAdditions.
+  ///
+  /// In en, this message translates to:
+  /// **'Additions'**
+  String get payrollAdditions;
+
+  /// No description provided for @payrollDeductions.
+  ///
+  /// In en, this message translates to:
+  /// **'Deductions'**
+  String get payrollDeductions;
+
+  /// No description provided for @payrollSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Name or code'**
+  String get payrollSearch;
+
+  /// No description provided for @payrollReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'View only. Edit and approve on the website.'**
+  String get payrollReadOnly;
+
+  /// No description provided for @payrollStatusDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get payrollStatusDraft;
+
+  /// No description provided for @payrollStatusReview.
+  ///
+  /// In en, this message translates to:
+  /// **'In review'**
+  String get payrollStatusReview;
+
+  /// No description provided for @payrollStatusApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get payrollStatusApproved;
+
+  /// No description provided for @payrollStatusLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get payrollStatusLocked;
+
+  /// No description provided for @payrollStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get payrollStatusCancelled;
+
+  /// No description provided for @payrollEmployees.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} employee} other{{count} employees}}'**
+  String payrollEmployees(int count);
+
+  /// No description provided for @showMorePeople.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more ({count} left)'**
+  String showMorePeople(int count);
 }
 
 class _AppLocalizationsDelegate

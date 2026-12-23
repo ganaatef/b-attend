@@ -11,6 +11,7 @@ import 'manager_screens.dart';
 import 'messages.dart';
 import 'month_tracker.dart';
 import 'task_form.dart';
+import 'payroll_screens.dart';
 import 'team_tasks.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -88,6 +89,9 @@ class TeamHubScreen extends StatefulWidget {
 class _TeamHubScreenState extends State<TeamHubScreen> {
   Future<Json>? _future;
   String _filter = 'ALL';
+
+  /// People drawn so far; a large company's list grows on request.
+  int _visible = 50;
 
   bool _can(String key) => widget.summary.can[key] ?? false;
 
@@ -187,6 +191,14 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
           0,
           const ClosingScreen(),
         ),
+      if (_can('payroll'))
+        (
+          const Key('team.payroll'),
+          Icons.payments_outlined,
+          l.payrollTitle,
+          0,
+          const PayrollRunsScreen(),
+        ),
       if (_can('employees'))
         (
           const Key('more.team'),
@@ -213,32 +225,33 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
           ),
           const SizedBox(height: Gap.s),
         ],
-        SurfaceCard(
-          key: const Key('more.teamInbox'),
-          onTap: () => _go(const TeamInboxScreen()),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l.teamInbox, style: theme.textTheme.titleMedium),
-                    Text(
-                      l.teamWaiting(widget.summary.pending),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: widget.summary.pending > 0
-                            ? brand.warning
-                            : scheme.onSurfaceVariant,
+        if (['overtime', 'leave', 'advances', 'swaps'].any(_can))
+          SurfaceCard(
+            key: const Key('more.teamInbox'),
+            onTap: () => _go(const TeamInboxScreen()),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l.teamInbox, style: theme.textTheme.titleMedium),
+                      Text(
+                        l.teamWaiting(widget.summary.pending),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: widget.summary.pending > 0
+                              ? brand.warning
+                              : scheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              if (widget.summary.pending > 0) _Count(widget.summary.pending),
-              const Icon(Icons.chevron_right, size: 20),
-            ],
+                if (widget.summary.pending > 0) _Count(widget.summary.pending),
+                const Icon(Icons.chevron_right, size: 20),
+              ],
+            ),
           ),
-        ),
         if (_can('tasks'))
           SurfaceCard(
             key: const Key('more.teamTasks'),
@@ -324,7 +337,10 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
                         label: Text(
                           '${entry.key == 'ALL' ? l.teamAll : _stateLabel(l, entry.key)} ${entry.value}',
                         ),
-                        onSelected: (_) => setState(() => _filter = entry.key),
+                        onSelected: (_) => setState(() {
+                          _filter = entry.key;
+                          _visible = 50;
+                        }),
                       ),
                     ),
               ],
@@ -335,7 +351,7 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
             padding: EdgeInsets.zero,
             child: Column(
               children: [
-                for (final (index, person) in shown.indexed) ...[
+                for (final (index, person) in shown.take(_visible).indexed) ...[
                   if (index > 0) const Divider(height: 1),
                   _PersonRow(
                     person: person,
@@ -345,6 +361,12 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
               ],
             ),
           ),
+          if (shown.length > _visible)
+            TextButton(
+              key: const Key('team.more'),
+              onPressed: () => setState(() => _visible += 100),
+              child: Text(l.showMorePeople(shown.length - _visible)),
+            ),
         ],
       ],
     );

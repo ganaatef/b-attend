@@ -1213,5 +1213,35 @@
   "teamTools": "أدوات المدير",
   "teamTasksWaiting": "{count, plural, =0{مفيش تقارير مستنية مراجعتك} =1{تقرير واحد مستني مراجعتك} =2{تقريرين مستنيين مراجعتك} few{{count} تقارير مستنية مراجعتك} other{{count} تقرير مستني مراجعتك}}",
   "comma": "، ",
-  "errNoAppAccess": "الحساب ده مش مربوط بموظف ومش بيدير فريق. اطلب من الموارد البشرية تربطه بملف موظف."
+  "errNoAppAccess": "الحساب ده مش مربوط بموظف ومش بيدير فريق. اطلب من الموارد البشرية تربطه بملف موظف.",
+  "noTeamYet": "حسابك شغال، بس لسه مفيش فرع أو صلاحية إدارة متحددة لك. اطلب من صاحب الشركة أو الموارد البشرية يحددوها. لحد وقتها تلاقي تاسكاتك وحسابك في «المزيد».",
+  "payrollTitle": "المرتبات",
+  "payrollEmpty": "لسه مفيش مسير مرتبات. بيتعمل من الموقع.",
+  "payrollNet": "الصافي",
+  "payrollBase": "الأساسي",
+  "payrollAdditions": "الإضافات",
+  "payrollDeductions": "الخصومات",
+  "payrollSearch": "اسم أو كود",
+  "payrollReadOnly": "للاطلاع بس. التعديل والاعتماد من الموقع.",
+  "payrollStatusDraft": "مسودة",
+  "payrollStatusReview": "تحت المراجعة",
+  "payrollStatusApproved": "معتمد",
+  "payrollStatusLocked": "مقفول",
+  "payrollStatusCancelled": "ملغي",
+  "payrollEmployees": "{count, plural, one{موظف واحد} two{موظفين} few{{count} موظفين} other{{count} موظف}}",
+  "@payrollEmployees": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "showMorePeople": "اعرض كمان (باقي {count})",
+  "@showMorePeople": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

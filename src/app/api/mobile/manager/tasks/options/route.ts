@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
       where: { companyId: actor.companyId, deletedAt: null, status: "ACTIVE", ...where },
       select: { id: true, fullName: true, arabicName: true, employeeCode: true, jobTitle: true, userId: true, branch: { select: { name: true } } },
       orderBy: { fullName: "asc" },
-      take: 1000,
+      take: 5000,
     }),
     listProjects(actor, { open: true }),
     listTemplates(actor.companyId),

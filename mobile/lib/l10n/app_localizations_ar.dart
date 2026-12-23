@@ -3288,4 +3288,65 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get errNoAppAccess =>
       'الحساب ده مش مربوط بموظف ومش بيدير فريق. اطلب من الموارد البشرية تربطه بملف موظف.';
+
+  @override
+  String get noTeamYet =>
+      'حسابك شغال، بس لسه مفيش فرع أو صلاحية إدارة متحددة لك. اطلب من صاحب الشركة أو الموارد البشرية يحددوها. لحد وقتها تلاقي تاسكاتك وحسابك في «المزيد».';
+
+  @override
+  String get payrollTitle => 'المرتبات';
+
+  @override
+  String get payrollEmpty => 'لسه مفيش مسير مرتبات. بيتعمل من الموقع.';
+
+  @override
+  String get payrollNet => 'الصافي';
+
+  @override
+  String get payrollBase => 'الأساسي';
+
+  @override
+  String get payrollAdditions => 'الإضافات';
+
+  @override
+  String get payrollDeductions => 'الخصومات';
+
+  @override
+  String get payrollSearch => 'اسم أو كود';
+
+  @override
+  String get payrollReadOnly => 'للاطلاع بس. التعديل والاعتماد من الموقع.';
+
+  @override
+  String get payrollStatusDraft => 'مسودة';
+
+  @override
+  String get payrollStatusReview => 'تحت المراجعة';
+
+  @override
+  String get payrollStatusApproved => 'معتمد';
+
+  @override
+  String get payrollStatusLocked => 'مقفول';
+
+  @override
+  String get payrollStatusCancelled => 'ملغي';
+
+  @override
+  String payrollEmployees(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count موظف',
+      few: '$count موظفين',
+      two: 'موظفين',
+      one: 'موظف واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String showMorePeople(int count) {
+    return 'اعرض كمان (باقي $count)';
+  }
 }

@@ -60,6 +60,15 @@ export function hasTeam(scope: PermissionAccessScopes) {
   return scope.tenant || scope.branchIds.length > 0 || scope.departmentIds.length > 0 || (scope.divisionIds?.length ?? 0) > 0;
 }
 
+/** Payroll covers the whole company, so only a company-wide permission opens it, as on the website. */
+export async function canSeePayroll(actor: ManagerActor): Promise<boolean> {
+  const [permission, feature] = await Promise.all([
+    evaluatePermission({ companyId: actor.companyId, userId: actor.userId, legacyRole: actor.role, permission: "payroll.view", scope: {} }),
+    canUseHrFeature(actor.companyId, "hr_payroll"),
+  ]);
+  return permission.allowed && feature.allowed;
+}
+
 /** Which manager screens this login has. All false: not a manager. */
 export async function managerAreas(actor: ManagerActor) {
   const scopes = await managerScopes(actor);
@@ -75,6 +84,7 @@ export async function managerAreas(actor: ManagerActor) {
     today: hasTeam(attendance),
     schedule: hasTeam(scopes.swaps),
     penalties: hasTeam(scopes.overtime),
+    payroll: await canSeePayroll(actor),
   };
   // Tasks: anyone who may assign/review tasks (branch, department or directorate managers, HR, owner).
   const taskScopes = await loadTaskScopes(actor);
@@ -145,11 +155,13 @@ export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): 
     const p = people.get(id);
     return { id, name: p?.fullName ?? "", arabicName: p?.arabicName ?? null, jobTitle: p?.jobTitle ?? null };
   };
+  // Filtered in the query too, so a busy company's other branches never crowd out this manager's requests.
+  const mine = (scope: PermissionAccessScopes) => (scope.tenant ? {} : { employee: scopeWhere(scope) });
   const notMine = (id: string) => id !== actor.employeeId;
   const items: InboxItem[] = [];
 
   if (hasTeam(scopes.overtime)) {
-    const rows = await db.approvalRequest.findMany({ where: { companyId, type: "OVERTIME", status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 100 });
+    const rows = await db.approvalRequest.findMany({ where: { companyId, type: "OVERTIME", status: "PENDING", ...(scopes.overtime.tenant ? {} : { OR: [mine(scopes.overtime), { branchId: { in: scopes.overtime.branchIds } }] }) }, orderBy: { createdAt: "asc" }, take: 300 });
     await loadPeople(rows.map((r) => r.employeeId));
     const [settings, otDays, approvers] = await Promise.all([
       db.companySettings.findUnique({ where: { companyId }, select: { overtimeApprovalSteps: true, overtimeApproverLevel: true } }),
@@ -170,7 +182,7 @@ export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): 
     }
   }
   if (hasTeam(scopes.overtime)) {
-    const rows = await db.approvalRequest.findMany({ where: { companyId, type: { in: [...CLOCK_FIX_TYPES] }, status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 100 });
+    const rows = await db.approvalRequest.findMany({ where: { companyId, type: { in: [...CLOCK_FIX_TYPES] }, status: "PENDING", ...mine(scopes.overtime) }, orderBy: { createdAt: "asc" }, take: 100 });
     await loadPeople(rows.map((r) => r.employeeId));
     const fixTimeZone = await getCompanyTimeZone(companyId);
     const days = rows.length
@@ -190,7 +202,7 @@ export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): 
   }
 
   if (hasTeam(scopes.overtime)) {
-    const rows = await db.employeeDevice.findMany({ where: { companyId, status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 100 });
+    const rows = await db.employeeDevice.findMany({ where: { companyId, status: "PENDING", ...mine(scopes.overtime) }, orderBy: { createdAt: "asc" }, take: 300 });
     await loadPeople(rows.map((r) => r.employeeId));
     const current = rows.length ? await db.employeeDevice.findMany({ where: { companyId, activeEmployee: { in: rows.map((r) => r.employeeId) } }, select: { employeeId: true, label: true } }) : [];
     for (const r of rows) {
@@ -201,7 +213,7 @@ export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): 
   }
 
   if (hasTeam(scopes.overtime)) {
-    const rows = await db.missionRequest.findMany({ where: { companyId, status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 100 });
+    const rows = await db.missionRequest.findMany({ where: { companyId, status: "PENDING", ...mine(scopes.overtime) }, orderBy: { createdAt: "asc" }, take: 300 });
     await loadPeople(rows.map((r) => r.employeeId));
     for (const r of rows) {
       const p = people.get(r.employeeId);
@@ -211,7 +223,7 @@ export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): 
   }
 
   if (hasTeam(scopes.leave)) {
-    const rows = await db.leaveRequest.findMany({ where: { companyId, status: "PENDING" }, include: { leaveType: { select: { name: true, code: true } }, attachment: { select: { id: true, mimeType: true } } }, orderBy: { createdAt: "asc" }, take: 100 });
+    const rows = await db.leaveRequest.findMany({ where: { companyId, status: "PENDING", ...mine(scopes.leave) }, include: { leaveType: { select: { name: true, code: true } }, attachment: { select: { id: true, mimeType: true } } }, orderBy: { createdAt: "asc" }, take: 300 });
     await loadPeople(rows.map((r) => r.employeeId));
     for (const r of rows) {
       const p = people.get(r.employeeId);
@@ -220,7 +232,7 @@ export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): 
     }
   }
   if (hasTeam(scopes.advances) && (await canUseHrFeature(companyId, "hr_advances")).allowed) {
-    const rows = await db.salaryAdvance.findMany({ where: { companyId, status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 100 });
+    const rows = await db.salaryAdvance.findMany({ where: { companyId, status: "PENDING", ...mine(scopes.advances) }, orderBy: { createdAt: "asc" }, take: 300 });
     await loadPeople(rows.map((r) => r.employeeId));
     for (const r of rows) {
       const p = people.get(r.employeeId);
@@ -229,7 +241,7 @@ export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): 
     }
   }
   if (hasTeam(scopes.swaps)) {
-    const rows = await db.shiftSwapRequest.findMany({ where: { companyId, status: "PENDING_MANAGER" }, orderBy: { createdAt: "asc" }, take: 100 });
+    const rows = await db.shiftSwapRequest.findMany({ where: { companyId, status: "PENDING_MANAGER" }, orderBy: { createdAt: "asc" }, take: 1000 });
     const schedules = await db.schedule.findMany({ where: { companyId, id: { in: rows.map((r) => r.requesterScheduleId) } }, select: { id: true, branchId: true, date: true } });
     await loadPeople(rows.flatMap((r) => [r.requesterEmployeeId, r.targetEmployeeId]));
     for (const r of rows) {

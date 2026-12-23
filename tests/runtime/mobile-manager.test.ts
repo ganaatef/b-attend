@@ -10,6 +10,8 @@ import { GET as getProfile } from "@/app/api/mobile/profile/route";
 import { GET as getDashboard } from "@/app/api/mobile/dashboard/route";
 import { GET as getManager } from "@/app/api/mobile/manager/route";
 import { GET as getInbox, POST as postInbox } from "@/app/api/mobile/manager/inbox/route";
+import { GET as getPayroll } from "@/app/api/mobile/manager/payroll/route";
+import { ensureSystemRoles } from "@/lib/auth/authorization";
 import { GET as getEmployees } from "@/app/api/mobile/manager/employees/route";
 import { GET as getEmployee } from "@/app/api/mobile/manager/employees/[id]/route";
 import { createMobileSessionToken } from "@/lib/auth/session";
@@ -150,18 +152,26 @@ describe("staff app manager screens", () => {
     expect(ids).not.toContain(req.bossOt);
   });
 
-  it("HR and owner logins with no employee record manage their team; a branch manager with no branch does not get in", async () => {
+  it("HR and owner logins with no employee record manage their team; a branch manager with no branch gets in without a team", async () => {
     const password = `QA-${suffix}-2`;
     for (const role of ["BRANCH_MANAGER", "HR_ADMIN", "COMPANY_OWNER"] as const) {
       const email = `${role.toLowerCase()}-${suffix}@mgr.test`;
       await db.user.create({ data: { companyId, name: role, email, passwordHash: await hashPassword(password), role, status: "ACTIVE" } });
       const res = await login(new NextRequest("http://localhost/api/mobile/auth/login", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "10.9.9.8" }, body: JSON.stringify({ email, password }) }));
-      if (role === "BRANCH_MANAGER") { expect(res.status).toBe(403); expect((await res.json()).error).toBe("NO_APP_ACCESS"); continue; }
       expect(res.status, role).toBe(200);
       const body = await res.json();
       expect(body).toMatchObject({ managerOnly: true, employee: { id: null, name: role } });
       token[role] = body.token;
-      expect((await (await call(role, getManager, "/api/mobile/manager")).json()).isManager).toBe(true);
+      const summary = await (await call(role, getManager, "/api/mobile/manager")).json();
+      if (role === "BRANCH_MANAGER") {
+        expect(summary).toMatchObject({ isManager: false, pending: 0 });
+        expect((await call(role, getEmployees, "/api/mobile/manager/employees")).status).toBe(403);
+        expect((await (await call(role, getInbox, "/api/mobile/manager/inbox")).json()).items ?? []).toEqual([]);
+        expect((await call(role, getPayroll, "/api/mobile/manager/payroll")).status).toBe(403);
+        expect((await call(role, getProfile, "/api/mobile/profile")).status).toBe(200);
+        continue;
+      }
+      expect(summary.isManager).toBe(true);
       const { items } = await (await call(role, getInbox, "/api/mobile/manager/inbox")).json();
       expect(items.length).toBeGreaterThan(0);
       // Their own profile works; clocking in and the "my" pages do not exist for them.
@@ -169,5 +179,28 @@ describe("staff app manager screens", () => {
       expect(profile.profile).toMatchObject({ name: role, email });
       expect((await call(role, getDashboard, "/api/mobile/dashboard")).status).toBe(401);
     }
+  });
+
+  it("every other role signs in too: an accountant sees payroll, a role with no team screens still gets its account", async () => {
+    const password = `QA-${suffix}-3`;
+    const run = await db.payrollRun.create({ data: { companyId, year: 2026, month: 3, status: "APPROVED", lines: { create: [{ companyId, employeeId: emp.cook, baseSalary: 9000, grossDeductions: 500, netAmount: 8500 }] } } });
+    const roles = await ensureSystemRoles(companyId);
+    const custom = await db.tenantRole.create({ data: { companyId, code: `VIEWER_${suffix.replaceAll("-", "_").toUpperCase()}`, name: "Viewer", isSystem: false, permissions: { create: [{ companyId, permissionKey: "company.view" }] } } });
+    for (const [who, roleId] of [["accountant", roles.find((r) => r.code === "ACCOUNTANT")!.id], ["viewer", custom.id]] as const) {
+      const email = `${who}-${suffix}@mgr.test`;
+      const u = await db.user.create({ data: { companyId, name: who, email, passwordHash: await hashPassword(password), role: "EMPLOYEE", status: "ACTIVE" } });
+      await db.userRoleAssignment.create({ data: { companyId, userId: u.id, roleId, scopeType: "TENANT", scopeKey: "*" } });
+      const res = await login(new NextRequest("http://localhost/api/mobile/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password }) }));
+      expect(res.status, who).toBe(200);
+      token[who] = (await res.json()).token;
+    }
+    const can = (await (await call("accountant", getManager, "/api/mobile/manager")).json()).can;
+    expect(can).toMatchObject({ payroll: true, advances: true, today: true, leave: false, overtime: false, penalties: false });
+    expect((await (await call("accountant", getPayroll, "/api/mobile/manager/payroll")).json()).runs).toEqual([{ id: run.id, month: "2026-03", status: "APPROVED", employees: 1, net: 8500 }]);
+    expect((await (await call("accountant", getPayroll, `/api/mobile/manager/payroll?id=${run.id}`)).json()).lines).toMatchObject([{ name: "cook", base: 9000, deductions: 500, net: 8500 }]);
+    expect((await (await call("viewer", getManager, "/api/mobile/manager")).json()).isManager).toBe(false);
+    // A branch lead and a plain employee never see salaries.
+    for (const who of ["viewer", "boss", "cook"]) expect((await call(who, getPayroll, "/api/mobile/manager/payroll")).status, who).toBe(403);
+    await db.payrollRun.delete({ where: { id: run.id } });
   });
 });

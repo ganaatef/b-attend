@@ -3294,4 +3294,64 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errNoAppAccess =>
       'This login has no employee record and no team. Ask HR to link it to an employee.';
+
+  @override
+  String get noTeamYet =>
+      'Your account works, but no branch or management permission is set for you yet. Ask the owner or HR to set it. Until then, your tasks and account are under More.';
+
+  @override
+  String get payrollTitle => 'Payroll';
+
+  @override
+  String get payrollEmpty =>
+      'No payroll run yet. Runs are created on the website.';
+
+  @override
+  String get payrollNet => 'Net pay';
+
+  @override
+  String get payrollBase => 'Base';
+
+  @override
+  String get payrollAdditions => 'Additions';
+
+  @override
+  String get payrollDeductions => 'Deductions';
+
+  @override
+  String get payrollSearch => 'Name or code';
+
+  @override
+  String get payrollReadOnly => 'View only. Edit and approve on the website.';
+
+  @override
+  String get payrollStatusDraft => 'Draft';
+
+  @override
+  String get payrollStatusReview => 'In review';
+
+  @override
+  String get payrollStatusApproved => 'Approved';
+
+  @override
+  String get payrollStatusLocked => 'Closed';
+
+  @override
+  String get payrollStatusCancelled => 'Cancelled';
+
+  @override
+  String payrollEmployees(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count employees',
+      one: '$count employee',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String showMorePeople(int count) {
+    return 'Show more ($count left)';
+  }
 }

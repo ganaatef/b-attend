@@ -178,12 +178,12 @@ class _MainShellState extends State<MainShell> {
           const Key('nav.team'),
           Icons.groups_outlined,
           Icons.groups,
-          l.navTeam,
+          managerOnly ? l.navHome : l.navTeam,
           _TeamPending(
             message: _managerError != null
                 ? errorMessage(l, _managerError!)
                 : manager != null
-                ? l.errNoAppAccess
+                ? l.noTeamYet
                 : null,
             onRetry: _loadManager,
           ),
@@ -193,7 +193,7 @@ class _MainShellState extends State<MainShell> {
           const Key('nav.team'),
           Icons.groups_outlined,
           Icons.groups,
-          l.navTeam,
+          managerOnly ? l.navHome : l.navTeam,
           TeamHubScreen(
             key: ValueKey('team$_reloadKey'),
             summary: manager,
