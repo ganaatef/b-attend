@@ -278,8 +278,9 @@ export async function decideRequestAction(prev: any, formData: FormData) {
       }
     }
 
-    await db.approvalRequest.update({
-      where: { id: requestId },
+    // Only a still-pending request moves, so of two managers deciding at once one wins.
+    const decided = await db.approvalRequest.updateMany({
+      where: { id: requestId, companyId: s.tenantId, status: "PENDING" },
       data: {
         status: decision,
         approvedById: decision === "APPROVED" ? s.sub : null,
@@ -289,6 +290,7 @@ export async function decideRequestAction(prev: any, formData: FormData) {
         managerNotes: managerNotes ?? null,
       },
     });
+    if (decided.count !== 1) return { ok: false, error: "Request is no longer pending" };
 
     // The request's attendance day: its stored key (UTC midnight of the tenant
     // date; legacy local-midnight keys are normalised), else the tenant's today.
@@ -405,7 +407,8 @@ export async function cancelRequestAction(requestId: string) {
       if (!authorization.allowed) return { ok: false, error: "You do not have permission to cancel this request" };
     }
 
-    await db.approvalRequest.update({ where: { id: requestId }, data: { status: "CANCELLED", dedupeKey: null } });
+    const cancelled = await db.approvalRequest.updateMany({ where: { id: requestId, companyId: s.tenantId, status: "PENDING" }, data: { status: "CANCELLED", dedupeKey: null } });
+    if (cancelled.count !== 1) return { ok: false, error: "Only pending requests can be cancelled" };
     await logTenantEvent({ companyId: s.tenantId, actorId: s.sub, actorEmail: s.email, action: "APPROVAL_REJECTED", entityType: "ApprovalRequest", entityId: requestId, reason: "Cancelled by user" });
     revalidatePath("/approvals");
     revalidatePath("/requests");

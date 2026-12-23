@@ -14,7 +14,8 @@ import { MAX_PENALTY_DAYS, capRulePenalties } from "./penalty-policy";
 import { employeeRuleOutcome, loadActiveAttendanceRules } from "./attendance-rules-db";
 import { db } from "@/lib/db";
 import { payrollPeriod, type PayrollPeriod } from "./payroll-period";
-import type { Prisma } from "@prisma/client";
+import { resolveTimeZone } from "@/lib/time/tenant-time";
+import type { PayrollRunStatus, Prisma } from "@prisma/client";
 import { loadRuleForMonth } from "./payroll-rules";
 import { applyOvertimeApprovals, overtimeRequestPolicy } from "@/lib/attendance/overtime-requests";
 import { calcOvertime, classifyOvertimeDay, computeStatutory, sumOvertime, type OvertimeDayInput } from "./payroll-statutory";
@@ -505,7 +506,7 @@ export async function calculatePayrollLine(
     : null;
   if (otRule && summary.overtimeHours > 0) {
     const rule = applyCompanyOvertimeRule(otRule.value, company);
-    const tiers = sumOvertime(otDays.map((d) => classifyOvertimeDay(d, rule)));
+    const tiers = sumOvertime(otDays.map((d) => classifyOvertimeDay(d, rule, resolveTimeZone(companySettings?.timezone))));
     overtimePay = Math.round(calcOvertime(overtimeMonthlyWage(profile), tiers, rule).pay);
     notes.push(`Overtime = day ${tiers.day}h x${rule.dayMultiplier}, night ${tiers.night}h x${rule.nightMultiplier}, rest-day ${tiers.restDay}h x${rule.restDayMultiplier} = ${overtimePay}`);
     if (tiers.excessHours > 0) notes.push(`WARNING: ${tiers.excessHours}h exceed the ${rule.maxHoursPerDay}h daily cap and are unpaid`);
@@ -739,7 +740,9 @@ async function generatePayrollRunInTransaction(
   const existing = await client.payrollRun.findFirst({
     where: { companyId, month, year, status: { not: "CANCELLED" } },
   });
-  if (existing) {
+  // A draft left without lines is filled in, not refused.
+  const empty = existing?.status === "DRAFT" && (await client.payrollRunLine.count({ where: { payrollRunId: existing.id } })) === 0 ? existing : null;
+  if (existing && !empty) {
     throw new Error(`A payroll run for ${month}/${year} already exists (status: ${existing.status}). Cancel it first to create a new one.`);
   }
 
@@ -757,7 +760,7 @@ async function generatePayrollRunInTransaction(
   const missingProfileEmployeeIds: string[] = [];
   const warnings: string[] = [];
 
-  const run = await client.payrollRun.create({
+  const run = empty ?? await client.payrollRun.create({
     data: {
       companyId,
       month,
@@ -881,21 +884,27 @@ async function generatePayrollRunInTransaction(
 // Recalculate a single line
 // ─────────────────────────────────────────────
 
+/** Only these may still change; an approved run keeps the figures that were approved. */
+export const OPEN_RUN_STATUSES: PayrollRunStatus[] = ["DRAFT", "REVIEW"];
+
 export async function recalculateSingleLine(
   lineId: string,
-  companyId: string
+  companyId: string,
+  /** When a whole run is recalculated: what is the same for everyone. */
+  shared?: { period: PayrollPeriod; rules: Map<string, Promise<unknown>> },
 ): Promise<{ ok: boolean; error?: string }> {
   const line = await db.payrollRunLine.findFirst({
     where: { id: lineId, companyId },
     include: { payrollRun: true },
   });
   if (!line) return { ok: false, error: "Line not found" };
-  if (line.payrollRun.status === "LOCKED") return { ok: false, error: "Cannot recalculate a locked payroll run" };
+  if (!OPEN_RUN_STATUSES.includes(line.payrollRun.status)) return { ok: false, error: "Approved payroll runs cannot change. Reopen the run first." };
 
-  const calc = await calculatePayrollLine(line.employeeId, companyId, line.payrollRun.year, line.payrollRun.month, line.payrollRunId);
+  const calc = await calculatePayrollLine(line.employeeId, companyId, line.payrollRun.year, line.payrollRun.month, line.payrollRunId, db, shared?.period, shared?.rules);
 
-  await db.payrollRunLine.update({
-    where: { id: lineId },
+  // Approved while this was being worked out: the approved figures stay.
+  const saved = await db.payrollRunLine.updateMany({
+    where: { id: lineId, companyId, payrollRun: { status: { in: OPEN_RUN_STATUSES } } },
     data: {
       scheduledDays: calc.summary.scheduledDays,
       presentDays: calc.summary.presentDays,
@@ -925,5 +934,5 @@ export async function recalculateSingleLine(
     },
   });
 
-  return { ok: true };
+  return saved.count === 1 ? { ok: true } : { ok: false, error: "Approved payroll runs cannot change. Reopen the run first." };
 }

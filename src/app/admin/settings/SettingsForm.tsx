@@ -74,6 +74,7 @@ export function SettingsForm({ settings, plans, companies, emailReady }: { setti
           {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
         </select>
         <p className="mt-1 text-xs text-muted-foreground">{t("demoCompanyHint")}</p>
+        <label className="mt-2 flex items-center gap-2 text-sm"><Checkbox name="demoIsFake" value="true" /> {t("demoIsFake")}</label>
       </div>
       <div>
         <div className="flex items-center gap-2">
@@ -93,7 +94,7 @@ export function SettingsForm({ settings, plans, companies, emailReady }: { setti
           <Label htmlFor="maintenanceMode" className="text-sm">{t("maintenanceMode")}</Label>
         </div>
       </div>
-      {state && !state.ok && state.error ? <p className="text-xs text-destructive">{state.error}</p> : null}
+      {state && !state.ok && state.error ? <p className="text-xs text-destructive">{state.error === "DEMO_CONFIRM" ? t("demoConfirm") : state.error}</p> : null}
       {state && state.ok ? <p className="text-xs text-brand-success">{t("savedMessage")}</p> : null}
       <Button type="submit" size="sm" disabled={pending}>
         {pending ? <><Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> {t("saving")}</> : t("saveSettings")}

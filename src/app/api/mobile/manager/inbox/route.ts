@@ -8,7 +8,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { requireMobileStaff } from "@/lib/auth/mobile";
-import { managerActor, managerDecide, managerHistory, managerInbox, managerScopes } from "@/lib/mobile/manager";
+import { managerActor, managerDecide, managerHistory, managerInboxPage, managerScopes } from "@/lib/mobile/manager";
 
 const Body = z.object({
   kind: z.enum(["OVERTIME", "LEAVE", "ADVANCE", "SWAP", "CLOCK_FIX", "MISSION", "DEVICE"]),
@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
   if (!actor) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   const scopes = await managerScopes(actor);
   if (request.nextUrl.searchParams.get("view") === "history") return NextResponse.json({ items: await managerHistory(actor, scopes) });
-  return NextResponse.json({ items: await managerInbox(actor, scopes) });
+  return NextResponse.json(await managerInboxPage(actor, scopes));
 }
 
 export async function POST(request: NextRequest) {

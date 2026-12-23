@@ -18,6 +18,7 @@ import {
   approvePayrollRunAction,
   lockPayrollRunAction,
   cancelPayrollRunAction,
+  reopenPayrollRunAction,
   createPayrollAdjustmentAction,
   approvePayrollAdjustmentAction,
   rejectPayrollAdjustmentAction,
@@ -37,8 +38,9 @@ import { runPeriod } from "@/lib/hr/payroll-period";
 import { formatDayKey } from "@/lib/time/tenant-time";
 
 export const dynamic = "force-dynamic";
+/** Its actions may work through a thousand employees. */
+export const maxDuration = 300;
 
-const monthNames = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 const statusConfig: Record<string, { label: string; cls: string; icon: typeof CreditCard }> = {
   DRAFT: { label: "Draft", cls: "bg-muted text-muted-foreground border-border", icon: Clock },
@@ -184,10 +186,10 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
   return (
     <div className="mx-auto max-w-7xl space-y-4">
       <PageHeader
-        title={t("runTitle", { month: monthNames[run.month], year: run.year })}
+        title={t("runTitle", { month: new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(run.year, run.month - 1, 1))), year: run.year })}
         description={
           <>
-            {run.lines.length} employee{run.lines.length !== 1 ? "s" : ""}
+            {t("employeesCount", { count: run.lines.length })}
             {" · "}{t("periodRange", { from: formatDayKey(monthStartKey, periodLocale, { day: "numeric", month: "long" }), to: formatDayKey(monthEndKey, periodLocale, { day: "numeric", month: "long", year: "numeric" }) })}
             {run.notes && ` · ${run.notes}`}
           </>
@@ -268,7 +270,15 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
                 </form>
               </>
             )}
-            {run.status === "REVIEW" && (
+            {run.status === "REVIEW" && pendingAdjustments.length > 0 && <p className="w-full text-sm text-amber-800 dark:text-amber-200">{t("approveBlocked")}</p>}
+            {(run.status === "REVIEW" || run.status === "APPROVED") && (
+              <form action={async () => { "use server"; await reopenPayrollRunAction(run.id); }}>
+                <button type="submit" className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
+                  <Clock className="h-3.5 w-3.5" /> {t("reopenRun")}
+                </button>
+              </form>
+            )}
+            {run.status === "REVIEW" && pendingAdjustments.length === 0 && (
               <form action={async () => { "use server"; await approvePayrollRunAction(run.id); }}>
                 <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-brand-success px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-success/90">
                   <CheckCircle className="h-3.5 w-3.5" /> {t("approveRun")}
@@ -494,7 +504,7 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {canManage && run.status !== "LOCKED" && run.status !== "CANCELLED" && (
+          {canManage && (run.status === "DRAFT" || run.status === "REVIEW") && (
             <form
               action={async (formData) => {
                 "use server";
@@ -553,7 +563,7 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
                     <Badge variant="outline" className={`text-xs ${adjustmentStatusCls[adj.status] ?? ""}`}>
                       {adj.status}
                     </Badge>
-                    {canManage && adj.status === "PENDING" && run.status !== "LOCKED" && (
+                    {canManage && adj.status === "PENDING" && (run.status === "DRAFT" || run.status === "REVIEW") && (
                       <div className="flex gap-1">
                         <form action={async () => { "use server"; await approvePayrollAdjustmentAction(adj.id); }}>
                           <button type="submit" className="inline-flex items-center gap-1 rounded-md bg-brand-success px-2 py-1 text-xs font-medium text-white hover:bg-brand-success/90">

@@ -127,10 +127,8 @@ export interface OvertimeClassification extends OvertimeHours {
   assumptions: string[];
 }
 
-const CAIRO = "Africa/Cairo";
-
-function cairoParts(d: Date): { minuteOfDay: number } {
-  const f = new Intl.DateTimeFormat("en-US", { timeZone: CAIRO, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+function localParts(d: Date, timeZone: string): { minuteOfDay: number } {
+  const f = new Intl.DateTimeFormat("en-US", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const parts = Object.fromEntries(f.formatToParts(d).map((p) => [p.type, p.value]));
   return { minuteOfDay: Number(parts.hour) * 60 + Number(parts.minute) };
 }
@@ -138,10 +136,10 @@ function cairoParts(d: Date): { minuteOfDay: number } {
 /**
  * Split one day's overtime into day / night / rest-day hours and apply the daily cap.
  * Rest day = the rule's weekly rest weekday (Friday) or an OFF-status day: all hours there are rest-day tier.
- * Night = overtime minutes falling inside [nightStartHour, nightEndHour) Cairo time.
+ * Night = overtime minutes falling inside [nightStartHour, nightEndHour) in the company's own time zone.
  * Cap: regular + overtime hours may not exceed maxHoursPerDay; the rest is unpaid and reported as excess.
  */
-export function classifyOvertimeDay(day: OvertimeDayInput, rule: OvertimeRule): OvertimeClassification {
+export function classifyOvertimeDay(day: OvertimeDayInput, rule: OvertimeRule, timeZone = "Africa/Cairo"): OvertimeClassification {
   const assumptions: string[] = [];
   const out: OvertimeClassification = { day: 0, night: 0, restDay: 0, excessHours: 0, assumptions };
   if (day.overtimeMinutes <= 0) return out;
@@ -159,7 +157,7 @@ export function classifyOvertimeDay(day: OvertimeDayInput, rule: OvertimeRule): 
   if (!end) { out.day = r2(paidMin / 60); assumptions.push("no shift end time: overtime treated as day tier"); return out; }
   const ns = (rule.nightStartHour ?? 19) * 60;
   const ne = (rule.nightEndHour ?? 4) * 60;
-  const m = cairoParts(end).minuteOfDay;
+  const m = localParts(end, timeZone).minuteOfDay;
   let night = 0;
   for (let i = 0; i < paidMin; i++) {
     const t = (m + i) % 1440;

@@ -406,6 +406,9 @@ export async function updateSettingsAction(prev: any, formData: FormData) {
   });
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message };
   const d = parsed.data;
+  // Everyone can read the demo company, salaries included, so choosing one takes a clear yes.
+  const before = await db.systemSetting.findUnique({ where: { isMain: true }, select: { demoTenantId: true } });
+  if (d.demoTenantId && d.demoTenantId !== before?.demoTenantId && formData.get("demoIsFake") !== "true") return { ok: false, error: "DEMO_CONFIRM" };
   await db.systemSetting.update({ where: { isMain: true }, data: {
     defaultTrialDays: d.defaultTrialDays,
     defaultGracePeriodDays: d.defaultGracePeriodDays,

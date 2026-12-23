@@ -18,7 +18,7 @@ import { CheckSquare as PageIcon } from "lucide-react";
 import { NoAccess } from "@/components/ui-empty/NoAccess";
 import { hasTeamAccess } from "@/lib/auth/employee-directory-scope";
 import { CLOCK_FIX_TYPES } from "@/lib/attendance/clock-fix-decisions";
-import { managerInbox, managerScopes } from "@/lib/mobile/manager";
+import { managerInboxPage, managerScopes } from "@/lib/mobile/manager";
 import { InboxTable, type InboxRow } from "./InboxTable";
 
 export const dynamic = "force-dynamic";
@@ -62,7 +62,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
   // Waiting: every kind of request in one list (the same list the staff app shows).
   const self = await db.employee.findFirst({ where: { companyId: session.tenantId, userId: session.sub, deletedAt: null }, select: { id: true } });
   const actor = { companyId: session.tenantId, userId: session.sub, role: session.role, email: session.email, employeeId: self?.id ?? "" };
-  const inbox = status === "PENDING" ? await managerInbox(actor, await managerScopes(actor)) : [];
+  const { items: inbox, more } = status === "PENDING" ? await managerInboxPage(actor, await managerScopes(actor)) : { items: [], more: false };
   if (status === "PENDING") where.type = { notIn: ["OVERTIME", ...CLOCK_FIX_TYPES] };
   const requests = await db.approvalRequest.findMany({
     where,
@@ -108,6 +108,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
           </Link>
         ))}
       </nav>
+      {more && <p role="status" className="text-sm text-muted-foreground">{t("moreWaiting")}</p>}
       {status === "PENDING" && (rows.length > 0 || requests.length === 0) ? <InboxTable rows={rows} /> : null}
       {requests.length > 0 || status !== "PENDING" ? (
         <Card className="border-border">

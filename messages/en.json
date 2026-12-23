@@ -1108,7 +1108,8 @@
     "fail_REASON_REQUIRED": "Enter a reason.",
     "kind_DEVICE": "New phone",
     "deviceSwap": "{next} instead of {current}",
-    "fail_DEVICE_OF_COLLEAGUE": "This phone belongs to another employee."
+    "fail_DEVICE_OF_COLLEAGUE": "This phone belongs to another employee.",
+    "moreWaiting": "These are the oldest requests. Newer ones appear once you clear these."
   },
   "attendance": {
     "title": "Attendance",
@@ -2750,7 +2751,10 @@
     "unsureStartHint": "They were added during this period without a start date, so they are paid in full. Enter the real date in each file, then recalculate the run.",
     "missingProfilesTitle": "{count, plural, =1{1 employee has no payroll profile} other{{count} employees have no payroll profile}}",
     "missingProfilesBody": "The run was not created, because they would be paid zero. Add a profile for each, then try again.",
-    "missingProfilesAdd": "Add profile"
+    "missingProfilesAdd": "Add profile",
+    "reopenRun": "Reopen to change it",
+    "approveBlocked": "Some adjustments below are still waiting. Approve or reject them before approving the run.",
+    "employeesCount": "{count, plural, one {# employee} other {# employees}}"
   },
   "hrAdvances": {
     "title": "Salary Advances",
@@ -3332,7 +3336,9 @@
     "emailTestTo": "Send a test to",
     "emailTestSend": "Send",
     "emailTestSent": "Sent. Check that it arrived.",
-    "emailTestFailed": "Not sent:"
+    "emailTestFailed": "Not sent:",
+    "demoIsFake": "Yes, this company’s data is all made up (anyone will see salaries and documents)",
+    "demoConfirm": "Confirm first that the demo company’s data is made up."
   },
   "adminAudit": {
     "title": "Audit Log",
@@ -4005,7 +4011,7 @@
     "howTitle": "How it works",
     "how1": "Each rule watches one thing and counts how many times it happens in the month. The penalty can change from the 2nd or 3rd time.",
     "how2": "A rule only counts days from the day after you turn it on. Nothing is applied to past days.",
-    "how3": "When you have lateness rules, they replace the per-minute late deduction in salary profiles, so lateness is never charged twice.",
+    "how3": "When you have lateness rules, they replace the per-minute late deduction in salary profiles, so lateness is never charged twice. The absence penalty comes on top of the absent day itself: “1 day” means two days deducted for each absence.",
     "how4": "Each employee sees in the app what was deducted and why, before payday.",
     "empty": "No rules yet. Start from the suggested Egyptian set and edit it, or add your own rules below.",
     "addTemplate": "Add the suggested Egyptian rules",

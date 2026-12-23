@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { createMobileSessionToken } from "@/lib/auth/session";
 import { STAFF_APP_ROLES } from "@/lib/auth/mobile";
+import { checkRateLimit, rateLimitCount, RATE_LIMITS } from "@/lib/rate-limit";
 import { requireActiveSubscription } from "@/lib/auth/tenant";
 
 import { normalizeEgyptianMobile } from "@/lib/auth/egypt-mobile-number";
@@ -29,6 +30,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "INVALID_CREDENTIALS" }, { status: 401 });
   }
 
+  // One address may hold a whole company, so only wrong passwords count against it.
+  const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
+  if (await rateLimitCount(address, "staff-login-failed") >= RATE_LIMITS.staffLoginFailures) return NextResponse.json({ error: "RATE_LIMITED" }, { status: 429 });
+  const wrongPassword = () => checkRateLimit(address, "/api/mobile/auth/login", RATE_LIMITS.staffLoginFailures, 60_000, "staff-login-failed");
+
   const candidates = await db.user.findMany({
     where: {
       ...(phone ? { mobileLoginPhone: phone, mobilePhoneBoundAt: { not: null } } : { email: parsed.data.email, mobilePhoneOnly: false, forcePasswordChange: false }),
@@ -49,6 +55,7 @@ export async function POST(request: NextRequest) {
   });
 
   if (candidates.length === 0) {
+    await wrongPassword();
     return NextResponse.json({ error: "INVALID_CREDENTIALS" }, { status: 401 });
   }
 
@@ -62,8 +69,9 @@ export async function POST(request: NextRequest) {
   }
 
   if (validCandidates.length === 0) {
-    const failed = phone ? candidates : candidates.length === 1 ? candidates : [];
-    for (const candidate of failed) {
+    await wrongPassword();
+    // Every account that was tried, also when one email is in several companies.
+    for (const candidate of candidates) {
       await db.$transaction(async tx => {
         const where = { id: candidate.id, passwordHash: candidate.passwordHash,
           OR: [{ lockedUntil: null }, { lockedUntil: { lte: now } }] };

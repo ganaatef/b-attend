@@ -2,10 +2,12 @@
  * GET /api/coach/employee-summary?employeeId=...&from=...&to=...
  *
  * Returns the AI-generated coach summary for the employee.
- * Tenant scoping enforced. Employee can only query their own.
+ * Your own, or someone in your attendance.team.view scope.
  */
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getPermissionAccessScopes } from "@/lib/auth/authorization";
+import { inScope } from "@/lib/mobile/manager";
 import { getSession } from "@/lib/auth/session";
 import { generateEmployeeCoachSnapshot, type DateRange } from "@/lib/ai/coach-engine";
 import { canUseAiFeature } from "@/lib/ai/feature-gates";
@@ -25,12 +27,10 @@ export async function GET(req: NextRequest) {
     const employee = await db.employee.findFirst({ where: { id: employeeId, companyId: session.tenantId } });
     if (!employee) return NextResponse.json({ error: "Employee not found" }, { status: 404 });
 
-    // Employee self-only check
-    if (session.role === "EMPLOYEE") {
-      const user = await db.user.findUnique({ where: { id: session.sub } });
-      if (user?.employeeId !== employeeId && employee.userId !== session.sub) {
-        return NextResponse.json({ error: "Forbidden — you can only view your own coach summary" }, { status: 403 });
-      }
+    const own = await db.user.findUnique({ where: { id: session.sub }, select: { employeeId: true } });
+    if (own?.employeeId !== employeeId && employee.userId !== session.sub) {
+      const scopes = await getPermissionAccessScopes({ companyId: session.tenantId, userId: session.sub, legacyRole: session.role, permission: "attendance.team.view" });
+      if (!inScope(scopes, employee)) return NextResponse.json({ error: "Forbidden — this employee is not in your team" }, { status: 403 });
     }
 
     // Feature gate

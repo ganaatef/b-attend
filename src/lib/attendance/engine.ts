@@ -27,6 +27,7 @@ import { dailyTargetMinutes, effectiveDayType, hasOwnDaysOff, isWeeklyDayOff } f
 import { parseWeekendDays } from "@/lib/weekdays";
 import { loadHolidayYmds, loadHolidayYmdsByCompany } from "./holidays";
 import { unscheduledAbsences } from "./unscheduled-absence";
+import { eachLimit } from "@/lib/each-limit";
 import { syncAutoOvertimeRequest } from "./overtime-requests";
 
 export { haversineMeters, isInsideGeofence } from "./geo";
@@ -345,8 +346,6 @@ export async function recalculateCompanyDate(companyId: string, ymd: string, tim
     select: { employeeId: true },
     take: 5000,
   });
-  for (const day of days) {
-    await recalculateAttendanceDay({ employeeId: day.employeeId, date, timeZone: tz });
-  }
+  await eachLimit(days, 8, (day) => recalculateAttendanceDay({ employeeId: day.employeeId, date, timeZone: tz, quiet: true }));
   return days.length;
 }

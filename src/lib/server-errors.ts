@@ -5,6 +5,9 @@
  */
 const SERVER_ERRORS_AR: Record<string, string> = {
   "An unexpected error occurred. Please try again.": "حدث خطأ غير متوقع. حاول مرة أخرى.",
+  "Approved payroll runs cannot change. Reopen the run first.": "المسير معتمد وأرقامه ثابتة. رجّعه مسودة الأول لو محتاج تعدّله.",
+  "Decide the pending adjustments before approving": "فيه تعديلات لسه مستنية قرار. وافق عليها أو ارفضها قبل اعتماد المسير.",
+  "Request is no longer pending": "حد تاني خد قرار في الطلب ده خلاص.",
   "Permission denied": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
   "Employee not found": "الموظف غير موجود.",
   "Employee not found or inactive": "الموظف غير موجود أو غير نشط.",

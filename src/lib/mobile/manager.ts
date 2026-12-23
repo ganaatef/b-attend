@@ -140,6 +140,13 @@ export type InboxItem = {
 };
 
 export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): Promise<InboxItem[]> {
+  return (await managerInboxPage(actor, scopes)).items;
+}
+
+/** The oldest requests of each kind; `more` when some newer ones wait behind them. */
+export async function managerInboxPage(actor: ManagerActor, scopes: ManagerScopes): Promise<{ items: InboxItem[]; more: boolean }> {
+  let more = false;
+  const oldest = <T>(rows: T[], limit: number): T[] => { if (rows.length >= limit) more = true; return rows; };
   const companyId = actor.companyId;
   const people = new Map<string, { id: string; fullName: string; arabicName: string | null; jobTitle: string | null; branchId: string | null; departmentId: string | null; divisionId: string | null }>();
   const loadPeople = async (ids: string[]) => {
@@ -161,7 +168,7 @@ export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): 
   const items: InboxItem[] = [];
 
   if (hasTeam(scopes.overtime)) {
-    const rows = await db.approvalRequest.findMany({ where: { companyId, type: "OVERTIME", status: "PENDING", ...(scopes.overtime.tenant ? {} : { OR: [mine(scopes.overtime), { branchId: { in: scopes.overtime.branchIds } }] }) }, orderBy: { createdAt: "asc" }, take: 300 });
+    const rows = oldest(await db.approvalRequest.findMany({ where: { companyId, type: "OVERTIME", status: "PENDING", ...(scopes.overtime.tenant ? {} : { OR: [mine(scopes.overtime), { branchId: { in: scopes.overtime.branchIds } }] }) }, orderBy: { createdAt: "asc" }, take: 300 }), 300);
     await loadPeople(rows.map((r) => r.employeeId));
     const [settings, otDays, approvers] = await Promise.all([
       db.companySettings.findUnique({ where: { companyId }, select: { overtimeApprovalSteps: true, overtimeApproverLevel: true } }),
@@ -182,7 +189,7 @@ export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): 
     }
   }
   if (hasTeam(scopes.overtime)) {
-    const rows = await db.approvalRequest.findMany({ where: { companyId, type: { in: [...CLOCK_FIX_TYPES] }, status: "PENDING", ...mine(scopes.overtime) }, orderBy: { createdAt: "asc" }, take: 100 });
+    const rows = oldest(await db.approvalRequest.findMany({ where: { companyId, type: { in: [...CLOCK_FIX_TYPES] }, status: "PENDING", ...mine(scopes.overtime) }, orderBy: { createdAt: "asc" }, take: 100 }), 100);
     await loadPeople(rows.map((r) => r.employeeId));
     const fixTimeZone = await getCompanyTimeZone(companyId);
     const days = rows.length
@@ -202,7 +209,7 @@ export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): 
   }
 
   if (hasTeam(scopes.overtime)) {
-    const rows = await db.employeeDevice.findMany({ where: { companyId, status: "PENDING", ...mine(scopes.overtime) }, orderBy: { createdAt: "asc" }, take: 300 });
+    const rows = oldest(await db.employeeDevice.findMany({ where: { companyId, status: "PENDING", ...mine(scopes.overtime) }, orderBy: { createdAt: "asc" }, take: 300 }), 300);
     await loadPeople(rows.map((r) => r.employeeId));
     const current = rows.length ? await db.employeeDevice.findMany({ where: { companyId, activeEmployee: { in: rows.map((r) => r.employeeId) } }, select: { employeeId: true, label: true } }) : [];
     for (const r of rows) {
@@ -213,7 +220,7 @@ export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): 
   }
 
   if (hasTeam(scopes.overtime)) {
-    const rows = await db.missionRequest.findMany({ where: { companyId, status: "PENDING", ...mine(scopes.overtime) }, orderBy: { createdAt: "asc" }, take: 300 });
+    const rows = oldest(await db.missionRequest.findMany({ where: { companyId, status: "PENDING", ...mine(scopes.overtime) }, orderBy: { createdAt: "asc" }, take: 300 }), 300);
     await loadPeople(rows.map((r) => r.employeeId));
     for (const r of rows) {
       const p = people.get(r.employeeId);
@@ -223,7 +230,7 @@ export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): 
   }
 
   if (hasTeam(scopes.leave)) {
-    const rows = await db.leaveRequest.findMany({ where: { companyId, status: "PENDING", ...mine(scopes.leave) }, include: { leaveType: { select: { name: true, code: true } }, attachment: { select: { id: true, mimeType: true } } }, orderBy: { createdAt: "asc" }, take: 300 });
+    const rows = oldest(await db.leaveRequest.findMany({ where: { companyId, status: "PENDING", ...mine(scopes.leave) }, include: { leaveType: { select: { name: true, code: true } }, attachment: { select: { id: true, mimeType: true } } }, orderBy: { createdAt: "asc" }, take: 300 }), 300);
     await loadPeople(rows.map((r) => r.employeeId));
     for (const r of rows) {
       const p = people.get(r.employeeId);
@@ -232,7 +239,7 @@ export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): 
     }
   }
   if (hasTeam(scopes.advances) && (await canUseHrFeature(companyId, "hr_advances")).allowed) {
-    const rows = await db.salaryAdvance.findMany({ where: { companyId, status: "PENDING", ...mine(scopes.advances) }, orderBy: { createdAt: "asc" }, take: 300 });
+    const rows = oldest(await db.salaryAdvance.findMany({ where: { companyId, status: "PENDING", ...mine(scopes.advances) }, orderBy: { createdAt: "asc" }, take: 300 }), 300);
     await loadPeople(rows.map((r) => r.employeeId));
     for (const r of rows) {
       const p = people.get(r.employeeId);
@@ -241,7 +248,7 @@ export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): 
     }
   }
   if (hasTeam(scopes.swaps)) {
-    const rows = await db.shiftSwapRequest.findMany({ where: { companyId, status: "PENDING_MANAGER" }, orderBy: { createdAt: "asc" }, take: 1000 });
+    const rows = oldest(await db.shiftSwapRequest.findMany({ where: { companyId, status: "PENDING_MANAGER" }, orderBy: { createdAt: "asc" }, take: 1000 }), 1000);
     const schedules = await db.schedule.findMany({ where: { companyId, id: { in: rows.map((r) => r.requesterScheduleId) } }, select: { id: true, branchId: true, date: true } });
     await loadPeople(rows.flatMap((r) => [r.requesterEmployeeId, r.targetEmployeeId]));
     for (const r of rows) {
@@ -254,7 +261,7 @@ export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): 
       });
     }
   }
-  return items.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  return { items: items.sort((a, b) => a.createdAt.localeCompare(b.createdAt)), more };
 }
 
 export type DecideInput = { kind: InboxItem["kind"]; id: string; approve: boolean; notes?: string | null; minutes?: number | null };

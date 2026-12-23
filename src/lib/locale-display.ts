@@ -534,6 +534,7 @@ export const auditActionLabelsAr: Record<string, string> = {
   SALARY_ADVANCE_CANCELLED: "إلغاء سلفة",
   PAYROLL_RUN_CREATED: "إنشاء مسير رواتب",
   PAYROLL_RUN_GENERATED: "احتساب مسير رواتب",
+  PAYROLL_RUN_REOPENED: "رجوع مسير معتمد لمسودة",
   PAYROLL_RUN_LOCKED: "إقفال مسير رواتب",
   PAYROLL_RUN_MOVED_TO_REVIEW: "إرسال مسير رواتب للمراجعة",
   PAYROLL_RUN_RECALCULATED: "إعادة احتساب مسير رواتب",

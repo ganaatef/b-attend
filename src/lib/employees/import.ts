@@ -5,6 +5,7 @@
  */
 
 import ExcelJS from "exceljs";
+import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { employeeCap } from "@/lib/billing/seat-pricing";
 import { allocateEmployeeCode, EmployeeCodeRangeFullError } from "@/lib/employee-codes-server";
@@ -352,22 +353,28 @@ export async function previewEmployeeImport(
   return { ok: errorCount === 0, rows, validCount, errorCount, seatsLeft };
 }
 
-async function seatsRemaining(companyId: string): Promise<number | null> {
-  const tenant = await db.tenant.findUnique({ where: { id: companyId }, include: { subscription: { include: { plan: true } } } });
+class SeatLimitError extends Error {}
+
+async function seatsRemaining(companyId: string, client: Prisma.TransactionClient = db): Promise<number | null> {
+  const tenant = await client.tenant.findUnique({ where: { id: companyId }, include: { subscription: { include: { plan: true } } } });
   if (!tenant?.subscription?.plan) return null;
   const cap = employeeCap(tenant.subscription, tenant.subscription.plan);
-  const count = await db.employee.count({ where: { companyId, deletedAt: null, status: { not: "LEFT" } } });
+  const count = await client.employee.count({ where: { companyId, deletedAt: null, status: { not: "LEFT" } } });
   return Math.max(0, cap - count);
 }
 
 /** Saves a fully valid preview in one transaction. Returns created employee ids. */
-export async function commitEmployeeImport(companyId: string, rows: ImportRow[]): Promise<{ ok: true; ids: string[] } | { ok: false; code: "CODE_TAKEN" | "CODE_RANGE_FULL" | "INVALID" }> {
+export async function commitEmployeeImport(companyId: string, rows: ImportRow[]): Promise<{ ok: true; ids: string[] } | { ok: false; code: "CODE_TAKEN" | "CODE_RANGE_FULL" | "INVALID" | "SEAT_LIMIT" }> {
   if (rows.some((r) => r.errors.length > 0 || !r.branchId)) return { ok: false, code: "INVALID" };
   // An empty start date means today in the company's time zone.
   const [settings, insuranceEnrolled] = await Promise.all([db.companySettings.findUnique({ where: { companyId }, select: { timezone: true } }), enrollsNewEmployees(companyId)]);
   const today = tenantToday(settings?.timezone ?? "Africa/Cairo").ymd;
   try {
     const ids = await db.$transaction(async (tx) => {
+      // One import at a time per company, so two together cannot pass the seats paid for.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`employee-import:${companyId}`}))`;
+      const seats = await seatsRemaining(companyId, tx);
+      if (seats !== null && rows.length > seats) throw new SeatLimitError();
       const created: string[] = [];
       for (const r of rows) {
         let code = r.employeeCode;
@@ -403,6 +410,7 @@ export async function commitEmployeeImport(companyId: string, rows: ImportRow[])
     }, { timeout: 200_000, maxWait: 10_000 });
     return { ok: true, ids };
   } catch (e) {
+    if (e instanceof SeatLimitError) return { ok: false, code: "SEAT_LIMIT" };
     if (e instanceof EmployeeCodeRangeFullError) return { ok: false, code: "CODE_RANGE_FULL" };
     if ((e as { code?: string })?.code === "P2002") return { ok: false, code: "CODE_TAKEN" };
     throw e;

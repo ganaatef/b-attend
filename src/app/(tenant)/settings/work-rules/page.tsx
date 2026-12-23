@@ -21,6 +21,8 @@ import { CalendarHeart as PageIcon } from "lucide-react";
 import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
+/** Its actions may work through a thousand employees. */
+export const maxDuration = 300;
 
 export default async function WorkRulesPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const session = await getSession();

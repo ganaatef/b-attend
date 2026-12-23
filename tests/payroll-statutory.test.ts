@@ -48,6 +48,14 @@ describe("overtime classification", () => {
     const r = classifyOvertimeDay(mk("2026-06-01T00:00:00+03:00", 180, 660, "2026-06-01T15:00:00Z"), ot); // ends 18:00 local, 18-21
     expect(r.day).toBe(1); expect(r.night).toBe(2);
   });
+  it("night starts by the company's own clock", () => {
+    // 15:00Z is 18:00 in Cairo and 19:00 in Dubai.
+    const day = mk("2026-06-01T00:00:00Z", 180, 660, "2026-06-01T15:00:00Z");
+    const cairo = classifyOvertimeDay(day, ot), dubai = classifyOvertimeDay(day, ot, "Asia/Dubai");
+    expect(dubai.night).toBe(cairo.night + 1);
+    expect(dubai.day + dubai.night).toBe(cairo.day + cairo.night);
+  });
+
   it("Friday is rest day", () => {
     const r = classifyOvertimeDay(mk("2026-06-05T00:00:00+03:00", 240, 240), ot);
     expect(r.restDay).toBe(4);

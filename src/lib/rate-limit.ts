@@ -118,6 +118,27 @@ export async function checkRateLimit(
     ?? checkRateLimitLocal(ip, category, limit, windowMs);
 }
 
+/** How many times this was counted in the current window, without counting again. */
+export async function rateLimitCount(subject: string, category: string, windowMs = 60_000): Promise<number> {
+  const endpoint = process.env.UPSTASH_REDIS_REST_URL, token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (endpoint && token) {
+    try {
+      const response = await fetch(`${endpoint.replace(/\/$/, "")}/pipeline`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify([["GET", `battend:ratelimit:${category}:${Math.floor(Date.now() / windowMs)}:${subject}`]]),
+        signal: AbortSignal.timeout(1000),
+      });
+      const [entry] = (response.ok ? await response.json() : []) as Array<{ result?: string | null; error?: string }>;
+      if (entry && !entry.error) return Number(entry.result ?? 0) || 0;
+    } catch {
+      // The local count below.
+    }
+  }
+  const bucket = store.get(`${subject}:${category}`);
+  return bucket && Date.now() <= bucket.resetAt ? bucket.count : 0;
+}
+
 export function getRateLimitHeaders(
   limit: number,
   remaining: number,
@@ -139,8 +160,10 @@ export const RATE_LIMITS = {
   /** Signed-in people are counted one by one: a whole company can share one Wi-Fi address. */
   userGeneral: 300,
   userApi: 120,
-  /** Staff app sign-ins from one address, e.g. everyone's first morning. Each account still locks after 5 wrong tries. */
-  staffLogin: 120,
+  /** Staff app sign-ins from one address, e.g. everyone's first morning. Guessing is limited by the two rules around it. */
+  staffLogin: 1000,
+  /** Wrong passwords from one address; past this even a right one waits. */
+  staffLoginFailures: 100,
 } as const;
 
 /** A paid SMS send must fail closed if the distributed limit is unavailable. */
