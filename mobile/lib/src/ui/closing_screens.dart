@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/saved_answers.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/staff_extras.dart';
 import 'app_scope.dart';
@@ -32,7 +33,9 @@ class _ClosingScreenState extends State<ClosingScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= _load();
+    _future ??= savedFirst(() => _load(), () => _future, (fresh) {
+      if (mounted) setState(() => _future = fresh);
+    });
   }
 
   Future<ClosingOverview> _load() async {
@@ -271,7 +274,9 @@ class _ClosingEmployeeScreenState extends State<ClosingEmployeeScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= _load();
+    _future ??= savedFirst(() => _load(), () => _future, (fresh) {
+      if (mounted) setState(() => _future = fresh);
+    });
   }
 
   Future<ClosingDetail> _load() =>

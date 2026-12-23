@@ -67,7 +67,10 @@ class FakeLocationService implements LocationService {
   int calls = 0;
 
   @override
-  Future<LocationFix> currentFix() async {
+  Future<LocationFix> currentFix({
+    void Function(LocationFix fix)? onFix,
+    bool Function(LocationFix fix)? enough,
+  }) async {
     calls++;
     if (error != null) throw error!;
     return fix!;

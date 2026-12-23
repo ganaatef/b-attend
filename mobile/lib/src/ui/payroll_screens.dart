@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../api/saved_answers.dart';
 import '../../l10n/app_localizations.dart';
 import 'app_scope.dart';
 import 'messages.dart';
@@ -46,7 +47,9 @@ class _PayrollRunsScreenState extends State<PayrollRunsScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= _load();
+    _future ??= savedFirst(() => _load(), () => _future, (fresh) {
+      if (mounted) setState(() => _future = fresh);
+    });
   }
 
   Future<_Json> _load() =>
@@ -145,7 +148,9 @@ class _PayrollRunScreenState extends State<PayrollRunScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= _load();
+    _future ??= savedFirst(() => _load(), () => _future, (fresh) {
+      if (mounted) setState(() => _future = fresh);
+    });
   }
 
   Future<_Json> _load() => AppScope.of(

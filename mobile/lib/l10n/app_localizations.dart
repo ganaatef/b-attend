@@ -350,7 +350,7 @@ abstract class AppLocalizations {
   /// No description provided for @stageSending.
   ///
   /// In en, this message translates to:
-  /// **'Recording your attendance…'**
+  /// **'Recording…'**
   String get stageSending;
 
   /// No description provided for @locServiceOff.
@@ -3071,10 +3071,16 @@ abstract class AppLocalizations {
   /// **'Expires {date}'**
   String docExpires(String date);
 
+  /// No description provided for @zoneInsideNow.
+  ///
+  /// In en, this message translates to:
+  /// **'You are inside your branch area'**
+  String get zoneInsideNow;
+
   /// No description provided for @zoneChecking.
   ///
   /// In en, this message translates to:
-  /// **'Checking that you are inside your branch area…'**
+  /// **'Finding your location…'**
   String get zoneChecking;
 
   /// No description provided for @zoneOutsideTitle.

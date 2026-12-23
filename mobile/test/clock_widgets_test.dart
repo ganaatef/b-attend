@@ -34,6 +34,7 @@ Widget clockButton({
     child: ClockActionButton(
       clockedIn: clockedIn,
       busy: busy,
+      busyLabel: '...',
       label: clockedIn ? 'Clock out' : 'Clock in',
       onPressed: onPressed ?? () {},
     ),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/saved_answers.dart';
 import '../../l10n/app_localizations.dart';
 import 'overtime_swaps.dart';
 import '../api/models.dart';
@@ -31,7 +32,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= _fetch();
+    _future ??= savedFirst(() => _fetch(), () => _future, (fresh) {
+      if (mounted) setState(() => _future = fresh);
+    });
   }
 
   void _shift(int months) {

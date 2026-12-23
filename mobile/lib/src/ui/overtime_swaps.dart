@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/saved_answers.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/models.dart';
 import '../api/staff_extras.dart';
@@ -61,7 +62,13 @@ class _OvertimeScreenState extends State<OvertimeScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= AppScope.of(context).api.overtime();
+    _future ??= savedFirst(
+      () => AppScope.of(context).api.overtime(),
+      () => _future,
+      (fresh) {
+        if (mounted) setState(() => _future = fresh);
+      },
+    );
   }
 
   Future<void> _refresh() async {
@@ -196,7 +203,13 @@ class _SwapsScreenState extends State<SwapsScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= AppScope.of(context).api.shiftSwaps();
+    _future ??= savedFirst(
+      () => AppScope.of(context).api.shiftSwaps(),
+      () => _future,
+      (fresh) {
+        if (mounted) setState(() => _future = fresh);
+      },
+    );
   }
 
   Future<void> _refresh() async {

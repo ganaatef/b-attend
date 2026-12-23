@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../api/saved_answers.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/battend_api.dart';
 import '../auth/auth_controller.dart';
@@ -113,8 +114,8 @@ class _MainShellState extends State<MainShell> {
 
   Future<void> _loadManager() async {
     if (_managerError != null) setState(() => _managerError = null);
-    try {
-      final summary = await AppScope.of(context).api.managerSummary();
+    final api = AppScope.of(context).api;
+    void show(ManagerSummary summary) {
       if (!mounted) return;
       setState(() {
         // The tab is second: keep the open page open when it appears.
@@ -126,6 +127,18 @@ class _MainShellState extends State<MainShell> {
         }
         _manager = summary;
       });
+    }
+
+    try {
+      final fresh = api.managerSummary()..ignore();
+      if (_manager == null) {
+        try {
+          show(await loadSaved(api.managerSummary));
+        } on Object {
+          // First time on this phone.
+        }
+      }
+      show(await fresh);
     } on Object catch (error) {
       // Offline or an older server: the employee's own tabs still work. A
       // manager-only login has just the team, so it shows the error.

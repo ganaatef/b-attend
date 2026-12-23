@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/saved_answers.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/models.dart';
 import 'app_scope.dart';
@@ -30,7 +31,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= AppScope.of(context).api.monthSummary(_month);
+    _future ??= savedFirst(
+      () => AppScope.of(context).api.monthSummary(_month),
+      () => _future,
+      (fresh) {
+        if (mounted) setState(() => _future = fresh);
+      },
+    );
   }
 
   void _load() {

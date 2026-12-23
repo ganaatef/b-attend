@@ -8,6 +8,7 @@ import '../api/models.dart';
 import '../clock/clock_service.dart';
 import '../clock/location_service.dart';
 import '../api/api_client.dart';
+import '../api/saved_answers.dart';
 import 'app_scope.dart';
 import 'forgot_clock_out.dart';
 import 'clock_widgets.dart';
@@ -43,9 +44,11 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<HomeData>? _future;
-  ClockStage? _stage;
+
+  /// A punch is being sent.
+  bool _busy = false;
 
   /// The last load had no internet: the home shows the last saved screen.
   bool _offlineMode = false;
@@ -56,6 +59,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _zoneTimer?.cancel();
     _syncTimer?.cancel();
     super.dispose();
   }
@@ -65,7 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _syncTimer?.cancel();
     if (_queued == 0 && !_offlineMode) return;
     _syncTimer = Timer(const Duration(minutes: 1), () {
-      if (mounted && _stage == null) unawaited(_refresh());
+      if (mounted && !_busy) unawaited(_refresh());
     });
   }
 
@@ -111,21 +116,27 @@ class _HomeScreenState extends State<HomeScreen> {
     final store = scope.clock.offline?.store;
     try {
       final json = await scope.api.dashboardJson();
+      if (savedAnswersOnly) return (await _withQueued(json), false);
       if (store != null) unawaited(store.saveDashboard(json));
       return (Dashboard.fromJson(json), false);
     } on ApiException catch (error) {
       if (!error.isNetworkError || store == null) rethrow;
       final saved = await store.loadDashboard();
       if (saved == null) rethrow;
-      final queued = await scope.clock.offline!.pending();
-      final json = Map<String, dynamic>.from(saved);
-      if (queued.isNotEmpty) {
-        json['nextAction'] = queued.last.type == PunchType.clockIn
-            ? PunchType.clockOut
-            : PunchType.clockIn;
-      }
-      return (Dashboard.fromJson(json), true);
+      return (await _withQueued(saved), true);
     }
+  }
+
+  /// A saved dashboard, moved on by the punches still waiting on the phone.
+  Future<Dashboard> _withQueued(Map<String, dynamic> saved) async {
+    final queued = await AppScope.of(context).clock.offline?.pending() ?? [];
+    return Dashboard.fromJson({
+      ...saved,
+      if (queued.isNotEmpty)
+        'nextAction': queued.last.type == PunchType.clockIn
+            ? PunchType.clockOut
+            : PunchType.clockIn,
+    });
   }
 
   /// The company's today from the last missions answer.
@@ -140,60 +151,180 @@ class _HomeScreenState extends State<HomeScreen> {
   Object? _zoneError;
   int _zoneRun = 0;
 
+  /// The areas being checked, and the last location taken for them.
+  List<ClockZone> _zones = const [];
+  LocationFix? _fix;
+  DateTime? _fixAt;
+  Timer? _zoneTimer;
+  bool _locating = false;
+
+  /// How long a location taken on this screen can be used for a punch.
+  static const _fixLife = Duration(minutes: 2);
+
+  static ClockZone? _zoneAt(List<ClockZone> zones, LocationFix fix) => zones
+      .where(
+        (zone) =>
+            zone.distanceTo(fix.latitude, fix.longitude).roundToDouble() <=
+            zone.radiusMeters,
+      )
+      .firstOrNull;
+
+  /// Clearly in one of the areas: no need to wait for a finer fix.
+  static bool _clearlyInside(List<ClockZone> zones, LocationFix fix) =>
+      fix.accuracyMeters <= 100 &&
+      (zones.isEmpty || _zoneAt(zones, fix) != null);
+
+  /// The location the clock button was shown for, while it is recent.
+  LocationFix? get _knownFix {
+    final at = _fixAt;
+    if (_zones.isEmpty || _zone != _ZoneState.inside || at == null) return null;
+    return DateTime.now().difference(at) <= _fixLife ? _fix : null;
+  }
+
+  void _place(LocationFix fix) {
+    ClockZone? nearest;
+    var nearestMeters = double.infinity;
+    for (final zone in _zones) {
+      final meters = zone.distanceTo(fix.latitude, fix.longitude);
+      if (meters < nearestMeters) {
+        nearestMeters = meters;
+        nearest = zone;
+      }
+    }
+    setState(() {
+      _fix = fix;
+      _fixAt = DateTime.now();
+      _zoneError = null;
+      _zone = _zoneAt(_zones, fix) != null
+          ? _ZoneState.inside
+          : _ZoneState.outside;
+      _nearest = nearest == null
+          ? null
+          : (
+              name: nearest.name,
+              meters: nearestMeters.round(),
+              radius: nearest.radiusMeters.round(),
+            );
+    });
+  }
+
   /// Locates the phone and checks it against the allowed branch areas. The
-  /// clock button is shown only inside one; the server still checks the punch.
-  Future<void> _checkZone(List<ClockZone> zones) async {
-    final run = ++_zoneRun;
+  /// clock button is shown only inside one, and pressing it uses the location
+  /// found here; the server still checks the punch.
+  ///
+  /// The button appears on the first fix inside an area. A [quiet] check
+  /// leaves the screen as it is until it knows better.
+  Future<void> _checkZone(List<ClockZone> zones, {bool quiet = false}) async {
+    _zones = zones;
     if (zones.isEmpty) {
+      _zoneRun++;
+      _locating = false;
       if (mounted) setState(() => _zone = _ZoneState.inside);
       return;
     }
+    if (quiet) {
+      // The location of a moment ago answers for new areas too.
+      final fix = _fix;
+      final at = _fixAt;
+      if (fix != null &&
+          at != null &&
+          _zoneAt(zones, fix) != null &&
+          DateTime.now().difference(at) < const Duration(seconds: 30)) {
+        if (mounted) _place(fix);
+        return;
+      }
+      if (_locating) return;
+    }
+    final run = ++_zoneRun;
+    _locating = true;
     if (mounted) {
       setState(() {
-        // Known to be inside a moment ago: the button stays while we look again.
-        if (_zone != _ZoneState.inside) _zone = _ZoneState.checking;
+        if (!quiet || _zone == _ZoneState.failed || _fix == null) {
+          _zone = _ZoneState.checking;
+        }
         _zoneError = null;
       });
     }
     try {
-      final fix = await AppScope.of(context).clock.location.currentFix();
+      final fix = await AppScope.of(context).clock.location.currentFix(
+        onFix: (fix) {
+          // Early and rough: enough to say inside, not to say outside.
+          if (mounted && run == _zoneRun && _clearlyInside(_zones, fix)) {
+            _place(fix);
+          }
+        },
+        enough: quiet ? (fix) => _clearlyInside(_zones, fix) : null,
+      );
       if (!mounted || run != _zoneRun) return;
-      ClockZone? nearest;
-      var nearestMeters = double.infinity;
-      var inside = false;
-      for (final zone in zones) {
-        final meters = zone
-            .distanceTo(fix.latitude, fix.longitude)
-            .roundToDouble();
-        if (meters <= zone.radiusMeters) inside = true;
-        if (meters < nearestMeters) {
-          nearestMeters = meters;
-          nearest = zone;
-        }
-      }
-      setState(() {
-        _zone = inside ? _ZoneState.inside : _ZoneState.outside;
-        _nearest = nearest == null
-            ? null
-            : (
-                name: nearest.name,
-                meters: nearestMeters.round(),
-                radius: nearest.radiusMeters.round(),
-              );
-      });
+      _place(fix);
     } on Object catch (error) {
       if (!mounted || run != _zoneRun) return;
-      setState(() {
-        _zone = _ZoneState.failed;
-        _zoneError = error;
-      });
+      // Already placed: one missed reading does not take the button away.
+      if (_zone == _ZoneState.checking) {
+        setState(() {
+          _zone = _ZoneState.failed;
+          _zoneError = error;
+        });
+      }
+    } finally {
+      if (run == _zoneRun) _locating = false;
     }
+  }
+
+  /// Keeps the location recent while the app is open, so the button always
+  /// answers at once. Never the first to ask for the location permission.
+  void _keepPlaced() {
+    if (_zones.isEmpty || _busy) return;
+    if (_zone == _ZoneState.inside || _zone == _ZoneState.outside) {
+      unawaited(_checkZone(_zones, quiet: true));
+    }
+  }
+
+  void _startZoneTimer() {
+    _zoneTimer?.cancel();
+    _zoneTimer = Timer.periodic(
+      const Duration(seconds: 60),
+      (_) => _keepPlaced(),
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) {
+      _zoneTimer?.cancel();
+      return;
+    }
+    _startZoneTimer();
+    final at = _fixAt;
+    final error = _zoneError;
+    if (_zone == _ZoneState.inside &&
+        at != null &&
+        DateTime.now().difference(at) > const Duration(minutes: 10)) {
+      // Away for a while: they may have left the branch.
+      unawaited(_checkZone(_zones));
+    } else if (_zone == _ZoneState.failed &&
+        error is LocationException &&
+        error.needsSettings) {
+      // Back from the phone's settings.
+      unawaited(_checkZone(_zones));
+    } else {
+      _keepPlaced();
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _startZoneTimer();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= _load();
+    _future ??= savedFirst(_load, () => _future, (fresh) {
+      if (mounted) setState(() => _future = fresh);
+    });
   }
 
   /// Bumped on every reload so "follow your month" refetches too.
@@ -221,9 +352,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<HomeData> _load() async {
-    _loads++;
+    // Opening with what was saved: only read, the real load does the rest.
+    final saved = savedAnswersOnly;
     final api = AppScope.of(context).api;
-    await _syncQueued();
+    final clock = AppScope.of(context).clock;
+    if (!saved) {
+      _loads++;
+      await _syncQueued();
+    }
     if (!mounted) throw StateError('disposed');
     final results = await Future.wait<Object?>([
       _dashboard(),
@@ -253,8 +389,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final schedule = results[1] as List<ScheduleDay>;
     final missions = results[2] as MissionsOverview?;
     final tasks = results[3]! as List<Map<String, dynamic>>;
-    if (mounted) setState(() => _offlineMode = offline);
-    _scheduleSync();
+    if (!saved) {
+      if (mounted) setState(() => _offlineMode = offline);
+      _scheduleSync();
+    }
     final today = DateUtils.dateOnly(DateTime.now());
     final upcoming = schedule
         // Schedule dates are UTC midnight of the company's day.
@@ -266,8 +404,14 @@ class _HomeScreenState extends State<HomeScreen> {
         .take(7)
         .toList();
     _missionsToday = missions?.today;
-    unawaited(_checkZone(dashboard.clockZones));
-    if (!offline) unawaited(_checkMissingOut());
+    // The saved copy only starts the search early; the fresh one decides.
+    if (!saved || _loads < 2 && _zones.isEmpty) {
+      unawaited(_checkZone(dashboard.clockZones, quiet: true));
+    }
+    if (!saved && !offline) {
+      unawaited(_checkMissingOut());
+      unawaited(clock.prepare());
+    }
     return HomeData(dashboard, upcoming, missions, tasks);
   }
 
@@ -284,20 +428,19 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _clock(String type) async {
-    if (_stage != null) return;
+    if (_busy) return;
     final scope = AppScope.of(context);
     final l = AppLocalizations.of(context);
-    setState(() => _stage = ClockStage.locating);
+    setState(() => _busy = true);
     try {
       final result = await scope.clock.clock(
         type,
-        onStage: (stage) {
-          if (mounted) setState(() => _stage = stage);
-        },
+        known: _knownFix,
+        enough: (fix) => _clearlyInside(_zones, fix),
       );
       if (!mounted) return;
       setState(() {
-        _stage = null;
+        _busy = false;
         _lastResult = result;
       });
       // The page behind the sheet moves on to the next action meanwhile.
@@ -313,7 +456,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final left = (await scope.clock.offline?.pending())?.length ?? 1;
       if (!mounted) return;
       setState(() {
-        _stage = null;
+        _busy = false;
         _queued = left;
         _offlineMode = true;
       });
@@ -343,7 +486,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (mounted) await _refresh();
     } on MockLocationException {
       if (!mounted) return;
-      setState(() => _stage = null);
+      setState(() => _busy = false);
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
@@ -365,7 +508,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     } on Object catch (error) {
       if (!mounted) return;
-      setState(() => _stage = null);
+      setState(() => _busy = false);
       final failure = error is LocationException && error.needsSettings
           ? error.failure
           : null;
@@ -495,12 +638,6 @@ class _HomeScreenState extends State<HomeScreen> {
             formatTime(locale, today.expectedStart),
             formatTime(locale, today.expectedEnd),
           );
-    final stageText = switch (_stage) {
-      ClockStage.locating => l.stageLocating,
-      ClockStage.verifying => l.stageVerifying,
-      ClockStage.sending => l.stageSending,
-      null => null,
-    };
 
     final side = pagePadding(context).start;
     return ListView(
@@ -577,7 +714,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       if (geofence != GeofenceStatus.unknown ||
                           dashboard.clockZones.isEmpty ||
                           _zone == _ZoneState.inside)
-                        GeofencePill(status: geofence, label: geofenceText),
+                        if (dashboard.clockZones.isNotEmpty &&
+                            _zone == _ZoneState.inside &&
+                            geofence == GeofenceStatus.unknown)
+                          GeofencePill(
+                            status: GeofenceStatus.inside,
+                            label: l.zoneInsideNow,
+                          )
+                        else
+                          GeofencePill(status: geofence, label: geofenceText),
                       const SizedBox(height: Gap.l),
                       if (_missingOut != null &&
                           (!nextIsClockOut || _missingOut!.pending)) ...[
@@ -591,7 +736,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ErrorBanner(message: l.mobileClockDisabledBanner)
                       else if (dashboard.clockZones.isNotEmpty &&
                           _zone != _ZoneState.inside &&
-                          _stage == null)
+                          !_busy)
                         _ZoneGate(
                           state: _zone,
                           nearest: _nearest,
@@ -609,7 +754,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       else
                         ClockActionButton(
                           clockedIn: nextIsClockOut,
-                          busy: _stage != null,
+                          busy: _busy,
+                          busyLabel: l.stageSending,
                           label: nextIsClockOut ? l.clockOut : l.clockIn,
                           onPressed: () => _clock(
                             nextIsClockOut
@@ -633,27 +779,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 MissionTodayBanner(mission: data.missions!.missionToday),
                 const SizedBox(height: Gap.m),
               ],
-              AnimatedSize(
-                duration: AppMotion.reduced(context)
-                    ? Duration.zero
-                    : AppMotion.standard,
-                curve: AppMotion.standardCurve,
-                child: stageText == null
-                    ? const SizedBox(width: double.infinity)
-                    : Padding(
-                        padding: const EdgeInsets.only(bottom: Gap.l),
-                        child: Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            stageText,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              color: scheme.primary,
-                            ),
-                          ),
-                        ),
-                      ),
-              ),
               _AttendanceEvidence(
                 confirmed: confirmed,
                 attempt: attempt,

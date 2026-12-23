@@ -149,7 +149,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get stageVerifying => 'جارٍ التحقق من الجهاز…';
 
   @override
-  String get stageSending => 'جارٍ تسجيل البصمة…';
+  String get stageSending => 'بنسجّل…';
 
   @override
   String get locServiceOff =>
@@ -1670,7 +1670,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get zoneChecking => 'بنتأكد إنك جوه نطاق الفرع…';
+  String get zoneInsideNow => 'إنت جوه نطاق الفرع';
+
+  @override
+  String get zoneChecking => 'بنحدد مكانك…';
 
   @override
   String get zoneOutsideTitle => 'إنت برّه نطاق الفرع';

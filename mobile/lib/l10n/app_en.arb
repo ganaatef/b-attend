@@ -76,7 +76,7 @@
   "mobileClockDisabledBanner": "Your company has turned off clocking in from the app.",
   "stageLocating": "Getting your precise location…",
   "stageVerifying": "Verifying this device…",
-  "stageSending": "Recording your attendance…",
+  "stageSending": "Recording…",
   "locServiceOff": "Location is turned off. Turn on location (GPS) and try again.",
   "locPermissionDenied": "B-Attend needs location permission to record attendance.",
   "locPermissionDeniedForever": "Location permission is blocked. Allow it from the app settings.",
@@ -893,7 +893,8 @@
       }
     }
   },
-  "zoneChecking": "Checking that you are inside your branch area…",
+  "zoneInsideNow": "You are inside your branch area",
+  "zoneChecking": "Finding your location…",
   "zoneOutsideTitle": "You are outside the branch area",
   "zoneOutsideBody": "The clock-in button appears when you are inside {name}.",
   "@zoneOutsideBody": {

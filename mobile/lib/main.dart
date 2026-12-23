@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import 'src/api/api_client.dart';
 import 'src/api/battend_api.dart';
+import 'src/api/saved_answers.dart';
 import 'src/auth/auth_controller.dart';
 import 'src/auth/session_store.dart';
 import 'src/clock/clock_service.dart';
@@ -27,11 +28,13 @@ Future<void> main() async {
 
   final device = await DeviceIdentity.load();
   late final AuthController auth;
+  final saved = SavedAnswers(owner: () => auth.userId);
   final client = ApiClient(
     baseUrl: config.apiBaseUrl,
     httpClient: http.Client(),
     tokenReader: () => auth.token(),
     deviceHeaders: device.headers,
+    saved: saved,
   );
   final api = BAttendApi(client);
   auth = AuthController(store: SecureSessionStore(), login: api.login);
@@ -48,7 +51,10 @@ Future<void> main() async {
   );
   final locale = await LocaleController.load();
 
-  await auth.restore();
+  await Future.wait([auth.restore(), saved.load()]);
+  auth.addListener(() {
+    if (auth.status == AuthStatus.signedOut) unawaited(saved.clear());
+  });
 
   // Push notifications: only in builds that carry Firebase options.
   final push = PushService(

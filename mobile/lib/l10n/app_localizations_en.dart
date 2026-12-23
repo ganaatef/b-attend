@@ -148,7 +148,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stageVerifying => 'Verifying this device…';
 
   @override
-  String get stageSending => 'Recording your attendance…';
+  String get stageSending => 'Recording…';
 
   @override
   String get locServiceOff =>
@@ -1679,7 +1679,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get zoneChecking => 'Checking that you are inside your branch area…';
+  String get zoneInsideNow => 'You are inside your branch area';
+
+  @override
+  String get zoneChecking => 'Finding your location…';
 
   @override
   String get zoneOutsideTitle => 'You are outside the branch area';

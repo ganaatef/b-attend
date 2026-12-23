@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../api/saved_answers.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/staff_extras.dart';
 import 'app_scope.dart';
@@ -98,7 +99,9 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= _load();
+    _future ??= savedFirst(() => _load(), () => _future, (fresh) {
+      if (mounted) setState(() => _future = fresh);
+    });
   }
 
   Future<Json> _load() => _can('today')
@@ -988,7 +991,9 @@ class _TeamWeekScreenState extends State<TeamWeekScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= _load();
+    _future ??= savedFirst(() => _load(), () => _future, (fresh) {
+      if (mounted) setState(() => _future = fresh);
+    });
   }
 
   Future<Json> _load() => AppScope.of(
@@ -1369,7 +1374,9 @@ class _TeamPenaltiesScreenState extends State<TeamPenaltiesScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= _load();
+    _future ??= savedFirst(() => _load(), () => _future, (fresh) {
+      if (mounted) setState(() => _future = fresh);
+    });
   }
 
   Future<Json> _load() =>
@@ -1731,7 +1738,9 @@ class _CompanyRulesScreenState extends State<CompanyRulesScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= _load();
+    _future ??= savedFirst(() => _load(), () => _future, (fresh) {
+      if (mounted) setState(() => _future = fresh);
+    });
   }
 
   Future<Json> _load() async {
@@ -1950,7 +1959,9 @@ class _TeamInvestigationsScreenState extends State<TeamInvestigationsScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= _load();
+    _future ??= savedFirst(() => _load(), () => _future, (fresh) {
+      if (mounted) setState(() => _future = fresh);
+    });
   }
 
   Future<Json> _load() =>
@@ -2348,7 +2359,9 @@ class _TeamOvertimeScreenState extends State<TeamOvertimeScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= _load();
+    _future ??= savedFirst(() => _load(), () => _future, (fresh) {
+      if (mounted) setState(() => _future = fresh);
+    });
   }
 
   Future<Json> _load() async {

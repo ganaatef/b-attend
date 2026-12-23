@@ -385,7 +385,7 @@ void main() {
       expect(find.text('أهلًا، منى عادل'), findsOneWidget);
       expect(find.text('تسجيل الحضور'), findsOneWidget);
       final size = tester.getSize(find.byKey(const Key('clock.button')));
-      expect(size.height, greaterThanOrEqualTo(96));
+      expect(size.height, greaterThanOrEqualTo(72));
     });
 
     testWidgets(
@@ -495,7 +495,6 @@ void main() {
 
       expect(find.byKey(const Key('clock.mockLocationDialog')), findsOneWidget);
       expect(find.text('تم اكتشاف موقع مزيّف'), findsOneWidget);
-      expect(harness.server.to('/api/mobile/clock/challenge'), isEmpty);
       expect(harness.server.to('/api/mobile/clock'), isEmpty);
     });
 

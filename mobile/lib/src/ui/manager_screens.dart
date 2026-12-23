@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../api/saved_answers.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/staff_extras.dart';
 import 'app_scope.dart';
@@ -31,7 +32,13 @@ class _TeamInboxScreenState extends State<TeamInboxScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= AppScope.of(context).api.managerInbox();
+    _future ??= savedFirst(
+      () => AppScope.of(context).api.managerInbox(),
+      () => _future,
+      (fresh) {
+        if (mounted) setState(() => _future = fresh);
+      },
+    );
   }
 
   Future<void> _refresh() async {
@@ -267,7 +274,13 @@ class _InboxHistoryState extends State<_InboxHistory> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= AppScope.of(context).api.managerHistory();
+    _future ??= savedFirst(
+      () => AppScope.of(context).api.managerHistory(),
+      () => _future,
+      (fresh) {
+        if (mounted) setState(() => _future = fresh);
+      },
+    );
   }
 
   @override
@@ -715,7 +728,13 @@ class _TeamScreenState extends State<TeamScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= AppScope.of(context).api.team('');
+    _future ??= savedFirst(
+      () => AppScope.of(context).api.team(''),
+      () => _future,
+      (fresh) {
+        if (mounted) setState(() => _future = fresh);
+      },
+    );
   }
 
   void _search(String value) {
@@ -816,9 +835,15 @@ class _EmployeeFileScreenState extends State<EmployeeFileScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= AppScope.of(context).api.employeeFile(
-      widget.id,
-      lang: Localizations.localeOf(context).languageCode,
+    _future ??= savedFirst(
+      () => AppScope.of(context).api.employeeFile(
+        widget.id,
+        lang: Localizations.localeOf(context).languageCode,
+      ),
+      () => _future,
+      (fresh) {
+        if (mounted) setState(() => _future = fresh);
+      },
     );
   }
 

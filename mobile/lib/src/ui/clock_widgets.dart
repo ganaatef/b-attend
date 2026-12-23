@@ -307,12 +307,16 @@ class ClockActionButton extends StatelessWidget {
     required this.clockedIn,
     required this.busy,
     required this.label,
+    required this.busyLabel,
     required this.onPressed,
   });
 
   final bool clockedIn;
   final bool busy;
   final String label;
+
+  /// Shown beside the spinner while the punch is being sent.
+  final String busyLabel;
   final VoidCallback onPressed;
 
   @override
@@ -343,35 +347,36 @@ class ClockActionButton extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: 76),
                 alignment: Alignment.center,
                 padding: const EdgeInsets.all(Gap.l),
-                child: busy
-                    ? const SizedBox(
-                        width: 28,
-                        height: 28,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (busy)
+                      const SizedBox(
+                        width: 26,
+                        height: 26,
                         child: CircularProgressIndicator(
                           strokeWidth: 3,
                           color: text,
                         ),
                       )
-                    : Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            clockedIn ? Icons.logout : Icons.fingerprint,
-                            size: 30,
-                            color: text,
-                          ),
-                          const SizedBox(width: Gap.m),
-                          Flexible(
-                            child: Text(
-                              label,
-                              textAlign: TextAlign.center,
-                              style: Theme.of(
-                                context,
-                              ).textTheme.headlineSmall?.copyWith(color: text),
-                            ),
-                          ),
-                        ],
+                    else
+                      Icon(
+                        clockedIn ? Icons.logout : Icons.fingerprint,
+                        size: 30,
+                        color: text,
                       ),
+                    const SizedBox(width: Gap.m),
+                    Flexible(
+                      child: Text(
+                        busy ? busyLabel : label,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.headlineSmall?.copyWith(color: text),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

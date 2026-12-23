@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import 'saved_answers.dart';
+
 /// An error answered by the B-Attend API, or a transport failure.
 ///
 /// [code] is the server's `error` field (e.g. `INVALID_CREDENTIALS`), or
@@ -12,6 +14,9 @@ class ApiException implements Exception {
   ApiException(this.code, {this.statusCode, this.message, this.body});
 
   static const String networkError = 'NETWORK_ERROR';
+
+  /// Asked for a saved answer that is not there (see SavedAnswers).
+  static const String notSaved = 'NOT_SAVED';
   static const String invalidResponse = 'INVALID_RESPONSE';
 
   final String code;
@@ -36,6 +41,7 @@ class ApiClient {
     required this.tokenReader,
     this.timeout = const Duration(seconds: 25),
     this.deviceHeaders = const {},
+    this.saved,
   }) : _http = httpClient;
 
   final String baseUrl;
@@ -45,6 +51,9 @@ class ApiClient {
   /// Says which phone is asking (see DeviceIdentity).
   final Map<String, String> deviceHeaders;
   final http.Client _http;
+
+  /// Last answers, for pages that open before the server replies.
+  final SavedAnswers? saved;
 
   /// Called whenever an authenticated request is answered with 401, so the
   /// app can drop the stored session and return to the login screen.
@@ -79,10 +88,17 @@ class ApiClient {
     Map<String, String>? query,
     bool auth = true,
   }) async {
+    final uri = _uri(path, query);
+    final key = uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;
+    if (savedAnswersOnly) {
+      final answer = saved?.read(key);
+      if (answer == null) throw ApiException(ApiException.notSaved);
+      return answer;
+    }
     return _send(
-      () async =>
-          _http.get(_uri(path, query), headers: await _headers(auth: auth)),
+      () async => _http.get(uri, headers: await _headers(auth: auth)),
       auth: auth,
+      onBody: auth ? (body) => saved?.put(key, body) : null,
     );
   }
 
@@ -189,6 +205,7 @@ class ApiClient {
   Future<Map<String, dynamic>> _send(
     Future<http.Response> Function() request, {
     required bool auth,
+    void Function(String body)? onBody,
   }) async {
     http.Response response;
     try {
@@ -223,6 +240,7 @@ class ApiClient {
           statusCode: response.statusCode,
         );
       }
+      onBody?.call(utf8.decode(response.bodyBytes));
       return decoded;
     }
 

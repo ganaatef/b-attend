@@ -117,6 +117,51 @@ void main() {
     expect(integrity.requestHashes, isEmpty);
   });
 
+  test('uses the location the screen confirmed, in a single request', () async {
+    final server = FakeServer({
+      'POST /api/mobile/clock/challenge': (_) => json(noProviderChallenge),
+      'POST /api/mobile/clock': (_) => json(acceptedPunch(), 201),
+    });
+    final clock = service(server);
+    await clock.prepare();
+    expect(server.to('/api/mobile/clock/challenge'), hasLength(1));
+
+    await clock.clock(PunchType.clockIn, known: genuineFix);
+
+    expect(location.calls, 0);
+    expect(server.to('/api/mobile/clock/challenge'), hasLength(1));
+    expect(server.to('/api/mobile/clock'), hasLength(1));
+  });
+
+  test('a mocked known location is still refused', () async {
+    final server = FakeServer({});
+    await expectLater(
+      service(server).clock(PunchType.clockIn, known: mockedFix),
+      throwsA(isA<MockLocationException>()),
+    );
+    expect(server.requests, isEmpty);
+  });
+
+  test('verifies when the company turned verification on meanwhile', () async {
+    var challenges = 0;
+    final server = FakeServer({
+      'POST /api/mobile/clock/challenge': (_) => json(
+        challenges++ == 0 ? noProviderChallenge : playChallenge(required: true),
+      ),
+      'POST /api/mobile/clock': (request) =>
+          request.body!.containsKey('verification')
+          ? json(acceptedPunch(), 201)
+          : json({'error': 'VERIFICATION_REQUIRED'}, 422),
+    });
+    final clock = service(server);
+    await clock.prepare();
+
+    final result = await clock.clock(PunchType.clockIn, known: genuineFix);
+
+    expect(result.status, PunchStatus.accepted);
+    expect(server.to('/api/mobile/clock'), hasLength(2));
+  });
+
   test('falls back to an unverified punch when not required', () async {
     integrity.error = const IntegrityException('PLAY_INTEGRITY_-2');
     final server = FakeServer({

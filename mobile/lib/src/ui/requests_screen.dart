@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/saved_answers.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/models.dart';
 import 'app_scope.dart';
@@ -22,7 +23,13 @@ class _RequestsScreenState extends State<RequestsScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= AppScope.of(context).api.requests();
+    _future ??= savedFirst(
+      () => AppScope.of(context).api.requests(),
+      () => _future,
+      (fresh) {
+        if (mounted) setState(() => _future = fresh);
+      },
+    );
   }
 
   Future<void> _refresh() async {

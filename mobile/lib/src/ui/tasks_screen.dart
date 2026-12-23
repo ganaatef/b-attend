@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/saved_answers.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/api_client.dart';
 import 'app_scope.dart';
@@ -207,7 +208,13 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= AppScope.of(context).api.client.get('/api/mobile/tasks');
+    _future ??= savedFirst(
+      () => AppScope.of(context).api.client.get('/api/mobile/tasks'),
+      () => _future,
+      (fresh) {
+        if (mounted) setState(() => _future = fresh);
+      },
+    );
   }
 
   Future<void> _reload() async {
@@ -300,7 +307,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= AppScope.of(context).api.client.get(_path);
+    _future ??= savedFirst(
+      () => AppScope.of(context).api.client.get(_path),
+      () => _future,
+      (fresh) {
+        if (mounted) setState(() => _future = fresh);
+      },
+    );
   }
 
   @override

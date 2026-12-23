@@ -40,8 +40,9 @@ class ClockQueuedOffline implements Exception {
 
 /// Runs one clock-in / clock-out end to end:
 ///
-/// 1. high-accuracy GPS fix; refuse if Android marks it as mocked;
-/// 2. one-time challenge from the server;
+/// 1. the location the screen already confirmed, else a GPS fix; refuse if
+///    Android marks it as mocked;
+/// 2. one-time challenge from the server (skipped when it uses none);
 /// 3. Play Integrity token bound to that challenge (when the server uses it);
 /// 4. POST /api/mobile/clock with an idempotency key, retried on network
 ///    failures with the same key and body.
@@ -75,13 +76,45 @@ class ClockService {
 
   LocationService get location => _location;
 
+  /// When the server last said it asks this company for no verification.
+  DateTime? _noVerificationAt;
+
+  bool get _skipVerification {
+    final at = _noVerificationAt;
+    return at != null && _now().difference(at) < const Duration(hours: 1);
+  }
+
+  Future<ClockChallenge> _challenge() async {
+    final challenge = await _api.clockChallenge();
+    _noVerificationAt =
+        !challenge.hasChallenge && !challenge.verificationRequired
+        ? _now()
+        : null;
+    return challenge;
+  }
+
+  /// Asks ahead of time whether a punch needs verification, so pressing the
+  /// button is a single request.
+  Future<void> prepare() async {
+    if (_skipVerification) return;
+    try {
+      await _challenge();
+    } on Object {
+      // Asked again when the button is pressed.
+    }
+  }
+
+  /// [known] is a location taken moments ago; with it GPS is not read again.
+  /// Otherwise the first fix that is [enough] is used.
   Future<ClockResult> clock(
     String type, {
+    LocationFix? known,
+    bool Function(LocationFix fix)? enough,
     void Function(ClockStage stage)? onStage,
   }) async {
     final pressedAt = _now();
     onStage?.call(ClockStage.locating);
-    final fix = await _location.currentFix();
+    final fix = known ?? await _location.currentFix(enough: enough);
     if (fix.isMocked) throw const MockLocationException();
 
     final base = <String, dynamic>{
@@ -103,8 +136,18 @@ class ClockService {
     }
 
     try {
+      if (_skipVerification) {
+        onStage?.call(ClockStage.sending);
+        try {
+          return await _postWithRetry(base);
+        } on ApiException catch (error) {
+          // The company turned verification on meanwhile.
+          if (error.code != 'VERIFICATION_REQUIRED') rethrow;
+          _noVerificationAt = null;
+        }
+      }
       onStage?.call(ClockStage.verifying);
-      final challenge = await _api.clockChallenge();
+      final challenge = await _challenge();
       final verification = await _verification(challenge);
 
       onStage?.call(ClockStage.sending);

@@ -45,7 +45,13 @@ class LocationException implements Exception {
 
 abstract class LocationService {
   /// A fresh, high-accuracy fix. Throws [LocationException].
-  Future<LocationFix> currentFix();
+  ///
+  /// [onFix] hears every better fix while GPS is still improving, and the
+  /// search stops at the first one that is [enough].
+  Future<LocationFix> currentFix({
+    void Function(LocationFix fix)? onFix,
+    bool Function(LocationFix fix)? enough,
+  });
 
   Future<void> openSettings(LocationFailure failure);
 }
@@ -67,7 +73,10 @@ class GeolocatorLocationService implements LocationService {
   final Duration hardTimeout;
 
   @override
-  Future<LocationFix> currentFix() async {
+  Future<LocationFix> currentFix({
+    void Function(LocationFix fix)? onFix,
+    bool Function(LocationFix fix)? enough,
+  }) async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw const LocationException(LocationFailure.serviceDisabled);
     }
@@ -97,13 +106,16 @@ class GeolocatorLocationService implements LocationService {
       // Not supported on this platform/version; continue.
     }
 
-    return _sample();
+    return _sample(onFix, enough);
   }
 
-  LocationSettings _settings(Duration timeLimit) {
+  LocationSettings _settings(
+    Duration timeLimit, [
+    LocationAccuracy accuracy = LocationAccuracy.best,
+  ]) {
     if (Platform.isAndroid) {
       return AndroidSettings(
-        accuracy: LocationAccuracy.best,
+        accuracy: accuracy,
         distanceFilter: 0,
         timeLimit: timeLimit,
         // Fused provider (Google Play services) for fast, accurate fixes.
@@ -112,11 +124,19 @@ class GeolocatorLocationService implements LocationService {
       );
     }
     return LocationSettings(
-      accuracy: LocationAccuracy.best,
+      accuracy: accuracy,
       distanceFilter: 0,
       timeLimit: timeLimit,
     );
   }
+
+  static LocationFix _fix(Position p, {bool mocked = false}) => LocationFix(
+    latitude: p.latitude,
+    longitude: p.longitude,
+    accuracyMeters: p.accuracy,
+    isMocked: mocked || p.isMocked,
+    timestamp: p.timestamp,
+  );
 
   /// Fresh single fixes, one after another, keeping the most accurate.
   ///
@@ -124,34 +144,74 @@ class GeolocatorLocationService implements LocationService {
   /// stream: on Android geolocator's stream only runs through its location
   /// service, which the app removes from the manifest because it never tracks
   /// location in the background. Without the service a stream stays silent.
-  Future<LocationFix> _sample() async {
-    final started = DateTime.now();
-    final hardDeadline = started.add(hardTimeout);
+  ///
+  /// Indoors GPS can take many seconds, so the phone's position of the last
+  /// minute and a Wi-Fi/network fix are used as well, whichever comes first.
+  Future<LocationFix> _sample(
+    void Function(LocationFix fix)? onFix,
+    bool Function(LocationFix fix)? enough,
+  ) async {
+    final hardDeadline = DateTime.now().add(hardTimeout);
     DateTime? windowDeadline;
     Position? best;
     var anyMocked = false;
+    final done = Completer<void>();
 
-    while (true) {
-      final now = DateTime.now();
-      final deadline =
-          windowDeadline != null && windowDeadline.isBefore(hardDeadline)
-          ? windowDeadline
+    void offer(Position position) {
+      if (done.isCompleted) return;
+      if (position.isMocked) {
+        anyMocked = true;
+        best = position;
+        done.complete();
+        return;
+      }
+      final known = best;
+      if (known == null || position.accuracy < known.accuracy) {
+        best = position;
+        final fix = _fix(position);
+        onFix?.call(fix);
+        if (position.accuracy <= goodEnoughMeters ||
+            (enough?.call(fix) ?? false)) {
+          done.complete();
+        }
+      }
+      // Got something; give GPS the rest of the window to improve.
+      windowDeadline ??= DateTime.now().add(window);
+    }
+
+    try {
+      final last = await Geolocator.getLastKnownPosition();
+      if (last != null &&
+          !last.isMocked &&
+          DateTime.now().difference(last.timestamp).abs() <=
+              const Duration(minutes: 1)) {
+        offer(last);
+      }
+    } on Object {
+      // Not kept on this phone.
+    }
+
+    if (!done.isCompleted) {
+      const quick = Duration(seconds: 10);
+      unawaited(
+        Geolocator.getCurrentPosition(
+          locationSettings: _settings(quick, LocationAccuracy.medium),
+        ).then(offer, onError: (Object _) {}),
+      );
+    }
+
+    while (!done.isCompleted) {
+      final end = windowDeadline;
+      final deadline = end != null && end.isBefore(hardDeadline)
+          ? end
           : hardDeadline;
-      final remaining = deadline.difference(now);
+      final remaining = deadline.difference(DateTime.now());
       if (remaining <= const Duration(milliseconds: 500)) break;
       try {
-        final position = await Geolocator.getCurrentPosition(
+        final next = Geolocator.getCurrentPosition(
           locationSettings: _settings(remaining),
-        );
-        if (position.isMocked) {
-          anyMocked = true;
-          best = position;
-          break;
-        }
-        if (best == null || position.accuracy < best.accuracy) best = position;
-        if (position.accuracy <= goodEnoughMeters) break;
-        // Got something; give GPS the rest of the window to improve.
-        windowDeadline ??= DateTime.now().add(window);
+        ).then(offer)..ignore();
+        await Future.any([next, done.future]).timeout(remaining);
       } on LocationServiceDisabledException {
         throw const LocationException(LocationFailure.serviceDisabled);
       } on PermissionDeniedException {
@@ -165,16 +225,11 @@ class GeolocatorLocationService implements LocationService {
     }
 
     final position = best;
+    if (!done.isCompleted) done.complete();
     if (position == null) {
       throw const LocationException(LocationFailure.timeout);
     }
-    return LocationFix(
-      latitude: position.latitude,
-      longitude: position.longitude,
-      accuracyMeters: position.accuracy,
-      isMocked: anyMocked || position.isMocked,
-      timestamp: position.timestamp,
-    );
+    return _fix(position, mocked: anyMocked);
   }
 
   @override

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/saved_answers.dart';
 import '../../l10n/app_localizations.dart';
 import 'app_scope.dart';
 import 'fx.dart';
@@ -135,7 +136,9 @@ class _TeamTaskListState extends State<TeamTaskList> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= _load();
+    _future ??= savedFirst(() => _load(), () => _future, (fresh) {
+      if (mounted) setState(() => _future = fresh);
+    });
   }
 
   Future<void> _reload() async {
@@ -270,7 +273,13 @@ class _TaskProjectsScreenState extends State<TaskProjectsScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= AppScope.of(context).api.client.get(_path);
+    _future ??= savedFirst(
+      () => AppScope.of(context).api.client.get(_path),
+      () => _future,
+      (fresh) {
+        if (mounted) setState(() => _future = fresh);
+      },
+    );
   }
 
   Future<void> _reload() async {
@@ -434,7 +443,13 @@ class _RecurringTasksScreenState extends State<RecurringTasksScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= AppScope.of(context).api.client.get(_path);
+    _future ??= savedFirst(
+      () => AppScope.of(context).api.client.get(_path),
+      () => _future,
+      (fresh) {
+        if (mounted) setState(() => _future = fresh);
+      },
+    );
   }
 
   Future<void> _reload() async {
@@ -628,7 +643,13 @@ class _TeamTaskDetailScreenState extends State<TeamTaskDetailScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _future ??= AppScope.of(context).api.client.get(_path);
+    _future ??= savedFirst(
+      () => AppScope.of(context).api.client.get(_path),
+      () => _future,
+      (fresh) {
+        if (mounted) setState(() => _future = fresh);
+      },
+    );
   }
 
   @override
