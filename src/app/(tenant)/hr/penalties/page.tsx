@@ -30,7 +30,7 @@ export default async function PenaltiesPage({ searchParams }: { searchParams: Pr
     db.penaltyCase.findMany({ where: { companyId }, include: { employee: { select: { fullName: true, arabicName: true, employeeCode: true } } }, orderBy: [{ status: "asc" }, { createdAt: "desc" }], take: 200 }),
     db.penaltyPolicyItem.findMany({ where: { companyId }, orderBy: [{ sortOrder: "asc" }, { title: "asc" }] }),
     db.companySettings.findUnique({ where: { companyId }, select: { penaltyPolicyFileId: true } }),
-    db.employee.findMany({ where: { companyId, deletedAt: null, status: "ACTIVE" }, select: { id: true, fullName: true, arabicName: true, employeeCode: true }, orderBy: { fullName: "asc" }, take: 1000 }),
+    db.employee.findMany({ where: { companyId, deletedAt: null, status: "ACTIVE" }, select: { id: true, fullName: true, arabicName: true, employeeCode: true }, orderBy: { fullName: "asc" }, take: 5000 }),
     db.payrollRun.findMany({ where: { companyId, status: { in: ["DRAFT", "REVIEW"] } }, select: { id: true, year: true, month: true }, orderBy: [{ year: "desc" }, { month: "desc" }], take: 12 }),
     getCompanyTimeZone(companyId).then((tz) => tenantToday(tz).ymd),
   ]);

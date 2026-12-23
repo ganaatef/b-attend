@@ -961,6 +961,9 @@ class TeamWeekScreen extends StatefulWidget {
 }
 
 class _TeamWeekScreenState extends State<TeamWeekScreen> {
+  /// People drawn so far; a large company's list grows on request.
+  int _visible = 50;
+
   late DateTime _start = _weekStart(DateTime.now());
   late int _day = DateTime.now().difference(_start).inDays.clamp(0, 6);
   Future<Json>? _future;
@@ -1264,7 +1267,8 @@ class _TeamWeekScreenState extends State<TeamWeekScreen> {
             padding: EdgeInsets.zero,
             child: Column(
               children: [
-                for (final (index, person) in people.indexed) ...[
+                for (final (index, person)
+                    in people.take(_visible).indexed) ...[
                   if (index > 0) const Divider(height: 1),
                   Builder(
                     builder: (context) {
@@ -1311,6 +1315,11 @@ class _TeamWeekScreenState extends State<TeamWeekScreen> {
                 ],
               ],
             ),
+          ),
+        if (people.length > _visible)
+          TextButton(
+            onPressed: () => setState(() => _visible += 100),
+            child: Text(l.showMorePeople(people.length - _visible)),
           ),
       ],
     );

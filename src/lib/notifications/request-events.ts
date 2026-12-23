@@ -36,9 +36,9 @@ export async function approverUserIds(companyId: string, employeeId: string, per
   const own = new Set(await employeeLoginUserIds(companyId, employeeId, employee.userId));
   const divisionManagers = (await db.division.findMany({ where: { companyId, active: true, managerUserId: { not: null } }, select: { managerUserId: true } })).flatMap((d) => d.managerUserId ?? []);
   const users = await db.user.findMany({
-    where: { companyId, status: "ACTIVE", deletedAt: null, OR: [{ role: { not: "EMPLOYEE" } }, { roleAssignments: { some: {} } }, { id: { in: divisionManagers } }] },
+    where: { companyId, status: "ACTIVE", deletedAt: null, OR: [{ role: { not: "EMPLOYEE" } }, { roleAssignments: { some: { revokedAt: null, role: { code: { not: "EMPLOYEE" } } } } }, { id: { in: divisionManagers } }] },
     select: { id: true, role: true },
-    take: 500,
+    take: 2000,
   });
   const direct: string[] = [];
   const companyWide: string[] = [];

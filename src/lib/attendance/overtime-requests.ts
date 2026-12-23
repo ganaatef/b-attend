@@ -242,10 +242,10 @@ export async function overtimeApproverUserIds(params: {
       companyId: params.companyId,
       status: "ACTIVE",
       deletedAt: null,
-      OR: [{ role: { not: "EMPLOYEE" } }, { roleAssignments: { some: {} } }, ...(divisionManagerIds.length ? [{ id: { in: divisionManagerIds } }] : [])],
+      OR: [{ role: { not: "EMPLOYEE" } }, { roleAssignments: { some: { revokedAt: null, role: { code: { not: "EMPLOYEE" } } } } }, ...(divisionManagerIds.length ? [{ id: { in: divisionManagerIds } }] : [])],
     },
     select: { id: true, role: true },
-    take: 500,
+    take: 2000,
   });
   const levelMatch: string[] = [];
   const tenantWide: string[] = [];

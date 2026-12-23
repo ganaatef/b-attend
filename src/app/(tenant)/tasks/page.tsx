@@ -56,7 +56,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
     where: { companyId: session.tenantId, deletedAt: null, ...(teamEmployeeWhere(scope) ?? { id: "none" }) },
     select: { id: true, fullName: true, arabicName: true, divisionId: true, branchId: true, departmentId: true },
     orderBy: { fullName: "asc" },
-    take: 2000,
+    take: 5000,
   });
   const ids = (key: "divisionId" | "branchId" | "departmentId") => [...new Set(employees.map((e) => e[key]).filter((id): id is string => Boolean(id)))];
   const [divisions, branches, departments] = await Promise.all([

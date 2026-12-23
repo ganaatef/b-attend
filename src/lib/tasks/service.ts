@@ -675,7 +675,7 @@ export async function assignableEmployees(actor: TaskActor) {
     where: { companyId: actor.companyId, deletedAt: null, status: "ACTIVE", userId: { not: null }, ...where },
     select: { id: true, fullName: true, arabicName: true, employeeCode: true, branch: { select: { name: true } }, department: { select: { name: true } }, division: { select: { id: true, name: true } } },
     orderBy: { fullName: "asc" },
-    take: 2000,
+    take: 5000,
   });
 }
 

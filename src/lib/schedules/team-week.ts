@@ -27,7 +27,7 @@ export async function teamWeek(actor: Actor, startYmd: string) {
   const days = Array.from({ length: 7 }, (_, i) => addDaysYmd(startYmd, i));
   const today = tenantToday(await getCompanyTimeZone(companyId)).ymd;
   const [employees, policies, holidays] = await Promise.all([
-    db.employee.findMany({ where: { companyId, deletedAt: null, status: "ACTIVE", ...teamEmployeeScopeWhere(scopes) }, select: EMPLOYEE_SELECT, orderBy: { fullName: "asc" }, take: 300 }),
+    db.employee.findMany({ where: { companyId, deletedAt: null, status: "ACTIVE", ...teamEmployeeScopeWhere(scopes) }, select: EMPLOYEE_SELECT, orderBy: { fullName: "asc" }, take: 5000 }),
     db.shiftPolicy.findMany({ where: { companyId, status: "ACTIVE" }, select: { id: true, name: true, startTime: true, endTime: true }, orderBy: { startTime: "asc" } }),
     loadHolidayYmds(companyId, days[0], days[6]),
   ]);

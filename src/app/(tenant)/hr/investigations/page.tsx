@@ -23,7 +23,7 @@ export default async function InvestigationsPage({ searchParams }: { searchParam
   const [t, locale, rows, employees, today] = await Promise.all([
     getTranslations("investigations"), getLocale(),
     db.investigation.findMany({ where: { companyId }, include: { employee: { select: { fullName: true, arabicName: true, employeeCode: true, status: true } }, entries: { select: { kind: true, createdAt: true }, orderBy: { createdAt: "desc" }, take: 1 } }, orderBy: [{ status: "asc" }, { number: "desc" }], take: 300 }),
-    db.employee.findMany({ where: { companyId, deletedAt: null, status: "ACTIVE" }, select: { id: true, fullName: true, arabicName: true, employeeCode: true }, orderBy: { fullName: "asc" }, take: 1000 }),
+    db.employee.findMany({ where: { companyId, deletedAt: null, status: "ACTIVE" }, select: { id: true, fullName: true, arabicName: true, employeeCode: true }, orderBy: { fullName: "asc" }, take: 5000 }),
     getCompanyTimeZone(companyId).then((tz) => tenantToday(tz).ymd),
   ]);
   const arabic = locale === "ar";

@@ -84,9 +84,9 @@ async function notify(companyId: string, employeeIds: string[], eventType: strin
 /** Managers who may approve swaps in this branch (schedules.manage), never the two employees. */
 export async function swapApproverUserIds(companyId: string, branchId: string | null, exclude: string[]): Promise<string[]> {
   const candidates = await db.user.findMany({
-    where: { companyId, status: "ACTIVE", deletedAt: null, OR: [{ role: { not: "EMPLOYEE" } }, { roleAssignments: { some: {} } }] },
+    where: { companyId, status: "ACTIVE", deletedAt: null, OR: [{ role: { not: "EMPLOYEE" } }, { roleAssignments: { some: { revokedAt: null, role: { code: { not: "EMPLOYEE" } } } } }] },
     select: { id: true, role: true },
-    take: 500,
+    take: 2000,
   });
   const skip = new Set(exclude);
   const out: string[] = [];
