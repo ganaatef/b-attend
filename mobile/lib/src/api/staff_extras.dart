@@ -697,8 +697,6 @@ class ClosingDetail {
     required this.absentDays,
     required this.missingOut,
     required this.requests,
-    required this.leaveTypes,
-    required this.canConvertToLeave,
     required this.canMarkDayOff,
     this.kinds = const {},
     this.restDays = const [],
@@ -710,8 +708,6 @@ class ClosingDetail {
   final List<String> absentDays;
   final List<({String date, DateTime? clockIn, bool pendingFix})> missingOut;
   final List<InboxItem> requests;
-  final List<({String id, String name, String? nameAr})> leaveTypes;
-  final bool canConvertToLeave;
   final bool canMarkDayOff;
 
   /// What was decided for an absent day: EXCUSED or UNEXCUSED.
@@ -763,16 +759,6 @@ extension ClosingApi on BAttendApi {
           )
           .toList(),
       requests: _list(j['requests']).map(InboxItem.fromJson).toList(),
-      leaveTypes: _list(j['leaveTypes'])
-          .map(
-            (t) => (
-              id: _str(t['id']) ?? '',
-              name: _str(t['name']) ?? '',
-              nameAr: _str(t['nameAr']),
-            ),
-          )
-          .toList(),
-      canConvertToLeave: j['canConvertToLeave'] == true,
       canMarkDayOff: j['canMarkDayOff'] == true,
       kinds: {
         for (final a in _list(j['absences']))

@@ -3563,12 +3563,6 @@ abstract class AppLocalizations {
   /// **'Make it a day off'**
   String get closingToDayOff;
 
-  /// No description provided for @closingPickLeaveType.
-  ///
-  /// In en, this message translates to:
-  /// **'Leave type'**
-  String get closingPickLeaveType;
-
   /// No description provided for @closingSettled.
   ///
   /// In en, this message translates to:
@@ -5920,18 +5914,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No rest days left this month.'**
   String get absenceNoRestLeft;
-
-  /// No description provided for @absenceLeave.
-  ///
-  /// In en, this message translates to:
-  /// **'Leave from their balance'**
-  String get absenceLeave;
-
-  /// No description provided for @absenceLeaveHint.
-  ///
-  /// In en, this message translates to:
-  /// **'From the leave balance, not the salary.'**
-  String get absenceLeaveHint;
 
   /// No description provided for @absenceExcused.
   ///

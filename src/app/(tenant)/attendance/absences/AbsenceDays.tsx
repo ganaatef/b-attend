@@ -9,22 +9,22 @@ import { Label } from "@/components/ui/label";
 import { settleAbsencesAction, type AbsenceInput } from "./actions";
 
 type Day = { date: string; label: string };
-type Choice = "DAY_OFF" | "LEAVE" | "EXCUSED" | "UNEXCUSED" | "PRESENT" | "MISSION";
+type Choice = "DAY_OFF" | "UNEXCUSED" | "EXCUSED" | "MISSION" | "PRESENT";
+// Leave from the balance is not here: it comes from the employee's own leave request.
+const CHOICES: Choice[] = ["DAY_OFF", "UNEXCUSED", "EXCUSED", "MISSION", "PRESENT"];
 
 /** Pick the days, then say what they were. */
-export function AbsenceDays({ employeeId, days, restDays, openDays, rest, leaveTypes }: {
+export function AbsenceDays({ employeeId, days, restDays, openDays, rest }: {
   employeeId: string;
   days: Array<Day & { kind: string | null }>;
   restDays: Day[];
   /** Clocked in, never out. */
   openDays: Array<Day & { clockIn: string | null; waiting: boolean }>;
   rest: { limit: number; used: number; left: number; fixed: boolean };
-  leaveTypes: Array<{ id: string; name: string }>;
 }) {
   const t = useTranslations("absences");
   const [picked, setPicked] = useState<string[]>([]);
   const [choice, setChoice] = useState<Choice | "">("");
-  const [leaveTypeId, setLeaveTypeId] = useState(leaveTypes[0]?.id ?? "");
   const [clockIn, setClockIn] = useState("09:00");
   const [clockOut, setClockOut] = useState("17:00");
   const [reason, setReason] = useState("");
@@ -32,7 +32,6 @@ export function AbsenceDays({ employeeId, days, restDays, openDays, rest, leaveT
   const [pending, start] = useTransition();
   const selected = picked.filter((d) => days.some((x) => x.date === d));
   const present = choice === "PRESENT" || choice === "MISSION";
-  const choices: Choice[] = ["DAY_OFF", ...(leaveTypes.length ? ["LEAVE" as const] : []), "EXCUSED", "UNEXCUSED", "PRESENT", "MISSION"];
 
   function send(dates: string[], input: AbsenceInput) {
     setMessage(null);
@@ -45,7 +44,6 @@ export function AbsenceDays({ employeeId, days, restDays, openDays, rest, leaveT
   }
   function apply() {
     if (!choice) return;
-    if (choice === "LEAVE") return send(selected, { mode: "LEAVE", leaveTypeId });
     if (present) return reason.trim().length < 3 ? setMessage({ ok: false, text: t("reasonRequired") }) : send(selected, { mode: "PRESENT", clockIn, clockOut, reason, mission: choice === "MISSION" });
     send(selected, { mode: choice as "DAY_OFF" | "EXCUSED" | "UNEXCUSED" });
   }
@@ -71,15 +69,10 @@ export function AbsenceDays({ employeeId, days, restDays, openDays, rest, leaveT
             <Label htmlFor="absence-choice">{t("whatWas", { count: selected.length })}</Label>
             <select id="absence-choice" value={choice} onChange={(e) => setChoice(e.target.value as Choice)} className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
               <option value="" disabled>{t("choose")}</option>
-              {choices.map((c) => <option key={c} value={c} disabled={c === "DAY_OFF" && rest.left === 0}>{t(`choice_${c}`, { left: rest.left })}</option>)}
+              {CHOICES.map((c) => <option key={c} value={c} disabled={c === "DAY_OFF" && rest.left === 0}>{t(`choice_${c}`, { left: rest.left })}</option>)}
             </select>
           </div>
           {choice && <p className="text-xs text-muted-foreground">{t(`hint_${choice}`)}</p>}
-          {choice === "LEAVE" && (
-            <select aria-label={t("leaveType")} value={leaveTypeId} onChange={(e) => setLeaveTypeId(e.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-              {leaveTypes.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-            </select>
-          )}
           {present && (
             <div className="grid grid-cols-2 gap-3">
               <div><Label htmlFor="absence-in">{t("clockIn")}</Label><Input id="absence-in" type="time" value={clockIn} onChange={(e) => setClockIn(e.target.value)} className="mt-1" /></div>

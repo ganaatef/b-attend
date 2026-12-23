@@ -347,12 +347,10 @@ class _ClosingEmployeeScreenState extends State<ClosingEmployeeScreen> {
                 left > 0 ? l.absenceRestHint : l.absenceNoRestLeft,
                 left > 0,
               ),
-              if (data.canConvertToLeave && data.leaveTypes.isNotEmpty)
-                ('LEAVE', l.absenceLeave, l.absenceLeaveHint, true),
-              ('EXCUSED', l.absenceExcused, l.absenceExcusedHint, true),
               ('UNEXCUSED', l.absenceUnexcused, l.absenceUnexcusedHint, true),
-              ('PRESENT', l.absencePresent, l.absencePresentHint, true),
+              ('EXCUSED', l.absenceExcused, l.absenceExcusedHint, true),
               ('MISSION', l.absenceMission, l.absenceMissionHint, true),
+              ('PRESENT', l.absencePresent, l.absencePresentHint, true),
             ])
               ListTile(
                 key: Key('absence.$code'),
@@ -366,11 +364,6 @@ class _ClosingEmployeeScreenState extends State<ClosingEmployeeScreen> {
       ),
     );
     if (action == null || !mounted) return;
-    if (action == 'LEAVE') {
-      final type = await _pickLeaveType(data);
-      if (type != null) await _settle(dates, 'LEAVE', {'leaveTypeId': type});
-      return;
-    }
     if (action == 'PRESENT' || action == 'MISSION') {
       final times = await showModalBottomSheet<Map<String, Object>>(
         context: context,
@@ -381,32 +374,6 @@ class _ClosingEmployeeScreenState extends State<ClosingEmployeeScreen> {
       return;
     }
     await _settle(dates, action);
-  }
-
-  Future<String?> _pickLeaveType(ClosingDetail data) {
-    final l = AppLocalizations.of(context);
-    final arabic = Localizations.localeOf(context).languageCode == 'ar';
-    return showModalBottomSheet<String>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            ListTile(
-              title: Text(
-                l.closingPickLeaveType,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            for (final t in data.leaveTypes)
-              ListTile(
-                title: Text(arabic ? (t.nameAr ?? t.name) : t.name),
-                onTap: () => Navigator.pop(context, t.id),
-              ),
-          ],
-        ),
-      ),
-    );
   }
 
   @override

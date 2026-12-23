@@ -278,9 +278,13 @@ export async function settleAbsences(actor: ManagerActor, scopes: ManagerScopes,
       const open = await tx.attendanceDay.findFirst({ where: { companyId, employeeId, date, actualClockIn: { not: null }, actualClockOut: null }, select: { actualClockIn: true } });
       if (!open?.actualClockIn) return "NOT_ABSENT" as const;
       const at = manualPunchInstant({ type: "CLOCK_OUT", ymd, hm, timeZone, reference: open.actualClockIn });
-      if (at <= open.actualClockIn || at.getTime() - open.actualClockIn.getTime() > (settings?.maxShiftMinutes ?? 960) * 60_000) return "TOO_LONG" as const;
+      const longest = (settings?.maxShiftMinutes ?? 960) * 60_000;
+      if (at <= open.actualClockIn || at.getTime() - open.actualClockIn.getTime() > longest) return "TOO_LONG" as const;
       if (at > new Date()) return "TIME_IN_FUTURE" as const;
       if (await tx.punch.findFirst({ where: { companyId, employeeId, status: { not: "REJECTED" }, timestamp: { gt: open.actualClockIn, lte: at } }, select: { id: true } })) return "HAS_PUNCHES" as const;
+      // The day itself is worked out again after this lock, so another manager's clock-out is looked for among the punches.
+      const next = await tx.punch.findFirst({ where: { companyId, employeeId, status: { not: "REJECTED" }, timestamp: { gt: open.actualClockIn, lte: new Date(open.actualClockIn.getTime() + longest) } }, orderBy: { timestamp: "asc" }, select: { type: true } });
+      if (next?.type === "CLOCK_OUT") return "HAS_PUNCHES" as const;
       const schedule = await tx.schedule.findUnique({ where: { companyId_employeeId_date: { companyId, employeeId, date } }, select: { id: true, branchId: true } });
       // A day known only from its record has no clock-in punch to recalculate from; it gets one too.
       const hasClockIn = await tx.punch.findFirst({ where: { companyId, employeeId, type: "CLOCK_IN", status: "ACCEPTED", timestamp: open.actualClockIn }, select: { id: true } });

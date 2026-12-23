@@ -578,7 +578,6 @@
   "closingSelectAll": "تحديد الكل",
   "closingToLeave": "حوّلها إجازة",
   "closingToDayOff": "خليها يوم راحة",
-  "closingPickLeaveType": "نوع الإجازة",
   "closingSettled": "اتسجّل {ok} يوم",
   "closingSomeFailed": "{failed} يوم ما اتسجّلش (رصيد الإجازة مش كفاية أو اليوم اتغيّر)",
   "closingNoAbsences": "مفيش أيام غياب.",
@@ -1260,8 +1259,8 @@
       }
     }
   },
-  "absenceRest": "راحة أسبوعية",
-  "absenceRestLeft": "راحة أسبوعية (باقي {left})",
+  "absenceRest": "إجازة أسبوعية (راحة)",
+  "absenceRestLeft": "إجازة أسبوعية (راحة)، باقي {left}",
   "@absenceRestLeft": {
     "placeholders": {
       "left": {
@@ -1270,9 +1269,7 @@
     }
   },
   "absenceRestHint": "مش هيتخصم.",
-  "absenceNoRestLeft": "راحات الشهر خلصت.",
-  "absenceLeave": "إجازة من رصيده",
-  "absenceLeaveHint": "من رصيد الإجازات، مش من المرتب.",
+  "absenceNoRestLeft": "الإجازات الأسبوعية للشهر ده خلصت.",
   "absenceExcused": "غياب بإذن",
   "absenceExcusedHint": "اليوم بيتخصم، من غير جزاء.",
   "absenceUnexcused": "غياب بدون إذن",
@@ -1281,7 +1278,7 @@
   "absencePresentHint": "لو التليفون أو النت كان فيه مشكلة.",
   "absenceMission": "مأمورية",
   "absenceMissionHint": "كان في شغل برا المكان.",
-  "absenceRestSummary": "راحته الأسبوعية: أخد {used} من {limit} الشهر ده، وباقي {left}.",
+  "absenceRestSummary": "إجازته الأسبوعية: أخد {used} من {limit} الشهر ده، وباقي {left}.",
   "@absenceRestSummary": {
     "placeholders": {
       "used": {
@@ -1295,7 +1292,7 @@
       }
     }
   },
-  "absenceFixedSummary": "راحته أيام ثابتة: {limit} الشهر ده، محسوبين لوحدهم. باقي {left} تقدر تحوّلهم.",
+  "absenceFixedSummary": "إجازته الأسبوعية أيام ثابتة: {limit} الشهر ده، محسوبين لوحدهم. باقي {left} تقدر تحوّلهم.",
   "@absenceFixedSummary": {
     "placeholders": {
       "limit": {
@@ -1306,7 +1303,7 @@
       }
     }
   },
-  "absenceRestGiven": "أيام اتحوّلت راحة",
+  "absenceRestGiven": "أيام اتحوّلت إجازة أسبوعية",
   "absenceUndo": "رجّعها غياب",
   "absenceCameAt": "حضر الساعة",
   "absenceLeftAt": "مشي الساعة",
@@ -1315,7 +1312,7 @@
   "absenceReasonRequired": "اكتب السبب.",
   "absenceSave": "احفظ",
   "absenceErrClosed": "مرتبات الشهر ده اتعتمدت، فمينفعش يتغيّر.",
-  "absenceErrNoRest": "راحات الشهر خلصت، والباقي فضل غياب.",
+  "absenceErrNoRest": "الإجازات الأسبوعية للشهر ده خلصت، والباقي فضل غياب.",
   "absenceErrBalance": "رصيد الإجازات مش كفاية.",
   "absenceErrFuture": "ميعاد الانصراف لسه ما جاش.",
   "absenceErrTooLong": "المدة أطول من أطول وردية في الشركة.",

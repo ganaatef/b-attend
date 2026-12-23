@@ -1945,9 +1945,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get closingToDayOff => 'خليها يوم راحة';
 
   @override
-  String get closingPickLeaveType => 'نوع الإجازة';
-
-  @override
   String closingSettled(Object ok) {
     return 'اتسجّل $ok يوم';
   }
@@ -3377,24 +3374,18 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get absenceRest => 'راحة أسبوعية';
+  String get absenceRest => 'إجازة أسبوعية (راحة)';
 
   @override
   String absenceRestLeft(int left) {
-    return 'راحة أسبوعية (باقي $left)';
+    return 'إجازة أسبوعية (راحة)، باقي $left';
   }
 
   @override
   String get absenceRestHint => 'مش هيتخصم.';
 
   @override
-  String get absenceNoRestLeft => 'راحات الشهر خلصت.';
-
-  @override
-  String get absenceLeave => 'إجازة من رصيده';
-
-  @override
-  String get absenceLeaveHint => 'من رصيد الإجازات، مش من المرتب.';
+  String get absenceNoRestLeft => 'الإجازات الأسبوعية للشهر ده خلصت.';
 
   @override
   String get absenceExcused => 'غياب بإذن';
@@ -3423,16 +3414,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String absenceRestSummary(int used, int limit, int left) {
-    return 'راحته الأسبوعية: أخد $used من $limit الشهر ده، وباقي $left.';
+    return 'إجازته الأسبوعية: أخد $used من $limit الشهر ده، وباقي $left.';
   }
 
   @override
   String absenceFixedSummary(int limit, int left) {
-    return 'راحته أيام ثابتة: $limit الشهر ده، محسوبين لوحدهم. باقي $left تقدر تحوّلهم.';
+    return 'إجازته الأسبوعية أيام ثابتة: $limit الشهر ده، محسوبين لوحدهم. باقي $left تقدر تحوّلهم.';
   }
 
   @override
-  String get absenceRestGiven => 'أيام اتحوّلت راحة';
+  String get absenceRestGiven => 'أيام اتحوّلت إجازة أسبوعية';
 
   @override
   String get absenceUndo => 'رجّعها غياب';
@@ -3459,7 +3450,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get absenceErrClosed => 'مرتبات الشهر ده اتعتمدت، فمينفعش يتغيّر.';
 
   @override
-  String get absenceErrNoRest => 'راحات الشهر خلصت، والباقي فضل غياب.';
+  String get absenceErrNoRest =>
+      'الإجازات الأسبوعية للشهر ده خلصت، والباقي فضل غياب.';
 
   @override
   String get absenceErrBalance => 'رصيد الإجازات مش كفاية.';

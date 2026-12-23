@@ -76,7 +76,6 @@ export default async function AbsencesPage({ searchParams }: { searchParams: Pro
               restDays={detail.restDays.map((d) => ({ date: d, label: formatDayKey(dayKeyFromYmd(d), dt, { weekday: "long", day: "numeric", month: "long" }) }))}
               openDays={detail.missingOut.map((d) => ({ date: d.date, label: formatDayKey(dayKeyFromYmd(d.date), dt, { weekday: "long", day: "numeric", month: "long" }), clockIn: d.clockIn ? formatTenantTime(new Date(d.clockIn), timeZone, dt) : null, waiting: d.pendingFix }))}
               rest={detail.rest}
-              leaveTypes={detail.canConvertToLeave ? detail.leaveTypes.map((l) => ({ id: l.id, name: (locale === "ar" && l.nameAr) || l.name })) : []}
             />
           </Card>
         )}

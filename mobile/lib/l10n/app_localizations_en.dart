@@ -1957,9 +1957,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get closingToDayOff => 'Make it a day off';
 
   @override
-  String get closingPickLeaveType => 'Leave type';
-
-  @override
   String closingSettled(Object ok) {
     return '$ok days saved';
   }
@@ -3390,12 +3387,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get absenceNoRestLeft => 'No rest days left this month.';
-
-  @override
-  String get absenceLeave => 'Leave from their balance';
-
-  @override
-  String get absenceLeaveHint => 'From the leave balance, not the salary.';
 
   @override
   String get absenceExcused => 'Absent with permission';
