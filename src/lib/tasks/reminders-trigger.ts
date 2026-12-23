@@ -4,6 +4,7 @@
  * response, never blocking it). Both are safe to run any number of times.
  */
 import { after } from "next/server";
+import { recordAbsences } from "@/lib/attendance/record-absences";
 import { sendDueTaskReminders } from "./service";
 import { generateRecurringTasks } from "./recurrence";
 
@@ -11,6 +12,7 @@ export function remindDueTasksSoon(companyId: string) {
   try {
     after(async () => {
       try {
+        await recordAbsences(companyId);
         await generateRecurringTasks({ companyId });
         await sendDueTaskReminders({ companyId });
       } catch (error) {

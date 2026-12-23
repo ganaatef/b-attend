@@ -5884,6 +5884,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show more ({count} left)'**
   String showMorePeople(int count);
+
+  /// No description provided for @absenceWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{What was this day?} other{What were these {count} days?}}'**
+  String absenceWhat(int count);
+
+  /// No description provided for @absenceDecide.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Say what this day was} other{Say what these {count} days were}}'**
+  String absenceDecide(int count);
+
+  /// No description provided for @absenceRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly rest'**
+  String get absenceRest;
+
+  /// No description provided for @absenceRestLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly rest ({left} left)'**
+  String absenceRestLeft(int left);
+
+  /// No description provided for @absenceRestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is deducted.'**
+  String get absenceRestHint;
+
+  /// No description provided for @absenceNoRestLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'No rest days left this month.'**
+  String get absenceNoRestLeft;
+
+  /// No description provided for @absenceLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave from their balance'**
+  String get absenceLeave;
+
+  /// No description provided for @absenceLeaveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From the leave balance, not the salary.'**
+  String get absenceLeaveHint;
+
+  /// No description provided for @absenceExcused.
+  ///
+  /// In en, this message translates to:
+  /// **'Absent with permission'**
+  String get absenceExcused;
+
+  /// No description provided for @absenceExcusedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The day is deducted, with no penalty.'**
+  String get absenceExcusedHint;
+
+  /// No description provided for @absenceUnexcused.
+  ///
+  /// In en, this message translates to:
+  /// **'Absent without permission'**
+  String get absenceUnexcused;
+
+  /// No description provided for @absenceUnexcusedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The day is deducted, plus the company’s penalty if it has one.'**
+  String get absenceUnexcusedHint;
+
+  /// No description provided for @absencePresent.
+  ///
+  /// In en, this message translates to:
+  /// **'They were at work'**
+  String get absencePresent;
+
+  /// No description provided for @absencePresentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For phone or internet trouble.'**
+  String get absencePresentHint;
+
+  /// No description provided for @absenceMission.
+  ///
+  /// In en, this message translates to:
+  /// **'Mission'**
+  String get absenceMission;
+
+  /// No description provided for @absenceMissionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'They were working off-site.'**
+  String get absenceMissionHint;
+
+  /// No description provided for @absenceRestSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly rest: {used} of {limit} taken this month, {left} left.'**
+  String absenceRestSummary(int used, int limit, int left);
+
+  /// No description provided for @absenceFixedSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed rest days: {limit} this month, counted by themselves. {left} left to move.'**
+  String absenceFixedSummary(int limit, int left);
+
+  /// No description provided for @absenceRestGiven.
+  ///
+  /// In en, this message translates to:
+  /// **'Days turned into rest'**
+  String get absenceRestGiven;
+
+  /// No description provided for @absenceUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to absent'**
+  String get absenceUndo;
+
+  /// No description provided for @absenceCameAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Came at'**
+  String get absenceCameAt;
+
+  /// No description provided for @absenceLeftAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Left at'**
+  String get absenceLeftAt;
+
+  /// No description provided for @absenceReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get absenceReason;
+
+  /// No description provided for @absenceMissionReason.
+  ///
+  /// In en, this message translates to:
+  /// **'What and where the mission was'**
+  String get absenceMissionReason;
+
+  /// No description provided for @absenceReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the reason.'**
+  String get absenceReasonRequired;
+
+  /// No description provided for @absenceSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get absenceSave;
+
+  /// No description provided for @absenceErrClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This month’s payroll is approved, so it cannot change.'**
+  String get absenceErrClosed;
+
+  /// No description provided for @absenceErrNoRest.
+  ///
+  /// In en, this message translates to:
+  /// **'No rest days are left; the others stay absent.'**
+  String get absenceErrNoRest;
+
+  /// No description provided for @absenceErrBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough leave balance.'**
+  String get absenceErrBalance;
+
+  /// No description provided for @absenceErrFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'The leaving time is in the future.'**
+  String get absenceErrFuture;
+
+  /// No description provided for @absenceErrTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Longer than the company’s longest shift.'**
+  String get absenceErrTooLong;
+
+  /// No description provided for @absenceErrHasPunches.
+  ///
+  /// In en, this message translates to:
+  /// **'There is another clock-in at that time.'**
+  String get absenceErrHasPunches;
+
+  /// No description provided for @absenceErrChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'A day changed or cannot be converted.'**
+  String get absenceErrChanged;
 }
 
 class _AppLocalizationsDelegate

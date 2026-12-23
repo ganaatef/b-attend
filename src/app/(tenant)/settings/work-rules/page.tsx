@@ -14,7 +14,7 @@ import { deviceLockMode } from "@/lib/attendance/device-lock";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { AddHolidayForm, EditHolidayForm, EgyptPresetButton } from "./HolidayForms";
 import { DepartmentRestDayToggle } from "./DepartmentRestDayToggle";
-import { CloseDayForm, DeviceLockForm, PayRulesForm } from "./PayRulesForm";
+import { AbsenceRulesForm, CloseDayForm, DeviceLockForm, PayRulesForm } from "./PayRulesForm";
 import { companyPayRulesFrom } from "@/lib/hr/work-pay-rules";
 import { PageHeader } from "@/components/app/PageHeader";
 import { CalendarHeart as PageIcon } from "lucide-react";
@@ -147,6 +147,14 @@ export default async function WorkRulesPage({ searchParams }: { searchParams: Pr
           )}
           <p className="mt-2 text-xs text-muted-foreground">{t("restDayNoDepartmentNote")}</p>
         </CardContent>
+      </Card>
+
+      <Card id="absences">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-semibold text-foreground">{t("absenceTitle")}</CardTitle>
+          <p className="mt-1 text-xs text-muted-foreground">{t("absenceDesc")}</p>
+        </CardHeader>
+        <CardContent><AbsenceRulesForm on={Boolean(settings?.autoAbsenceFrom)} restDaysPerWeek={settings?.restDaysPerWeek ?? 1} /></CardContent>
       </Card>
 
       <Card id="closing-day">

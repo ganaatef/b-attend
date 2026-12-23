@@ -2,6 +2,7 @@
 import { hasTeamAccess, teamEmployeeScopeWhere } from "@/lib/auth/employee-directory-scope";
 import { getStatusLabel } from "@/lib/status-labels";
 import { db } from "@/lib/db";
+import { recordAbsencesSoon } from "@/lib/attendance/record-absences";
 import { getSession } from "@/lib/auth/session";
 import { getPermissionAccessScopes } from "@/lib/auth/authorization";
 import { Card } from "@/components/ui/card";
@@ -67,6 +68,7 @@ export default async function LivePage() {
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const timeZone = await getTenantTimeZone(session.tenantId);
+  recordAbsencesSoon(session.tenantId);
 
   // Resolve the exact dataset scopes for this permission. This supports custom
   // roles and Branch/Department/Self IAM assignments without ever loading the

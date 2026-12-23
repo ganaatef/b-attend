@@ -3349,4 +3349,130 @@ class AppLocalizationsAr extends AppLocalizations {
   String showMorePeople(int count) {
     return 'اعرض كمان (باقي $count)';
   }
+
+  @override
+  String absenceWhat(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'الـ$count يوم دول كانوا إيه؟',
+      few: 'الـ$count أيام دول كانوا إيه؟',
+      two: 'اليومين دول كانوا إيه؟',
+      one: 'اليوم ده كان إيه؟',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String absenceDecide(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'حدّد الـ$count يوم كانوا إيه',
+      few: 'حدّد الـ$count أيام كانوا إيه',
+      two: 'حدّد اليومين كانوا إيه',
+      one: 'حدّد اليوم ده كان إيه',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get absenceRest => 'راحة أسبوعية';
+
+  @override
+  String absenceRestLeft(int left) {
+    return 'راحة أسبوعية (باقي $left)';
+  }
+
+  @override
+  String get absenceRestHint => 'مش هيتخصم.';
+
+  @override
+  String get absenceNoRestLeft => 'راحات الشهر خلصت.';
+
+  @override
+  String get absenceLeave => 'إجازة من رصيده';
+
+  @override
+  String get absenceLeaveHint => 'من رصيد الإجازات، مش من المرتب.';
+
+  @override
+  String get absenceExcused => 'غياب بإذن';
+
+  @override
+  String get absenceExcusedHint => 'اليوم بيتخصم، من غير جزاء.';
+
+  @override
+  String get absenceUnexcused => 'غياب بدون إذن';
+
+  @override
+  String get absenceUnexcusedHint =>
+      'اليوم بيتخصم، ومعاه جزاء اللائحة لو موجود.';
+
+  @override
+  String get absencePresent => 'كان حاضر';
+
+  @override
+  String get absencePresentHint => 'لو التليفون أو النت كان فيه مشكلة.';
+
+  @override
+  String get absenceMission => 'مأمورية';
+
+  @override
+  String get absenceMissionHint => 'كان في شغل برا المكان.';
+
+  @override
+  String absenceRestSummary(int used, int limit, int left) {
+    return 'راحته الأسبوعية: أخد $used من $limit الشهر ده، وباقي $left.';
+  }
+
+  @override
+  String absenceFixedSummary(int limit, int left) {
+    return 'راحته أيام ثابتة: $limit الشهر ده، محسوبين لوحدهم. باقي $left تقدر تحوّلهم.';
+  }
+
+  @override
+  String get absenceRestGiven => 'أيام اتحوّلت راحة';
+
+  @override
+  String get absenceUndo => 'رجّعها غياب';
+
+  @override
+  String get absenceCameAt => 'حضر الساعة';
+
+  @override
+  String get absenceLeftAt => 'مشي الساعة';
+
+  @override
+  String get absenceReason => 'السبب';
+
+  @override
+  String get absenceMissionReason => 'المأمورية كانت إيه وفين';
+
+  @override
+  String get absenceReasonRequired => 'اكتب السبب.';
+
+  @override
+  String get absenceSave => 'احفظ';
+
+  @override
+  String get absenceErrClosed => 'مرتبات الشهر ده اتعتمدت، فمينفعش يتغيّر.';
+
+  @override
+  String get absenceErrNoRest => 'راحات الشهر خلصت، والباقي فضل غياب.';
+
+  @override
+  String get absenceErrBalance => 'رصيد الإجازات مش كفاية.';
+
+  @override
+  String get absenceErrFuture => 'ميعاد الانصراف لسه ما جاش.';
+
+  @override
+  String get absenceErrTooLong => 'المدة أطول من أطول وردية في الشركة.';
+
+  @override
+  String get absenceErrHasPunches => 'فيه تسجيل حضور تاني في نفس الوقت.';
+
+  @override
+  String get absenceErrChanged => 'فيه يوم اتغيّر أو ما ينفعش يتحوّل.';
 }

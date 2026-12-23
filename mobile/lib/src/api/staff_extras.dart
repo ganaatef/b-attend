@@ -689,6 +689,11 @@ class ClosingDetail {
     required this.leaveTypes,
     required this.canConvertToLeave,
     required this.canMarkDayOff,
+    this.kinds = const {},
+    this.restDays = const [],
+    this.restLimit,
+    this.restUsed = 0,
+    this.restFixed = false,
   });
 
   final List<String> absentDays;
@@ -697,6 +702,19 @@ class ClosingDetail {
   final List<({String id, String name, String? nameAr})> leaveTypes;
   final bool canConvertToLeave;
   final bool canMarkDayOff;
+
+  /// What was decided for an absent day: EXCUSED or UNEXCUSED.
+  final Map<String, String> kinds;
+
+  /// Rest days given here, which can go back to absences.
+  final List<String> restDays;
+
+  /// Weekly rest days this month; null from an older server.
+  final int? restLimit;
+  final int restUsed;
+  final bool restFixed;
+  int get restLeft =>
+      restLimit == null ? 99 : (restLimit! - restUsed).clamp(0, 99);
 }
 
 extension ClosingApi on BAttendApi {
@@ -745,22 +763,35 @@ extension ClosingApi on BAttendApi {
           .toList(),
       canConvertToLeave: j['canConvertToLeave'] == true,
       canMarkDayOff: j['canMarkDayOff'] == true,
+      kinds: {
+        for (final a in _list(j['absences']))
+          _str(a['date']) ?? '': ?_str(a['kind']),
+      },
+      restDays: (j['restDays'] as List? ?? []).whereType<String>().toList(),
+      restLimit: j['rest'] == null ? null : _int(_map(j['rest'])['limit']),
+      restUsed: _int(_map(j['rest'])['used']),
+      restFixed: _map(j['rest'])['fixed'] == true,
     );
   }
 
   /// Settles absent days; returns how many were saved and how many failed.
-  Future<({int ok, int failed})> settleAbsences(
+  /// [action]: DAY_OFF, LEAVE, EXCUSED, UNEXCUSED, PRESENT or UNDO_DAY_OFF,
+  /// with the details each needs. Errors come back as codes, one per kind.
+  Future<({int ok, Set<String> errors})> settleAbsences(
     String employeeId,
-    List<String> dates, {
-    String? leaveTypeId,
-  }) async {
+    List<String> dates,
+    String action, [
+    Map<String, Object> details = const {},
+  ]) async {
     final j = await client.post('/api/mobile/manager/closing/$employeeId', {
-      'action': leaveTypeId == null ? 'DAY_OFF' : 'LEAVE',
-      'leaveTypeId': ?leaveTypeId,
+      'action': action,
       'dates': dates,
+      ...details,
     });
     final results = _list(j['results']);
-    final ok = results.where((r) => r['ok'] == true).length;
-    return (ok: ok, failed: results.length - ok);
+    return (
+      ok: results.where((r) => r['ok'] == true).length,
+      errors: {for (final r in results) ?_str(r['error'])},
+    );
   }
 }

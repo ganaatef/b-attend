@@ -1,5 +1,6 @@
 "use server";
 
+import { recordAbsences } from "@/lib/attendance/record-absences";
 import { enrollsNewEmployees } from "@/lib/hr/enrollment";
 /**
  * B-Attend HR Module Server Actions — Phase HR-5.
@@ -1934,6 +1935,7 @@ export async function recalculatePayrollRunAction(runId: string) {
     if (run.status === "LOCKED") return { ok: false, error: "Cannot recalculate a locked payroll run" };
     if (run.status === "CANCELLED") return { ok: false, error: "Cannot recalculate a cancelled payroll run" };
 
+    if (run.status !== "APPROVED") await recordAbsences(s.tenantId, { now: true, from: runPeriod(run).start });
     const lines = await db.payrollRunLine.findMany({ where: { payrollRunId: runId } });
     const { recalculateSingleLine } = await import("@/lib/hr/payroll");
 

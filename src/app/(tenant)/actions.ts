@@ -635,7 +635,7 @@ export async function updateEmployeeWorkRulesAction(employeeId: string, _prev: W
     const pattern = parseWorkPatternForm(formData, maxShift);
     if (!pattern.ok) return { ok: false, errorCode: pattern.error, error: dailyHoursError(maxShift) };
 
-    const data: { dailyWorkMinutes: number | null; weeklyDaysOff: string | null; canClockAtAnyBranch?: boolean } = {
+    const data: { dailyWorkMinutes: number | null; weeklyDaysOff: string | null; canClockAtAnyBranch?: boolean; attendanceExempt?: boolean } = {
       dailyWorkMinutes: pattern.dailyWorkMinutes,
       weeklyDaysOff: pattern.weeklyDaysOff,
     };
@@ -645,6 +645,7 @@ export async function updateEmployeeWorkRulesAction(employeeId: string, _prev: W
       const attendance = await evaluatePermission({ companyId: base.tenantId, userId: base.sub, legacyRole: base.role, permission: "attendance.manage", scope });
       if (!attendance.allowed) return { ok: false, errorCode: "FORBIDDEN", error: "Permission denied" };
       data.canClockAtAnyBranch = formData.get("canClockAtAnyBranch") === "true";
+      data.attendanceExempt = formData.get("attendanceExempt") === "true";
     }
     await db.employee.update({ where: { id: employeeId, companyId: base.tenantId }, data });
     await logTenantEvent({
@@ -654,7 +655,7 @@ export async function updateEmployeeWorkRulesAction(employeeId: string, _prev: W
       action: "EMPLOYEE_WORK_RULES_UPDATED",
       entityType: "Employee",
       entityId: employeeId,
-      beforeData: { dailyWorkMinutes: emp.dailyWorkMinutes, weeklyDaysOff: emp.weeklyDaysOff, canClockAtAnyBranch: emp.canClockAtAnyBranch },
+      beforeData: { dailyWorkMinutes: emp.dailyWorkMinutes, weeklyDaysOff: emp.weeklyDaysOff, canClockAtAnyBranch: emp.canClockAtAnyBranch, attendanceExempt: emp.attendanceExempt },
       afterData: data,
     });
     revalidatePath(`/employees/${employeeId}`);

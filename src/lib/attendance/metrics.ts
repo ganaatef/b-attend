@@ -51,6 +51,12 @@ export interface AttendanceMetricsInput {
   dailyTargetMinutes?: number | null;
   /** Company switch: overtime needs approval (combined with the shift policy's). Default true. */
   overtimeApprovalRequired?: boolean;
+  /**
+   * What an ordinary day with no shift and no punches is: LEAVE when one is
+   * approved, ABSENT for staff who work without a schedule, else a day with
+   * nothing expected.
+   */
+  emptyDayStatus?: "LEAVE" | "ABSENT" | "OFF";
 }
 
 export interface AttendanceMetrics {
@@ -83,6 +89,7 @@ export function computeAttendanceMetrics({
   dayType = "WORKDAY",
   dailyTargetMinutes,
   overtimeApprovalRequired = true,
+  emptyDayStatus = "OFF",
 }: AttendanceMetricsInput): AttendanceMetrics {
   const sorted = [...punches].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
   const clockIns = sorted.filter((p) => p.type === "CLOCK_IN" && p.status === "ACCEPTED");
@@ -130,6 +137,8 @@ export function computeAttendanceMetrics({
     if (actualClockIn && actualClockOut) {
       workedMinutes = Math.max(0, Math.round((actualClockOut.getTime() - actualClockIn.getTime()) / 60000) - breakMinutes);
     }
+  } else if (!schedule) {
+    status = emptyDayStatus;
   } else if (schedule && schedule.status === "OFF") {
     status = "OFF";
   } else if (schedule && schedule.status === "LEAVE") {

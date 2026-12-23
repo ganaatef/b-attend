@@ -8,6 +8,7 @@
  * All outputs require accountant review before real salary payment.
  */
 
+import { recordAbsences } from "@/lib/attendance/record-absences";
 import { dayPayFor } from "./attendance-rules";
 import { MAX_PENALTY_DAYS, capRulePenalties } from "./penalty-policy";
 import { employeeRuleOutcome, loadActiveAttendanceRules } from "./attendance-rules-db";
@@ -177,7 +178,8 @@ export async function summarizeAttendanceForPayroll(
   );
   const paidDays = approvals.days;
 
-  const scheduledDays = schedules.length || attendanceDays.length;
+  // Rest days given at closing sit on the schedule too; they are not planned shifts.
+  const scheduledDays = schedules.filter((s) => s.status !== "OFF" || s.shiftPolicyId).length || attendanceDays.length;
   let presentDays = 0;
   let absentDays = 0;
   let leaveDays = 0;
@@ -723,6 +725,7 @@ export async function employeesMissingPayrollProfile(companyId: string, year: nu
 }
 
 export async function generatePayrollRun(options: GenerateRunOptions): Promise<GenerateRunResult> {
+  await recordAbsences(options.companyId, { now: true, from: (await payrollPeriod(options.companyId, options.year, options.month)).start });
   // A failed calculation must not leave an empty draft or consume advances.
   return db.$transaction((client) => generatePayrollRunInTransaction(options, client), { timeout: 240_000 });
 }

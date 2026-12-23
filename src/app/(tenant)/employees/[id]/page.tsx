@@ -322,6 +322,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                   policyDaysLabel={policyDaysLabel}
                   canClockAtAnyBranch={employee.canClockAtAnyBranch}
                   canEditAnyBranch={attendanceAccess.allowed}
+                  attendanceExempt={employee.attendanceExempt}
                   isManagerByRole={isManagerByRole}
                 />
               </CardContent>

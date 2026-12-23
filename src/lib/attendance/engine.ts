@@ -26,6 +26,7 @@ import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { dailyTargetMinutes, effectiveDayType, hasOwnDaysOff, isWeeklyDayOff } from "./work-rules";
 import { parseWeekendDays } from "@/lib/weekdays";
 import { loadHolidayYmds, loadHolidayYmdsByCompany } from "./holidays";
+import { unscheduledAbsences } from "./unscheduled-absence";
 import { syncAutoOvertimeRequest } from "./overtime-requests";
 
 export { haversineMeters, isInsideGeofence } from "./geo";
@@ -105,6 +106,14 @@ async function loadDayPunches(params: {
   return punches;
 }
 
+/** A working day with no shift and no punches: on leave, absent, or nothing expected. */
+async function emptyDay(employee: { id: string; companyId: string }, dayKey: Date, ymd: string, dayEnd: Date): Promise<"LEAVE" | "ABSENT" | "OFF"> {
+  const leave = await db.leaveRequest.findFirst({ where: { companyId: employee.companyId, employeeId: employee.id, status: "APPROVED", startDate: { lte: dayKey }, endDate: { gte: dayKey } }, select: { id: true } });
+  if (leave) return "LEAVE";
+  if (dayEnd >= new Date()) return "OFF";
+  return (await unscheduledAbsences(employee.companyId, ymd, ymd, employee.id)).length > 0 ? "ABSENT" : "OFF";
+}
+
 export async function recalculateAttendanceDay({ employeeId, date, timeZone, quiet }: RecalcOptions) {
   const employee = await db.employee.findUnique({
     where: { id: employeeId },
@@ -136,6 +145,7 @@ export async function recalculateAttendanceDay({ employeeId, date, timeZone, qui
     holidayYmds,
   });
 
+  const emptyDayStatus = schedule || punches.length > 0 || dayType !== "WORKDAY" ? undefined : await emptyDay(employee, dayKey, ymd, bounds.end);
   const metrics = computeAttendanceMetrics({
     schedule,
     punches,
@@ -144,6 +154,7 @@ export async function recalculateAttendanceDay({ employeeId, date, timeZone, qui
     dayType,
     dailyTargetMinutes: dailyTargetMinutes(employee, schedule?.shiftPolicy ?? employee.defaultShiftPolicy, settings?.defaultOvertimeThresholdMinutes),
     overtimeApprovalRequired: settings?.requireApprovalOvertime ?? true,
+    emptyDayStatus,
   });
 
   const existing = await db.attendanceDay.findUnique({
@@ -171,7 +182,7 @@ export async function recalculateAttendanceDay({ employeeId, date, timeZone, qui
   };
 
   const saved = existing
-    ? await db.attendanceDay.update({ where: { id: existing.id }, data })
+    ? await db.attendanceDay.update({ where: { id: existing.id }, data: { ...data, ...(metrics.status === "ABSENT" ? {} : { absenceKind: null }) } })
     : await db.attendanceDay.create({ data });
 
   // Companies with automatic overtime requests: open (once) or refresh the
@@ -191,7 +202,7 @@ export async function recalculateAttendanceDay({ employeeId, date, timeZone, qui
  * and only at shifts whose end has passed, so a night shift that ends this
  * morning is covered by an early-morning run the next day too.
  */
-export async function markAbsentForPastScheduledDays(opts: { companyId?: string; daysBack?: number } = {}) {
+export async function markAbsentForPastScheduledDays(opts: { companyId?: string; daysBack?: number; /** Only shifts after this date. */ after?: string } = {}) {
   const { companyId, daysBack = 1 } = opts;
   const now = new Date();
 
@@ -211,6 +222,7 @@ export async function markAbsentForPastScheduledDays(opts: { companyId?: string;
   const where: Prisma.ScheduleWhereInput = {
     date: { gte: rangeStart, lte: rangeEnd },
     status: "SCHEDULED",
+    employee: { attendanceExempt: false },
   };
   if (companyId) where.companyId = companyId;
 
@@ -222,6 +234,7 @@ export async function markAbsentForPastScheduledDays(opts: { companyId?: string;
     const tz = zoneOf(s.companyId);
     const todayYmd = tenantYmd(now, tz);
     const ymd = ymdFromDayKey(s.date);
+    if (opts.after && ymd <= opts.after) return false;
     if (ymd < addDaysYmd(todayYmd, -(daysBack + 1)) || ymd > todayYmd) return false;
     const shiftOver = s.expectedEnd ?? tenantDayBounds(ymd, tz).end;
     return shiftOver < now;
@@ -308,7 +321,7 @@ export async function markAbsentForPastScheduledDays(opts: { companyId?: string;
   });
 
   if (toCreate.length > 0) {
-    await db.attendanceDay.createMany({ data: toCreate });
+    await db.attendanceDay.createMany({ data: toCreate, skipDuplicates: true });
     await Promise.all(
       scheduleUpdates.map((su) =>
         db.schedule.update({ where: { id: su.id }, data: { status: "ABSENT" } }),

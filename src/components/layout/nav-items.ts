@@ -1,7 +1,7 @@
 /**
  * Navigation items shared by the desktop sidebar and the phone menu.
  */
-import { FileUp } from "lucide-react";
+import { FileUp, UserX } from "lucide-react";
 import {
   Network,
   ListChecks,
@@ -124,6 +124,7 @@ export const tenantManagementNavKeys: NavItem[] = [
   { href: "/policies", hiddenForRoles: ["EMPLOYEE"], labelKey: "shiftPolicies", icon: Clock, permission: "schedules.manage", group: "attendance" },
   { href: "/schedules", labelKey: "schedules", icon: CalendarDays, permission: "schedules.team.view", group: "attendance" },
   { href: "/approvals", labelKey: "approvals", icon: CheckSquare, permission: "attendance.approve", group: "attendance" },
+  { href: "/attendance/absences", labelKey: "absences", icon: UserX, permission: "attendance.approve", group: "attendance" },
   { href: "/missions", labelKey: "missions", icon: Plane, permission: "attendance.approve", group: "attendance" },
   { href: "/overtime", labelKey: "overtimeLog", icon: Timer, permission: "attendance.team.view", group: "attendance" },
   { href: "/settings/work-rules", labelKey: "workRules", icon: CalendarHeart, permission: "company.settings.manage", group: "attendance" },

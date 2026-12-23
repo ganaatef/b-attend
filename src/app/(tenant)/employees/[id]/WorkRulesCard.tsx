@@ -16,6 +16,7 @@ export function WorkRulesCard({
   policyDaysLabel,
   canClockAtAnyBranch,
   canEditAnyBranch,
+  attendanceExempt,
   isManagerByRole,
 }: {
   employeeId: string;
@@ -25,6 +26,7 @@ export function WorkRulesCard({
   canClockAtAnyBranch: boolean;
   /** The viewer manages attendance for this employee (may change the any-branch flag). */
   canEditAnyBranch: boolean;
+  attendanceExempt: boolean;
   /** The employee's login is a manager role, who clocks at any branch anyway. */
   isManagerByRole: boolean;
 }) {
@@ -45,6 +47,13 @@ export function WorkRulesCard({
             <span>
               <span className="block font-medium">{t("anyBranchLabel")}</span>
               <span className="block text-xs text-muted-foreground">{isManagerByRole ? t("anyBranchManagerHint") : t("anyBranchHint")}</span>
+            </span>
+          </label>
+          <label htmlFor={`employee-${employeeId}-exempt`} className="mt-3 flex cursor-pointer items-start gap-2 text-sm text-foreground">
+            <Checkbox id={`employee-${employeeId}-exempt`} name="attendanceExempt" value="true" defaultChecked={attendanceExempt} className="mt-0.5" />
+            <span>
+              <span className="block font-medium">{t("exemptLabel")}</span>
+              <span className="block text-xs text-muted-foreground">{t("exemptHint")}</span>
             </span>
           </label>
         </div>

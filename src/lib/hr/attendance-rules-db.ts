@@ -43,7 +43,7 @@ export async function employeeRuleOutcome(params: {
   ]);
   const recorded = await client.attendanceDay.findMany({
     where: { companyId: params.companyId, employeeId: params.employeeId, date: { gte: start, lte: params.untilKey && params.untilKey < end ? params.untilKey : end } },
-    select: { date: true, status: true, lateMinutes: true, earlyLeaveMinutes: true, actualClockIn: true, actualClockOut: true },
+    select: { date: true, status: true, absenceKind: true, lateMinutes: true, earlyLeaveMinutes: true, actualClockIn: true, actualClockOut: true },
   });
   // Days after the last working day, or covered by a paid suspension, break no rule.
   const days = recorded.filter((d) => !(service?.endDate && d.date > service.endDate) && !(d.status === "ABSENT" && suspensions.some((s) => s.suspendedFrom! <= d.date && s.suspendedUntil! >= d.date)));

@@ -359,6 +359,7 @@ export function displayPunchType(type: string, locale?: string): string {
 
 /* ── Audit action labels ── */
 export const auditActionLabelsAr: Record<string, string> = {
+  ABSENCE_RULES_UPDATED: "تعديل قواعد الغياب والراحات",
   ATTENDANCE_IMPORTED: "استيراد حضور من ملف",
   LEAVE_BALANCES_IMPORTED: "استيراد أرصدة إجازات",
   ADVANCES_IMPORTED: "استيراد سلف سابقة",

@@ -1,12 +1,12 @@
 /**
  * GET  — one team member's open issues this month (absent days, missing clock-outs, requests).
- * POST { dates, action (LEAVE or DAY_OFF), leaveTypeId? } — settle absent days.
+ * POST { dates, action, ... } — decide absent days (see AbsenceAction).
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { requireMobileStaff } from "@/lib/auth/mobile";
 import { managerActor, managerScopes } from "@/lib/mobile/manager";
-import { closingDetail, parseMonth, settleAbsences } from "@/lib/mobile/closing";
+import { closingDetail, parseMonth, settleAbsences, type AbsenceAction } from "@/lib/mobile/closing";
 
 async function actorFor(request: NextRequest) {
   const context = await requireMobileStaff(request);
@@ -26,7 +26,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("LEAVE"), leaveTypeId: z.string().min(1), dates: z.array(z.string()).min(1).max(62) }),
-  z.object({ action: z.literal("DAY_OFF"), dates: z.array(z.string()).min(1).max(62) }),
+  z.object({ action: z.enum(["DAY_OFF", "EXCUSED", "UNEXCUSED", "UNDO_DAY_OFF"]), dates: z.array(z.string()).min(1).max(62) }),
+  z.object({ action: z.literal("PRESENT"), clockIn: z.string(), clockOut: z.string(), reason: z.string().trim().min(3).max(300), mission: z.boolean(), dates: z.array(z.string()).min(1).max(62) }),
 ]);
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ employeeId: string }> }) {
@@ -34,8 +35,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!ctx) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "INVALID_REQUEST" }, { status: 400 });
-  const how = parsed.data.action === "LEAVE" ? { mode: "LEAVE" as const, leaveTypeId: parsed.data.leaveTypeId } : { mode: "DAY_OFF" as const };
-  const result = await settleAbsences(ctx.actor, ctx.scopes, (await params).employeeId, parsed.data.dates, how);
+  const { action, dates, ...details } = parsed.data;
+  const result = await settleAbsences(ctx.actor, ctx.scopes, (await params).employeeId, dates, { mode: action, ...details } as AbsenceAction);
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 403 });
   return NextResponse.json(result);
 }

@@ -1837,5 +1837,82 @@
         "type": "int"
       }
     }
-  }
+  },
+  "absenceWhat": "{count, plural, one{What was this day?} other{What were these {count} days?}}",
+  "@absenceWhat": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "absenceDecide": "{count, plural, one{Say what this day was} other{Say what these {count} days were}}",
+  "@absenceDecide": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "absenceRest": "Weekly rest",
+  "absenceRestLeft": "Weekly rest ({left} left)",
+  "@absenceRestLeft": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "absenceRestHint": "Nothing is deducted.",
+  "absenceNoRestLeft": "No rest days left this month.",
+  "absenceLeave": "Leave from their balance",
+  "absenceLeaveHint": "From the leave balance, not the salary.",
+  "absenceExcused": "Absent with permission",
+  "absenceExcusedHint": "The day is deducted, with no penalty.",
+  "absenceUnexcused": "Absent without permission",
+  "absenceUnexcusedHint": "The day is deducted, plus the company’s penalty if it has one.",
+  "absencePresent": "They were at work",
+  "absencePresentHint": "For phone or internet trouble.",
+  "absenceMission": "Mission",
+  "absenceMissionHint": "They were working off-site.",
+  "absenceRestSummary": "Weekly rest: {used} of {limit} taken this month, {left} left.",
+  "@absenceRestSummary": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      },
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "absenceFixedSummary": "Fixed rest days: {limit} this month, counted by themselves. {left} left to move.",
+  "@absenceFixedSummary": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      },
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "absenceRestGiven": "Days turned into rest",
+  "absenceUndo": "Back to absent",
+  "absenceCameAt": "Came at",
+  "absenceLeftAt": "Left at",
+  "absenceReason": "Reason",
+  "absenceMissionReason": "What and where the mission was",
+  "absenceReasonRequired": "Enter the reason.",
+  "absenceSave": "Save",
+  "absenceErrClosed": "This month’s payroll is approved, so it cannot change.",
+  "absenceErrNoRest": "No rest days are left; the others stay absent.",
+  "absenceErrBalance": "Not enough leave balance.",
+  "absenceErrFuture": "The leaving time is in the future.",
+  "absenceErrTooLong": "Longer than the company’s longest shift.",
+  "absenceErrHasPunches": "There is another clock-in at that time.",
+  "absenceErrChanged": "A day changed or cannot be converted."
 }

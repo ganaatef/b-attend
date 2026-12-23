@@ -3354,4 +3354,128 @@ class AppLocalizationsEn extends AppLocalizations {
   String showMorePeople(int count) {
     return 'Show more ($count left)';
   }
+
+  @override
+  String absenceWhat(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'What were these $count days?',
+      one: 'What was this day?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String absenceDecide(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Say what these $count days were',
+      one: 'Say what this day was',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get absenceRest => 'Weekly rest';
+
+  @override
+  String absenceRestLeft(int left) {
+    return 'Weekly rest ($left left)';
+  }
+
+  @override
+  String get absenceRestHint => 'Nothing is deducted.';
+
+  @override
+  String get absenceNoRestLeft => 'No rest days left this month.';
+
+  @override
+  String get absenceLeave => 'Leave from their balance';
+
+  @override
+  String get absenceLeaveHint => 'From the leave balance, not the salary.';
+
+  @override
+  String get absenceExcused => 'Absent with permission';
+
+  @override
+  String get absenceExcusedHint => 'The day is deducted, with no penalty.';
+
+  @override
+  String get absenceUnexcused => 'Absent without permission';
+
+  @override
+  String get absenceUnexcusedHint =>
+      'The day is deducted, plus the company’s penalty if it has one.';
+
+  @override
+  String get absencePresent => 'They were at work';
+
+  @override
+  String get absencePresentHint => 'For phone or internet trouble.';
+
+  @override
+  String get absenceMission => 'Mission';
+
+  @override
+  String get absenceMissionHint => 'They were working off-site.';
+
+  @override
+  String absenceRestSummary(int used, int limit, int left) {
+    return 'Weekly rest: $used of $limit taken this month, $left left.';
+  }
+
+  @override
+  String absenceFixedSummary(int limit, int left) {
+    return 'Fixed rest days: $limit this month, counted by themselves. $left left to move.';
+  }
+
+  @override
+  String get absenceRestGiven => 'Days turned into rest';
+
+  @override
+  String get absenceUndo => 'Back to absent';
+
+  @override
+  String get absenceCameAt => 'Came at';
+
+  @override
+  String get absenceLeftAt => 'Left at';
+
+  @override
+  String get absenceReason => 'Reason';
+
+  @override
+  String get absenceMissionReason => 'What and where the mission was';
+
+  @override
+  String get absenceReasonRequired => 'Enter the reason.';
+
+  @override
+  String get absenceSave => 'Save';
+
+  @override
+  String get absenceErrClosed =>
+      'This month’s payroll is approved, so it cannot change.';
+
+  @override
+  String get absenceErrNoRest =>
+      'No rest days are left; the others stay absent.';
+
+  @override
+  String get absenceErrBalance => 'Not enough leave balance.';
+
+  @override
+  String get absenceErrFuture => 'The leaving time is in the future.';
+
+  @override
+  String get absenceErrTooLong => 'Longer than the company’s longest shift.';
+
+  @override
+  String get absenceErrHasPunches => 'There is another clock-in at that time.';
+
+  @override
+  String get absenceErrChanged => 'A day changed or cannot be converted.';
 }

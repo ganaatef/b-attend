@@ -43,6 +43,7 @@ export interface RuleDay {
   earlyLeaveMinutes: number;
   actualClockIn: Date | null;
   actualClockOut: Date | null;
+  absenceKind?: string | null;
 }
 
 export interface RuleHit {
@@ -74,7 +75,8 @@ function dayMatches(rule: AttendanceRuleDef, day: RuleDay): { match: boolean; mi
     case "EARLY_LEAVE":
       return { match: inBand(day.earlyLeaveMinutes), minutes: day.earlyLeaveMinutes };
     case "ABSENT":
-      return { match: ABSENT.has(day.status), minutes: 0 };
+      // With permission: the day itself is deducted, the penalty is not.
+      return { match: ABSENT.has(day.status) && day.absenceKind !== "EXCUSED", minutes: 0 };
     case "MISSING_CLOCK_OUT":
       return { match: day.status === "MISSING_CLOCK_OUT" || (Boolean(day.actualClockIn) && !day.actualClockOut && !WORKED_OFF.has(day.status)), minutes: 0 };
     default:

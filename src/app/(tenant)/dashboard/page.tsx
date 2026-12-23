@@ -3,6 +3,7 @@ import Link from "next/link";
 import { tenantToday } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { db } from "@/lib/db";
+import { recordAbsencesSoon } from "@/lib/attendance/record-absences";
 import { getSession } from "@/lib/auth/session";
 import { getEffectivePermissions, getPermissionAccessScopes, type PermissionAccessScopes } from "@/lib/auth/authorization";
 import { onboardingProgress } from "@/lib/onboarding/progress";
@@ -48,6 +49,7 @@ export default async function DashboardPage() {
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const tid = session.tenantId;
+  recordAbsencesSoon(session.tenantId);
 
   const t = await getTranslations("dashboard");
   const tSub = await getTranslations("subscription");

@@ -285,49 +285,29 @@ class _ClosingEmployeeScreenState extends State<ClosingEmployeeScreen> {
     await next;
   }
 
-  Future<void> _settle(ClosingDetail data, {required bool asLeave}) async {
+  Future<void> _settle(
+    List<String> dates,
+    String action, [
+    Map<String, Object> details = const {},
+  ]) async {
     final l = AppLocalizations.of(context);
     final api = AppScope.of(context).api;
     final messenger = ScaffoldMessenger.of(context);
-    String? leaveTypeId;
-    if (asLeave) {
-      final arabic = Localizations.localeOf(context).languageCode == 'ar';
-      leaveTypeId = await showModalBottomSheet<String>(
-        context: context,
-        builder: (context) => SafeArea(
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              ListTile(
-                title: Text(
-                  l.closingPickLeaveType,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              for (final t in data.leaveTypes)
-                ListTile(
-                  title: Text(arabic ? (t.nameAr ?? t.name) : t.name),
-                  onTap: () => Navigator.pop(context, t.id),
-                ),
-            ],
-          ),
-        ),
-      );
-      if (leaveTypeId == null) return;
-    }
     setState(() => _busy = true);
     try {
       final result = await api.settleAbsences(
         widget.row.id,
-        _selected.toList()..sort(),
-        leaveTypeId: leaveTypeId,
+        [...dates]..sort(),
+        action,
+        details,
       );
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            result.failed > 0
-                ? '${l.closingSettled(result.ok)}${l.comma}${l.closingSomeFailed(result.failed)}'
-                : l.closingSettled(result.ok),
+            [
+              if (result.ok > 0) l.closingSettled(result.ok),
+              for (final code in result.errors) absenceError(l, code),
+            ].join(' '),
           ),
         ),
       );
@@ -337,6 +317,96 @@ class _ClosingEmployeeScreenState extends State<ClosingEmployeeScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// What were the picked days?
+  Future<void> _decide(ClosingDetail data) async {
+    final l = AppLocalizations.of(context);
+    final dates = _selected.toList();
+    final left = data.restLeft;
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(Gap.m),
+              child: Text(
+                l.absenceWhat(dates.length),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            for (final (code, title, hint, enabled) in [
+              (
+                'DAY_OFF',
+                data.restLimit == null
+                    ? l.absenceRest
+                    : l.absenceRestLeft(left),
+                left > 0 ? l.absenceRestHint : l.absenceNoRestLeft,
+                left > 0,
+              ),
+              if (data.canConvertToLeave && data.leaveTypes.isNotEmpty)
+                ('LEAVE', l.absenceLeave, l.absenceLeaveHint, true),
+              ('EXCUSED', l.absenceExcused, l.absenceExcusedHint, true),
+              ('UNEXCUSED', l.absenceUnexcused, l.absenceUnexcusedHint, true),
+              ('PRESENT', l.absencePresent, l.absencePresentHint, true),
+              ('MISSION', l.absenceMission, l.absenceMissionHint, true),
+            ])
+              ListTile(
+                key: Key('absence.$code'),
+                enabled: enabled,
+                title: Text(title),
+                subtitle: Text(hint),
+                onTap: () => Navigator.pop(context, code),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (action == null || !mounted) return;
+    if (action == 'LEAVE') {
+      final type = await _pickLeaveType(data);
+      if (type != null) await _settle(dates, 'LEAVE', {'leaveTypeId': type});
+      return;
+    }
+    if (action == 'PRESENT' || action == 'MISSION') {
+      final times = await showModalBottomSheet<Map<String, Object>>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => WorkedHoursSheet(mission: action == 'MISSION'),
+      );
+      if (times != null) await _settle(dates, 'PRESENT', times);
+      return;
+    }
+    await _settle(dates, action);
+  }
+
+  Future<String?> _pickLeaveType(ClosingDetail data) {
+    final l = AppLocalizations.of(context);
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    return showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            ListTile(
+              title: Text(
+                l.closingPickLeaveType,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            for (final t in data.leaveTypes)
+              ListTile(
+                title: Text(arabic ? (t.nameAr ?? t.name) : t.name),
+                onTap: () => Navigator.pop(context, t.id),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -393,10 +463,12 @@ class _ClosingEmployeeScreenState extends State<ClosingEmployeeScreen> {
     String locale,
     ClosingDetail data,
   ) {
-    if (data.absentDays.isEmpty) {
+    if (data.absentDays.isEmpty && data.restDays.isEmpty) {
       return Center(child: EmptyState(message: l.closingNoAbsences));
     }
-    final all = _selected.length == data.absentDays.length;
+    final all =
+        data.absentDays.isNotEmpty &&
+        _selected.length == data.absentDays.length;
     return Column(
       children: [
         Expanded(
@@ -405,20 +477,34 @@ class _ClosingEmployeeScreenState extends State<ClosingEmployeeScreen> {
             child: ListView(
               padding: pagePadding(context),
               children: [
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton(
-                    key: const Key('closing.selectAll'),
-                    onPressed: () => setState(() {
-                      if (all) {
-                        _selected.clear();
-                      } else {
-                        _selected.addAll(data.absentDays);
-                      }
-                    }),
-                    child: Text(l.closingSelectAll),
+                if (data.restLimit case final limit?)
+                  Text(
+                    data.restFixed
+                        ? l.absenceFixedSummary(limit, data.restLeft)
+                        : l.absenceRestSummary(
+                            data.restUsed,
+                            limit,
+                            data.restLeft,
+                          ),
+                    style: Theme.of(context).textTheme.bodyMedium,
                   ),
-                ),
+                if (data.absentDays.isEmpty)
+                  EmptyState(message: l.closingNoAbsences)
+                else
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      key: const Key('closing.selectAll'),
+                      onPressed: () => setState(() {
+                        if (all) {
+                          _selected.clear();
+                        } else {
+                          _selected.addAll(data.absentDays);
+                        }
+                      }),
+                      child: Text(l.closingSelectAll),
+                    ),
+                  ),
                 for (final ymd in data.absentDays)
                   CheckboxListTile(
                     key: Key('closing.day.$ymd'),
@@ -431,6 +517,11 @@ class _ClosingEmployeeScreenState extends State<ClosingEmployeeScreen> {
                       }
                     }),
                     title: Text(formatDate(locale, DateTime.tryParse(ymd))),
+                    subtitle: switch (data.kinds[ymd]) {
+                      'EXCUSED' => Text(l.absenceExcused),
+                      'UNEXCUSED' => Text(l.absenceUnexcused),
+                      _ => null,
+                    },
                     controlAffinity: ListTileControlAffinity.leading,
                   ),
                 const SizedBox(height: Gap.s),
@@ -440,6 +531,21 @@ class _ClosingEmployeeScreenState extends State<ClosingEmployeeScreen> {
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
+                if (data.restDays.isNotEmpty) ...[
+                  const SizedBox(height: Gap.l),
+                  SectionHeader(l.absenceRestGiven),
+                  for (final ymd in data.restDays)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(formatDate(locale, DateTime.tryParse(ymd))),
+                      trailing: TextButton(
+                        onPressed: _busy
+                            ? null
+                            : () => _settle([ymd], 'UNDO_DAY_OFF'),
+                        child: Text(l.absenceUndo),
+                      ),
+                    ),
+                ],
               ],
             ),
           ),
@@ -448,31 +554,10 @@ class _ClosingEmployeeScreenState extends State<ClosingEmployeeScreen> {
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(Gap.m),
-              child: Row(
-                children: [
-                  if (data.canConvertToLeave && data.leaveTypes.isNotEmpty)
-                    Expanded(
-                      child: FilledButton(
-                        key: const Key('closing.toLeave'),
-                        onPressed: _busy
-                            ? null
-                            : () => _settle(data, asLeave: true),
-                        child: Text(l.closingToLeave),
-                      ),
-                    ),
-                  if (data.canConvertToLeave && data.canMarkDayOff)
-                    const SizedBox(width: Gap.s),
-                  if (data.canMarkDayOff)
-                    Expanded(
-                      child: OutlinedButton(
-                        key: const Key('closing.toDayOff'),
-                        onPressed: _busy
-                            ? null
-                            : () => _settle(data, asLeave: false),
-                        child: Text(l.closingToDayOff),
-                      ),
-                    ),
-                ],
+              child: BigButton(
+                key: const Key('closing.decide'),
+                label: l.absenceDecide(_selected.length),
+                onPressed: _busy ? null : () => _decide(data),
               ),
             ),
           ),
@@ -531,6 +616,117 @@ class _ClosingEmployeeScreenState extends State<ClosingEmployeeScreen> {
               ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+String absenceError(AppLocalizations l, String code) => switch (code) {
+  'PERIOD_CLOSED' => l.absenceErrClosed,
+  'NO_REST_LEFT' => l.absenceErrNoRest,
+  'INSUFFICIENT_LEAVE_BALANCE' => l.absenceErrBalance,
+  'TIME_IN_FUTURE' => l.absenceErrFuture,
+  'TOO_LONG' => l.absenceErrTooLong,
+  'HAS_PUNCHES' => l.absenceErrHasPunches,
+  _ => l.absenceErrChanged,
+};
+
+/// When they came and left, for a day they worked without clocking in.
+class WorkedHoursSheet extends StatefulWidget {
+  const WorkedHoursSheet({super.key, required this.mission});
+
+  final bool mission;
+
+  @override
+  State<WorkedHoursSheet> createState() => _WorkedHoursSheetState();
+}
+
+class _WorkedHoursSheetState extends State<WorkedHoursSheet> {
+  TimeOfDay _in = const TimeOfDay(hour: 9, minute: 0);
+  TimeOfDay _out = const TimeOfDay(hour: 17, minute: 0);
+  final _reason = TextEditingController();
+  bool _missing = false;
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  String _hhmm(TimeOfDay t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  Future<void> _pick({required bool start}) async {
+    final time = await showTimePicker(
+      context: context,
+      initialTime: start ? _in : _out,
+    );
+    if (time != null) setState(() => start ? _in = time : _out = time);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          Gap.m,
+          Gap.m,
+          Gap.m,
+          Gap.m + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              widget.mission ? l.absenceMission : l.absencePresent,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            for (final (start, label, time) in [
+              (true, l.absenceCameAt, _in),
+              (false, l.absenceLeftAt, _out),
+            ])
+              ListTile(
+                key: Key(start ? 'worked.in' : 'worked.out'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(label),
+                trailing: Text(
+                  time.format(context),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                onTap: () => _pick(start: start),
+              ),
+            TextField(
+              key: const Key('worked.reason'),
+              controller: _reason,
+              maxLength: 300,
+              decoration: InputDecoration(
+                labelText: widget.mission
+                    ? l.absenceMissionReason
+                    : l.absenceReason,
+                errorText: _missing ? l.absenceReasonRequired : null,
+              ),
+            ),
+            const SizedBox(height: Gap.s),
+            BigButton(
+              key: const Key('worked.save'),
+              label: l.absenceSave,
+              onPressed: () {
+                if (_reason.text.trim().length < 3) {
+                  setState(() => _missing = true);
+                  return;
+                }
+                Navigator.pop(context, <String, Object>{
+                  'clockIn': _hhmm(_in),
+                  'clockOut': _hhmm(_out),
+                  'reason': _reason.text.trim(),
+                  'mission': widget.mission,
+                });
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

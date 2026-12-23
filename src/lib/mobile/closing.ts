@@ -1,18 +1,20 @@
 /**
  * Month closing for managers (staff app): who on the team still has open
  * issues this month (absences, missing clock-outs, requests waiting), and
- * handling them before payroll: absent days become a leave or a day off,
+ * handling them before payroll: each absent day becomes a weekly rest day, a
+ * leave, an absence with or without permission, or a day they did work, and
  * requests are decided through the usual decision functions.
  */
 import { db } from "@/lib/db";
-import { evaluatePermission } from "@/lib/auth/authorization";
 import { logTenantEvent } from "@/lib/auth/audit";
+import { recordAbsences } from "@/lib/attendance/record-absences";
+import { loadRestAllowance, type RestAllowance } from "@/lib/attendance/rest-days";
 import { recalculateAttendanceDay } from "@/lib/attendance/engine";
 import { createLeaveRequest } from "@/lib/hr/leave-requests";
 import { approveLeaveRequest } from "@/lib/hr/leave-decisions";
 import { leaveTypeArabicName } from "@/lib/hr/leave-rules";
-import { dayKeyFromYmd, tenantToday, ymdFromDayKey } from "@/lib/time/tenant-time";
-import { payrollMonthOf, payrollPeriod } from "@/lib/hr/payroll-period";
+import { addDaysYmd, dayKeyFromYmd, isYmd, tenantToday, ymdFromDayKey, zonedDateTime } from "@/lib/time/tenant-time";
+import { payrollMonthOf, payrollPeriod, type PayrollPeriod } from "@/lib/hr/payroll-period";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { hasTeam, inScope, managerInbox, scopeWhere, type InboxItem, type ManagerActor, type ManagerScopes } from "./manager";
 
@@ -42,12 +44,13 @@ export async function closingList(actor: ManagerActor, scopes: ManagerScopes, ye
   const scope = scopes.overtime;
   if (!hasTeam(scope)) return [];
   const { companyId } = actor;
+  await recordAbsences(companyId);
   const { start, end } = await payrollPeriod(companyId, year, month);
   const todayKey = dayKeyFromYmd(tenantToday(await getCompanyTimeZone(companyId)).ymd);
   const employees = await db.employee.findMany({
     where: { companyId, deletedAt: null, status: "ACTIVE", id: { not: actor.employeeId }, ...scopeWhere(scope), ...(branchId ? { branchId } : {}) },
     select: { id: true, fullName: true, arabicName: true, employeeCode: true, jobTitle: true, branchId: true, departmentId: true, divisionId: true, branch: { select: { name: true } } },
-    take: 2000,
+    take: 5000,
   });
   const ids = employees.map((e) => e.id);
   if (ids.length === 0) return [];
@@ -87,6 +90,11 @@ export async function closingList(actor: ManagerActor, scopes: ManagerScopes, ye
 export interface ClosingDetail {
   employee: { id: string; name: string; arabicName: string | null; code: string; jobTitle: string | null; branch: string | null };
   absentDays: string[];
+  /** The same days, with what was decided: with permission, without, or null when nobody looked yet. */
+  absences: Array<{ date: string; kind: string | null }>;
+  rest: RestAllowance;
+  /** Rest days given here, which can be taken back. */
+  restDays: string[];
   missingOut: Array<{ date: string; clockIn: string | null; pendingFix: boolean }>;
   requests: InboxItem[];
   leaveTypes: Array<{ id: string; name: string; nameAr: string | null }>;
@@ -103,8 +111,10 @@ export async function closingDetail(actor: ManagerActor, scopes: ManagerScopes, 
   if (!e || e.id === actor.employeeId || !inScope(scopes.overtime, e)) return null;
   const { start, end } = await payrollPeriod(companyId, year, month);
   const todayKey = dayKeyFromYmd(tenantToday(await getCompanyTimeZone(companyId)).ymd);
-  const [absent, missing, pendingFixes, leaveTypes, inbox] = await Promise.all([
-    db.attendanceDay.findMany({ where: { companyId, employeeId, date: { gte: start, lte: end }, status: "ABSENT" }, select: { date: true }, orderBy: { date: "asc" } }),
+  const [rest, restDays, absent, missing, pendingFixes, leaveTypes, inbox] = await Promise.all([
+    loadRestAllowance(companyId, employeeId, { start, end }),
+    db.schedule.findMany({ where: { companyId, employeeId, date: { gte: start, lte: end }, status: "OFF", notes: REST_NOTE }, select: { date: true }, orderBy: { date: "asc" } }),
+    db.attendanceDay.findMany({ where: { companyId, employeeId, date: { gte: start, lte: end }, status: "ABSENT" }, select: { date: true, absenceKind: true }, orderBy: { date: "asc" } }),
     db.attendanceDay.findMany({
       where: { companyId, employeeId, date: { gte: start, lte: end, lt: todayKey }, OR: [{ status: "MISSING_CLOCK_OUT" }, { actualClockIn: { not: null }, actualClockOut: null }] },
       select: { date: true, actualClockIn: true },
@@ -118,53 +128,147 @@ export async function closingDetail(actor: ManagerActor, scopes: ManagerScopes, 
   return {
     employee: { id: e.id, name: e.fullName, arabicName: e.arabicName, code: e.employeeCode, jobTitle: e.jobTitle, branch: e.branch?.name ?? null },
     absentDays: absent.map((d) => ymdFromDayKey(d.date)),
+    absences: absent.map((d) => ({ date: ymdFromDayKey(d.date), kind: d.absenceKind })),
+    rest,
+    restDays: restDays.map((d) => ymdFromDayKey(d.date)),
     missingOut: missing.map((d) => ({ date: ymdFromDayKey(d.date), clockIn: d.actualClockIn?.toISOString() ?? null, pendingFix: fixDays.has(d.date.getTime()) })),
     requests: inbox.filter((item) => item.employee.id === employeeId),
     leaveTypes: leaveTypes.map((t) => ({ id: t.id, name: t.name, nameAr: leaveTypeArabicName(t) })),
     canConvertToLeave: inScope(scopes.leave, e),
-    canMarkDayOff: inScope(scopes.swaps, e),
+    canMarkDayOff: true,
   };
 }
 
-export type AbsenceAction = { mode: "LEAVE"; leaveTypeId: string } | { mode: "DAY_OFF" };
+export type AbsenceAction =
+  | { mode: "LEAVE"; leaveTypeId: string }
+  /** Their weekly rest, while the month still has some left. */
+  | { mode: "DAY_OFF" }
+  /** Still absent: with permission loses the day only, without also takes the company's penalty. */
+  | { mode: "EXCUSED" }
+  | { mode: "UNEXCUSED" }
+  /** They did come (phone or network trouble), or were sent on a mission. */
+  | { mode: "PRESENT"; clockIn: string; clockOut: string; reason: string; mission: boolean }
+  /** A rest day given by mistake goes back to an absence. */
+  | { mode: "UNDO_DAY_OFF" };
 
-/** Turns absent days into an approved leave (one day each) or a day off. Returns per-day results. */
+export type AbsenceError = "NOT_ABSENT" | "PERIOD_CLOSED" | "NO_REST_LEFT" | "INSUFFICIENT_LEAVE_BALANCE" | "TIME_IN_FUTURE" | "TOO_LONG" | "HAS_PUNCHES" | "OUT_OF_SCOPE";
+
+/** On the schedule row that holds a rest day given here. */
+const REST_NOTE = "Day off (month closing)";
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** The payroll period each of these dates falls in, and whether its payroll was already approved. */
+async function periodsOf(companyId: string, ymds: string[], timeZone: string) {
+  const known: Array<PayrollPeriod & { closed: boolean }> = [];
+  const result = new Map<string, PayrollPeriod & { closed: boolean }>();
+  for (const ymd of ymds) {
+    const key = dayKeyFromYmd(ymd);
+    let period = known.find((p) => p.start <= key && p.end >= key);
+    if (!period) {
+      const { year, month } = await payrollMonthOf(companyId, zonedDateTime(ymd, "12:00", timeZone));
+      const [found, run] = await Promise.all([
+        payrollPeriod(companyId, year, month),
+        db.payrollRun.findFirst({ where: { companyId, year, month, status: { in: ["APPROVED", "LOCKED"] } }, select: { id: true } }),
+      ]);
+      period = { ...found, closed: Boolean(run) };
+      known.push(period);
+    }
+    result.set(ymd, period);
+  }
+  return result;
+}
+
+/** Decides absent days of one team member. Returns a result per day. */
 export async function settleAbsences(actor: ManagerActor, scopes: ManagerScopes, employeeId: string, dates: string[], how: AbsenceAction) {
   const { companyId } = actor;
   const e = await db.employee.findFirst({ where: { id: employeeId, companyId, deletedAt: null }, select: { id: true, branchId: true, departmentId: true, divisionId: true, userId: true } });
-  if (!e || e.id === actor.employeeId || !inScope(scopes.overtime, e)) return { ok: false as const, error: "OUT_OF_SCOPE" };
-  const unique = [...new Set(dates)].filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(0, 62);
-  const days = await db.attendanceDay.findMany({ where: { companyId, employeeId, status: "ABSENT", date: { in: unique.map(dayKeyFromYmd) } }, select: { date: true } });
-  const absentYmds = new Set(days.map((d) => ymdFromDayKey(d.date)));
-  const results: Array<{ date: string; ok: boolean; error?: string }> = [];
+  if (!e || e.id === actor.employeeId || e.userId === actor.userId || !inScope(scopes.overtime, e)) return { ok: false as const, error: "OUT_OF_SCOPE" };
+  if (how.mode === "PRESENT" && (!HHMM.test(how.clockIn) || !HHMM.test(how.clockOut) || how.clockIn === how.clockOut || how.reason.trim().length < 3)) return { ok: false as const, error: "INVALID_REQUEST" };
+  const unique = [...new Set(dates)].filter(isYmd).sort().slice(0, 62);
   const timeZone = await getCompanyTimeZone(companyId);
+  const periods = await periodsOf(companyId, unique, timeZone);
+  const results: Array<{ date: string; ok: boolean; error?: AbsenceError }> = [];
 
-  if (how.mode === "DAY_OFF") {
-    const allowed = await evaluatePermission({ companyId, userId: actor.userId, legacyRole: actor.role, permission: "schedules.manage", scope: { branchId: e.branchId, departmentId: e.departmentId, targetUserId: e.userId } });
-    if (!allowed.allowed) return { ok: false as const, error: "OUT_OF_SCOPE" };
-    for (const ymd of unique) {
-      if (!absentYmds.has(ymd)) { results.push({ date: ymd, ok: false, error: "NOT_ABSENT" }); continue; }
-      const key = dayKeyFromYmd(ymd);
-      await db.schedule.updateMany({ where: { companyId, employeeId, date: key }, data: { status: "OFF", notes: "Day off (month closing)" } });
-      await recalculateAttendanceDay({ employeeId, date: key, timeZone });
-      results.push({ date: ymd, ok: true });
-    }
-  } else {
-    const legacy = { tenantId: companyId, userId: actor.userId, role: actor.role, email: actor.email };
-    for (const ymd of unique) {
-      if (!absentYmds.has(ymd)) { results.push({ date: ymd, ok: false, error: "NOT_ABSENT" }); continue; }
-      const created = await createLeaveRequest({ companyId, employeeId, leaveTypeId: how.leaveTypeId, startYmd: ymd, endYmd: ymd, reason: "Absence settled at month closing", requestedById: actor.userId, allowMissingDocument: true });
-      if (!created.ok) { results.push({ date: ymd, ok: false, error: created.code }); continue; }
-      const approved = await approveLeaveRequest(legacy, created.request.id);
-      if (!approved.ok) {
-        // Leave the request for the website rather than a half-done day.
-        await db.leaveRequest.updateMany({ where: { id: created.request.id, status: "PENDING" }, data: { status: "CANCELLED" } });
-        results.push({ date: ymd, ok: false, error: approved.error.includes("balance") ? "INSUFFICIENT_LEAVE_BALANCE" : "OUT_OF_SCOPE" });
-        continue;
-      }
-      results.push({ date: ymd, ok: true });
-    }
+  for (const ymd of unique) {
+    const error = periods.get(ymd)!.closed ? "PERIOD_CLOSED" as const : await settleDay(ymd);
+    results.push(error ? { date: ymd, ok: false, error } : { date: ymd, ok: true });
   }
-  await logTenantEvent({ companyId, actorId: actor.userId, actorEmail: actor.email, action: "ATTENDANCE_ABSENCE_SETTLED", entityType: "Employee", entityId: employeeId, reason: `Month closing: ${how.mode} for ${results.filter((r) => r.ok).length} day(s)` });
+
+  async function settleDay(ymd: string): Promise<AbsenceError | null> {
+    const date = dayKeyFromYmd(ymd);
+    const day = { companyId_employeeId_date: { companyId, employeeId, date } };
+    const absent = { companyId, employeeId, date, status: "ABSENT" as const };
+
+    if (how.mode === "UNDO_DAY_OFF") {
+      const back = await db.schedule.findFirst({ where: { companyId, employeeId, date, status: "OFF", notes: REST_NOTE }, select: { id: true, shiftPolicyId: true } });
+      if (!back) return "NOT_ABSENT";
+      if (back.shiftPolicyId) await db.schedule.update({ where: { id: back.id }, data: { status: "ABSENT", notes: null } });
+      else await db.schedule.delete({ where: { id: back.id } });
+      await db.attendanceDay.updateMany({ where: { companyId, employeeId, date, status: "OFF" }, data: { status: "ABSENT", exceptionFlags: JSON.stringify(["ABSENT"]) } });
+      return null;
+    }
+    if (how.mode === "EXCUSED" || how.mode === "UNEXCUSED") {
+      const { count } = await db.attendanceDay.updateMany({ where: absent, data: { absenceKind: how.mode } });
+      return count === 1 ? null : "NOT_ABSENT";
+    }
+    if (how.mode === "DAY_OFF") {
+      return db.$transaction(async (tx) => {
+        // One at a time per employee, so two managers cannot both take the last rest day.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`rest:${employeeId}`}))`;
+        if (!(await tx.attendanceDay.findFirst({ where: absent, select: { id: true } }))) return "NOT_ABSENT" as const;
+        if ((await loadRestAllowance(companyId, employeeId, periods.get(ymd)!, tx)).left < 1) return "NO_REST_LEFT" as const;
+        await tx.schedule.upsert({ where: day, update: { status: "OFF", notes: REST_NOTE }, create: { companyId, employeeId, branchId: e!.branchId, date, status: "OFF", notes: REST_NOTE } });
+        await tx.attendanceDay.updateMany({ where: absent, data: { status: "OFF", exceptionFlags: null, absenceKind: null } });
+        return null;
+      }, { timeout: 15_000 });
+    }
+    if (how.mode === "LEAVE") {
+      if (!(await db.attendanceDay.findFirst({ where: absent, select: { id: true } }))) return "NOT_ABSENT";
+      const created = await createLeaveRequest({ companyId, employeeId, leaveTypeId: how.leaveTypeId, startYmd: ymd, endYmd: ymd, reason: "Absence settled at month closing", requestedById: actor.userId, allowMissingDocument: true });
+      if (!created.ok) return created.code === "INSUFFICIENT_LEAVE_BALANCE" ? "INSUFFICIENT_LEAVE_BALANCE" : "NOT_ABSENT";
+      const approved = await approveLeaveRequest({ tenantId: companyId, userId: actor.userId, role: actor.role, email: actor.email }, created.request.id);
+      if (approved.ok) return null;
+      // Leave the request for the website rather than a half-done day.
+      await db.leaveRequest.updateMany({ where: { id: created.request.id, status: "PENDING" }, data: { status: "CANCELLED" } });
+      return approved.error.includes("balance") ? "INSUFFICIENT_LEAVE_BALANCE" : "OUT_OF_SCOPE";
+    }
+
+    const clockIn = zonedDateTime(ymd, how.clockIn, timeZone);
+    // Out at or before in: the next morning.
+    const clockOut = zonedDateTime(how.clockOut <= how.clockIn ? addDaysYmd(ymd, 1) : ymd, how.clockOut, timeZone);
+    if (clockOut > new Date()) return "TIME_IN_FUTURE";
+    const settings = await db.companySettings.findUnique({ where: { companyId }, select: { maxShiftMinutes: true } });
+    if (clockOut.getTime() - clockIn.getTime() > (settings?.maxShiftMinutes ?? 960) * 60_000) return "TOO_LONG";
+    const reason = how.reason.trim().slice(0, 300);
+    const error = await db.$transaction(async (tx) => {
+      // The absence is claimed first, so two managers cannot both record the day.
+      const claimed = await tx.attendanceDay.updateMany({ where: absent, data: { status: "PENDING_APPROVAL" } });
+      if (claimed.count !== 1) return "NOT_ABSENT" as const;
+      if (await tx.punch.findFirst({ where: { companyId, employeeId, status: { not: "REJECTED" }, timestamp: { gte: clockIn, lte: clockOut } }, select: { id: true } })) throw new Error("HAS_PUNCHES");
+      const schedule = await tx.schedule.findUnique({ where: day, select: { id: true, branchId: true } });
+      if (schedule) await tx.schedule.update({ where: { id: schedule.id }, data: { status: "SCHEDULED" } });
+      let missionId: string | null = null;
+      if (how.mode === "PRESENT" && how.mission) {
+        const covered = await tx.missionRequest.findFirst({ where: { companyId, employeeId, status: "APPROVED", date: { lte: date }, OR: [{ endDate: null, date }, { endDate: { gte: date } }] }, select: { id: true } });
+        missionId = covered?.id ?? (await tx.missionRequest.create({ data: { companyId, employeeId, date, reason, status: "APPROVED", requestedById: actor.userId, decidedById: actor.userId, decidedAt: new Date() }, select: { id: true } })).id;
+      }
+      await tx.punch.createMany({ data: ([["CLOCK_IN", clockIn], ["CLOCK_OUT", clockOut]] as const).map(([type, timestamp]) => ({
+        companyId, employeeId, branchId: schedule?.branchId ?? e!.branchId, scheduleId: schedule?.id ?? null, type, timestamp, insideGeofence: true, source: "MANAGER" as const, status: "ACCEPTED" as const,
+        missionId, recordedById: actor.userId, deviceInfo: JSON.stringify({ platform: "MANAGER", recordedById: actor.userId, reason }), userAgent: "closing",
+      })) });
+      return null;
+    }).catch((failure: Error) => { if (failure.message === "HAS_PUNCHES") return "HAS_PUNCHES" as const; throw failure; });
+    if (!error) await recalculateAttendanceDay({ employeeId, date, timeZone });
+    return error;
+  }
+
+  const done = results.filter((r) => r.ok).map((r) => r.date);
+  if (done.length) {
+    await logTenantEvent({
+      companyId, actorId: actor.userId, actorEmail: actor.email, action: "ATTENDANCE_ABSENCE_SETTLED", entityType: "Employee", entityId: employeeId,
+      reason: how.mode === "PRESENT" ? how.reason.trim().slice(0, 300) : `${how.mode}: ${done.length} day(s)`,
+      afterData: { ...how, dates: done },
+    });
+  }
   return { ok: true as const, results };
 }

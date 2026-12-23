@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { updateDeviceLockAction, updatePayrollCloseDayAction, updateWorkPayRulesAction } from "./actions";
+import { updateAbsenceRulesAction, updateDeviceLockAction, updatePayrollCloseDayAction, updateWorkPayRulesAction } from "./actions";
 
 export interface PayRulesValues {
   overtimeEnabled: boolean;
@@ -108,6 +108,33 @@ export function CloseDayForm({ day }: { day: number }) {
       </div>
       <Button type="submit" size="sm" disabled={pending}>{t("deviceLockSave")}</Button>
       {state.ok && <p role="status" className="text-xs font-medium text-brand-success">{t("payRulesSaved")}</p>}
+    </form>
+  );
+}
+
+export function AbsenceRulesForm({ on, restDaysPerWeek }: { on: boolean; restDaysPerWeek: number }) {
+  const t = useTranslations("workRules");
+  const [auto, setAuto] = useState(on);
+  const [state, action, pending] = useActionState(updateAbsenceRulesAction, { ok: false });
+  return (
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="autoAbsence" value={auto ? "true" : "false"} />
+      <label className="flex items-center justify-between gap-3 text-sm">
+        <span><span className="block font-medium text-foreground">{t("autoAbsence")}</span><span className="block text-xs text-muted-foreground">{t("autoAbsenceHint")}</span></span>
+        <Switch checked={auto} onCheckedChange={setAuto} aria-label={t("autoAbsence")} />
+      </label>
+      <div>
+        <Label htmlFor="restDaysPerWeek">{t("restDaysPerWeek")}</Label>
+        <select key={restDaysPerWeek} id="restDaysPerWeek" name="restDaysPerWeek" defaultValue={restDaysPerWeek} className="mt-1 block h-10 min-w-[14rem] rounded-md border border-input bg-card px-3 text-sm">
+          <option value={1}>{t("restDays1")}</option>
+          <option value={2}>{t("restDays2")}</option>
+        </select>
+        <p className="mt-1 text-xs text-muted-foreground">{t("restDaysPerWeekHint")}</p>
+      </div>
+      <div className="flex items-center gap-3">
+        <Button type="submit" size="sm" disabled={pending}>{t("deviceLockSave")}</Button>
+        {state.ok && <p role="status" className="text-xs font-medium text-brand-success">{t("payRulesSaved")}</p>}
+      </div>
     </form>
   );
 }

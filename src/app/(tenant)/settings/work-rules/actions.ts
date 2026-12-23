@@ -210,6 +210,20 @@ export async function updatePayrollCloseDayAction(_prev: WorkRulesActionState, f
   return { ok: true };
 }
 
+/** Whether absences are recorded by themselves, and the weekly rest of staff with no fixed day. */
+export async function updateAbsenceRulesAction(_prev: WorkRulesActionState, formData: FormData): Promise<WorkRulesActionState> {
+  const s = await requireSettingsManager();
+  const restDaysPerWeek = Number(formData.get("restDaysPerWeek"));
+  if (![1, 2].includes(restDaysPerWeek)) return { ok: false, errorCode: "INVALID_RULES" };
+  const before = await db.companySettings.findUnique({ where: { companyId: s.tenantId }, select: { autoAbsenceFrom: true, restDaysPerWeek: true } });
+  // Turned on again: from today, never back over the days it was off.
+  const autoAbsenceFrom = formData.get("autoAbsence") === "true" ? before?.autoAbsenceFrom ?? new Date() : null;
+  await db.companySettings.upsert({ where: { companyId: s.tenantId }, update: { autoAbsenceFrom, restDaysPerWeek }, create: { companyId: s.tenantId, autoAbsenceFrom, restDaysPerWeek } });
+  await logTenantEvent({ companyId: s.tenantId, actorId: s.sub, actorEmail: s.email, action: "ABSENCE_RULES_UPDATED", entityType: "CompanySettings", beforeData: before, afterData: { autoAbsenceFrom, restDaysPerWeek } });
+  revalidatePath("/settings/work-rules");
+  return { ok: true };
+}
+
 /** One phone per employee: off, on, or on with the website closed for clocking in. */
 export async function updateDeviceLockAction(_prev: WorkRulesActionState, formData: FormData): Promise<WorkRulesActionState> {
   const s = await requireSettingsManager();

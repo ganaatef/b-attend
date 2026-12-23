@@ -1243,5 +1243,82 @@
         "type": "int"
       }
     }
-  }
+  },
+  "absenceWhat": "{count, plural, one{اليوم ده كان إيه؟} two{اليومين دول كانوا إيه؟} few{الـ{count} أيام دول كانوا إيه؟} other{الـ{count} يوم دول كانوا إيه؟}}",
+  "@absenceWhat": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "absenceDecide": "{count, plural, one{حدّد اليوم ده كان إيه} two{حدّد اليومين كانوا إيه} few{حدّد الـ{count} أيام كانوا إيه} other{حدّد الـ{count} يوم كانوا إيه}}",
+  "@absenceDecide": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "absenceRest": "راحة أسبوعية",
+  "absenceRestLeft": "راحة أسبوعية (باقي {left})",
+  "@absenceRestLeft": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "absenceRestHint": "مش هيتخصم.",
+  "absenceNoRestLeft": "راحات الشهر خلصت.",
+  "absenceLeave": "إجازة من رصيده",
+  "absenceLeaveHint": "من رصيد الإجازات، مش من المرتب.",
+  "absenceExcused": "غياب بإذن",
+  "absenceExcusedHint": "اليوم بيتخصم، من غير جزاء.",
+  "absenceUnexcused": "غياب بدون إذن",
+  "absenceUnexcusedHint": "اليوم بيتخصم، ومعاه جزاء اللائحة لو موجود.",
+  "absencePresent": "كان حاضر",
+  "absencePresentHint": "لو التليفون أو النت كان فيه مشكلة.",
+  "absenceMission": "مأمورية",
+  "absenceMissionHint": "كان في شغل برا المكان.",
+  "absenceRestSummary": "راحته الأسبوعية: أخد {used} من {limit} الشهر ده، وباقي {left}.",
+  "@absenceRestSummary": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      },
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "absenceFixedSummary": "راحته أيام ثابتة: {limit} الشهر ده، محسوبين لوحدهم. باقي {left} تقدر تحوّلهم.",
+  "@absenceFixedSummary": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      },
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "absenceRestGiven": "أيام اتحوّلت راحة",
+  "absenceUndo": "رجّعها غياب",
+  "absenceCameAt": "حضر الساعة",
+  "absenceLeftAt": "مشي الساعة",
+  "absenceReason": "السبب",
+  "absenceMissionReason": "المأمورية كانت إيه وفين",
+  "absenceReasonRequired": "اكتب السبب.",
+  "absenceSave": "احفظ",
+  "absenceErrClosed": "مرتبات الشهر ده اتعتمدت، فمينفعش يتغيّر.",
+  "absenceErrNoRest": "راحات الشهر خلصت، والباقي فضل غياب.",
+  "absenceErrBalance": "رصيد الإجازات مش كفاية.",
+  "absenceErrFuture": "ميعاد الانصراف لسه ما جاش.",
+  "absenceErrTooLong": "المدة أطول من أطول وردية في الشركة.",
+  "absenceErrHasPunches": "فيه تسجيل حضور تاني في نفس الوقت.",
+  "absenceErrChanged": "فيه يوم اتغيّر أو ما ينفعش يتحوّل."
 }

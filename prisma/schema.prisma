@@ -849,6 +849,11 @@ model CompanySettings {
   defaultOvertimeThresholdMinutes Int                   @default(480)
   /// Longest shift the company allows: caps a daily target, an unscheduled clock-in and a forgotten clock-out.
   maxShiftMinutes                 Int                   @default(960)
+  /// Absences are recorded by themselves for days after this one. null = off.
+  autoAbsenceFrom                 DateTime?             @default(now())
+  absenceCheckedAt                DateTime?
+  /// Weekly rest days of staff with no fixed day off: a month has this many per Friday in it.
+  restDaysPerWeek                 Int                   @default(1)
   enableMobileClock               Boolean               @default(true)
   /// Employees see their own approved payslips in the staff app.
   showPayslipsToEmployees         Boolean               @default(false)
@@ -1014,6 +1019,8 @@ model Employee {
   /// May clock in at any company branch (checked against the nearest branch's
   /// geofence), like managers. Set by HR, e.g. for area supervisors.
   canClockAtAnyBranch   Boolean        @default(false)
+  /// Does not clock in (e.g. an owner on the staff list): never recorded absent.
+  attendanceExempt      Boolean        @default(false)
   onboardingStatus      String         @default("PENDING")
   offboardingStatus     String         @default("NONE")
   createdAt             DateTime       @default(now())
@@ -1274,6 +1281,8 @@ model AttendanceDay {
   requiresApproval  Boolean             @default(false)
   finalized         Boolean             @default(false)
   payrollLocked     Boolean             @default(false)
+  /// ABSENT days a manager looked at: EXCUSED (with permission) or UNEXCUSED. null = not yet.
+  absenceKind       String?
   notes             String?
   createdAt         DateTime            @default(now())
   updatedAt         DateTime            @updatedAt
