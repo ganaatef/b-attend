@@ -149,7 +149,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get stageVerifying => 'جارٍ التحقق من الجهاز…';
 
   @override
-  String get stageSending => 'بنسجّل…';
+  String get stageSending => 'جارٍ التسجيل…';
 
   @override
   String get locServiceOff =>
@@ -597,7 +597,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get outsideWorkAreaBody =>
-      'لا توجد لك مأمورية معتمدة اليوم. لو كنت تعمل خارج الفرع بتكليف، اطلب مأمورية ليوافق عليها مديرك.';
+      'لا توجد لك مأمورية معتمدة اليوم. إذا كنت تعمل خارج الفرع بتكليف، اطلب مأمورية ليوافق عليها مديرك.';
 
   @override
   String get resultOnMission => 'سُجّلت ضمن مأموريتك المعتمدة.';
@@ -621,11 +621,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errNoScheduleHoliday =>
-      'اليوم عطلة رسمية، وتسجيل الحضور فيه غير متاح لك. لو مطلوب منك العمل، اطلب من مديرك إضافة وردية.';
+      'اليوم عطلة رسمية، وتسجيل الحضور فيه غير متاح لك. إذا طُلب منك العمل، اطلب من مديرك إضافة وردية.';
 
   @override
   String get errNoScheduleDayOff =>
-      'اليوم يوم راحتك، وتسجيل الحضور فيه غير متاح لك. لو مطلوب منك العمل، اطلب من مديرك إضافة وردية.';
+      'اليوم يوم راحتك، وتسجيل الحضور فيه غير متاح لك. إذا طُلب منك العمل، اطلب من مديرك إضافة وردية.';
 
   @override
   String get nowLabel => 'الآن';
@@ -647,13 +647,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get geofenceUnknown => 'يُتحقَّق من موقعك عند التسجيل';
 
   @override
-  String get loginUsePhone => 'الدخول برقم الموبايل';
+  String get loginUsePhone => 'الدخول برقم الهاتف';
 
   @override
-  String get loginUsePassword => 'استخدم الإيميل وكلمة السر بدلًا من كده';
+  String get loginUsePassword => 'استخدام البريد الإلكتروني وكلمة المرور';
 
   @override
-  String get loginPhoneNumber => 'رقم الموبايل';
+  String get loginPhoneNumber => 'رقم الهاتف';
 
   @override
   String get loginSendCode => 'إرسال كود التحقق';
@@ -662,7 +662,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get loginCode => 'كود التحقق';
 
   @override
-  String get loginCodeInstructions => 'اكتب الكود اللي اتبعت على رقم موبايلك.';
+  String get loginCodeInstructions => 'اكتب الكود المرسل إلى رقم هاتفك.';
 
   @override
   String get loginVerifyCode => 'تأكيد الكود';
@@ -672,76 +672,77 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String loginResendAfter(int seconds) {
-    return 'إرسال تاني بعد $seconds ثانية';
+    return 'يمكنك إعادة الإرسال بعد $seconds ثانية';
   }
 
   @override
-  String get loginChangeNumber => 'تغيير رقم الموبايل';
+  String get loginChangeNumber => 'تغيير رقم الهاتف';
 
   @override
-  String get loginChooseWorkspace => 'اختار جهة العمل';
+  String get loginChooseWorkspace => 'اختر جهة العمل';
 
   @override
   String get errPhoneUnavailable =>
-      'الدخول بالموبايل مش متاح دلوقتي. استخدم الإيميل وكلمة السر.';
+      'الدخول برقم الهاتف غير متاح حاليًا. استخدم البريد الإلكتروني وكلمة المرور.';
 
   @override
   String get errPhoneInvalid =>
-      'اكتب رقم موبايل صحيح. برّه مصر اكتبه بكود الدولة، زي ‎+966.';
+      'اكتب رقم هاتف صحيحًا. خارج مصر، اكتبه بكود الدولة، مثل ‎+966.';
 
   @override
-  String get errPhoneWait => 'استنى شوية قبل ما تطلب كود جديد.';
+  String get errPhoneWait => 'انتظر قليلًا قبل طلب كود جديد.';
 
   @override
   String get errPhoneCodeInvalid =>
       'اكتب كود التحقق الصحيح المكوّن من 6 أرقام.';
 
   @override
-  String get errPhoneExpired => 'الكود أو جلسة الدخول انتهت. اطلب كود جديد.';
+  String get errPhoneExpired =>
+      'انتهت صلاحية الكود أو جلسة الدخول. اطلب كودًا جديدًا.';
 
   @override
   String get homeConfirmedPunch => 'آخر تسجيل مؤكد';
 
   @override
-  String get homeNoConfirmedPunch => 'مفيش تسجيل حضور مؤكد ظاهر';
+  String get homeNoConfirmedPunch => 'لا يوجد تسجيل حضور مؤكد';
 
   @override
-  String get homeAttemptRejected => 'آخر محاولة اترفضت';
+  String get homeAttemptRejected => 'رُفضت آخر محاولة';
 
   @override
-  String get homeAttemptReview => 'آخر محاولة تحت المراجعة';
+  String get homeAttemptReview => 'آخر محاولة قيد المراجعة';
 
   @override
-  String get homeAttemptUnconfirmed => 'آخر محاولة مش مؤكدة';
+  String get homeAttemptUnconfirmed => 'آخر محاولة غير مؤكدة';
 
   @override
-  String get loginPilotUseEmail => 'الدخول بالإيميل والباسورد';
+  String get loginPilotUseEmail => 'الدخول بالبريد الإلكتروني وكلمة المرور';
 
   @override
-  String get loginPilotUseMobile => 'الدخول بالموبايل والباسورد';
+  String get loginPilotUseMobile => 'الدخول برقم الهاتف وكلمة المرور';
 
   @override
   String get loginPilotFirstSignIn =>
-      'ده أول دخول. غيّر الباسورد المؤقت قبل ما تكمّل.';
+      'هذا أول دخول لك. غيّر كلمة المرور المؤقتة قبل المتابعة.';
 
   @override
-  String get loginPilotNewPassword => 'الباسورد الجديد';
+  String get loginPilotNewPassword => 'كلمة المرور الجديدة';
 
   @override
   String get loginPilotPasswordRequirements =>
-      'اختار 6 خانات على الأقل، فيها حرف ورقم من 0 لـ9.';
+      '6 خانات على الأقل، تتضمن حرفًا ورقمًا من 0 إلى 9.';
 
   @override
   String get loginPilotPasswordExpired =>
-      'الباسورد المؤقت انتهت صلاحيته. اطلب واحد جديد من صاحب الشركة.';
+      'انتهت صلاحية كلمة المرور المؤقتة. اطلب كلمة جديدة من صاحب الشركة.';
 
   @override
   String get loginPilotMobileSubtitle =>
-      'ادخل برقم الموبايل والباسورد اللي استلمته من شركتك.';
+      'ادخل برقم الهاتف وكلمة المرور التي استلمتها من شركتك.';
 
   @override
   String get loginPilotInvalidCredentials =>
-      'رقم الموبايل أو كلمة المرور مش صحيحة.';
+      'رقم الهاتف أو كلمة المرور غير صحيحة.';
 
   @override
   String get navAttendance => 'حضوري';
@@ -759,10 +760,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get monthSummaryTitle => 'ملخص الشهر';
 
   @override
-  String get prevMonth => 'الشهر اللي فات';
+  String get prevMonth => 'الشهر السابق';
 
   @override
-  String get nextMonth => 'الشهر اللي بعده';
+  String get nextMonth => 'الشهر التالي';
 
   @override
   String get statDaysWorked => 'أيام الحضور';
@@ -774,7 +775,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get statAbsent => 'غياب';
 
   @override
-  String get statHours => 'ساعات الشغل';
+  String get statHours => 'ساعات العمل';
 
   @override
   String get statOvertime => 'إضافي';
@@ -804,19 +805,19 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get daysTitle => 'يوم بيوم';
+  String get daysTitle => 'تفاصيل الأيام';
 
   @override
-  String get noDaysThisMonth => 'لسه مفيش حضور متسجل في الشهر ده.';
+  String get noDaysThisMonth => 'لا يوجد حضور مسجّل في هذا الشهر.';
 
   @override
-  String get pendingReview => 'تحت المراجعة';
+  String get pendingReview => 'قيد المراجعة';
 
   @override
   String get recentPunchesButton => 'آخر البصمات';
 
   @override
-  String get dayOn_ON_TIME => 'في الميعاد';
+  String get dayOn_ON_TIME => 'في الموعد';
 
   @override
   String get dayOn_LATE => 'متأخر';
@@ -852,22 +853,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get dayOn_LEAVE => 'إجازة';
 
   @override
-  String get dayOn_REST_DAY_WORK => 'شغل يوم الراحة';
+  String get dayOn_REST_DAY_WORK => 'عمل في يوم راحة';
 
   @override
   String get dayOn_HOLIDAY => 'عطلة رسمية';
 
   @override
-  String get dayOn_HOLIDAY_WORK => 'شغل يوم العطلة';
+  String get dayOn_HOLIDAY_WORK => 'عمل في عطلة رسمية';
 
   @override
   String get scheduleTitle => 'جدول الورديات';
 
   @override
-  String get noShiftsThisMonth => 'مفيش ورديات متسجلة في الشهر ده.';
+  String get noShiftsThisMonth => 'لا توجد ورديات مسجّلة في هذا الشهر.';
 
   @override
-  String get today => 'النهارده';
+  String get today => 'اليوم';
 
   @override
   String get shiftOff => 'راحة';
@@ -900,13 +901,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profileStartDate => 'تاريخ التعيين';
 
   @override
-  String get profilePhone => 'الموبايل';
+  String get profilePhone => 'رقم الهاتف';
 
   @override
   String get profileEmail => 'البريد الإلكتروني';
 
   @override
-  String get profileWorkInfo => 'بيانات الشغل';
+  String get profileWorkInfo => 'بيانات العمل';
 
   @override
   String get profileContact => 'بيانات التواصل';
@@ -915,7 +916,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profileSettings => 'الإعدادات';
 
   @override
-  String get profileDataHint => 'لو فيه بيان غلط كلّم الموارد البشرية.';
+  String get profileDataHint =>
+      'إذا وجدت بيانًا غير صحيح، تواصل مع الموارد البشرية.';
 
   @override
   String get changePassword => 'تغيير كلمة المرور';
@@ -930,11 +932,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get confirmNewPassword => 'تأكيد كلمة المرور الجديدة';
 
   @override
-  String get passwordsDoNotMatch => 'كلمتين المرور مش متطابقين.';
+  String get passwordsDoNotMatch => 'كلمتا المرور غير متطابقتين.';
 
   @override
   String passwordRuleHint(int min) {
-    return '$min حروف على الأقل وفيها حرف ورقم.';
+    return '$min أحرف على الأقل، تتضمن حرفًا ورقمًا.';
   }
 
   @override
@@ -947,17 +949,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get language => 'اللغة';
 
   @override
-  String get errInvalidCurrentPassword => 'كلمة المرور الحالية غلط.';
+  String get errInvalidCurrentPassword => 'كلمة المرور الحالية غير صحيحة.';
 
   @override
-  String get errAccountLocked => 'محاولات غلط كتير. جرّب تاني بعد ربع ساعة.';
+  String get errAccountLocked =>
+      'عدد المحاولات الخاطئة كبير. حاول مرة أخرى بعد ربع ساعة.';
 
   @override
-  String get faceCheckRequiredTitle => 'شركتك طالبة التحقق بالوجه';
+  String get faceCheckRequiredTitle => 'شركتك تشترط التحقق بالوجه';
 
   @override
   String get faceCheckRequiredBody =>
-      'شركتك مفعّلة التحقق بالوجه وقت البصمة، والنسخة دي من التطبيق لسه ما بتدعموش، فالبصمة ممكن تتقفل. كلّم الموارد البشرية.';
+      'فعّلت شركتك التحقق بالوجه عند التسجيل، وهذه النسخة من التطبيق لا تدعمه بعد، لذلك قد يتوقف تسجيل حضورك. تواصل مع الموارد البشرية.';
 
   @override
   String get myRecords => 'ملفاتي';
@@ -972,31 +975,31 @@ class AppLocalizationsAr extends AppLocalizations {
   String get assetsTitle => 'العهد';
 
   @override
-  String get payslipsTitle => 'قسيمة المرتب';
+  String get payslipsTitle => 'قسيمة الراتب';
 
   @override
   String get updatesTitle => 'التنبيهات';
 
   @override
-  String get noWarnings => 'مفيش إنذارات. استمر كده!';
+  String get noWarnings => 'لا توجد إنذارات. سجلك ممتاز.';
 
   @override
-  String get noTraining => 'مفيش تدريبات متسجلة ليك.';
+  String get noTraining => 'لا توجد برامج تدريب مسجّلة لك.';
 
   @override
-  String get noAssets => 'مفيش عهد متسجلة عليك.';
+  String get noAssets => 'لا توجد عهد مسجّلة عليك.';
 
   @override
-  String get noPayslips => 'لسه مفيش قسايم مرتب معتمدة.';
+  String get noPayslips => 'لا توجد قسائم راتب معتمدة بعد.';
 
   @override
-  String get noUpdates => 'مفيش جديد في آخر 30 يوم.';
+  String get noUpdates => 'لا جديد في آخر 30 يومًا.';
 
   @override
-  String get featureNotInPlan => 'الخدمة دي مش ضمن باقة شركتك.';
+  String get featureNotInPlan => 'هذه الخدمة غير متاحة في باقة شركتك.';
 
   @override
-  String get payslipsDisabled => 'شركتك ما فعّلتش عرض المرتب في التطبيق.';
+  String get payslipsDisabled => 'لم تفعّل شركتك عرض الراتب في التطبيق.';
 
   @override
   String get acknowledge => 'اطّلعت عليه';
@@ -1050,7 +1053,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get training_ASSIGNED => 'مطلوب';
 
   @override
-  String get training_IN_PROGRESS => 'جاري';
+  String get training_IN_PROGRESS => 'جارٍ';
 
   @override
   String get training_COMPLETED => 'مكتمل';
@@ -1060,7 +1063,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String dueOn(String date) {
-    return 'آخر ميعاد $date';
+    return 'آخر موعد $date';
   }
 
   @override
@@ -1074,10 +1077,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get asset_ASSIGNED => 'معاك';
+  String get asset_ASSIGNED => 'في عهدتك';
 
   @override
-  String get asset_RETURNED => 'اترجعت';
+  String get asset_RETURNED => 'أُعيدت';
 
   @override
   String get asset_LOST => 'مفقودة';
@@ -1087,22 +1090,22 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String receivedOn(String date) {
-    return 'استلمتها $date';
+    return 'استُلمت $date';
   }
 
   @override
   String returnedOn(String date) {
-    return 'رجّعتها $date';
+    return 'أُعيدت $date';
   }
 
   @override
-  String get netSalary => 'صافي المرتب';
+  String get netSalary => 'صافي الراتب';
 
   @override
-  String get baseSalary => 'المرتب الأساسي';
+  String get baseSalary => 'الراتب الأساسي';
 
   @override
-  String get overtimePay => 'الإضافي';
+  String get overtimePay => 'الوقت الإضافي';
 
   @override
   String get otherAdditions => 'إضافات أخرى';
@@ -1131,22 +1134,22 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get update_LEAVE_APPROVED => 'إجازتك اتقبلت';
+  String get update_LEAVE_APPROVED => 'تمت الموافقة على إجازتك';
 
   @override
-  String get update_LEAVE_REJECTED => 'إجازتك اترفضت';
+  String get update_LEAVE_REJECTED => 'لم تتم الموافقة على إجازتك';
 
   @override
-  String get update_MISSION_APPROVED => 'المأمورية اتقبلت';
+  String get update_MISSION_APPROVED => 'تمت الموافقة على المأمورية';
 
   @override
-  String get update_MISSION_REJECTED => 'المأمورية اترفضت';
+  String get update_MISSION_REJECTED => 'لم تتم الموافقة على المأمورية';
 
   @override
-  String get update_ADVANCE_APPROVED => 'السلفة اتقبلت';
+  String get update_ADVANCE_APPROVED => 'تمت الموافقة على السلفة';
 
   @override
-  String get update_ADVANCE_REJECTED => 'السلفة اترفضت';
+  String get update_ADVANCE_REJECTED => 'لم تتم الموافقة على السلفة';
 
   @override
   String get update_WARNING => 'إنذار جديد';
@@ -1158,13 +1161,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get update_ASSET => 'استلمت عهدة جديدة';
 
   @override
-  String get update_OTHER => 'طلبك اتحدّث';
+  String get update_OTHER => 'تحديث على طلبك';
 
   @override
-  String get update_OVERTIME_APPROVED => 'الإضافي اتقبل';
+  String get update_OVERTIME_APPROVED => 'تم اعتماد الوقت الإضافي';
 
   @override
-  String get update_OVERTIME_REJECTED => 'الإضافي اترفض';
+  String get update_OVERTIME_REJECTED => 'لم يُعتمد الوقت الإضافي';
 
   @override
   String get navMyRequests => 'طلباتي';
@@ -1173,7 +1176,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get navMore => 'المزيد';
 
   @override
-  String get monthTitle => 'تابع شهرك';
+  String get monthTitle => 'ملخص الشهر الحالي';
 
   @override
   String get monthAttendance => 'حضور';
@@ -1191,10 +1194,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get monthOvertime => 'وقت إضافي';
 
   @override
-  String get monthRestDays => 'يوم راحة';
+  String get monthRestDays => 'أيام راحة';
 
   @override
-  String get monthExtraDays => 'شغل يوم راحة';
+  String get monthExtraDays => 'عمل في أيام راحة';
 
   @override
   String get monthPermissions => 'أذونات';
@@ -1216,7 +1219,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String monthExpectedPay(String amount) {
-    return 'المرتب المتوقع لحد النهارده: $amount';
+    return 'الراتب المتوقع حتى اليوم: $amount';
   }
 
   @override
@@ -1226,31 +1229,31 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String monthPendingOvertime(int minutes) {
-    return '$minutes دقيقة مستنية موافقة';
+    return '$minutes دقيقة في انتظار الموافقة';
   }
 
   @override
   String monthApprovedOvertime(int minutes) {
-    return '$minutes دقيقة اتعتمدت';
+    return '$minutes دقيقة معتمدة';
   }
 
   @override
   String monthLateDays(int count) {
-    return 'متأخر $count يوم';
+    return 'أيام التأخير: $count';
   }
 
   @override
-  String get monthNothing => 'مفيش حاجة متسجّلة الشهر ده.';
+  String get monthNothing => 'لا توجد بيانات مسجّلة هذا الشهر.';
 
   @override
-  String get monthMoneyHidden => 'شركتك بتظهر المبالغ في قسيمة المرتب بس.';
+  String get monthMoneyHidden => 'تعرض شركتك المبالغ في قسيمة الراتب فقط.';
 
   @override
-  String get penaltyWarning => 'إنذار (من غير خصم)';
+  String get penaltyWarning => 'إنذار (دون خصم)';
 
   @override
   String penaltyTime(int n) {
-    return 'المرة رقم $n الشهر ده';
+    return 'المرة رقم $n هذا الشهر';
   }
 
   @override
@@ -1268,35 +1271,35 @@ class AppLocalizationsAr extends AppLocalizations {
   String get trigger_ABSENT => 'غياب';
 
   @override
-  String get trigger_MISSING_CLOCK_OUT => 'نسيان بصمة الانصراف';
+  String get trigger_MISSING_CLOCK_OUT => 'عدم تسجيل الانصراف';
 
   @override
   String get trigger_WARNING => 'إنذار من الموارد البشرية';
 
   @override
-  String get overtimeTab => 'إضافي';
+  String get overtimeTab => 'وقت إضافي';
 
   @override
-  String get overtimeOff => 'شركتك مش شغّالة بطلبات الإضافي.';
+  String get overtimeOff => 'طلبات الوقت الإضافي غير مفعّلة في شركتك.';
 
   @override
   String get overtimeAuto =>
-      'طلبات الإضافي بتتفتح لوحدها بعد بصمة الانصراف. تقدر تتابعها هنا.';
+      'تُنشأ طلبات الوقت الإضافي تلقائيًا بعد تسجيل الانصراف، ويمكنك متابعتها هنا.';
 
   @override
-  String get overtimeCanAsk => 'أيام تقدر تطلب عليها';
+  String get overtimeCanAsk => 'أيام يمكنك تقديم طلب عنها';
 
   @override
-  String get overtimeNoDays => 'مفيش إضافي تطلبه في آخر 14 يوم.';
+  String get overtimeNoDays => 'لا يوجد وقت إضافي يمكن طلبه في آخر 14 يومًا.';
 
   @override
-  String get overtimeAsk => 'اطلب';
+  String get overtimeAsk => 'تقديم طلب';
 
   @override
-  String get overtimeReason => 'كنت بتعمل إيه في الوقت الإضافي؟';
+  String get overtimeReason => 'ما العمل الذي أنجزته في الوقت الإضافي؟';
 
   @override
-  String get overtimeSent => 'الطلب اتبعت لمديرك.';
+  String get overtimeSent => 'تم إرسال الطلب إلى مديرك.';
 
   @override
   String overtimeMinutes(int minutes) {
@@ -1304,43 +1307,43 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get overtimeMyRequests => 'طلبات الإضافي بتاعتي';
+  String get overtimeMyRequests => 'طلبات الوقت الإضافي';
 
   @override
-  String get overtimeWaitingManager => 'مستني مديرك';
+  String get overtimeWaitingManager => 'في انتظار موافقة المدير';
 
   @override
-  String get overtimeWaitingHr => 'المدير وافق، ومستني HR';
+  String get overtimeWaitingHr => 'وافق المدير، في انتظار الموارد البشرية';
 
   @override
   String overtimeApprovedMinutes(int minutes) {
-    return 'اتعتمد: $minutes دقيقة';
+    return 'المعتمد: $minutes دقيقة';
   }
 
   @override
-  String get overtimeRejected => 'اترفض';
+  String get overtimeRejected => 'لم يُعتمد';
 
   @override
-  String get swapsTab => 'تبديل';
+  String get swapsTab => 'تبديل الورديات';
 
   @override
-  String get swapsIncoming => 'مطلوبة منك';
+  String get swapsIncoming => 'طلبات واردة إليك';
 
   @override
-  String get swapsOutgoing => 'إنت طلبتها';
+  String get swapsOutgoing => 'طلبات أرسلتها';
 
   @override
   String get swapsNone =>
-      'مفيش تبديلات. افتح وردية جاية من الجدول واطلب من زميل.';
+      'لا توجد طلبات تبديل. افتح وردية قادمة من الجدول واطلب تبديلها مع زميل.';
 
   @override
   String swapCover(String name) {
-    return '$name هياخد ورديتك';
+    return 'سيعمل $name بدلًا منك';
   }
 
   @override
   String swapCoverIncoming(String name) {
-    return '$name طالب منك تاخد ورديته';
+    return 'يطلب $name أن تعمل بدلًا منه';
   }
 
   @override
@@ -1349,55 +1352,55 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get swapAccept => 'موافق';
+  String get swapAccept => 'موافقة';
 
   @override
-  String get swapDecline => 'مش موافق';
+  String get swapDecline => 'اعتذار';
 
   @override
   String get swapCancel => 'إلغاء الطلب';
 
   @override
-  String get swapStatus_PENDING_PEER => 'مستني الزميل';
+  String get swapStatus_PENDING_PEER => 'في انتظار رد الزميل';
 
   @override
-  String get swapStatus_PENDING_MANAGER => 'مستني المدير';
+  String get swapStatus_PENDING_MANAGER => 'في انتظار موافقة المدير';
 
   @override
-  String get swapStatus_APPROVED => 'اتوافق عليه';
+  String get swapStatus_APPROVED => 'تمت الموافقة';
 
   @override
-  String get swapStatus_REJECTED => 'المدير رفض';
+  String get swapStatus_REJECTED => 'لم يوافق المدير';
 
   @override
-  String get swapStatus_DECLINED => 'الزميل رفض';
+  String get swapStatus_DECLINED => 'اعتذر الزميل';
 
   @override
-  String get swapStatus_CANCELLED => 'اتلغى';
+  String get swapStatus_CANCELLED => 'ملغى';
 
   @override
   String get swapStatus_EXPIRED => 'انتهى';
 
   @override
-  String get swapAskTitle => 'تبديل الوردية دي';
+  String get swapAskTitle => 'تبديل هذه الوردية';
 
   @override
-  String get swapAskButton => 'بدّل مع زميل';
+  String get swapAskButton => 'طلب تبديل مع زميل';
 
   @override
-  String get swapFree => 'فاضي اليوم ده: ممكن ياخد ورديتك';
+  String get swapFree => 'متاح في هذا اليوم ويمكنه العمل بدلًا منك';
 
   @override
-  String get swapBusy => 'عنده ورديات: اختار واحدة للتبديل';
+  String get swapBusy => 'لديه ورديات: اختر واحدة للتبديل';
 
   @override
-  String get swapNoColleagues => 'مفيش زملاء في فرعك.';
+  String get swapNoColleagues => 'لا يوجد زملاء آخرون في فرعك.';
 
   @override
   String get swapReason => 'السبب (اختياري)';
 
   @override
-  String get swapSent => 'اتبعت. زميلك هيرد من التطبيق.';
+  String get swapSent => 'تم إرسال الطلب، وسيرد زميلك من التطبيق.';
 
   @override
   String get moreAttendance => 'حضوري';
@@ -1412,52 +1415,52 @@ class AppLocalizationsAr extends AppLocalizations {
   String get send => 'إرسال';
 
   @override
-  String get errOvertimeNoDay => 'مفيش إضافي متسجّل في اليوم ده.';
+  String get errOvertimeNoDay => 'لا يوجد وقت إضافي مسجّل في هذا اليوم.';
 
   @override
   String get errOvertimeBelowMinimum =>
-      'الإضافي أقل من الحد الأدنى بتاع الشركة.';
+      'الوقت الإضافي أقل من الحد الأدنى المعتمد في الشركة.';
 
   @override
-  String get errOvertimeDuplicate => 'إنت طلبت اليوم ده قبل كده.';
+  String get errOvertimeDuplicate => 'سبق أن قدّمت طلبًا عن هذا اليوم.';
 
   @override
-  String get errOvertimeReview => 'فيه بصمة في الوردية دي لسه بتتراجع.';
+  String get errOvertimeReview => 'توجد بصمة في هذه الوردية قيد المراجعة.';
 
   @override
-  String get errOvertimeOff => 'طلبات الإضافي مقفولة.';
+  String get errOvertimeOff => 'طلبات الوقت الإضافي غير مفعّلة.';
 
   @override
-  String get errSwapStarted => 'الوردية دي بدأت بالفعل.';
+  String get errSwapStarted => 'بدأت هذه الوردية بالفعل.';
 
   @override
-  String get errSwapBusy => 'الزميل ده شغّال اليوم ده بالفعل.';
+  String get errSwapBusy => 'الزميل لديه عمل في هذا اليوم.';
 
   @override
-  String get errSwapYouBusy => 'إنت شغّال في اليوم ده بالفعل.';
+  String get errSwapYouBusy => 'لديك عمل في هذا اليوم.';
 
   @override
-  String get errSwapAlreadyAsked => 'الوردية دي عليها طلب تبديل مفتوح.';
+  String get errSwapAlreadyAsked => 'يوجد طلب تبديل مفتوح لهذه الوردية.';
 
   @override
-  String get errSwapOtherBranch => 'لازم الزميل يكون في نفس الفرع.';
+  String get errSwapOtherBranch => 'يجب أن يكون الزميل في الفرع نفسه.';
 
   @override
-  String get errSwapNotPending => 'التبديل ده اتردّ عليه قبل كده.';
+  String get errSwapNotPending => 'تم الرد على هذا الطلب من قبل.';
 
   @override
-  String get salaryTitle => 'المرتب';
+  String get salaryTitle => 'الراتب';
 
   @override
   String salaryThisMonth(String month) {
-    return '$month (لحد النهارده)';
+    return '$month (حتى اليوم)';
   }
 
   @override
-  String get salaryNet => 'الراتب الصافي النهائي';
+  String get salaryNet => 'صافي الراتب النهائي';
 
   @override
-  String get salaryNetEstimate => 'الصافي المتوقع لحد النهارده';
+  String get salaryNetEstimate => 'الصافي المتوقع حتى اليوم';
 
   @override
   String get salaryDetails => 'تفاصيل الراتب';
@@ -1472,7 +1475,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get salaryDeductions => 'إجمالي الخصومات';
 
   @override
-  String get salaryOvertime => 'الإضافي وشغل أيام الراحة';
+  String get salaryOvertime => 'الوقت الإضافي والعمل في أيام الراحة';
 
   @override
   String get salaryBonuses => 'مكافآت وبدلات';
@@ -1490,7 +1493,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get salaryPenalties => 'جزاءات اللائحة';
 
   @override
-  String get salaryOtherDeductions => 'سلف وخصومات تانية';
+  String get salaryOtherDeductions => 'سلف وخصومات أخرى';
 
   @override
   String get salaryInsurance => 'التأمينات الاجتماعية';
@@ -1502,25 +1505,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get salaryMartyrs => 'صندوق الشهداء';
 
   @override
-  String get salaryHidden => 'شركتك لسه ما فعّلتش عرض المرتب في التطبيق.';
+  String get salaryHidden => 'لم تفعّل شركتك عرض الراتب في التطبيق.';
 
   @override
   String get salaryEstimateNote =>
-      'تقدير من الحضور لحد النهارده. المبلغ النهائي في قسيمة المرتب المعتمدة.';
+      'تقدير مبني على الحضور حتى اليوم. المبلغ النهائي في قسيمة الراتب المعتمدة.';
 
   @override
-  String get teamInbox => 'طلبات فريقي';
+  String get teamInbox => 'طلبات الفريق';
 
   @override
   String teamInboxCount(int count) {
-    return 'طلبات فريقي ($count)';
+    return 'طلبات الفريق ($count)';
   }
 
   @override
-  String get teamEmployees => 'الموظفين';
+  String get teamEmployees => 'الموظفون';
 
   @override
-  String get teamNoRequests => 'مفيش حاجة مستنياك.';
+  String get teamNoRequests => 'لا توجد طلبات في انتظارك.';
 
   @override
   String get kind_OVERTIME => 'وقت إضافي';
@@ -1535,7 +1538,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get kind_SWAP => 'تبديل وردية';
 
   @override
-  String get teamStepHr => 'المدير وافق: موافقة HR النهائية';
+  String get teamStepHr => 'وافق المدير: الموافقة النهائية للموارد البشرية';
 
   @override
   String get teamApprove => 'موافقة';
@@ -1547,19 +1550,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get teamRejectReason => 'سبب الرفض';
 
   @override
-  String get teamDone => 'القرار اتسجّل.';
+  String get teamDone => 'تم تسجيل القرار.';
 
   @override
-  String get teamMinutesToApprove => 'الدقايق اللي هتتعتمد';
+  String get teamMinutesToApprove => 'الدقائق المعتمدة';
 
   @override
   String teamLeaveDays(int days) {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: '$days يوم',
+      other: '$days يومًا',
       few: '$days أيام',
-      two: 'يومين',
+      two: 'يومان',
       one: 'يوم واحد',
     );
     return '$_temp0';
@@ -1571,7 +1574,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get teamSearch => 'دوّر بالاسم أو الكود';
+  String get teamSearch => 'بحث بالاسم أو الكود';
 
   @override
   String get fileData => 'بيانات الموظف';
@@ -1598,17 +1601,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get fileEmployment => 'بيانات التعيين';
 
   @override
-  String get fileNoData => 'لا يوجد بيانات';
+  String get fileNoData => 'لا توجد بيانات';
 
   @override
   String get filePersonalHidden =>
-      'البيانات الشخصية محتاجة صلاحية \"بيانات الموظف الحساسة\".';
+      'يتطلب عرض البيانات الشخصية صلاحية «بيانات الموظف الحساسة».';
 
   @override
-  String get fileAdvancesHidden => 'السلف محتاجة صلاحية المرتبات.';
+  String get fileAdvancesHidden => 'يتطلب عرض السلف صلاحية الرواتب.';
 
   @override
-  String get fileUnderReview => 'تحت المراجعة';
+  String get fileUnderReview => 'قيد المراجعة';
 
   @override
   String get fileApproved => 'تمت الموافقة';
@@ -1644,10 +1647,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get fieldGender => 'النوع';
 
   @override
-  String get fieldPhone => 'رقم الموبايل';
+  String get fieldPhone => 'رقم الهاتف';
 
   @override
-  String get fieldEmail => 'الإيميل';
+  String get fieldEmail => 'البريد الإلكتروني';
 
   @override
   String get fieldStart => 'تاريخ التعيين';
@@ -1662,37 +1665,37 @@ class AppLocalizationsAr extends AppLocalizations {
   String get fieldManager => 'المدير المباشر';
 
   @override
-  String get copied => 'اتنسخ';
+  String get copied => 'تم النسخ';
 
   @override
   String docExpires(String date) {
-    return 'بينتهي $date';
+    return 'ينتهي في $date';
   }
 
   @override
-  String get zoneInsideNow => 'إنت جوه نطاق الفرع';
+  String get zoneInsideNow => 'أنت داخل نطاق الفرع';
 
   @override
-  String get zoneChecking => 'بنحدد مكانك…';
+  String get zoneChecking => 'جارٍ تحديد موقعك…';
 
   @override
-  String get zoneOutsideTitle => 'إنت برّه نطاق الفرع';
+  String get zoneOutsideTitle => 'أنت خارج نطاق الفرع';
 
   @override
   String zoneOutsideBody(String name) {
-    return 'زرار تسجيل الحضور بيظهر لما تكون جوه $name.';
+    return 'يظهر زر التسجيل عند وجودك داخل نطاق $name.';
   }
 
   @override
   String zoneDistance(int meters, int radius) {
-    return 'على بعد حوالي $meters متر (المسموح $radius متر)';
+    return 'المسافة الحالية: $meters متر تقريبًا (المسموح $radius متر)';
   }
 
   @override
-  String get zoneRecheck => 'حدّث موقعي';
+  String get zoneRecheck => 'تحديث الموقع';
 
   @override
-  String get zoneUnknown => 'ما قدرناش نحدد موقعك، فزرار تسجيل الحضور مش ظاهر.';
+  String get zoneUnknown => 'تعذّر تحديد موقعك، لذلك لا يظهر زر التسجيل.';
 
   @override
   String get docRequiredTitle => 'الشهادة المرضية (مطلوبة)';
@@ -1701,10 +1704,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get docOptionalTitle => 'مستند (اختياري)';
 
   @override
-  String get docRequiredHint => 'صوّر الشهادة صورة واضحة، أو ارفع ملف PDF.';
+  String get docRequiredHint => 'التقط صورة واضحة للشهادة، أو أرفق ملف PDF.';
 
   @override
-  String get docTakePhoto => 'صوّر';
+  String get docTakePhoto => 'التقاط صورة';
 
   @override
   String get docFromGallery => 'من الصور';
@@ -1713,7 +1716,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get docPdf => 'ملف PDF';
 
   @override
-  String get docRemove => 'شيل';
+  String get docRemove => 'إزالة';
 
   @override
   String get docAttached => 'مرفق مستند';
@@ -1722,23 +1725,23 @@ class AppLocalizationsAr extends AppLocalizations {
   String get docView => 'عرض المستند';
 
   @override
-  String get docMissing => 'بدون مستند';
+  String get docMissing => 'دون مستند';
 
   @override
-  String get docMustAttach => 'لازم ترفع المستند قبل الإرسال.';
+  String get docMustAttach => 'يجب إرفاق المستند قبل الإرسال.';
 
   @override
-  String get docTooLarge => 'الملف أكبر من 4 ميجا.';
+  String get docTooLarge => 'حجم الملف أكبر من 4 ميجابايت.';
 
   @override
   String get errDocumentRequired =>
-      'نوع الإجازة ده محتاج مستند. ارفع الشهادة المرضية.';
+      'هذا النوع من الإجازات يتطلب مستندًا. أرفق الشهادة المرضية.';
 
   @override
-  String get errFileType => 'مقبول صور أو ملف PDF بس.';
+  String get errFileType => 'المسموح صور أو ملف PDF فقط.';
 
   @override
-  String get docPdfOpenOnWeb => 'ده ملف PDF، افتحه من الموقع.';
+  String get docPdfOpenOnWeb => 'هذا ملف PDF، ويمكنك فتحه من الموقع.';
 
   @override
   String get docType_NATIONAL_ID => 'البطاقة الشخصية';
@@ -1787,16 +1790,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get myDocumentsEmpty =>
-      'مفيش مستندات لسه. ارفع شهادتك الصحية أو بطاقتك.';
+      'لا توجد مستندات بعد. أضف شهادتك الصحية أو بطاقتك.';
 
   @override
-  String get myDocumentsAdd => 'ارفع مستند';
+  String get myDocumentsAdd => 'إضافة مستند';
 
   @override
-  String get myDocumentsUpload => 'ارفع الملف';
+  String get myDocumentsUpload => 'رفع الملف';
 
   @override
-  String get myDocumentsReupload => 'ارفع تاني';
+  String get myDocumentsReupload => 'إعادة الرفع';
 
   @override
   String get docTypeLabel => 'نوع المستند';
@@ -1808,80 +1811,80 @@ class AppLocalizationsAr extends AppLocalizations {
   String get docExpiryLabel => 'تاريخ الانتهاء (اختياري)';
 
   @override
-  String get docPickExpiry => 'اختار تاريخ الانتهاء';
+  String get docPickExpiry => 'اختر تاريخ الانتهاء';
 
   @override
-  String get docUploaded => 'اترفع. هيتراجع من الموارد البشرية.';
+  String get docUploaded => 'تم الرفع، وستراجعه الموارد البشرية.';
 
   @override
-  String get docChooseFile => 'اختار الملف الأول.';
+  String get docChooseFile => 'اختر الملف أولًا.';
 
   @override
   String get docFileTitle => 'صورة المستند';
 
   @override
-  String get paidByCompany => 'الشركة دفعتها عنك (تأمينات/ضرايب)';
+  String get paidByCompany => 'مبالغ تحملتها الشركة عنك (تأمينات وضرائب)';
 
   @override
-  String get forgotOutTitle => 'نسيت تسجّل انصراف؟';
+  String get forgotOutTitle => 'لم تسجّل الانصراف؟';
 
   @override
   String forgotOutBody(Object date, Object time) {
-    return 'سجّلت حضور يوم $date الساعة $time ومفيش انصراف. اختار الساعة اللي مشيت فيها فعلاً، والمدير هيراجعها.';
+    return 'سجّلت حضورك يوم $date الساعة $time دون تسجيل انصراف. اختر وقت انصرافك الفعلي، وسيراجعه المدير.';
   }
 
   @override
-  String get forgotOutTimeLabel => 'الساعة اللي مشيت فيها';
+  String get forgotOutTimeLabel => 'وقت الانصراف الفعلي';
 
   @override
   String get forgotOutReasonLabel => 'ملاحظة (اختياري)';
 
   @override
-  String get forgotOutDefaultReason => 'نسيت أسجّل انصراف من التطبيق';
+  String get forgotOutDefaultReason => 'لم أسجّل الانصراف من التطبيق';
 
   @override
-  String get forgotOutSend => 'ابعت للمدير';
+  String get forgotOutSend => 'إرسال إلى المدير';
 
   @override
-  String get forgotOutNote => 'الساعات بتتحسب بعد موافقة المدير بس.';
+  String get forgotOutNote => 'تُحتسب الساعات بعد موافقة المدير.';
 
   @override
-  String get forgotOutPickTime => 'اختار الساعة الأول.';
+  String get forgotOutPickTime => 'اختر الوقت أولًا.';
 
   @override
   String forgotOutBanner(Object date) {
-    return 'يوم $date: سجّلت حضور ومفيش انصراف.';
+    return 'يوم $date: سُجّل الحضور دون انصراف.';
   }
 
   @override
   String forgotOutPending(Object date) {
-    return 'طلب تسجيل انصراف يوم $date مستني موافقة المدير.';
+    return 'طلب تسجيل انصراف يوم $date في انتظار موافقة المدير.';
   }
 
   @override
-  String get forgotOutButton => 'اكتب ساعة الانصراف';
+  String get forgotOutButton => 'تحديد وقت الانصراف';
 
   @override
-  String get forgotOutSent => 'اتبعت للمدير.';
+  String get forgotOutSent => 'تم الإرسال إلى المدير.';
 
   @override
-  String get forgotOutFromGate => 'نسيت تسجّل انصراف قبل ما تمشي؟';
+  String get forgotOutFromGate => 'لم تسجّل الانصراف قبل المغادرة؟';
 
   @override
-  String get errNoOpenClockIn => 'مفيش حضور مفتوح في اليوم ده.';
+  String get errNoOpenClockIn => 'لا يوجد حضور مفتوح في هذا اليوم.';
 
   @override
-  String get errTimeBeforeClockIn => 'الساعة دي قبل ما تسجّل حضور.';
+  String get errTimeBeforeClockIn => 'هذا الوقت قبل تسجيل الحضور.';
 
   @override
-  String get errTimeInFuture => 'الساعة دي لسه ماجتش.';
+  String get errTimeInFuture => 'هذا الوقت لم يأتِ بعد.';
 
   @override
   String get errTooLong =>
-      'الوردية كده أطول من 16 ساعة. راجع الساعة أو كلّم مديرك.';
+      'المدة أطول من 16 ساعة. راجع الوقت أو تواصل مع مديرك.';
 
   @override
-  String get errAlreadyRequested => 'فيه طلب لليوم ده مستني المدير.';
+  String get errAlreadyRequested => 'يوجد طلب عن هذا اليوم في انتظار المدير.';
 
   @override
   String get kind_CLOCK_FIX => 'تعديل بصمة';
@@ -1897,35 +1900,35 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get closingTitle => 'التقفيل';
+  String get closingTitle => 'إقفال الشهر';
 
   @override
-  String get closingEmpty => 'مفيش مشاكل في الشهر ده. كله تمام.';
+  String get closingEmpty => 'لا توجد ملاحظات على هذا الشهر.';
 
   @override
   String get closingAllBranches => 'كل الفروع';
 
   @override
-  String get closingSearch => 'دوّر بالاسم أو الكود';
+  String get closingSearch => 'بحث بالاسم أو الكود';
 
   @override
   String closingCount(Object count) {
-    return '$count موظف عندهم حاجات';
+    return 'موظفون يحتاجون مراجعة: $count';
   }
 
   @override
   String closingAbsent(Object count) {
-    return '$count أيام غياب';
+    return 'أيام غياب: $count';
   }
 
   @override
   String closingMissingOut(Object count) {
-    return '$count انصراف ناقص';
+    return 'انصراف غير مسجّل: $count';
   }
 
   @override
   String closingPending(Object count) {
-    return '$count طلبات تحت المراجعة';
+    return 'طلبات قيد المراجعة: $count';
   }
 
   @override
@@ -1935,46 +1938,46 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String closingTabRequests(Object count) {
-    return 'طلبات تحت المراجعة ($count)';
+    return 'طلبات قيد المراجعة ($count)';
   }
 
   @override
   String get closingSelectAll => 'تحديد الكل';
 
   @override
-  String get closingToLeave => 'حوّلها إجازة';
+  String get closingToLeave => 'تحويل إلى إجازة';
 
   @override
-  String get closingToDayOff => 'خليها يوم راحة';
+  String get closingToDayOff => 'تحويل إلى يوم راحة';
 
   @override
   String closingSettled(Object ok) {
-    return 'اتسجّل $ok يوم';
+    return 'تم تسجيل $ok يوم';
   }
 
   @override
   String closingSomeFailed(Object failed) {
-    return '$failed يوم ما اتسجّلش (رصيد الإجازة مش كفاية أو اليوم اتغيّر)';
+    return 'لم يُسجّل $failed يوم (الرصيد لا يكفي أو تغيّرت بيانات اليوم)';
   }
 
   @override
-  String get closingNoAbsences => 'مفيش أيام غياب.';
+  String get closingNoAbsences => 'لا توجد أيام غياب.';
 
   @override
-  String get closingNoRequests => 'مفيش طلبات.';
+  String get closingNoRequests => 'لا توجد طلبات.';
 
   @override
-  String get closingMissingOutTitle => 'أيام من غير انصراف';
+  String get closingMissingOutTitle => 'أيام دون تسجيل انصراف';
 
   @override
   String get closingMissingOutWaiting =>
-      'مستني الموظف يكتب ساعة الانصراف من التطبيق';
+      'في انتظار أن يحدد الموظف وقت الانصراف من التطبيق';
 
   @override
-  String get closingMissingOutHasRequest => 'فيه طلب تحت المراجعة';
+  String get closingMissingOutHasRequest => 'يوجد طلب قيد المراجعة';
 
   @override
-  String get closingAbsentNote => 'الغياب اللي ما يتسوّاش بيتخصم في المرتب.';
+  String get closingAbsentNote => 'يُخصم الغياب الذي لم تتم تسويته من الراتب.';
 
   @override
   String closingClockedIn(Object time) {
@@ -1982,34 +1985,34 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get teamInboxNav => 'التقفيل';
+  String get teamInboxNav => 'إقفال الشهر';
 
   @override
-  String get payslipPdf => 'كشف المرتب PDF';
+  String get payslipPdf => 'قسيمة الراتب PDF';
 
   @override
-  String get offlineSavedTitle => 'اتسجلت أوفلاين';
+  String get offlineSavedTitle => 'تم الحفظ دون اتصال';
 
   @override
   String offlineSavedBody(String time) {
-    return 'مفيش نت دلوقتي. البصمة اتحفظت على الموبايل الساعة $time وهتتبعت لوحدها أول ما النت يرجع، والمدير هيراجعها.';
+    return 'لا يوجد اتصال بالإنترنت. حُفظت البصمة على هاتفك الساعة $time، وستُرسل تلقائيًا عند عودة الاتصال ليراجعها المدير.';
   }
 
   @override
-  String get offlineBannerTitle => 'مفيش نت';
+  String get offlineBannerTitle => 'لا يوجد اتصال بالإنترنت';
 
   @override
   String get offlineBannerBody =>
-      'بتشوف آخر بيانات محفوظة. تقدر تبصم عادي وهتتبعت لما النت يرجع.';
+      'تُعرض آخر بيانات محفوظة. يمكنك التسجيل، وستُرسل البصمة عند عودة الاتصال.';
 
   @override
   String offlineQueued(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count بصمات مستنية تتبعت',
-      two: 'بصمتين مستنيين يتبعتوا',
-      one: 'بصمة واحدة مستنية تتبعت',
+      other: '$count بصمات في انتظار الإرسال',
+      two: 'بصمتان في انتظار الإرسال',
+      one: 'بصمة واحدة في انتظار الإرسال',
     );
     return '$_temp0';
   }
@@ -2019,37 +2022,37 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'اتبعتت $count بصمات اتسجلت أوفلاين',
-      one: 'اتبعتت البصمة اللي اتسجلت أوفلاين',
+      other: 'تم إرسال $count بصمات محفوظة',
+      one: 'تم إرسال البصمة المحفوظة',
     );
     return '$_temp0';
   }
 
   @override
   String offlineRejected(String time, String reason) {
-    return 'بصمة الساعة $time اترفضت: $reason';
+    return 'لم تُقبل بصمة الساعة $time: $reason';
   }
 
   @override
   String get errorOfflineTooOld =>
-      'البصمة اتأخرت أكتر من 24 ساعة. اطلب تعديل حضور من المدير.';
+      'مضى على البصمة أكثر من 24 ساعة. اطلب من مديرك تعديل الحضور.';
 
   @override
   String get errorOfflineOutOfOrder =>
-      'اتسجلت بصمة بعدها خلاص. اطلب تعديل حضور لو محتاج.';
+      'سُجّلت بصمة أحدث منها. اطلب تعديل الحضور عند الحاجة.';
 
   @override
   String get errorOfflineTimeInvalid =>
-      'ساعة الموبايل مش مظبوطة. ظبط الوقت التلقائي وحاول تاني.';
+      'وقت الهاتف غير مضبوط. فعّل ضبط الوقت تلقائيًا وحاول مرة أخرى.';
 
   @override
   String get myTasksTitle => 'مهامي';
 
   @override
-  String get myTasksEmpty => 'مفيش مهام مفتوحة دلوقتي.';
+  String get myTasksEmpty => 'لا توجد مهام مفتوحة حاليًا.';
 
   @override
-  String get myTasksClosed => 'خلصت أو اتلغت مؤخراً';
+  String get myTasksClosed => 'مهام مكتملة أو ملغاة مؤخرًا';
 
   @override
   String get taskDetailTitle => 'المهمة';
@@ -2058,19 +2061,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get taskStatus_ASSIGNED => 'جديدة';
 
   @override
-  String get taskStatus_IN_PROGRESS => 'شغّال عليها';
+  String get taskStatus_IN_PROGRESS => 'قيد التنفيذ';
 
   @override
-  String get taskStatus_SUBMITTED => 'مستنية مراجعة';
+  String get taskStatus_SUBMITTED => 'في انتظار المراجعة';
 
   @override
   String get taskStatus_CHANGES_REQUESTED => 'مطلوب تعديل';
 
   @override
-  String get taskStatus_COMPLETED => 'خلصت';
+  String get taskStatus_COMPLETED => 'مكتملة';
 
   @override
-  String get taskStatus_CANCELLED => 'اتلغت';
+  String get taskStatus_CANCELLED => 'ملغاة';
 
   @override
   String get taskPriority_LOW => 'منخفضة';
@@ -2088,19 +2091,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get taskEvent_CREATED => 'أسند المهمة';
 
   @override
-  String get taskEvent_STARTED => 'بدأ الشغل';
+  String get taskEvent_STARTED => 'بدأ العمل';
 
   @override
-  String get taskEvent_SUBMITTED => 'بعتها للمراجعة';
+  String get taskEvent_SUBMITTED => 'أرسلها للمراجعة';
 
   @override
-  String get taskEvent_APPROVED => 'اعتمدها كخلصانة';
+  String get taskEvent_APPROVED => 'اعتمد إنجازها';
 
   @override
   String get taskEvent_CHANGES_REQUESTED => 'طلب تعديل';
 
   @override
-  String get taskEvent_CANCELLED => 'لغى المهمة';
+  String get taskEvent_CANCELLED => 'ألغى المهمة';
 
   @override
   String get taskEvent_COMMENTED => 'علّق';
@@ -2112,7 +2115,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get taskOverdue => 'متأخرة';
 
   @override
-  String get taskNoDue => 'من غير موعد';
+  String get taskNoDue => 'دون موعد محدد';
 
   @override
   String taskDueOn(String when) {
@@ -2125,22 +2128,22 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get taskStart => 'ابدأ';
+  String get taskStart => 'بدء العمل';
 
   @override
-  String get taskCompletionNote => 'إيه اللي اتعمل؟';
+  String get taskCompletionNote => 'ما الذي تم إنجازه؟';
 
   @override
-  String get taskCompletionHint => 'اكتب باختصار اللي خلّصته';
+  String get taskCompletionHint => 'اكتب ملخصًا قصيرًا لما أنجزته';
 
   @override
-  String get taskProof => 'صورة أو ملف يثبت الشغل (اختياري)';
+  String get taskProof => 'صورة أو ملف يوضح الإنجاز (اختياري)';
 
   @override
-  String get taskSubmit => 'ابعت للمراجعة';
+  String get taskSubmit => 'إرسال للمراجعة';
 
   @override
-  String get taskWaitingReview => 'بعتّها للمراجعة، مستنيين رد المدير.';
+  String get taskWaitingReview => 'تم إرسالها للمراجعة، في انتظار رد المدير.';
 
   @override
   String get taskComment => 'تعليق';
@@ -2152,69 +2155,69 @@ class AppLocalizationsAr extends AppLocalizations {
   String get taskHistory => 'السجل';
 
   @override
-  String get taskYou => 'إنت';
+  String get taskYou => 'أنت';
 
   @override
   String get taskSystem => 'النظام';
 
   @override
-  String get taskErrCommentRequired => 'اكتب إيه اللي اتعمل.';
+  String get taskErrCommentRequired => 'اكتب ما تم إنجازه.';
 
   @override
-  String get taskErrChanged => 'المهمة اتغيّرت. حدّث الصفحة.';
+  String get taskErrChanged => 'تغيّرت بيانات المهمة. حدّث الصفحة.';
 
   @override
-  String get taskErrNotFound => 'المهمة مش موجودة.';
+  String get taskErrNotFound => 'هذه المهمة غير موجودة.';
 
   @override
-  String get update_TASK_ASSIGNED => 'مهمة جديدة ليك';
+  String get update_TASK_ASSIGNED => 'لديك مهمة جديدة';
 
   @override
-  String get update_TASK_DUE_SOON => 'موعد مهمة قرب';
+  String get update_TASK_DUE_SOON => 'اقترب موعد مهمة';
 
   @override
-  String get update_TASK_APPROVED => 'مهمتك اتعمدت';
+  String get update_TASK_APPROVED => 'تم اعتماد مهمتك';
 
   @override
   String get update_TASK_CHANGES_REQUESTED => 'مطلوب تعديل على مهمة';
 
   @override
-  String get update_TASK_CANCELLED => 'مهمة اتلغت';
+  String get update_TASK_CANCELLED => 'أُلغيت مهمة';
 
   @override
-  String get taskStatus_NOT_COMPLETED => 'ما تمتش';
+  String get taskStatus_NOT_COMPLETED => 'لم تكتمل';
 
   @override
-  String get taskEvent_CHECKLIST => 'علّم على خطوة';
+  String get taskEvent_CHECKLIST => 'أكمل خطوة';
 
   @override
   String get taskErrChecklist =>
-      'لسه فيه خطوات ما خلصتش. خلّصها أو اختار «ما تمتش».';
+      'توجد خطوات لم تكتمل. أكملها أو اختر «لم تكتمل».';
 
   @override
-  String get taskErrPhoto => 'المهمة دي محتاجة صورة للإنجاز.';
+  String get taskErrPhoto => 'هذه المهمة تتطلب صورة للإنجاز.';
 
   @override
-  String get taskErrTooManyFiles => 'الحد 5 ملفات.';
+  String get taskErrTooManyFiles => 'الحد الأقصى 5 ملفات.';
 
   @override
   String get taskReportTitle => 'تقرير الإنجاز';
 
   @override
-  String get taskOutcomeDone => 'تمت';
+  String get taskOutcomeDone => 'اكتملت';
 
   @override
-  String get taskOutcomeNotDone => 'ما تمتش';
+  String get taskOutcomeNotDone => 'لم تكتمل';
 
   @override
   String taskOpenStepsHint(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'باقي $count خطوات',
-      one: 'باقي خطوة واحدة',
+      other: '$count خطوات متبقية',
+      one: 'خطوة واحدة متبقية',
     );
-    return '$_temp0 لازم تتعلّم عشان تقول «تمت».';
+    return '$_temp0 قبل اختيار «اكتملت».';
   }
 
   @override
@@ -2223,33 +2226,33 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get taskRemoveFile => 'شيل الملف';
+  String get taskRemoveFile => 'إزالة الملف';
 
   @override
-  String get taskProofRequired => 'صورة للإنجاز (مطلوبة لو تمت)';
+  String get taskProofRequired => 'صورة للإنجاز (مطلوبة عند الاكتمال)';
 
   @override
-  String get update_TASK_CLOSED_NOT_DONE => 'مهمة اتقفلت: ما تمتش';
+  String get update_TASK_CLOSED_NOT_DONE => 'أُغلقت مهمة دون اكتمال';
 
   @override
   String get monthExtraExplain =>
-      'أيام اشتغلت فيها في يوم راحتك الأسبوعي أو في إجازة رسمية. بتتحسب حسب سياسة الشركة.';
+      'أيام عملت فيها خلال راحتك الأسبوعية أو في عطلة رسمية، وتُحتسب وفق سياسة الشركة.';
 
   @override
   String get monthExtraRestDay => 'يوم راحتك';
 
   @override
-  String get monthExtraHoliday => 'إجازة رسمية';
+  String get monthExtraHoliday => 'عطلة رسمية';
 
   @override
-  String get monthExtraOpen => 'الانصراف لسه ما اتسجلش';
+  String get monthExtraOpen => 'لم يُسجّل الانصراف بعد';
 
   @override
   String get teamTasksTitle => 'مهام الفريق';
 
   @override
   String teamTasksCount(int count) {
-    return 'مهام الفريق ($count مستنية مراجعة)';
+    return 'مهام الفريق ($count للمراجعة)';
   }
 
   @override
@@ -2262,46 +2265,46 @@ class AppLocalizationsAr extends AppLocalizations {
   String get teamTasksOverdue => 'متأخرة';
 
   @override
-  String get teamTasksEmpty => 'مفيش مهام هنا.';
+  String get teamTasksEmpty => 'لا توجد مهام.';
 
   @override
-  String get teamTaskComment => 'تعليقك (مطلوب لو هتطلب تعديل)';
+  String get teamTaskComment => 'تعليقك (مطلوب عند طلب تعديل)';
 
   @override
   String get teamTaskCommentNeeded => 'اكتب المطلوب تعديله.';
 
   @override
-  String get teamTaskApprove => 'اعتماد: خلصت';
+  String get teamTaskApprove => 'اعتماد الإنجاز';
 
   @override
-  String get teamTaskCloseNotDone => 'قفلها: ما تمتش';
+  String get teamTaskCloseNotDone => 'إغلاق دون اكتمال';
 
   @override
-  String get teamTaskRequestChanges => 'اطلب تعديل';
+  String get teamTaskRequestChanges => 'طلب تعديل';
 
   @override
   String get teamTaskNotDoneHint =>
-      'الموظف قال إنها ما تمتش. تقدر تقفلها كده أو تطلب تكملتها.';
+      'أفاد الموظف بأنها لم تكتمل. يمكنك إغلاقها أو طلب استكمالها.';
 
   @override
   String forgotOutPreview(String when, String duration) {
-    return 'الانصراف هيتسجل: $when (بعد الحضور بـ $duration)';
+    return 'سيُسجّل الانصراف: $when (بعد الحضور بـ $duration)';
   }
 
   @override
   String get navTeam => 'فريقي';
 
   @override
-  String get teamNow => 'في الشغل دلوقتي';
+  String get teamNow => 'في العمل الآن';
 
   @override
-  String get updateOpen => 'افتح';
+  String get updateOpen => 'فتح';
 
   @override
-  String get teamDirect => 'تحتي مباشرة';
+  String get teamDirect => 'فريقي المباشر';
 
   @override
-  String get teamEveryone => 'كل اللي تحتي';
+  String get teamEveryone => 'جميع الفرق';
 
   @override
   String teamOf(String name) {
@@ -2310,17 +2313,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String teamPresentOf(int present, int total) {
-    return 'موجود $present من $total في فريقه';
+    return 'الحاضرون $present من $total';
   }
 
   @override
-  String get teamBack => 'رجوع لفوق';
+  String get teamBack => 'المستوى الأعلى';
 
   @override
   String get teamAll => 'الكل';
 
   @override
-  String get teamTodayPeople => 'الفريق النهارده';
+  String get teamTodayPeople => 'الفريق اليوم';
 
   @override
   String teamOfTotal(int count) {
@@ -2329,7 +2332,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String teamLateCount(int count) {
-    return '$count متأخر';
+    return 'متأخرون: $count';
   }
 
   @override
@@ -2337,18 +2340,18 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count طلب مستنيك',
-      few: '$count طلبات مستنياك',
-      two: 'طلبين مستنيينك',
-      one: 'طلب واحد مستنيك',
-      zero: 'مفيش طلبات مستنياك',
+      other: '$count طلبًا في انتظارك',
+      few: '$count طلبات في انتظارك',
+      two: 'طلبان في انتظارك',
+      one: 'طلب واحد في انتظارك',
+      zero: 'لا توجد طلبات في انتظارك',
     );
     return '$_temp0';
   }
 
   @override
   String teamAbsentRun(String name, int days) {
-    return '$name غايب $days أيام ورا بعض. كلّمه واطمن.';
+    return '$name: غياب $days أيام متتالية. يُفضّل التواصل للاطمئنان.';
   }
 
   @override
@@ -2358,13 +2361,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get teamStateLate => 'متأخر';
 
   @override
-  String get teamStateOut => 'خلّص';
+  String get teamStateOut => 'أنهى عمله';
 
   @override
-  String get teamStateNotYet => 'لسه ما سجّلش';
+  String get teamStateNotYet => 'لم يسجّل بعد';
 
   @override
-  String get teamStateNoShow => 'ما جاش';
+  String get teamStateNoShow => 'لم يحضر';
 
   @override
   String get teamStateLeave => 'إجازة';
@@ -2382,35 +2385,35 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String teamOutAt(String time) {
-    return 'مشي $time';
+    return 'انصرف $time';
   }
 
   @override
   String teamLateBy(int minutes) {
-    return 'اتأخر $minutes د';
+    return 'تأخر $minutes د';
   }
 
   @override
   String teamShiftAt(String time) {
-    return 'ورديته $time';
+    return 'الوردية $time';
   }
 
   @override
-  String get teamRecordIn => 'سجّل له حضور';
+  String get teamRecordIn => 'تسجيل حضور';
 
   @override
-  String get teamRecordOut => 'سجّل له انصراف';
+  String get teamRecordOut => 'تسجيل انصراف';
 
   @override
-  String get teamOpenFile => 'افتح ملفه';
+  String get teamOpenFile => 'ملف الموظف';
 
   @override
   String teamPunchFor(String name) {
-    return 'بصمة $name';
+    return 'تسجيل بصمة: $name';
   }
 
   @override
-  String get teamPunchNow => 'دلوقتي';
+  String get teamPunchNow => 'الآن';
 
   @override
   String teamPunchAt(String time) {
@@ -2418,7 +2421,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get teamPunchReason => 'السبب (مطلوب لو الوقت فات)';
+  String get teamPunchReason => 'السبب (مطلوب عند تسجيل وقت سابق)';
 
   @override
   String get teamPunchReasonNeeded => 'اكتب السبب.';
@@ -2427,87 +2430,87 @@ class AppLocalizationsAr extends AppLocalizations {
   String get teamPunchSave => 'تسجيل';
 
   @override
-  String get teamErrAlreadyIn => 'مسجل حضور خلاص. سجّل له انصراف الأول.';
+  String get teamErrAlreadyIn => 'الحضور مسجّل بالفعل. سجّل الانصراف أولًا.';
 
   @override
-  String get teamErrNotIn => 'مش مسجل حضور عشان يتسجل له انصراف.';
+  String get teamErrNotIn => 'لا يوجد حضور مسجّل لتسجيل الانصراف.';
 
   @override
-  String get teamErrLater => 'فيه بصمة متسجلة بعد الوقت ده.';
+  String get teamErrLater => 'توجد بصمة مسجّلة بعد هذا الوقت.';
 
   @override
-  String get teamErrFuture => 'الوقت ده لسه ما جاش.';
+  String get teamErrFuture => 'هذا الوقت لم يأتِ بعد.';
 
   @override
-  String get teamErrTooOld => 'أقصى حاجة 12 ساعة فاتت.';
+  String get teamErrTooOld => 'يمكن التسجيل خلال آخر 12 ساعة فقط.';
 
   @override
-  String get teamErrDayOff => 'ده يوم راحته الأسبوعي.';
+  String get teamErrDayOff => 'هذا يوم الراحة الأسبوعية للموظف.';
 
   @override
-  String get teamErrOverlap => 'بتتعارض مع وردية تانية ليه.';
+  String get teamErrOverlap => 'تتعارض مع وردية أخرى للموظف.';
 
   @override
-  String get teamErrOnLeave => 'في إجازة اليوم ده.';
+  String get teamErrOnLeave => 'الموظف في إجازة في هذا اليوم.';
 
   @override
-  String get teamErrWorked => 'سجّل حضور اليوم ده خلاص.';
+  String get teamErrWorked => 'سُجّل حضور الموظف في هذا اليوم بالفعل.';
 
   @override
-  String get teamErrPast => 'مينفعش تعدّل يوم فات.';
+  String get teamErrPast => 'لا يمكن تعديل يوم سابق.';
 
   @override
-  String get teamErrNoBranch => 'الموظف مش مربوط بفرع.';
+  String get teamErrNoBranch => 'الموظف غير مرتبط بفرع.';
 
   @override
-  String get teamErrOwn => 'مينفعش لنفسك.';
+  String get teamErrOwn => 'لا يمكنك تنفيذ ذلك لنفسك.';
 
   @override
-  String get teamErrScope => 'برّه صلاحيتك.';
+  String get teamErrScope => 'خارج نطاق صلاحياتك.';
 
   @override
   String get teamWeekTitle => 'جدول الفريق';
 
   @override
-  String get teamWeekCopy => 'كرّر الأسبوع اللي فات';
+  String get teamWeekCopy => 'نسخ جدول الأسبوع السابق';
 
   @override
   String get teamWeekCopyBody =>
-      'هننسخ ورديات الأسبوع اللي قبله على الأيام الفاضية بس. اللي متخطط مش هيتغير.';
+      'تُنسخ ورديات الأسبوع السابق إلى الأيام الفارغة فقط، ولن تتغيّر الورديات الحالية.';
 
   @override
-  String get teamWeekCopyYes => 'كرّر';
+  String get teamWeekCopyYes => 'نسخ';
 
   @override
   String teamWeekCopied(int created, int skipped) {
-    return 'اتضاف $created، واتساب $skipped';
+    return 'أُضيفت $created وردية، ولم تتغيّر $skipped';
   }
 
   @override
-  String get teamWeekPrevious => 'الأسبوع اللي فات';
+  String get teamWeekPrevious => 'الأسبوع السابق';
 
   @override
-  String get teamWeekNext => 'الأسبوع الجاي';
+  String get teamWeekNext => 'الأسبوع التالي';
 
   @override
   String teamWeekPlanned(int planned, int total) {
-    return '$planned من $total ليهم وردية';
+    return '$planned من $total لديهم وردية';
   }
 
   @override
-  String get teamWeekHoliday => 'إجازة رسمية';
+  String get teamWeekHoliday => 'عطلة رسمية';
 
   @override
-  String get teamWeekPast => 'يوم فات، للعرض بس';
+  String get teamWeekPast => 'يوم سابق، للعرض فقط';
 
   @override
-  String get teamWeekNone => 'من غير وردية';
+  String get teamWeekNone => 'دون وردية';
 
   @override
   String get teamWeekDayOff => 'راحة أسبوعية';
 
   @override
-  String get teamWeekClear => 'شيل الوردية';
+  String get teamWeekClear => 'إزالة الوردية';
 
   @override
   String get teamPenaltiesTitle => 'الجزاءات';
@@ -2516,7 +2519,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get penaltyNew => 'تسجيل مخالفة';
 
   @override
-  String get penaltyNone => 'مفيش مخالفات متسجلة.';
+  String get penaltyNone => 'لا توجد مخالفات مسجّلة.';
 
   @override
   String penaltyNth(int n) {
@@ -2527,13 +2530,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get penaltyWarningOnly => 'إنذار كتابي';
 
   @override
-  String get penaltyApproved => 'اتعتمد';
+  String get penaltyApproved => 'معتمد';
 
   @override
-  String get penaltyDropped => 'اتلغى';
+  String get penaltyDropped => 'ملغى';
 
   @override
-  String get penaltyPending => 'مستني القرار';
+  String get penaltyPending => 'في انتظار القرار';
 
   @override
   String get penaltyStatementLabel => 'أقوال الموظف';
@@ -2550,50 +2553,50 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get penaltyDetails => 'احكي اللي حصل';
+  String get penaltyDetails => 'وصف الواقعة';
 
   @override
   String penaltyPreview(int n, String penalty) {
-    return 'المرة رقم $n خلال سنة. الجزاء حسب اللائحة: $penalty';
+    return 'المرة رقم $n خلال سنة. الجزاء وفق اللائحة: $penalty';
   }
 
   @override
   String get penaltyHow =>
-      'الموظف هيوصله إشعار يكتب أقواله، والقرار النهائي عند الموارد البشرية.';
+      'يصل إشعار إلى الموظف لكتابة أقواله، والقرار النهائي للموارد البشرية.';
 
   @override
   String get penaltySend => 'إرسال للموارد البشرية';
 
   @override
-  String get penaltySent => 'اتسجلت واتبعتت.';
+  String get penaltySent => 'تم التسجيل والإرسال.';
 
   @override
   String get penaltyNoPolicy =>
-      'شركتك لسه ما جهّزتش لائحة الجزاءات. الموارد البشرية بتضيفها من الموقع.';
+      'لم تُضف شركتك لائحة الجزاءات بعد. تضيفها الموارد البشرية من الموقع.';
 
   @override
-  String get penaltyErrDate => 'التاريخ لازم يكون خلال آخر 30 يوم.';
+  String get penaltyErrDate => 'يجب أن يكون التاريخ خلال آخر 30 يومًا.';
 
   @override
-  String get penaltyErrTitle => 'اختار الموظف والمخالفة.';
+  String get penaltyErrTitle => 'اختر الموظف والمخالفة.';
 
   @override
   String get penaltyYourSide => 'اكتب أقوالك';
 
   @override
-  String get penaltyYourSideEdit => 'عدّل أقوالك';
+  String get penaltyYourSideEdit => 'تعديل أقوالك';
 
   @override
-  String get penaltyYourSideHint => 'احكي اللي حصل من وجهة نظرك';
+  String get penaltyYourSideHint => 'اكتب ما حدث من وجهة نظرك';
 
   @override
-  String get penaltyYourSideSent => 'وصلت أقوالك.';
+  String get penaltyYourSideSent => 'تم استلام أقوالك.';
 
   @override
-  String get rulesTitle => 'لائحة الشركة والإجازات الرسمية';
+  String get rulesTitle => 'لائحة الشركة والعطلات الرسمية';
 
   @override
-  String get rulesMyCases => 'مخالفات متسجلة عليك';
+  String get rulesMyCases => 'المخالفات المسجّلة';
 
   @override
   String get rulesPolicy => 'لائحة الجزاءات';
@@ -2602,63 +2605,62 @@ class AppLocalizationsAr extends AppLocalizations {
   String get rulesSignedFile => 'اللائحة المعتمدة';
 
   @override
-  String get rulesNoPolicy => 'شركتك لسه ما نشرتش لائحة.';
+  String get rulesNoPolicy => 'لم تنشر شركتك لائحة بعد.';
 
   @override
-  String get rulesHolidays => 'الإجازات الرسمية';
+  String get rulesHolidays => 'العطلات الرسمية';
 
   @override
   String get rulesEstimated => 'تقريبي';
 
   @override
-  String get moreWork => 'شغلي';
+  String get moreWork => 'العمل';
 
   @override
-  String get moreCompany => 'شركتي';
+  String get moreCompany => 'الشركة';
 
   @override
   String get moreSettings => 'الإعدادات';
 
   @override
-  String get inboxPick => 'اختيار';
+  String get inboxPick => 'تحديد';
 
   @override
-  String get inboxPickAll => 'اختار الكل';
+  String get inboxPickAll => 'تحديد الكل';
 
   @override
   String inboxPicked(int count) {
-    return '$count مختار';
+    return 'المحدد: $count';
   }
 
   @override
-  String get inboxWaiting => 'مستنية';
+  String get inboxWaiting => 'في الانتظار';
 
   @override
-  String get inboxHistory => 'اللي اتقرر';
+  String get inboxHistory => 'القرارات السابقة';
 
   @override
-  String get inboxNoHistory => 'مفيش قرارات في آخر شهرين.';
+  String get inboxNoHistory => 'لا توجد قرارات في آخر شهرين.';
 
   @override
   String inboxApproveMany(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'توافق على $count طلب؟',
-      few: 'توافق على $count طلبات؟',
-      two: 'توافق على طلبين؟',
-      one: 'توافق على طلب واحد؟',
+      other: 'الموافقة على $count طلبًا؟',
+      few: 'الموافقة على $count طلبات؟',
+      two: 'الموافقة على طلبين؟',
+      one: 'الموافقة على طلب واحد؟',
     );
     return '$_temp0';
   }
 
   @override
-  String get inboxApproveManyBody =>
-      'الوقت الإضافي هيتوافق عليه كامل زي ما اتسجل.';
+  String get inboxApproveManyBody => 'سيُعتمد الوقت الإضافي كاملًا كما سُجّل.';
 
   @override
   String inboxSomeFailed(int ok, int failed) {
-    return 'اتسجل $ok، و$failed ما اتسجلش.';
+    return 'تم تسجيل $ok، وتعذّر تسجيل $failed.';
   }
 
   @override
@@ -2679,11 +2681,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get inboxOut => 'انصراف';
 
   @override
-  String get inboxStepOne => 'خطوة 1 من 2: بعدك الموارد البشرية';
+  String get inboxStepOne => 'الخطوة 1 من 2: تليها موافقة الموارد البشرية';
 
   @override
   String inboxStepTwo(String name) {
-    return 'وافق $name. دي الموافقة النهائية';
+    return 'وافق $name. هذه هي الموافقة النهائية';
   }
 
   @override
@@ -2695,10 +2697,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get docPdfFailed => 'مقدرناش نفتح الملف. جرب تاني.';
+  String get docPdfFailed => 'تعذّر فتح الملف. حاول مرة أخرى.';
 
   @override
-  String get docChooseType => 'اختار نوع المستند.';
+  String get docChooseType => 'اختر نوع المستند.';
 
   @override
   String get docType_BIRTH_CERTIFICATE => 'شهادة الميلاد';
@@ -2719,13 +2721,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get docType_WORK_STUB => 'كعب العمل';
 
   @override
-  String get docType_INSURANCE_PRINT => 'برنت التأمينات';
+  String get docType_INSURANCE_PRINT => 'بيان التأمينات (برنت)';
 
   @override
   String get docType_SKILL_CERTIFICATE => 'شهادة قياس مستوى المهارة';
 
   @override
-  String get teamWorking => 'في الشغل';
+  String get teamWorking => 'في العمل';
 
   @override
   String hoursOnly(int hours) {
@@ -2734,7 +2736,7 @@ class AppLocalizationsAr extends AppLocalizations {
       locale: localeName,
       other: '$hours ساعة',
       few: '$hours ساعات',
-      two: 'ساعتين',
+      two: 'ساعتان',
       one: 'ساعة',
     );
     return '$_temp0';
@@ -2754,9 +2756,9 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: '$days يوم',
+      other: '$days يومًا',
       few: '$days أيام',
-      two: 'يومين',
+      two: 'يومان',
       one: 'يوم',
     );
     return '$_temp0';
@@ -2769,40 +2771,40 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errDeviceOfColleague =>
-      'الموبايل ده مسجّل لموظف تاني، فمش هينفع تبصم منه. ابصم من موبايلك.';
+      'هذا الهاتف مسجّل باسم موظف آخر. سجّل حضورك من هاتفك.';
 
   @override
   String get errDeviceChanged =>
-      'ده مش موبايلك المسجّل. بعتنا لمديرك طلب يوافق عليه، وبعدها ابصم تاني.';
+      'هذا ليس هاتفك المسجّل. أرسلنا طلبًا إلى مديرك، وبعد موافقته يمكنك التسجيل منه.';
 
   @override
   String get errDeviceUnknown =>
-      'مقدرناش نتعرف على الموبايل. حدّث التطبيق وجرّب تاني.';
+      'تعذّر التعرف على الهاتف. حدّث التطبيق وحاول مرة أخرى.';
 
   @override
-  String get errSuspended =>
-      'إنت موقوف مؤقتًا لحد ما التحقيق يخلص، وبأجر كامل.';
+  String get errSuspended => 'أنت موقوف مؤقتًا بأجر كامل حتى انتهاء التحقيق.';
 
   @override
-  String get errTaskWaiting => 'المهمة دي مستنية مهمة قبلها تخلص.';
+  String get errTaskWaiting =>
+      'لا يمكن بدء هذه المهمة قبل اكتمال المهمة السابقة لها.';
 
   @override
-  String get kind_DEVICE => 'موبايل جديد';
+  String get kind_DEVICE => 'هاتف جديد';
 
   @override
   String get teamStateSuspended => 'موقوف';
 
   @override
-  String get deviceReset => 'شيل موبايله المسجّل';
+  String get deviceReset => 'إلغاء تسجيل الهاتف';
 
   @override
-  String get deviceResetDone => 'اتشال. أول موبايل يبصم منه هيتسجل.';
+  String get deviceResetDone => 'تم الإلغاء. سيُسجّل أول هاتف يستخدمه الموظف.';
 
   @override
   String get investigationsTitle => 'التحقيقات';
 
   @override
-  String get investigationsNone => 'مفيش تحقيقات.';
+  String get investigationsNone => 'لا توجد تحقيقات.';
 
   @override
   String get investigationRefer => 'إحالة للتحقيق';
@@ -2811,7 +2813,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get investigationOpen => 'مفتوح';
 
   @override
-  String get investigationClosed => 'اتقفل';
+  String get investigationClosed => 'مغلق';
 
   @override
   String get investigationPenalty => 'جزاء';
@@ -2820,13 +2822,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get investigationCourt => 'المحكمة العمالية';
 
   @override
-  String get investigationNoAction => 'اتحفظ';
+  String get investigationNoAction => 'حُفظ دون إجراء';
 
   @override
-  String get investigationErrTitle => 'اختار الموظف واكتب موضوع التحقيق.';
+  String get investigationErrTitle => 'اختر الموظف واكتب موضوع التحقيق.';
 
   @override
-  String get investigationSent => 'اتبعت لـ HR، والموظف وصله إشعار.';
+  String get investigationSent =>
+      'تم الإرسال إلى الموارد البشرية، ووصل إشعار إلى الموظف.';
 
   @override
   String get investigationSubject => 'موضوع التحقيق';
@@ -2836,7 +2839,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get investigationHow =>
-      'HR هو اللي بيكمّل التحقيق وياخد القرار. كل حاجة بتفضل في ملف الموظف.';
+      'تستكمل الموارد البشرية التحقيق وتتخذ القرار، وتُحفظ جميع المستندات في ملف الموظف.';
 
   @override
   String get investigationSend => 'إحالة';
@@ -2848,55 +2851,55 @@ class AppLocalizationsAr extends AppLocalizations {
   String get investigationAnswerSend => 'إرسال الرد';
 
   @override
-  String get overtimeLogTitle => 'سجل الإضافي';
+  String get overtimeLogTitle => 'سجل الوقت الإضافي';
 
   @override
   String get overtimeLogPaid => 'إجمالي الوقت الإضافي المسجّل للفريق.';
 
   @override
   String get overtimeLogUnpaid =>
-      'للمتابعة بس. الشركة مش بتصرف وقت إضافي، والموظف مش بيشوف الأرقام دي.';
+      'للمتابعة فقط. لا تصرف الشركة أجرًا عن الوقت الإضافي، ولا تظهر هذه الأرقام للموظف.';
 
   @override
-  String get overtimeLogNone => 'مفيش وقت إضافي في الشهر ده.';
+  String get overtimeLogNone => 'لا يوجد وقت إضافي في هذا الشهر.';
 
   @override
-  String get update_INVESTIGATION_OPENED => 'اتحولت للتحقيق';
+  String get update_INVESTIGATION_OPENED => 'تمت إحالتك للتحقيق';
 
   @override
   String get update_INVESTIGATION_QUESTION =>
-      'سؤال جديد في التحقيق. رد من «لائحة الشركة»';
+      'سؤال جديد في التحقيق. يمكنك الرد من «لائحة الشركة»';
 
   @override
-  String get update_INVESTIGATION_CLOSED => 'التحقيق اتقفل';
+  String get update_INVESTIGATION_CLOSED => 'أُغلق التحقيق';
 
   @override
   String get update_EMPLOYEE_SUSPENDED => 'إيقاف مؤقت بأجر كامل';
 
   @override
   String get update_PENALTY_STATEMENT_ASKED =>
-      'اتسجلت عليك مخالفة. اكتب أقوالك';
+      'سُجّلت عليك مخالفة. اكتب أقوالك';
 
   @override
-  String get update_DEVICE_APPROVED => 'موبايلك الجديد اتوافق عليه';
+  String get update_DEVICE_APPROVED => 'تمت الموافقة على هاتفك الجديد';
 
   @override
-  String get update_DEVICE_REJECTED => 'موبايلك الجديد اترفض';
+  String get update_DEVICE_REJECTED => 'لم تتم الموافقة على هاتفك الجديد';
 
   @override
   String get update_TASK_COMMENTED => 'تعليق جديد على مهمة';
 
   @override
-  String get update_TASK_EDITED => 'مهمة اتعدلت';
+  String get update_TASK_EDITED => 'تم تعديل مهمة';
 
   @override
   String deviceInstead(String next, String current) {
-    return '$next بدل $current';
+    return '$next بدلًا من $current';
   }
 
   @override
   String deviceResetAsk(String name) {
-    return 'أول موبايل يبصم منه $name بعد كده هيتسجل باسمه.';
+    return 'سيُسجّل أول هاتف يستخدمه $name بعد ذلك باسمه.';
   }
 
   @override
@@ -2911,12 +2914,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String investigationSuspended(String date) {
-    return 'موقوف بأجر كامل لحد $date';
+    return 'موقوف بأجر كامل حتى $date';
   }
 
   @override
   String periodRange(String from, String to) {
-    return 'من $from لحد $to';
+    return 'من $from إلى $to';
   }
 
   @override
@@ -2929,7 +2932,7 @@ class AppLocalizationsAr extends AppLocalizations {
       locale: localeName,
       other: '$count مهمة مطلوبة منك',
       few: '$count مهام مطلوبة منك',
-      two: 'مهمتين مطلوبين منك',
+      two: 'مهمتان مطلوبتان منك',
       one: 'مهمة مطلوبة منك',
     );
     return '$_temp0';
@@ -2949,77 +2952,78 @@ class AppLocalizationsAr extends AppLocalizations {
   String get taskNew => 'مهمة جديدة';
 
   @override
-  String get taskGive => 'إدّي مهمة';
+  String get taskGive => 'إسناد مهمة';
 
   @override
   String get taskEdit => 'تعديل المهمة';
 
   @override
-  String get taskFromTemplate => 'ابدأ من قالب جاهز';
+  String get taskFromTemplate => 'البدء من قالب جاهز';
 
   @override
-  String get taskTitleField => 'المطلوب إيه؟';
+  String get taskTitleField => 'المطلوب إنجازه';
 
   @override
-  String get taskTitleHint => 'مثلاً: جرد التلاجة الرئيسية';
+  String get taskTitleHint => 'مثال: جرد الثلاجة الرئيسية';
 
   @override
-  String get taskWho => 'لمين؟';
+  String get taskWho => 'إسناد إلى';
 
   @override
-  String get taskWhoPick => 'اختار الموظفين';
+  String get taskWhoPick => 'اختيار الموظفين';
 
   @override
   String taskWhoCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count موظف',
+      other: '$count موظفًا',
       few: '$count موظفين',
-      two: 'موظفين',
+      two: 'موظفان',
       one: 'موظف واحد',
     );
     return '$_temp0';
   }
 
   @override
-  String get taskWhoEach => 'كل واحد هياخد نسخته من المهمة ويقفلها لوحده.';
+  String get taskWhoEach =>
+      'يحصل كل موظف على نسخته من المهمة وينجزها بشكل مستقل.';
 
   @override
-  String get taskWhoSearch => 'دوّر بالاسم أو الكود';
+  String get taskWhoSearch => 'بحث بالاسم أو الكود';
 
   @override
-  String get taskWhoAll => 'اختار الكل';
+  String get taskWhoAll => 'تحديد الكل';
 
   @override
-  String get taskWhoNone => 'شيل الاختيار';
+  String get taskWhoNone => 'إلغاء التحديد';
 
   @override
-  String get taskWhoNoLogin => 'ملوش حساب على التطبيق لسه';
+  String get taskWhoNoLogin => 'ليس لديه حساب على التطبيق بعد';
 
   @override
   String get taskWhoNoLoginHint =>
-      'اللي ملوش حساب مش هتوصله المهمة. ابعت له دعوة الأول من ملف الموظف على الموقع.';
+      'لن تصل المهمة إلى من ليس لديه حساب. أرسل إليه دعوة من ملف الموظف على الموقع.';
 
   @override
   String taskWhoDone(int count) {
-    return 'تمام ($count)';
+    return 'تم ($count)';
   }
 
   @override
-  String get taskWhoEmpty => 'مفيش موظفين في نطاقك.';
+  String get taskWhoEmpty => 'لا يوجد موظفون ضمن نطاقك.';
 
   @override
-  String get taskDue => 'مطلوبة إمتى؟';
+  String get taskDue => 'موعد التسليم';
 
   @override
-  String get taskDueToday => 'النهارده';
+  String get taskDueToday => 'اليوم';
 
   @override
-  String get taskDueTomorrow => 'بكرة';
+  String get taskDueTomorrow => 'غدًا';
 
   @override
-  String get taskDueOther => 'يوم تاني';
+  String get taskDueOther => 'يوم آخر';
 
   @override
   String taskDueTime(String time) {
@@ -3033,7 +3037,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get taskDetails => 'التفاصيل';
 
   @override
-  String get taskSteps => 'خطوات الشغل';
+  String get taskSteps => 'خطوات العمل';
 
   @override
   String taskStepField(int n) {
@@ -3041,13 +3045,13 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get taskStepAdd => 'ضيف خطوة';
+  String get taskStepAdd => 'إضافة خطوة';
 
   @override
-  String get taskNeedsPhoto => 'لازم صورة للإنجاز';
+  String get taskNeedsPhoto => 'صورة الإنجاز مطلوبة';
 
   @override
-  String get taskNeedsPhotoHint => 'الموظف مش هيقدر يقول «تمت» من غير صورة.';
+  String get taskNeedsPhotoHint => 'لا يمكن للموظف اختيار «اكتملت» دون صورة.';
 
   @override
   String get taskAttach => 'صورة أو ملف مع المهمة';
@@ -3056,16 +3060,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get taskProject => 'المشروع';
 
   @override
-  String get taskProjectNone => 'من غير مشروع';
+  String get taskProjectNone => 'دون مشروع';
 
   @override
-  String get taskAfter => 'تبدأ بعد مهمة تانية';
+  String get taskAfter => 'تبدأ بعد مهمة أخرى';
 
   @override
-  String get taskAfterNone => 'تبدأ على طول';
+  String get taskAfterNone => 'تبدأ مباشرة';
 
   @override
-  String get taskMore => 'تكرار وقالب ومشروع';
+  String get taskMore => 'التكرار والقالب والمشروع';
 
   @override
   String get taskRepeat => 'التكرار';
@@ -3074,13 +3078,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get taskRepeatNone => 'مرة واحدة';
 
   @override
-  String get taskRepeatDaily => 'كل يوم';
+  String get taskRepeatDaily => 'يوميًا';
 
   @override
-  String get taskRepeatWeekly => 'كل أسبوع';
+  String get taskRepeatWeekly => 'أسبوعيًا';
 
   @override
-  String get taskRepeatMonthly => 'كل شهر';
+  String get taskRepeatMonthly => 'شهريًا';
 
   @override
   String taskRepeatMonthDay(int day) {
@@ -3089,60 +3093,60 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String taskRepeatUntil(String date) {
-    return 'لحد $date';
+    return 'حتى $date';
   }
 
   @override
-  String get taskRepeatForever => 'من غير نهاية';
+  String get taskRepeatForever => 'دون تاريخ نهاية';
 
   @override
   String get taskRepeatNoFiles =>
-      'المهمة المتكررة بتتعمل من غير ملفات ولا مشروع.';
+      'المهمة المتكررة لا تدعم الملفات أو المشاريع.';
 
   @override
-  String get taskSaveTemplate => 'احفظها كقالب (اسم القالب)';
+  String get taskSaveTemplate => 'حفظ كقالب (اسم القالب)';
 
   @override
   String get taskTemplateNotSaved =>
-      'المهمة اتبعتت، بس القالب ما اتحفظش: الاسم ده مستخدم.';
+      'تم إسناد المهمة، ولم يُحفظ القالب لأن الاسم مستخدم.';
 
   @override
   String taskSend(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'إدّيها لـ $count موظف',
-      few: 'إدّيها لـ $count موظفين',
-      two: 'إدّيها لموظفين',
-      one: 'إدّي المهمة',
-      zero: 'إدّي المهمة',
+      other: 'إسناد إلى $count موظفًا',
+      few: 'إسناد إلى $count موظفين',
+      two: 'إسناد إلى موظفين اثنين',
+      one: 'إسناد المهمة',
+      zero: 'إسناد المهمة',
     );
     return '$_temp0';
   }
 
   @override
-  String get taskSent => 'المهمة اتبعتت.';
+  String get taskSent => 'تم إسناد المهمة.';
 
   @override
-  String get taskSaved => 'التعديل اتحفظ.';
+  String get taskSaved => 'تم حفظ التعديل.';
 
   @override
-  String get taskErrTitle => 'اكتب المطلوب.';
+  String get taskErrTitle => 'اكتب المطلوب إنجازه.';
 
   @override
-  String get taskErrWho => 'اختار موظف واحد على الأقل.';
+  String get taskErrWho => 'اختر موظفًا واحدًا على الأقل.';
 
   @override
-  String get taskErrPast => 'الموعد ده عدّى. اختار وقت جاي.';
+  String get taskErrPast => 'هذا الموعد مضى. اختر موعدًا قادمًا.';
 
   @override
-  String get taskErrScope => 'فيه موظف برّه نطاقك.';
+  String get taskErrScope => 'يوجد موظف خارج نطاق صلاحياتك.';
 
   @override
-  String get taskErrNoLogin => 'فيه موظف ملوش حساب على التطبيق.';
+  String get taskErrNoLogin => 'يوجد موظف ليس لديه حساب على التطبيق.';
 
   @override
-  String get taskErrWeekdays => 'اختار أيام الأسبوع.';
+  String get taskErrWeekdays => 'اختر أيام الأسبوع.';
 
   @override
   String get taskErrTooLong => 'النص أطول من المسموح.';
@@ -3151,13 +3155,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get taskErrDates => 'راجع تواريخ التكرار.';
 
   @override
-  String get taskErrWaiting => 'المهمة دي مستنية مهمة تانية تخلص الأول.';
+  String get taskErrWaiting => 'يجب اكتمال المهمة السابقة أولًا.';
 
   @override
-  String get taskErrClosed => 'المهمة اتقفلت ومش هينفع تتعدّل.';
+  String get taskErrClosed => 'أُغلقت المهمة ولا يمكن تعديلها.';
 
   @override
-  String get taskErrProjectName => 'اكتب اسم للمشروع مش مستخدم قبل كده.';
+  String get taskErrProjectName => 'اكتب اسمًا للمشروع غير مستخدم من قبل.';
 
   @override
   String get taskEvent_EDITED => 'عدّل المهمة';
@@ -3166,21 +3170,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get taskCancel => 'إلغاء المهمة';
 
   @override
-  String get taskCancelAsk => 'المهمة هتتقفل والموظف هيوصله إنها اتلغت.';
+  String get taskCancelAsk => 'ستُغلق المهمة، ويصل إشعار بالإلغاء إلى الموظف.';
 
   @override
   String get taskCancelReason => 'السبب (اختياري)';
 
   @override
-  String get taskKeep => 'سيبها';
+  String get taskKeep => 'تراجع';
 
   @override
   String taskWaitsFor(String title) {
-    return 'مستنية: $title';
+    return 'في انتظار: $title';
   }
 
   @override
-  String get teamTasksDone => 'خلصت';
+  String get teamTasksDone => 'مكتملة';
 
   @override
   String get teamTasksProjects => 'المشاريع';
@@ -3189,7 +3193,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get teamTasksRecurring => 'المهام المتكررة';
 
   @override
-  String get teamTasksEmptyReview => 'مفيش تقارير مستنية رأيك.';
+  String get teamTasksEmptyReview => 'لا توجد تقارير في انتظار مراجعتك.';
 
   @override
   String teamTasksOf(String name) {
@@ -3208,34 +3212,34 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get projectNoDue => 'من غير موعد';
+  String get projectNoDue => 'دون موعد محدد';
 
   @override
   String projectProgress(int done, int total) {
-    return '$done من $total خلصت';
+    return 'اكتمل $done من $total';
   }
 
   @override
   String projectOverdue(int count) {
-    return '$count متأخرة';
+    return 'متأخرة: $count';
   }
 
   @override
-  String get projectClosed => 'مقفول';
+  String get projectClosed => 'مغلق';
 
   @override
-  String get projectClose => 'اقفل المشروع';
+  String get projectClose => 'إغلاق المشروع';
 
   @override
-  String get projectReopen => 'افتحه تاني';
+  String get projectReopen => 'إعادة فتح المشروع';
 
   @override
   String get projectsEmpty =>
-      'مفيش مشاريع. المشروع بيجمع مهام شغلانة واحدة، زي افتتاح فرع.';
+      'لا توجد مشاريع. يجمع المشروع مهام عمل واحد، مثل افتتاح فرع.';
 
   @override
   String get recurringEmpty =>
-      'مفيش مهام متكررة. اختار «التكرار» وإنت بتدّي مهمة.';
+      'لا توجد مهام متكررة. اختر «التكرار» عند إسناد مهمة.';
 
   @override
   String recurringAt(String time) {
@@ -3246,13 +3250,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recurringPaused => 'متوقفة';
 
   @override
-  String get recurringPause => 'وقّفها';
+  String get recurringPause => 'إيقاف مؤقت';
 
   @override
-  String get recurringResume => 'شغّلها';
+  String get recurringResume => 'استئناف';
 
   @override
-  String get update_TASK_SUBMITTED => 'تقرير مهمة مستني مراجعتك';
+  String get update_TASK_SUBMITTED => 'تقرير مهمة في انتظار مراجعتك';
 
   @override
   String get update_LEAVE_REQUESTED => 'طلب إجازة جديد';
@@ -3264,42 +3268,42 @@ class AppLocalizationsAr extends AppLocalizations {
   String get update_ADVANCE_REQUESTED => 'طلب سلفة جديد';
 
   @override
-  String get update_OVERTIME_REQUESTED => 'وقت إضافي محتاج موافقتك';
+  String get update_OVERTIME_REQUESTED => 'طلب وقت إضافي في انتظار موافقتك';
 
   @override
-  String get update_SWAP_REQUESTED => 'طلب تبديل وردية محتاج موافقتك';
+  String get update_SWAP_REQUESTED => 'طلب تبديل وردية في انتظار موافقتك';
 
   @override
-  String get update_CLOCK_OUT_REQUESTED => 'موظف نسي يسجّل انصرافه';
+  String get update_CLOCK_OUT_REQUESTED => 'طلب تسجيل انصراف في انتظار موافقتك';
 
   @override
-  String get update_DEVICE_REQUESTED => 'موظف عايز يسجّل من تليفون جديد';
+  String get update_DEVICE_REQUESTED => 'طلب التسجيل من هاتف جديد';
 
   @override
-  String get update_DEVICE_MISUSE => 'محاولة تسجيل من تليفون زميل';
+  String get update_DEVICE_MISUSE => 'محاولة تسجيل من هاتف موظف آخر';
 
   @override
-  String get update_PENALTY_REQUESTED => 'جزاء محتاج موافقتك';
+  String get update_PENALTY_REQUESTED => 'جزاء في انتظار موافقتك';
 
   @override
-  String get update_INVESTIGATION_REFERRED => 'موظف اتحوّل للتحقيق';
+  String get update_INVESTIGATION_REFERRED => 'أُحيل موظف للتحقيق';
 
   @override
-  String get update_INVESTIGATION_ANSWERED => 'موظف ردّ في التحقيق';
+  String get update_INVESTIGATION_ANSWERED => 'رد جديد من موظف في التحقيق';
 
   @override
-  String get teamTools => 'أدوات المدير';
+  String get teamTools => 'أدوات الإدارة';
 
   @override
   String teamTasksWaiting(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count تقرير مستني مراجعتك',
-      few: '$count تقارير مستنية مراجعتك',
-      two: 'تقريرين مستنيين مراجعتك',
-      one: 'تقرير واحد مستني مراجعتك',
-      zero: 'مفيش تقارير مستنية مراجعتك',
+      other: '$count تقريرًا في انتظار مراجعتك',
+      few: '$count تقارير في انتظار مراجعتك',
+      two: 'تقريران في انتظار مراجعتك',
+      one: 'تقرير واحد في انتظار مراجعتك',
+      zero: 'لا توجد تقارير في انتظار مراجعتك',
     );
     return '$_temp0';
   }
@@ -3309,17 +3313,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errNoAppAccess =>
-      'الحساب ده مش مربوط بموظف ومش بيدير فريق. اطلب من الموارد البشرية تربطه بملف موظف.';
+      'هذا الحساب غير مرتبط بموظف ولا يدير فريقًا. اطلب من الموارد البشرية ربطه بملف موظف.';
 
   @override
   String get noTeamYet =>
-      'حسابك شغال، بس لسه مفيش فرع أو صلاحية إدارة متحددة لك. اطلب من صاحب الشركة أو الموارد البشرية يحددوها. لحد وقتها تلاقي تاسكاتك وحسابك في «المزيد».';
+      'حسابك مفعّل، ولم يُحدد لك فرع أو صلاحية إدارة بعد. اطلب ذلك من صاحب الشركة أو الموارد البشرية. حتى ذلك الحين، تجد مهامك وحسابك في «المزيد».';
 
   @override
-  String get payrollTitle => 'المرتبات';
+  String get payrollTitle => 'الرواتب';
 
   @override
-  String get payrollEmpty => 'لسه مفيش مسير مرتبات. بيتعمل من الموقع.';
+  String get payrollEmpty => 'لا يوجد كشف رواتب بعد. يُنشأ من الموقع.';
 
   @override
   String get payrollNet => 'الصافي';
@@ -3334,34 +3338,34 @@ class AppLocalizationsAr extends AppLocalizations {
   String get payrollDeductions => 'الخصومات';
 
   @override
-  String get payrollSearch => 'اسم أو كود';
+  String get payrollSearch => 'الاسم أو الكود';
 
   @override
-  String get payrollReadOnly => 'للاطلاع بس. التعديل والاعتماد من الموقع.';
+  String get payrollReadOnly => 'للاطلاع فقط. التعديل والاعتماد من الموقع.';
 
   @override
   String get payrollStatusDraft => 'مسودة';
 
   @override
-  String get payrollStatusReview => 'تحت المراجعة';
+  String get payrollStatusReview => 'قيد المراجعة';
 
   @override
   String get payrollStatusApproved => 'معتمد';
 
   @override
-  String get payrollStatusLocked => 'مقفول';
+  String get payrollStatusLocked => 'مقفل';
 
   @override
-  String get payrollStatusCancelled => 'ملغي';
+  String get payrollStatusCancelled => 'ملغى';
 
   @override
   String payrollEmployees(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count موظف',
+      other: '$count موظفًا',
       few: '$count موظفين',
-      two: 'موظفين',
+      two: 'موظفان',
       one: 'موظف واحد',
     );
     return '$_temp0';
@@ -3369,7 +3373,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String showMorePeople(int count) {
-    return 'اعرض كمان (باقي $count)';
+    return 'عرض المزيد (المتبقي $count)';
   }
 
   @override
@@ -3377,10 +3381,10 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'الـ$count يوم دول كانوا إيه؟',
-      few: 'الـ$count أيام دول كانوا إيه؟',
-      two: 'اليومين دول كانوا إيه؟',
-      one: 'اليوم ده كان إيه؟',
+      other: 'تصنيف $count يوم غياب',
+      few: 'تصنيف $count أيام غياب',
+      two: 'تصنيف يومي الغياب',
+      one: 'تصنيف يوم الغياب',
     );
     return '$_temp0';
   }
@@ -3390,166 +3394,158 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'حدّد الـ$count يوم كانوا إيه',
-      few: 'حدّد الـ$count أيام كانوا إيه',
-      two: 'حدّد اليومين كانوا إيه',
-      one: 'حدّد اليوم ده كان إيه',
+      other: 'تصنيف $count يومًا',
+      few: 'تصنيف $count أيام',
+      two: 'تصنيف يومين',
+      one: 'تصنيف يوم واحد',
     );
     return '$_temp0';
   }
 
   @override
-  String get absenceRest => 'إجازة أسبوعية (راحة)';
+  String get absenceRest => 'راحة أسبوعية';
 
   @override
   String absenceRestLeft(int left) {
-    return 'إجازة أسبوعية (راحة)، باقي $left';
+    return 'راحة أسبوعية، المتبقي $left';
   }
 
   @override
-  String get absenceRestHint => 'مش هيتخصم.';
+  String get absenceRestHint => 'لا يُخصم اليوم.';
 
   @override
-  String get absenceNoRestLeft => 'الإجازات الأسبوعية للشهر ده خلصت.';
+  String get absenceNoRestLeft => 'استُنفدت أيام الراحة الأسبوعية لهذا الشهر.';
 
   @override
   String get absenceExcused => 'غياب بإذن';
 
   @override
-  String get absenceExcusedHint => 'اليوم بيتخصم، من غير جزاء.';
+  String get absenceExcusedHint => 'يُخصم اليوم دون جزاء.';
 
   @override
-  String get absenceUnexcused => 'غياب بدون إذن';
+  String get absenceUnexcused => 'غياب دون إذن';
 
   @override
   String get absenceUnexcusedHint =>
-      'اليوم بيتخصم، ومعاه جزاء اللائحة لو موجود.';
+      'يُخصم اليوم، ويُطبّق جزاء اللائحة إن وُجد.';
 
   @override
-  String get absencePresent => 'كان حاضر';
+  String get absencePresent => 'كان حاضرًا';
 
   @override
-  String get absencePresentHint => 'لو التليفون أو النت كان فيه مشكلة.';
+  String get absencePresentHint =>
+      'عند وجود عطل في الهاتف أو الاتصال بالإنترنت.';
 
   @override
   String get absenceMission => 'مأمورية';
 
   @override
-  String get absenceMissionHint => 'كان في شغل برا المكان.';
+  String get absenceMissionHint => 'كان في عمل خارج الفرع.';
 
   @override
   String absenceRestSummary(int used, int limit, int left) {
-    return 'إجازته الأسبوعية: أخد $used من $limit الشهر ده، وباقي $left.';
+    return 'الراحة الأسبوعية: استُخدم $used من $limit هذا الشهر، والمتبقي $left.';
   }
 
   @override
   String absenceFixedSummary(int limit, int left) {
-    return 'إجازته الأسبوعية أيام ثابتة: $limit الشهر ده، محسوبين لوحدهم. باقي $left تقدر تحوّلهم.';
+    return 'أيام الراحة الأسبوعية ثابتة: $limit هذا الشهر، وتُحتسب تلقائيًا. يمكن تحويل $left أخرى.';
   }
 
   @override
-  String get absenceRestGiven => 'أيام اتحوّلت إجازة أسبوعية';
+  String get absenceRestGiven => 'أيام حُوّلت إلى راحة أسبوعية';
 
   @override
-  String get absenceUndo => 'رجّعها غياب';
+  String get absenceUndo => 'إعادتها إلى غياب';
 
   @override
-  String get absenceCameAt => 'حضر الساعة';
+  String get absenceCameAt => 'وقت الحضور';
 
   @override
-  String get absenceLeftAt => 'مشي الساعة';
+  String get absenceLeftAt => 'وقت الانصراف';
 
   @override
   String get absenceReason => 'السبب';
 
   @override
-  String get absenceMissionReason => 'المأمورية كانت إيه وفين';
+  String get absenceMissionReason => 'مكان المأمورية وغرضها';
 
   @override
   String get absenceReasonRequired => 'اكتب السبب.';
 
   @override
-  String get absenceSave => 'احفظ';
+  String get absenceSave => 'حفظ';
 
   @override
-  String get absenceErrClosed => 'مرتبات الشهر ده اتعتمدت، فمينفعش يتغيّر.';
+  String get absenceErrClosed => 'اعتُمدت رواتب هذا الشهر، ولا يمكن التعديل.';
 
   @override
   String get absenceErrNoRest =>
-      'الإجازات الأسبوعية للشهر ده خلصت، والباقي فضل غياب.';
+      'استُنفدت أيام الراحة الأسبوعية لهذا الشهر، وبقيت الأيام الأخرى غيابًا.';
 
   @override
-  String get absenceErrBalance => 'رصيد الإجازات مش كفاية.';
+  String get absenceErrBalance => 'رصيد الإجازات لا يكفي.';
 
   @override
-  String get absenceErrFuture => 'ميعاد الانصراف لسه ما جاش.';
+  String get absenceErrFuture => 'وقت الانصراف لم يأتِ بعد.';
 
   @override
-  String get absenceErrTooLong => 'المدة أطول من أطول وردية في الشركة.';
+  String get absenceErrTooLong => 'المدة أطول من أقصى وردية في الشركة.';
 
   @override
-  String get absenceErrHasPunches => 'فيه تسجيل حضور تاني في نفس الوقت.';
+  String get absenceErrHasPunches => 'يوجد تسجيل حضور آخر في الوقت نفسه.';
 
   @override
-  String get absenceErrChanged => 'فيه يوم اتغيّر أو ما ينفعش يتحوّل.';
+  String get absenceErrChanged => 'تغيّرت بيانات أحد الأيام أو لا يمكن تحويله.';
 
   @override
-  String get leaveWorkedTitle => 'فيه أيام حضور جوه الإجازة';
+  String get leaveWorkedTitle => 'توجد أيام حضور ضمن الإجازة';
 
   @override
   String leaveWorkedDays(String days) {
-    return 'سجّل حضور في أيام من الإجازة: $days.';
+    return 'سُجّل حضور في أيام من الإجازة: $days.';
   }
 
   @override
   String get leaveWorkedBody =>
-      'لو وافقت، الأيام دي هتبقى إجازة بدل حضور وهتتخصم من الرصيد.';
+      'عند الموافقة، تُحتسب هذه الأيام إجازة بدلًا من حضور وتُخصم من الرصيد.';
 
   @override
   String get leaveWorkedMany =>
-      'فيه إجازات منهم الموظف سجّل حضور في أيامها. لو وافقت، الأيام دي هتبقى إجازة.';
+      'تتضمن بعض الإجازات أيامًا سُجّل فيها حضور. عند الموافقة، تُحتسب هذه الأيام إجازة.';
 
   @override
-  String get leaveWorkedConfirm => 'وافق برضه';
+  String get leaveWorkedConfirm => 'تأكيد الموافقة';
 
   @override
-  String get closingSetOut => 'اضغط وحدّد مشي الساعة كام';
+  String get closingSetOut => 'اضغط لتحديد وقت الانصراف';
 
   @override
   String get absenceErrWaiting =>
-      'الموظف بعت طلب انصراف لليوم ده. راجعه من الطلبات.';
+      'أرسل الموظف طلب انصراف عن هذا اليوم. راجعه من الطلبات.';
 
   @override
   String get errWorkedDuringLeave =>
-      'الموظف سجّل حضور في أيام من الإجازة. حدّث الطلبات وراجعها.';
+      'سجّل الموظف حضورًا في أيام من الإجازة. حدّث الطلبات وراجعها.';
 
   @override
-  String get homeNoShift => 'من غير وردية النهارده. سجّل حضورك عادي';
+  String homeWorked(String time) {
+    return 'مدة العمل: $time';
+  }
 
   @override
-  String get outsideShift => 'برّه ميعاد الوردية';
+  String get homeNoShift => 'لا توجد وردية اليوم، ويمكنك تسجيل الحضور';
+
+  @override
+  String get outsideShift => 'خارج موعد الوردية';
 
   @override
   String teamNoShiftCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count حضروا من غير وردية',
-      two: 'اتنين حضروا من غير وردية',
-      one: 'واحد حضر من غير وردية',
-    );
-    return '$_temp0';
+    return 'حضور دون وردية: $count';
   }
 
   @override
   String teamOutsideShiftCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count حضروا برّه ميعادهم',
-      two: 'اتنين حضروا برّه ميعادهم',
-      one: 'واحد حضر برّه ميعاده',
-    );
-    return '$_temp0';
+    return 'حضور خارج موعد الوردية: $count';
   }
 }

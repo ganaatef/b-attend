@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -668,29 +669,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         l.hello(dashboard.displayName(arabic: arabic)),
                         style: theme.textTheme.titleMedium,
                       ),
+                      const SizedBox(height: Gap.m),
                       EveryMinute(
-                        builder: (context, now) => Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: AlignmentDirectional.centerStart,
-                              child: Text(
-                                formatTime(locale, now),
-                                maxLines: 1,
-                                style: theme.textTheme.displayLarge,
-                              ),
-                            ),
-                            Text(
-                              formatDate(locale, now),
-                              style: theme.textTheme.bodyLarge?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(height: Gap.xl),
-                            _ruler(now, dashboard, shiftText),
-                          ],
-                        ),
+                        builder: (context, now) =>
+                            _sky(context, now, dashboard, shiftText),
                       ),
                       const SizedBox(height: Gap.s),
                       Text(
@@ -837,7 +819,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   /// Today's shift and the hours worked so far, on the day ruler.
-  Widget _ruler(DateTime now, Dashboard dashboard, String shiftText) {
+  Widget _sky(
+    BuildContext context,
+    DateTime now,
+    Dashboard dashboard,
+    String shiftText,
+  ) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final locale = Localizations.localeOf(context).toLanguageTag();
     final today = dashboard.todaySchedule;
     final last = _lastResult;
     final punches =
@@ -865,16 +856,60 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ]..sort();
     final started = ins.firstOrNull;
     final ended = outs.lastOrNull;
-    return DayRuler(
+    // Back in after a break: still on the clock.
+    final clockOut = ended != null && ended.isAfter(ins.lastOrNull ?? ended)
+        ? ended
+        : null;
+    // Time at work so far, breaks between two punches left out.
+    var minutes = 0;
+    for (final (i, start) in ins.indexed) {
+      final next = i + 1 < ins.length ? ins[i + 1] : null;
+      final out = outs
+          .where((o) => o.isAfter(start) && (next == null || o.isBefore(next)))
+          .firstOrNull;
+      if (out == null && next != null) continue;
+      minutes += math.max(0, (out ?? now).difference(start).inMinutes);
+    }
+    return DaySky(
       now: now,
       semanticLabel: shiftText,
       shiftStart: today?.expectedStart?.toLocal(),
       shiftEnd: today?.expectedEnd?.toLocal(),
       clockIn: started,
-      // Back in after a break: still on the clock.
-      clockOut: ended != null && ended.isAfter(ins.lastOrNull ?? ended)
-          ? ended
-          : null,
+      clockOut: clockOut,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              formatTime(locale, now),
+              maxLines: 1,
+              style: theme.textTheme.displayLarge,
+            ),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              formatDate(locale, now),
+              maxLines: 1,
+              style: theme.textTheme.bodyLarge?.copyWith(color: muted),
+            ),
+          ),
+          if (started != null)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                l.homeWorked(l.hoursAndMinutes(minutes ~/ 60, minutes % 60)),
+                key: const Key('home.worked'),
+                maxLines: 1,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: BrandTheme.of(context).now,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 

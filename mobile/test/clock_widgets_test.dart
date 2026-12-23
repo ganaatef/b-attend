@@ -100,41 +100,49 @@ Future<void> pumpHome(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  group('DayRuler', () {
+  group('DaySky', () {
     final now = DateTime(2026, 12, 19, 14, 20);
 
     test('shows the whole day when there is no shift', () {
-      final (from, to) = DayRuler.window(now: now);
+      final (from, to) = DaySky.window(now: now);
       expect(from, DateTime(2026, 12, 19));
       expect(to, DateTime(2026, 12, 20));
     });
 
-    test('shows the shift with an hour either side', () {
-      final (from, to) = DayRuler.window(
+    test('runs from the start of the shift to its end', () {
+      final (from, to) = DaySky.window(
         now: now,
         shiftStart: DateTime(2026, 12, 19, 9),
         shiftEnd: DateTime(2026, 12, 19, 17),
       );
-      expect(from, DateTime(2026, 12, 19, 8));
-      expect(to, DateTime(2026, 12, 19, 19));
+      expect(from, DateTime(2026, 12, 19, 9));
+      expect(to, DateTime(2026, 12, 19, 17));
     });
 
-    test('keeps the present minute in view before a late shift', () {
-      final (from, _) = DayRuler.window(
-        now: now,
-        shiftStart: DateTime(2026, 12, 19, 18),
-        shiftEnd: DateTime(2026, 12, 20, 2),
+    test('stretches for an early arrival and overtime', () {
+      final (from, to) = DaySky.window(
+        now: DateTime(2026, 12, 19, 18, 30),
+        shiftStart: DateTime(2026, 12, 19, 9),
+        shiftEnd: DateTime(2026, 12, 19, 17),
+        clockIn: DateTime(2026, 12, 19, 8, 40),
       );
-      expect(from.isBefore(now), isTrue);
+      expect(from, DateTime(2026, 12, 19, 8, 40));
+      expect(to, DateTime(2026, 12, 19, 18, 30));
     });
 
     testWidgets('reads as one labelled image', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
-        themed(DayRuler(now: now, semanticLabel: 'Shift 9 to 5')),
+        themed(
+          DaySky(
+            now: now,
+            semanticLabel: 'Shift 9 to 5',
+            child: const SizedBox(),
+          ),
+        ),
       );
       expect(
-        tester.getSemantics(find.byKey(const Key('home.ruler'))),
+        tester.getSemantics(find.byKey(const Key('home.sky'))),
         matchesSemantics(label: 'Shift 9 to 5', isImage: true),
       );
       handle.dispose();

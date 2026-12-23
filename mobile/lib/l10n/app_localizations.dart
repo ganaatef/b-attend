@@ -4166,13 +4166,13 @@ abstract class AppLocalizations {
   /// No description provided for @teamDirect.
   ///
   /// In en, this message translates to:
-  /// **'Directly under me'**
+  /// **'My direct team'**
   String get teamDirect;
 
   /// No description provided for @teamEveryone.
   ///
   /// In en, this message translates to:
-  /// **'Everyone below'**
+  /// **'All teams'**
   String get teamEveryone;
 
   /// No description provided for @teamOf.
@@ -4184,13 +4184,13 @@ abstract class AppLocalizations {
   /// No description provided for @teamPresentOf.
   ///
   /// In en, this message translates to:
-  /// **'{present} of {total} in their team are here'**
+  /// **'{present} of {total} present'**
   String teamPresentOf(int present, int total);
 
   /// No description provided for @teamBack.
   ///
   /// In en, this message translates to:
-  /// **'Back up'**
+  /// **'Up one level'**
   String get teamBack;
 
   /// No description provided for @teamAll.
@@ -6154,6 +6154,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'They clocked in during this leave. Refresh and review it.'**
   String get errWorkedDuringLeave;
+
+  /// No description provided for @homeWorked.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked: {time}'**
+  String homeWorked(String time);
 
   /// No description provided for @homeNoShift.
   ///

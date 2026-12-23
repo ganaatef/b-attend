@@ -10,14 +10,15 @@ import 'theme.dart';
 /// knows this, from a punch; before one there is nothing to show.
 enum GeofenceStatus { unknown, inside, outside }
 
-/// The day as a ruler: an hour per tick, the shift as an open band, the hours
-/// worked filled in, and a needle at the present minute. It reads in the
-/// direction of the language, like the rest of the page.
-class DayRuler extends StatelessWidget {
-  const DayRuler({
+/// The day as the sky sees it: the sun (or the moon) crosses an arc from the
+/// start of the shift to its end, and what was worked glows behind it. Without
+/// a shift the arc is the whole day, from midnight to midnight.
+class DaySky extends StatelessWidget {
+  const DaySky({
     super.key,
     required this.now,
     required this.semanticLabel,
+    required this.child,
     this.shiftStart,
     this.shiftEnd,
     this.clockIn,
@@ -29,14 +30,16 @@ class DayRuler extends StatelessWidget {
   final DateTime? shiftEnd;
   final DateTime? clockIn;
 
-  /// Null while still on the clock: the band runs up to [now].
+  /// Null while still on the clock: the glow runs up to [now].
   final DateTime? clockOut;
 
   /// Read by screen readers in place of the drawing.
   final String semanticLabel;
 
-  /// First and last hour drawn: the whole day without a shift, otherwise the
-  /// shift and what was worked with an hour either side.
+  /// The time and date, inside the arc.
+  final Widget child;
+
+  /// Where the arc begins and ends.
   static (DateTime, DateTime) window({
     required DateTime now,
     DateTime? shiftStart,
@@ -44,23 +47,23 @@ class DayRuler extends StatelessWidget {
     DateTime? clockIn,
     DateTime? clockOut,
   }) {
-    final midnight = DateTime(now.year, now.month, now.day);
-    if (shiftStart == null && clockIn == null) {
-      return (midnight, midnight.add(const Duration(hours: 24)));
+    if (shiftStart == null || shiftEnd == null) {
+      final midnight = DateTime(now.year, now.month, now.day);
+      return (midnight, DateTime(now.year, now.month, now.day + 1));
     }
-    final marks = [now, ?shiftStart, ?shiftEnd, ?clockIn, ?clockOut]..sort();
-    final first = marks.first.subtract(const Duration(hours: 1));
-    final last = marks.last.add(const Duration(hours: 1));
-    return (
-      DateTime(first.year, first.month, first.day, first.hour),
-      DateTime(last.year, last.month, last.day, last.hour + 1),
-    );
+    var from = shiftStart;
+    var to = shiftEnd;
+    if (clockIn != null && clockIn.isBefore(from)) from = clockIn;
+    final last = clockOut ?? (clockIn == null ? null : now);
+    if (last != null && last.isAfter(to)) to = last;
+    return (from, to);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final locale = Localizations.localeOf(context).toLanguageTag();
     final (from, to) = window(
       now: now,
       shiftStart: shiftStart,
@@ -68,153 +71,240 @@ class DayRuler extends StatelessWidget {
       clockIn: clockIn,
       clockOut: clockOut,
     );
-    return Semantics(
-      key: const Key('home.ruler'),
-      image: true,
-      label: semanticLabel,
-      child: SizedBox(
-        height: 46 + MediaQuery.textScalerOf(context).scale(18),
-        width: double.infinity,
-        child: CustomPaint(
-          painter: _DayRulerPainter(
-            from: from,
-            to: to,
-            now: now,
-            shift: shiftStart == null || shiftEnd == null
-                ? null
-                : (shiftStart!, shiftEnd!),
-            worked: clockIn == null ? null : (clockIn!, clockOut ?? now),
-            rtl: Directionality.of(context) == TextDirection.rtl,
-            hour: DateFormat.j(
-              Localizations.localeOf(context).toLanguageTag(),
-            ).format,
-            label: theme.textTheme.labelSmall!.copyWith(
-              color: scheme.onSurfaceVariant,
+    final ends = theme.textTheme.labelMedium?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+    return Column(
+      children: [
+        LayoutBuilder(
+          builder: (context, box) {
+            final width = math.min(box.maxWidth, 420.0);
+            return Center(
+              child: SizedBox(
+                width: width,
+                height: width * 0.54,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Semantics(
+                      key: const Key('home.sky'),
+                      image: true,
+                      label: semanticLabel,
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: 1),
+                        duration: AppMotion.reduced(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 1100),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, reveal, _) => CustomPaint(
+                          painter: _DaySkyPainter(
+                            from: from,
+                            to: to,
+                            now: now,
+                            worked: clockIn == null
+                                ? null
+                                : (clockIn!, clockOut ?? now),
+                            reveal: reveal,
+                            rtl:
+                                Directionality.of(context) == TextDirection.rtl,
+                            track: scheme.outline,
+                            glow: BrandTheme.of(context).now,
+                            moon: scheme.onSurface,
+                            ground: BrandColors.night,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: SizedBox(width: width * 0.66, child: child),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: Gap.s),
+        ExcludeSemantics(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(DateFormat.jm(locale).format(from), style: ends),
+                  Text(DateFormat.jm(locale).format(to), style: ends),
+                ],
+              ),
             ),
-            scaler: MediaQuery.textScalerOf(context),
-            tick: scheme.outline,
-            band: scheme.surfaceContainerHighest,
-            ink: scheme.onSurface,
-            needle: BrandTheme.of(context).now,
           ),
         ),
-      ),
+      ],
     );
   }
 }
 
-class _DayRulerPainter extends CustomPainter {
-  const _DayRulerPainter({
+class _DaySkyPainter extends CustomPainter {
+  const _DaySkyPainter({
     required this.from,
     required this.to,
     required this.now,
-    required this.shift,
     required this.worked,
+    required this.reveal,
     required this.rtl,
-    required this.hour,
-    required this.label,
-    required this.scaler,
-    required this.tick,
-    required this.band,
-    required this.ink,
-    required this.needle,
+    required this.track,
+    required this.glow,
+    required this.moon,
+    required this.ground,
   });
 
   final DateTime from;
   final DateTime to;
   final DateTime now;
-  final (DateTime, DateTime)? shift;
   final (DateTime, DateTime)? worked;
-  final bool rtl;
-  final String Function(DateTime) hour;
-  final TextStyle label;
-  final TextScaler scaler;
-  final Color tick;
-  final Color band;
-  final Color ink;
-  final Color needle;
 
-  static const _top = 6.0;
-  static const _bar = 22.0;
-  static const _base = _top + _bar + 12;
+  /// 0 to 1 while the arc is first drawn.
+  final double reveal;
+  final bool rtl;
+  final Color track;
+  final Color glow;
+  final Color moon;
+  final Color ground;
+
+  /// Same sky every night: x, y and size, as parts of the panel.
+  static const _stars = [
+    (0.07, 0.10, 1.2),
+    (0.16, 0.30, 0.8),
+    (0.24, 0.05, 1.0),
+    (0.34, 0.36, 0.7),
+    (0.42, 0.22, 1.1),
+    (0.55, 0.30, 0.8),
+    (0.63, 0.20, 1.3),
+    (0.70, 0.40, 0.7),
+    (0.78, 0.04, 0.9),
+    (0.88, 0.16, 1.2),
+    (0.95, 0.34, 0.8),
+    (0.02, 0.46, 0.9),
+  ];
+
+  bool get _daylight => now.hour >= 6 && now.hour < 18;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final total = to.difference(from).inMinutes;
-    double x(DateTime at) {
-      final part = (at.difference(from).inMinutes / total).clamp(0.0, 1.0);
-      return size.width * (rtl ? 1 - part : part);
-    }
-
-    void bar((DateTime, DateTime) span, Color color) {
-      final a = x(span.$1);
-      final b = x(span.$2);
-      canvas.drawRRect(
-        RRect.fromLTRBR(
-          math.min(a, b),
-          _top,
-          math.max(a, b),
-          _top + _bar,
-          const Radius.circular(6),
-        ),
-        Paint()..color = color,
-      );
-    }
-
-    if (shift != null) bar(shift!, band);
-    if (worked != null) bar(worked!, ink);
-
-    final hours = to.difference(from).inHours;
-    final every = hours > 16
-        ? 6
-        : hours > 8
-        ? 3
-        : 2;
-    final paint = Paint()
-      ..color = tick
-      ..strokeWidth = 1;
-    for (var i = 0; i <= hours; i++) {
-      final at = from.add(Duration(hours: i));
-      final major = at.hour % every == 0;
-      final dx = x(at).clamp(0.5, size.width - 0.5);
-      canvas.drawLine(
-        Offset(dx, _base - (major ? 9 : 5)),
-        Offset(dx, _base),
-        paint,
-      );
-      if (!major) continue;
-      final text = TextPainter(
-        text: TextSpan(text: hour(at), style: label),
-        textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-        textScaler: scaler,
-      )..layout();
-      text.paint(
-        canvas,
-        Offset(
-          (dx - text.width / 2).clamp(0.0, size.width - text.width),
-          _base + 3,
-        ),
-      );
-    }
-    canvas.drawLine(Offset(0, _base), Offset(size.width, _base), paint);
-    final dx = x(now);
-    canvas.drawRRect(
-      RRect.fromLTRBR(dx - 1.5, 0, dx + 1.5, _base, const Radius.circular(2)),
-      Paint()..color = needle,
+    const edge = 16.0;
+    final radius = Size(size.width / 2 - edge, size.height - edge - 6);
+    final centre = Offset(size.width / 2, size.height - 6);
+    final oval = Rect.fromCenter(
+      center: centre,
+      width: radius.width * 2,
+      height: radius.height * 2,
     );
-    canvas.drawCircle(Offset(dx, 4), 5, Paint()..color = needle);
+    final total = math.max(1, to.difference(from).inSeconds);
+    double part(DateTime at) =>
+        (at.difference(from).inSeconds / total).clamp(0.0, 1.0);
+    // 0 is the start of the day: on the right in Arabic.
+    Offset at(double t) {
+      final angle = math.pi * (rtl ? t : 1 - t);
+      return centre +
+          Offset(
+            math.cos(angle) * radius.width,
+            -math.sin(angle) * radius.height,
+          );
+    }
+
+    if (!_daylight) {
+      for (final (x, y, r) in _stars) {
+        canvas.drawCircle(
+          Offset(x * size.width, y * size.height),
+          r,
+          Paint()..color = moon.withValues(alpha: 0.55 * reveal),
+        );
+      }
+    }
+
+    // The way ahead: a dot for every step.
+    const steps = 48;
+    for (var i = 0; i <= steps; i++) {
+      canvas.drawCircle(
+        at(i / steps),
+        i % 12 == 0 ? 2.2 : 1.2,
+        Paint()..color = track.withValues(alpha: i % 12 == 0 ? 0.95 : 0.6),
+      );
+    }
+
+    // What was worked.
+    final span = worked;
+    if (span != null) {
+      final a = part(span.$1);
+      final b = a + (part(span.$2) - a) * reveal;
+      final sweep = math.max(0.004, b - a) * math.pi;
+      final startAngle = rtl ? -a * math.pi : math.pi + a * math.pi;
+      final signed = rtl ? -sweep : sweep;
+      for (final (width, alpha) in const [(18.0, 0.16), (7.0, 1.0)]) {
+        canvas.drawArc(
+          oval,
+          startAngle,
+          signed,
+          false,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeCap = StrokeCap.round
+            ..strokeWidth = width
+            ..color = glow.withValues(alpha: alpha),
+        );
+      }
+    }
+
+    final spot = at(part(now) * (worked == null ? reveal : 1));
+    final light = _daylight ? glow : moon;
+    canvas.drawCircle(
+      spot,
+      34,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            light.withValues(alpha: 0.38 * reveal),
+            light.withValues(alpha: 0),
+          ],
+        ).createShader(Rect.fromCircle(center: spot, radius: 34)),
+    );
+    if (_daylight) {
+      final ray = Paint()
+        ..color = light
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round;
+      for (var i = 0; i < 8; i++) {
+        final way = Offset.fromDirection(i * math.pi / 4);
+        canvas.drawLine(spot + way * 12, spot + way * 15, ray);
+      }
+      canvas.drawCircle(spot, 8.5, Paint()..color = light);
+    } else {
+      // Nothing shows through the dark side.
+      canvas.drawCircle(spot, 10.5, Paint()..color = ground);
+      final disc = Path()..addOval(Rect.fromCircle(center: spot, radius: 11));
+      final bite = Path()
+        ..addOval(
+          Rect.fromCircle(center: spot + const Offset(5.5, -4), radius: 9.5),
+        );
+      canvas.drawPath(
+        Path.combine(PathOperation.difference, disc, bite),
+        Paint()..color = light,
+      );
+    }
   }
 
   @override
-  bool shouldRepaint(_DayRulerPainter old) =>
+  bool shouldRepaint(_DaySkyPainter old) =>
       old.from != from ||
       old.to != to ||
       old.now != now ||
-      old.shift != shift ||
       old.worked != worked ||
+      old.reveal != reveal ||
       old.rtl != rtl ||
-      old.ink != ink ||
-      old.label != label;
+      old.glow != glow ||
+      old.moon != moon ||
+      old.ground != ground;
 }
 
 /// "Inside / outside the branch area"; neutral until a punch tells us.

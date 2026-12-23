@@ -2311,10 +2311,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateOpen => 'Open';
 
   @override
-  String get teamDirect => 'Directly under me';
+  String get teamDirect => 'My direct team';
 
   @override
-  String get teamEveryone => 'Everyone below';
+  String get teamEveryone => 'All teams';
 
   @override
   String teamOf(String name) {
@@ -2323,11 +2323,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String teamPresentOf(int present, int total) {
-    return '$present of $total in their team are here';
+    return '$present of $total present';
   }
 
   @override
-  String get teamBack => 'Back up';
+  String get teamBack => 'Up one level';
 
   @override
   String get teamAll => 'All';
@@ -3524,6 +3524,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errWorkedDuringLeave =>
       'They clocked in during this leave. Refresh and review it.';
+
+  @override
+  String homeWorked(String time) {
+    return 'Worked: $time';
+  }
 
   @override
   String get homeNoShift => 'No shift today. Clock in as usual';

@@ -435,8 +435,8 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(find.text('آخر محاولة تحت المراجعة'), findsOneWidget);
-        expect(find.text('مفيش تسجيل حضور مؤكد ظاهر'), findsOneWidget);
+        expect(find.text('آخر محاولة قيد المراجعة'), findsOneWidget);
+        expect(find.text('لا يوجد تسجيل حضور مؤكد'), findsOneWidget);
         expect(find.text('آخر تسجيل مؤكد'), findsNothing);
         expect(tester.takeException(), isNull);
       },
@@ -479,7 +479,7 @@ void main() {
       await tester.scrollUntilVisible(attempt, 200);
       await tester.pumpAndSettle();
       expect(
-        find.descendant(of: attempt, matching: find.text('آخر محاولة اترفضت')),
+        find.descendant(of: attempt, matching: find.text('رُفضت آخر محاولة')),
         findsOneWidget,
       );
       expect(find.text('آخر تسجيل مؤكد'), findsOneWidget);
