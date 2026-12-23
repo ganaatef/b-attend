@@ -1359,6 +1359,8 @@
   "notebookWorkTimes": "تحديد مواعيد عملي",
   "notebookWorkText": "موعد العمل",
   "notebookClockOut": "التذكير بتسجيل الانصراف",
+  "notebookSounds": "أصوات الإشعارات",
+  "notebookSoundsHint": "لكل نوع صوت خاص، ويمكنك تغييره أو إيقافه من إعدادات الهاتف.",
   "notebookMine": "مفكرتي",
   "notebookEmpty": "لا توجد ملاحظات بعد. أضف ملاحظة، أو موعدًا مع تنبيه.",
   "notebookPrivate": "المفكرة محفوظة على هذا الهاتف فقط، ولا تظهر لمديرك أو لشركتك.",

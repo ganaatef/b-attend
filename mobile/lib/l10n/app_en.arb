@@ -1959,6 +1959,8 @@
   "notebookWorkTimes": "Set my work times",
   "notebookWorkText": "Work",
   "notebookClockOut": "Remind me to clock out",
+  "notebookSounds": "Notification sounds",
+  "notebookSoundsHint": "Each kind has its own sound. Change or silence it in the phone settings.",
   "notebookMine": "My notebook",
   "notebookEmpty": "Nothing here yet. Add a note, or a time with an alert.",
   "notebookPrivate": "Your notebook stays on this phone. Your manager and company cannot see it.",

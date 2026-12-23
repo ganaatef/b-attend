@@ -24,6 +24,7 @@ class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != FIRE) {
             // The phone restarted or the app was updated: alarms are gone.
+            NotificationChannels.create(context)
             schedule(context, saved(context))
             return
         }
@@ -35,7 +36,10 @@ class ReminderReceiver : BroadcastReceiver() {
             FLAGS,
         )
         val body = intent.getStringExtra("body")
-        val note = NotificationCompat.Builder(context, "b_attend_updates")
+        val channel =
+            if (intent.getBooleanExtra("work", true)) NotificationChannels.WORK else NotificationChannels.NOTEBOOK
+        val note = NotificationCompat.Builder(context, channel)
+            .setSound(NotificationChannels.sound(context, channel)) // Before Android 8; later the channel decides.
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(intent.getStringExtra("title"))
             .setContentText(body)
@@ -71,6 +75,7 @@ class ReminderReceiver : BroadcastReceiver() {
             1000 + index,
             Intent(context, ReminderReceiver::class.java).setAction(FIRE).apply {
                 for (key in listOf("title", "body", "tag")) putExtra(key, item?.optString(key))
+                putExtra("work", item?.optBoolean("work", true) ?: true)
             },
             FLAGS,
         )
@@ -114,6 +119,20 @@ class ReminderReceiver : BroadcastReceiver() {
                                     ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                                 )
                             }
+                            result.success(null)
+                        }
+                        "sounds" -> {
+                            context.startActivity(
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                } else {
+                                    Intent(
+                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.parse("package:${context.packageName}"),
+                                    )
+                                }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
                             result.success(null)
                         }
                         else -> result.notImplemented()

@@ -106,6 +106,7 @@ class _NotebookScreenState extends State<NotebookScreen>
                           if (day != DateTime.friday) day,
                       },
                       lead: 120,
+                      work: true,
                     )
                   : null),
         ),
@@ -236,6 +237,34 @@ class _NotebookScreenState extends State<NotebookScreen>
                 ],
               ),
             ),
+          const SizedBox(height: Gap.m),
+          SurfaceCard(
+            onTap: _reminders.openSounds,
+            child: Row(
+              children: [
+                const IconTile(Icons.volume_up_outlined),
+                const SizedBox(width: Gap.m),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l.notebookSounds,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      Text(
+                        l.notebookSoundsHint,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, size: 20),
+              ],
+            ),
+          ),
           SectionHeader(l.notebookMine),
           if (items.isEmpty)
             Text(
@@ -430,6 +459,7 @@ class _NotebookItemScreenState extends State<NotebookItemScreen> {
         date: _alert && !_weekly ? _date : null,
         weekdays: _alert && _weekly ? _days : const {},
         lead: _alert ? _lead : 0,
+        work: widget.item?.work ?? false,
       ),
     );
   }

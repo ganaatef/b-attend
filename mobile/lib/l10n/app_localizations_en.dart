@@ -3593,6 +3593,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notebookClockOut => 'Remind me to clock out';
 
   @override
+  String get notebookSounds => 'Notification sounds';
+
+  @override
+  String get notebookSoundsHint =>
+      'Each kind has its own sound. Change or silence it in the phone settings.';
+
+  @override
   String get notebookMine => 'My notebook';
 
   @override

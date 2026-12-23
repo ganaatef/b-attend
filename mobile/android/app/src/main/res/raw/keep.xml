@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification channels name these sounds as text, so the shrinker cannot see the use. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/work_reminder,@raw/request_update,@raw/notebook_note" />

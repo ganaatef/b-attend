@@ -45,6 +45,7 @@ class NotebookItem {
     this.weekdays = const {},
     this.lead = 0,
     this.done = false,
+    this.work = false,
   });
 
   static NotebookItem? fromJson(Object? json) {
@@ -60,6 +61,7 @@ class NotebookItem {
       weekdays: days is List ? days.whereType<int>().toSet() : const {},
       lead: json['lead'] as int? ?? 0,
       done: json['done'] == true,
+      work: json['work'] == true,
     );
   }
 
@@ -76,6 +78,9 @@ class NotebookItem {
   /// The first alert comes this many minutes early, then one every half hour.
   final int lead;
   final bool done;
+
+  /// The employee's own work times: sounds like a shift alert.
+  final bool work;
 
   bool get repeats => weekdays.isNotEmpty;
 
@@ -105,6 +110,7 @@ class NotebookItem {
     weekdays: weekdays,
     lead: lead,
     done: done ?? this.done,
+    work: work,
   );
 
   Map<String, dynamic> toJson() => {
@@ -115,12 +121,19 @@ class NotebookItem {
     if (weekdays.isNotEmpty) 'days': weekdays.toList()..sort(),
     'lead': lead,
     if (done) 'done': true,
+    if (work) 'work': true,
   };
 }
 
 /// What the phone will show and when. [tag]: a later alert about the same
-/// thing takes the place of the earlier one.
-typedef Alert = ({DateTime at, String title, String body, String tag});
+/// thing takes the place of the earlier one. [work]: which sound it has.
+typedef Alert = ({
+  DateTime at,
+  String title,
+  String body,
+  String tag,
+  bool work,
+});
 
 /// Every alert of the coming weeks, soonest first.
 List<Alert> planAlerts({
@@ -158,6 +171,7 @@ List<Alert> planAlerts({
           ?shift.branch,
         ].join(' · '),
         tag: 'shift',
+        work: true,
       ));
     }
   }
@@ -175,6 +189,7 @@ List<Alert> planAlerts({
         title: l.clockOutReminderTitle,
         body: l.clockOutReminderBody,
         tag: 'out',
+        work: true,
       ));
     }
   }
@@ -195,6 +210,7 @@ List<Alert> planAlerts({
               ? l.reminderNow(time(due))
               : l.reminderLeft(left(early), time(due)),
           tag: 'note${item.id}',
+          work: item.work,
         ));
       }
     }
@@ -358,6 +374,7 @@ class Reminders extends ChangeNotifier {
               'title': a.title,
               'body': a.body,
               'tag': a.tag,
+              'work': a.work,
             },
         ]),
       );
@@ -380,6 +397,15 @@ class Reminders extends ChangeNotifier {
       await _channel.invokeMethod<void>('askExact');
     } on Object {
       // The settings page is not on this phone.
+    }
+  }
+
+  /// The phone's own page for this app's notification sounds.
+  Future<void> openSounds() async {
+    try {
+      await _channel.invokeMethod<void>('sounds');
+    } on Object {
+      // Not on Android.
     }
   }
 }

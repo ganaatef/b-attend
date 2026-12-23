@@ -3596,6 +3596,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get notebookClockOut => 'التذكير بتسجيل الانصراف';
 
   @override
+  String get notebookSounds => 'أصوات الإشعارات';
+
+  @override
+  String get notebookSoundsHint =>
+      'لكل نوع صوت خاص، ويمكنك تغييره أو إيقافه من إعدادات الهاتف.';
+
+  @override
   String get notebookMine => 'مفكرتي';
 
   @override

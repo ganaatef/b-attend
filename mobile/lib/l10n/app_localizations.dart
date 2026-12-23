@@ -6269,6 +6269,18 @@ abstract class AppLocalizations {
   /// **'Remind me to clock out'**
   String get notebookClockOut;
 
+  /// No description provided for @notebookSounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification sounds'**
+  String get notebookSounds;
+
+  /// No description provided for @notebookSoundsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each kind has its own sound. Change or silence it in the phone settings.'**
+  String get notebookSoundsHint;
+
   /// No description provided for @notebookMine.
   ///
   /// In en, this message translates to:

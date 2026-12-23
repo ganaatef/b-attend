@@ -51,6 +51,7 @@ void main() {
     final alerts = plan(shifts: [today], on: true, inAt: now);
     expect(alerts.single.at, DateTime(2026, 12, 24, 21, 10));
     expect(alerts.single.tag, 'out');
+    expect(alerts.single.work, isTrue);
     expect(plan(on: true, inAt: now).single.at, DateTime(2026, 12, 24, 21));
   });
 

@@ -154,7 +154,8 @@ export async function sendPush(params: {
             notification: { title: text.title, body: text.body || undefined },
             data: { route: isManagerRequest(row.eventType) ? "inbox" : "updates" },
             // PRIVATE: hidden on a lock screen set to hide sensitive content.
-            android: { priority: "high", notification: { channel_id: "b_attend_updates", visibility: "PRIVATE" } },
+            // An app older than 1.0.20 has no such channel and uses its default one.
+            android: { priority: "high", notification: { channel_id: "b_attend_requests", visibility: "PRIVATE" } },
           },
         }),
       });
