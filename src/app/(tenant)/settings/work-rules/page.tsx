@@ -118,10 +118,11 @@ export default async function WorkRulesPage({ searchParams }: { searchParams: Pr
                     </p>
                     <div className="mt-1 flex flex-wrap gap-1">
                       {h.estimated && <Badge variant="outline" className="border-amber-400 text-[11px] text-amber-800 dark:text-amber-200">{t("estimatedBadge")}</Badge>}
+                      {h.officialId && <Badge variant="outline" className="text-[11px]">{t(h.customized ? "officialCustomized" : "officialFollows")}</Badge>}
                       {!h.paid && <Badge variant="outline" className="text-[11px]">{t("unpaidBadge")}</Badge>}
                     </div>
                   </div>
-                  <EditHolidayForm holiday={{ id: h.id, date: ymdFromDayKey(h.date), name: h.name, nameAr: h.nameAr, paid: h.paid, estimated: h.estimated }} />
+                  <EditHolidayForm holiday={{ id: h.id, date: ymdFromDayKey(h.date), name: h.name, nameAr: h.nameAr, paid: h.paid, estimated: h.estimated, customized: h.customized && h.officialId !== null }} />
                 </li>
               ))}
             </ul>

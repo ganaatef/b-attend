@@ -10,6 +10,8 @@ export const PLATFORM_PAGE_ROLES = {
   reports: ["SUPER_ADMIN", "BILLING_ADMIN", "SALES_ADMIN"],
   /** Lists every platform and tenant user with emails and last sign-in. */
   users: ["SUPER_ADMIN"],
+  /** Changes attendance and pay in every company. */
+  holidays: ["SUPER_ADMIN"],
   /** Server, database and migration health. */
   system: ["SUPER_ADMIN"],
 } as const satisfies Record<string, readonly string[]>;

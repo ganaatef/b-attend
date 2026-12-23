@@ -13,6 +13,7 @@ import { getSession } from "@/lib/auth/session";
 import { evaluatePermission } from "@/lib/auth/authorization";
 import { logTenantEvent } from "@/lib/auth/audit";
 import { recalculateCompanyDate } from "@/lib/attendance/engine";
+import { giveOfficialHolidays, recalculateHolidayDays } from "@/lib/attendance/official-holidays";
 import { egyptHolidays2027 } from "@/lib/attendance/holiday-presets";
 import { dayKeyFromYmd, isYmd, tenantYmd, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
@@ -100,7 +101,8 @@ export async function updateHolidayAction(holidayId: string, _prev: WorkRulesAct
     const oldYmd = ymdFromDayKey(holiday.date);
     await db.publicHoliday.update({
       where: { id: holidayId },
-      data: { date, name: d.name, nameAr: d.nameAr || null, paid: d.paid, estimated: false },
+      // Its own date or pay: the platform's calendar no longer moves it.
+      data: { date, name: d.name, nameAr: d.nameAr || null, paid: d.paid, estimated: false, ...(holiday.officialId && (oldYmd !== d.date || holiday.paid !== d.paid) ? { customized: true } : {}) },
     });
     await logTenantEvent({
       companyId: s.tenantId, actorId: s.sub, actorEmail: s.email, action: "PUBLIC_HOLIDAY_UPDATED", entityType: "PublicHoliday", entityId: holidayId,
@@ -134,10 +136,37 @@ export async function deleteHolidayAction(holidayId: string): Promise<WorkRulesA
   }
 }
 
-/** One click: add Egypt's 2027 official holidays. Dates that already have a holiday are kept as they are. */
+/** Back to the official date after the company had chosen its own. */
+export async function followOfficialHolidayAction(holidayId: string): Promise<WorkRulesActionState> {
+  try {
+    const s = await requireSettingsManager();
+    const holiday = await db.publicHoliday.findFirst({ where: { id: holidayId, companyId: s.tenantId, customized: true }, include: { official: true } });
+    if (!holiday?.official) return { ok: false, errorCode: "NOT_FOUND", error: "Holiday not found" };
+    const { official } = holiday;
+    if (await db.publicHoliday.findFirst({ where: { companyId: s.tenantId, date: official.date, id: { not: holidayId } }, select: { id: true } })) return { ok: false, errorCode: "DUPLICATE_DATE", error: "A holiday already exists on this date" };
+    await db.publicHoliday.update({ where: { id: holidayId }, data: { date: official.date, name: official.name, nameAr: official.nameAr, estimated: official.estimated, paid: true, customized: false } });
+    const oldYmd = ymdFromDayKey(holiday.date), ymd = ymdFromDayKey(official.date);
+    await logTenantEvent({ companyId: s.tenantId, actorId: s.sub, actorEmail: s.email, action: "PUBLIC_HOLIDAY_UPDATED", entityType: "PublicHoliday", entityId: holidayId, beforeData: { date: oldYmd, paid: holiday.paid }, afterData: { date: ymd, paid: true, followsOfficial: true } });
+    await recalculateHolidayDays(s.tenantId, [oldYmd, ymd]);
+    revalidateWorkRules();
+    return { ok: true };
+  } catch (e) {
+    console.error("[work-rules] followOfficialHolidayAction failed:", e);
+    return { ok: false, error: "An unexpected error occurred. Please try again." };
+  }
+}
+
+/** One click: the official holidays the company lacks, from the platform's calendar (or the ready 2027 list while that is empty). */
 export async function addEgyptHolidays2027Action(_prev: WorkRulesActionState, _formData: FormData): Promise<WorkRulesActionState> {
   try {
     const s = await requireSettingsManager();
+    const official = await db.$transaction((tx) => giveOfficialHolidays(s.tenantId, tx), { timeout: 60_000 });
+    if (official.total > 0) {
+      await recalculateHolidayDays(s.tenantId, official.days);
+      await logTenantEvent({ companyId: s.tenantId, actorId: s.sub, actorEmail: s.email, action: "PUBLIC_HOLIDAYS_PRESET_ADDED", entityType: "PublicHoliday", reason: `Official calendar: added ${official.added} of ${official.total}` });
+      revalidateWorkRules();
+      return { ok: true, added: official.added, skipped: official.total - official.added };
+    }
     const presets = egyptHolidays2027();
     const result = await db.publicHoliday.createMany({
       data: presets.map((p) => ({

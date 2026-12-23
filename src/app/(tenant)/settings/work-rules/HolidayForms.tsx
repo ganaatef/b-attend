@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import {
   addEgyptHolidays2027Action,
   createHolidayAction,
   deleteHolidayAction,
+  followOfficialHolidayAction,
   updateHolidayAction,
   type WorkRulesActionState,
 } from "./actions";
@@ -61,10 +62,11 @@ export function AddHolidayForm() {
   );
 }
 
-export function EditHolidayForm({ holiday }: { holiday: { id: string; date: string; name: string; nameAr: string | null; paid: boolean; estimated: boolean } }) {
+export function EditHolidayForm({ holiday }: { holiday: { id: string; date: string; name: string; nameAr: string | null; paid: boolean; estimated: boolean; customized: boolean } }) {
   const t = useTranslations("workRules");
   const [state, action, pending] = useActionState(updateHolidayAction.bind(null, holiday.id), { ok: false });
   const [deleting, startDelete] = useTransition();
+  const [followError, setFollowError] = useState<string | null>(null);
   return (
     <details className="group">
       <summary className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground">
@@ -88,6 +90,10 @@ export function EditHolidayForm({ holiday }: { holiday: { id: string; date: stri
           >
             <Trash2 className="me-1 h-3.5 w-3.5" /> {t("deleteHoliday")}
           </Button>
+          {holiday.customized && (
+            <Button type="button" size="sm" variant="outline" disabled={deleting} onClick={() => startDelete(async () => { setFollowError(errorText(t, await followOfficialHolidayAction(holiday.id))); })}>{t("followOfficial")}</Button>
+          )}
+          {followError && <p role="alert" className="text-xs text-destructive">{followError}</p>}
           {state.ok && <p role="status" className="text-xs font-medium text-brand-success">{t("holidaySaved")}</p>}
           {errorText(t, state) && <p className="text-xs text-destructive">{errorText(t, state)}</p>}
         </div>

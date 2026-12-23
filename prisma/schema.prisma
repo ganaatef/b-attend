@@ -2595,21 +2595,42 @@ model PayrollRuleSet {
 /// the tenant's calendar date). No absence, no auto-generated schedules, not a
 /// leave day; work on it is holiday work (CompanySettings.holidayWorkRate).
 model PublicHoliday {
-  id        String   @id @default(cuid())
-  companyId String
-  tenant    Tenant   @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  date      DateTime
-  name      String
-  nameAr    String?
-  paid      Boolean  @default(true)
+  id         String           @id @default(cuid())
+  companyId  String
+  tenant     Tenant           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  date       DateTime
+  name       String
+  nameAr     String?
+  paid       Boolean          @default(true)
   /// True for a date added from a preset that HR has not confirmed yet
   /// (lunar holidays depend on moon sighting and the government decree).
-  estimated Boolean  @default(false)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  estimated  Boolean          @default(false)
+  /// The platform's official holiday this day follows; moving that one moves this one.
+  officialId String?
+  official   OfficialHoliday? @relation(fields: [officialId], references: [id], onDelete: SetNull)
+  /// The company chose its own date or pay for it, so the platform leaves it alone.
+  customized Boolean          @default(false)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
 
   @@unique([companyId, date])
   @@index([companyId])
+  @@index([officialId])
+}
+
+/// The platform's calendar of official holidays, copied to every company.
+model OfficialHoliday {
+  id           String          @id @default(cuid())
+  /// The day off itself, after the state moved it.
+  date         DateTime        @unique
+  /// The day of the occasion, as first entered.
+  occasionDate DateTime
+  name         String
+  nameAr       String
+  estimated    Boolean         @default(false)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  copies       PublicHoliday[]
 }
 
 enum MissionStatus {

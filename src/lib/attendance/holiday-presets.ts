@@ -74,11 +74,14 @@ const EGYPT_2027_LUNAR: HolidayPreset[] = [
   { ymd: "2027-08-15", name: "Prophet's Birthday", nameAr: "المولد النبوي الشريف", estimated: true },
 ];
 
-/** Every Egyptian official holiday for 2027, sorted by date. */
-export function egyptHolidays2027(): HolidayPreset[] {
-  const sham: HolidayPreset = { ymd: shamElNessimYmd(2027), name: "Sham El Nessim", nameAr: "شم النسيم", estimated: false };
-  return [...egyptFixedHolidays(2027), sham, ...EGYPT_2027_LUNAR].sort((a, b) => a.ymd.localeCompare(b.ymd));
+/** Egypt's official holidays of a year, sorted by date. Lunar ones are known here for 2027 only. */
+export function egyptHolidays(year: number): HolidayPreset[] {
+  const sham: HolidayPreset = { ymd: shamElNessimYmd(year), name: "Sham El Nessim", nameAr: "شم النسيم", estimated: false };
+  return [...egyptFixedHolidays(year), sham, ...(year === 2027 ? EGYPT_2027_LUNAR : [])].sort((a, b) => a.ymd.localeCompare(b.ymd));
 }
+
+/** Every Egyptian official holiday for 2027, sorted by date. */
+export const egyptHolidays2027 = () => egyptHolidays(2027);
 
 /** Preset years offered in the settings page. */
 export const HOLIDAY_PRESET_YEARS = [2027] as const;

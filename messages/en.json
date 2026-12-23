@@ -220,7 +220,8 @@
     "investigations": "Investigations",
     "overtimeLog": "Overtime log",
     "dataImport": "Import data",
-    "absences": "Absences"
+    "absences": "Absences",
+    "officialHolidays": "Official holidays"
   },
   "navGroups": {
     "company": "Company",
@@ -3815,8 +3816,8 @@
     "holidaysTitle": "Official public holidays",
     "holidaysDesc": "On a holiday nobody is marked absent, no schedules are generated, leave doesn't count it, and anyone who works is paid holiday work.",
     "holidayYear": "Year",
-    "presetExplain": "Add Egypt's official holidays for 2027 in one click. Fixed dates are set by law; Islamic holidays are estimates until the government announces them, so review and confirm each one.",
-    "addEgypt2027": "Add Egypt's official holidays for 2027",
+    "presetExplain": "Official holidays come from the platform and move by themselves when the state moves them. A date you change stays yours. This button brings back any that are missing.",
+    "addEgypt2027": "Add missing official holidays",
     "presetAdded": "{added, plural, =0 {No new holidays added} one {Added one holiday} other {Added # holidays}}{skipped, plural, =0 {.} other {; # dates already had a holiday.}}",
     "estimatedWarning": "{count, plural, one {One holiday date is an estimate.} other {# holiday dates are estimates.}} Confirm them once the government announces the official days.",
     "noHolidays": "No holidays for {year} yet.",
@@ -3920,7 +3921,10 @@
     "restDays2": "2 days a week (8 to 10 a month)",
     "restDaysPerWeekHint": "The most absences a manager can turn into rest in a month.",
     "exemptLabel": "Does not need to clock in",
-    "exemptHint": "For example an owner or a director. Never counted absent."
+    "exemptHint": "For example an owner or a director. Never counted absent.",
+    "officialFollows": "Official",
+    "officialCustomized": "Company’s own date",
+    "followOfficial": "Use the official date"
   },
   "missions": {
     "title": "Missions",
@@ -5048,5 +5052,39 @@
     "cameAt": "in at {time}",
     "openWaiting": "They sent a clock-out request. Review it in Requests",
     "error_REQUEST_WAITING": "They already sent a clock-out request for this day. Review it in Requests."
+  },
+  "officialHolidays": {
+    "title": "Official holidays",
+    "subtitle": "These dates reach every company ({count}). When the state moves a holiday, change its date once and attendance and pay follow everywhere.",
+    "year": "Year",
+    "listTitle": "{year} holidays",
+    "empty": "No holidays for this year yet",
+    "estimated": "Estimated date",
+    "moved": "Moved",
+    "occasion": "the occasion is {date}",
+    "copies": "{count, plural, one {# company follows it.} other {# companies follow it.}}",
+    "ownDates": "{count, plural, one {# chose its own date.} other {# chose their own date.}}",
+    "addTitle": "Add a holiday",
+    "date": "Day off",
+    "nameAr": "Arabic name",
+    "nameEn": "English name (optional)",
+    "estimatedLabel": "The date is still an estimate",
+    "saving": "Saving…",
+    "add": "Add to all companies",
+    "addEgypt": "Add Egypt’s {year} holidays",
+    "lunarHint": "Add this year’s lunar holidays yourself once they are announced.",
+    "change": "Move or edit",
+    "announce": "Tell staff and managers about the change",
+    "pastWarning": "This day is today or has passed. Changing it works out attendance and pay for both days again, except payroll already approved.",
+    "saveAll": "Save for all companies",
+    "remove": "Cancel the holiday",
+    "removeConfirm": "Cancel this holiday in every company? The day becomes an ordinary working day.",
+    "result_SAVED": "Saved for {count, plural, one {# company} other {# companies}}.",
+    "result_ADDED": "{count, plural, =0 {All of them are already there.} one {Added # holiday to all companies.} other {Added # holidays to all companies.}}",
+    "result_REMOVED": "Cancelled.",
+    "result_INVALID": "Enter the date and a name of two letters or more.",
+    "result_DUPLICATE_DATE": "Another official holiday has the same day or name.",
+    "result_NOT_FOUND": "This holiday was removed. Refresh the page.",
+    "result_FAILED": "Not saved. Try again."
   }
 }
