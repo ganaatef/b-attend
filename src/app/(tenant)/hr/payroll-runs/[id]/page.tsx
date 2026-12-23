@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { payrollApprovalBlockers } from "@/lib/hr/payroll-approval";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,7 +36,7 @@ import { Banknote as BanknoteIcon, MinusCircle as MinusCircleIcon, PlusCircle as
 import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 import { runPeriod } from "@/lib/hr/payroll-period";
-import { formatDayKey } from "@/lib/time/tenant-time";
+import { dayKeyFromYmd, formatDayKey } from "@/lib/time/tenant-time";
 
 export const dynamic = "force-dynamic";
 /** Its actions may work through a thousand employees. */
@@ -179,6 +180,8 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
     : 0;
 
   const periodLocale = locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB";
+  const blockers = run.status === "REVIEW" || run.status === "DRAFT" ? await payrollApprovalBlockers(run) : { missingClockOut: [], outdated: [] };
+  const canApproveNow = pendingAdjustments.length === 0 && blockers.missingClockOut.length === 0 && blockers.outdated.length === 0;
   const lockReadiness = run.status === "APPROVED"
     ? await checkPayrollLockReadiness(run.id, tid)
     : null;
@@ -243,6 +246,28 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
         </Card>
       ) : null}
 
+      {blockers.missingClockOut.length > 0 && (
+        <Card className="border-amber-300/70">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">{t("openShiftsTitle", { count: blockers.missingClockOut.length })}</CardTitle>
+            <p className="text-sm text-muted-foreground">{t("openShiftsHint")}</p>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-y divide-border/70">
+              {blockers.missingClockOut.slice(0, 50).map((open) => (
+                <li key={open.employeeId} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                  <span className="min-w-0">
+                    <span className="block font-semibold text-foreground">{run.lines.find((line) => line.employeeId === open.employeeId)?.employee.fullName}</span>
+                    <span className="block text-xs text-muted-foreground">{open.days.map((ymd) => formatDayKey(dayKeyFromYmd(ymd), periodLocale, { day: "numeric", month: "long" })).join(locale === "ar" ? "، " : ", ")}</span>
+                  </span>
+                  <Link href={`/attendance/absences?month=${run.year}-${String(run.month).padStart(2, "0")}&employee=${open.employeeId}`} className="shrink-0 font-semibold text-[#0b5cab] hover:underline">{t("setClockOut")}</Link>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+
       {showActions && (
         <Card className="border-border">
           <CardHeader className="pb-3">
@@ -271,6 +296,16 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
               </>
             )}
             {run.status === "REVIEW" && pendingAdjustments.length > 0 && <p className="w-full text-sm text-amber-800 dark:text-amber-200">{t("approveBlocked")}</p>}
+            {run.status === "REVIEW" && blockers.outdated.length > 0 && blockers.missingClockOut.length === 0 && (
+              <>
+                <p className="w-full text-sm text-amber-800 dark:text-amber-200">{t("approveOutdated", { count: blockers.outdated.length })}</p>
+                <form action={async () => { "use server"; await recalculatePayrollRunAction(run.id); }}>
+                  <button type="submit" className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
+                    <CreditCard className="h-3.5 w-3.5" /> {t("recalculate")}
+                  </button>
+                </form>
+              </>
+            )}
             {(run.status === "REVIEW" || run.status === "APPROVED") && (
               <form action={async () => { "use server"; await reopenPayrollRunAction(run.id); }}>
                 <button type="submit" className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
@@ -278,7 +313,7 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
                 </button>
               </form>
             )}
-            {run.status === "REVIEW" && pendingAdjustments.length === 0 && (
+            {run.status === "REVIEW" && canApproveNow && (
               <form action={async () => { "use server"; await approvePayrollRunAction(run.id); }}>
                 <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-brand-success px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-success/90">
                   <CheckCircle className="h-3.5 w-3.5" /> {t("approveRun")}

@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { logTenantEvent } from "@/lib/auth/audit";
 import { recordAbsences } from "@/lib/attendance/record-absences";
 import { loadRestAllowance, type RestAllowance } from "@/lib/attendance/rest-days";
+import { manualPunchInstant } from "@/lib/attendance/clock-rules";
 import { recalculateAttendanceDay } from "@/lib/attendance/engine";
 import { createLeaveRequest } from "@/lib/hr/leave-requests";
 import { approveLeaveRequest } from "@/lib/hr/leave-decisions";
@@ -148,10 +149,12 @@ export type AbsenceAction =
   | { mode: "UNEXCUSED" }
   /** They did come (phone or network trouble), or were sent on a mission. */
   | { mode: "PRESENT"; clockIn: string; clockOut: string; reason: string; mission: boolean }
+  /** They clocked in and never out: the manager says when they left. */
+  | { mode: "CLOCK_OUT"; clockOut: string; reason: string }
   /** A rest day given by mistake goes back to an absence. */
   | { mode: "UNDO_DAY_OFF" };
 
-export type AbsenceError = "NOT_ABSENT" | "PERIOD_CLOSED" | "NO_REST_LEFT" | "INSUFFICIENT_LEAVE_BALANCE" | "TIME_IN_FUTURE" | "TOO_LONG" | "HAS_PUNCHES" | "OUT_OF_SCOPE";
+export type AbsenceError = "NOT_ABSENT" | "PERIOD_CLOSED" | "NO_REST_LEFT" | "INSUFFICIENT_LEAVE_BALANCE" | "TIME_IN_FUTURE" | "TOO_LONG" | "HAS_PUNCHES" | "REQUEST_WAITING" | "OUT_OF_SCOPE";
 
 /** On the schedule row that holds a rest day given here. */
 const REST_NOTE = "Day off (month closing)";
@@ -184,6 +187,7 @@ export async function settleAbsences(actor: ManagerActor, scopes: ManagerScopes,
   const e = await db.employee.findFirst({ where: { id: employeeId, companyId, deletedAt: null }, select: { id: true, branchId: true, departmentId: true, divisionId: true, userId: true } });
   if (!e || e.id === actor.employeeId || e.userId === actor.userId || !inScope(scopes.overtime, e)) return { ok: false as const, error: "OUT_OF_SCOPE" };
   if (how.mode === "PRESENT" && (!HHMM.test(how.clockIn) || !HHMM.test(how.clockOut) || how.clockIn === how.clockOut || how.reason.trim().length < 3)) return { ok: false as const, error: "INVALID_REQUEST" };
+  if (how.mode === "CLOCK_OUT" && (!HHMM.test(how.clockOut) || how.reason.trim().length < 3)) return { ok: false as const, error: "INVALID_REQUEST" };
   const unique = [...new Set(dates)].filter(isYmd).sort().slice(0, 62);
   const timeZone = await getCompanyTimeZone(companyId);
   const periods = await periodsOf(companyId, unique, timeZone);
@@ -211,6 +215,7 @@ export async function settleAbsences(actor: ManagerActor, scopes: ManagerScopes,
       const { count } = await db.attendanceDay.updateMany({ where: absent, data: { absenceKind: how.mode } });
       return count === 1 ? null : "NOT_ABSENT";
     }
+    if (how.mode === "CLOCK_OUT") return closeOpenDay(ymd, how.clockOut, how.reason.trim().slice(0, 300));
     if (how.mode === "DAY_OFF") {
       return db.$transaction(async (tx) => {
         // One at a time per employee, so two managers cannot both take the last rest day.
@@ -262,11 +267,38 @@ export async function settleAbsences(actor: ManagerActor, scopes: ManagerScopes,
     return error;
   }
 
+  /** Same instant and limits as the employee's own "I forgot to clock out". */
+  async function closeOpenDay(ymd: string, hm: string, reason: string): Promise<AbsenceError | null> {
+    const date = dayKeyFromYmd(ymd);
+    if (await db.approvalRequest.findFirst({ where: { companyId, employeeId, date, type: { in: ["MANUAL_CLOCK_OUT", "MISSING_CLOCK_OUT"] }, status: "PENDING" }, select: { id: true } })) return "REQUEST_WAITING";
+    const settings = await db.companySettings.findUnique({ where: { companyId }, select: { maxShiftMinutes: true } });
+    const error = await db.$transaction(async (tx) => {
+      // One at a time per employee, so two managers cannot both add the clock-out.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`clock-out:${employeeId}`}))`;
+      const open = await tx.attendanceDay.findFirst({ where: { companyId, employeeId, date, actualClockIn: { not: null }, actualClockOut: null }, select: { actualClockIn: true } });
+      if (!open?.actualClockIn) return "NOT_ABSENT" as const;
+      const at = manualPunchInstant({ type: "CLOCK_OUT", ymd, hm, timeZone, reference: open.actualClockIn });
+      if (at <= open.actualClockIn || at.getTime() - open.actualClockIn.getTime() > (settings?.maxShiftMinutes ?? 960) * 60_000) return "TOO_LONG" as const;
+      if (at > new Date()) return "TIME_IN_FUTURE" as const;
+      if (await tx.punch.findFirst({ where: { companyId, employeeId, status: { not: "REJECTED" }, timestamp: { gt: open.actualClockIn, lte: at } }, select: { id: true } })) return "HAS_PUNCHES" as const;
+      const schedule = await tx.schedule.findUnique({ where: { companyId_employeeId_date: { companyId, employeeId, date } }, select: { id: true, branchId: true } });
+      // A day known only from its record has no clock-in punch to recalculate from; it gets one too.
+      const hasClockIn = await tx.punch.findFirst({ where: { companyId, employeeId, type: "CLOCK_IN", status: "ACCEPTED", timestamp: open.actualClockIn }, select: { id: true } });
+      await tx.punch.createMany({ data: ([...(hasClockIn ? [] : [["CLOCK_IN", open.actualClockIn] as const]), ["CLOCK_OUT", at] as const]).map(([type, timestamp]) => ({
+        companyId, employeeId, branchId: schedule?.branchId ?? e!.branchId, scheduleId: schedule?.id ?? null, type, timestamp, insideGeofence: true, source: "MANAGER" as const, status: "ACCEPTED" as const,
+        recordedById: actor.userId, deviceInfo: JSON.stringify({ platform: "MANAGER", recordedById: actor.userId, reason }), userAgent: "closing",
+      })) });
+      return null;
+    }, { timeout: 15_000 });
+    if (!error) await recalculateAttendanceDay({ employeeId, date, timeZone });
+    return error;
+  }
+
   const done = results.filter((r) => r.ok).map((r) => r.date);
   if (done.length) {
     await logTenantEvent({
       companyId, actorId: actor.userId, actorEmail: actor.email, action: "ATTENDANCE_ABSENCE_SETTLED", entityType: "Employee", entityId: employeeId,
-      reason: how.mode === "PRESENT" ? how.reason.trim().slice(0, 300) : `${how.mode}: ${done.length} day(s)`,
+      reason: how.mode === "PRESENT" || how.mode === "CLOCK_OUT" ? how.reason.trim().slice(0, 300) : `${how.mode}: ${done.length} day(s)`,
       afterData: { ...how, dates: done },
     });
   }

@@ -3478,4 +3478,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get absenceErrChanged => 'A day changed or cannot be converted.';
+
+  @override
+  String get leaveWorkedTitle => 'Some of these days were worked';
+
+  @override
+  String leaveWorkedDays(String days) {
+    return 'They clocked in on days inside this leave: $days.';
+  }
+
+  @override
+  String get leaveWorkedBody =>
+      'If you approve, these days become leave instead of attendance and come off the balance.';
+
+  @override
+  String get leaveWorkedMany =>
+      'In some of these leaves the employee clocked in. If you approve, those days become leave.';
+
+  @override
+  String get leaveWorkedConfirm => 'Approve anyway';
+
+  @override
+  String get closingSetOut => 'Tap to set when they left';
+
+  @override
+  String get absenceErrWaiting =>
+      'They already sent a clock-out request for this day. Review it in Requests.';
+
+  @override
+  String get errWorkedDuringLeave =>
+      'They clocked in during this leave. Refresh and review it.';
 }

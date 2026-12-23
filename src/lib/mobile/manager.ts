@@ -16,6 +16,7 @@ import { decideDevice } from "@/lib/attendance/device-lock";
 import { decideMission } from "@/lib/attendance/missions";
 import { overtimeRequestPolicy } from "@/lib/attendance/overtime-requests";
 import { decideShiftSwap } from "@/lib/schedules/shift-swaps";
+import { WORKED_DURING_LEAVE, workedLeaveDays } from "@/lib/hr/worked-leave-days";
 import { approveLeaveRequest, rejectLeaveRequest } from "@/lib/hr/leave-decisions";
 import { leaveTypeArabicName } from "@/lib/hr/leave-rules";
 import { decideSalaryAdvance } from "@/lib/hr/salary-advances";
@@ -137,6 +138,8 @@ export type InboxItem = {
   /** OVERTIME step 2: who approved first. */
   firstApprover?: string | null;
   location?: string | null;
+  /** LEAVE: days inside it on which they clocked in (YYYY-MM-DD). */
+  workedDays?: string[];
 };
 
 export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): Promise<InboxItem[]> {
@@ -232,10 +235,11 @@ export async function managerInboxPage(actor: ManagerActor, scopes: ManagerScope
   if (hasTeam(scopes.leave)) {
     const rows = oldest(await db.leaveRequest.findMany({ where: { companyId, status: "PENDING", ...mine(scopes.leave) }, include: { leaveType: { select: { name: true, code: true } }, attachment: { select: { id: true, mimeType: true } } }, orderBy: { createdAt: "asc" }, take: 300 }), 300);
     await loadPeople(rows.map((r) => r.employeeId));
+    const worked = await workedLeaveDays(companyId, rows);
     for (const r of rows) {
       const p = people.get(r.employeeId);
       if (!p || !notMine(r.employeeId) || !inScope(scopes.leave, p)) continue;
-      items.push({ kind: "LEAVE", id: r.id, employee: person(r.employeeId), createdAt: r.createdAt.toISOString(), date: ymdFromDayKey(r.startDate), endDate: ymdFromDayKey(r.endDate), days: r.daysCount, leaveType: r.leaveType.name, leaveTypeAr: leaveTypeArabicName(r.leaveType), document: r.attachment, reason: r.reason });
+      items.push({ kind: "LEAVE", id: r.id, workedDays: worked.get(r.id), employee: person(r.employeeId), createdAt: r.createdAt.toISOString(), date: ymdFromDayKey(r.startDate), endDate: ymdFromDayKey(r.endDate), days: r.daysCount, leaveType: r.leaveType.name, leaveTypeAr: leaveTypeArabicName(r.leaveType), document: r.attachment, reason: r.reason });
     }
   }
   if (hasTeam(scopes.advances) && (await canUseHrFeature(companyId, "hr_advances")).allowed) {
@@ -264,7 +268,7 @@ export async function managerInboxPage(actor: ManagerActor, scopes: ManagerScope
   return { items: items.sort((a, b) => a.createdAt.localeCompare(b.createdAt)), more };
 }
 
-export type DecideInput = { kind: InboxItem["kind"]; id: string; approve: boolean; notes?: string | null; minutes?: number | null };
+export type DecideInput = { kind: InboxItem["kind"]; id: string; approve: boolean; notes?: string | null; minutes?: number | null; /** LEAVE: the manager saw that they clocked in on some of its days. */ workedConfirmed?: boolean };
 
 export async function managerDecide(actor: ManagerActor, input: DecideInput): Promise<{ ok: true } | { ok: false; error: string }> {
   const notes = input.notes?.trim() || null;
@@ -295,9 +299,9 @@ export async function managerDecide(actor: ManagerActor, input: DecideInput): Pr
       const leave = await db.leaveRequest.findFirst({ where: { id: input.id, companyId: actor.companyId }, select: { employeeId: true } });
       if (!leave) return { ok: false, error: "NOT_FOUND" };
       if (leave.employeeId === actor.employeeId) return { ok: false, error: "OWN_REQUEST" };
-      const result = input.approve ? await approveLeaveRequest(legacy, input.id) : await rejectLeaveRequest(legacy, input.id, notes ?? undefined);
+      const result = input.approve ? await approveLeaveRequest(legacy, input.id, { workedConfirmed: input.workedConfirmed }) : await rejectLeaveRequest(legacy, input.id, notes ?? undefined);
       if (result.ok) return { ok: true };
-      const map: Record<string, string> = { "Permission denied": "OUT_OF_SCOPE", "Request is not pending": "NOT_PENDING" };
+      const map: Record<string, string> = { "Permission denied": "OUT_OF_SCOPE", "Request is not pending": "NOT_PENDING", [WORKED_DURING_LEAVE]: "WORKED_DURING_LEAVE" };
       return { ok: false, error: map[result.error] ?? (result.error.includes("balance") ? "INSUFFICIENT_LEAVE_BALANCE" : "OUT_OF_SCOPE") };
     }
     case "ADVANCE": {

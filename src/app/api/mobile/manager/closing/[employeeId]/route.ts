@@ -27,6 +27,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("LEAVE"), leaveTypeId: z.string().min(1), dates: z.array(z.string()).min(1).max(62) }),
   z.object({ action: z.enum(["DAY_OFF", "EXCUSED", "UNEXCUSED", "UNDO_DAY_OFF"]), dates: z.array(z.string()).min(1).max(62) }),
+  z.object({ action: z.literal("CLOCK_OUT"), clockOut: z.string(), reason: z.string().trim().min(3).max(300), dates: z.array(z.string()).min(1).max(1) }),
   z.object({ action: z.literal("PRESENT"), clockIn: z.string(), clockOut: z.string(), reason: z.string().trim().min(3).max(300), mission: z.boolean(), dates: z.array(z.string()).min(1).max(62) }),
 ]);
 

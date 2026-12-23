@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,10 +12,12 @@ type Day = { date: string; label: string };
 type Choice = "DAY_OFF" | "LEAVE" | "EXCUSED" | "UNEXCUSED" | "PRESENT" | "MISSION";
 
 /** Pick the days, then say what they were. */
-export function AbsenceDays({ employeeId, days, restDays, rest, leaveTypes }: {
+export function AbsenceDays({ employeeId, days, restDays, openDays, rest, leaveTypes }: {
   employeeId: string;
   days: Array<Day & { kind: string | null }>;
   restDays: Day[];
+  /** Clocked in, never out. */
+  openDays: Array<Day & { clockIn: string | null; waiting: boolean }>;
   rest: { limit: number; used: number; left: number; fixed: boolean };
   leaveTypes: Array<{ id: string; name: string }>;
 }) {
@@ -87,6 +90,13 @@ export function AbsenceDays({ employeeId, days, restDays, rest, leaveTypes }: {
           <Button onClick={apply} disabled={pending || !choice}>{pending ? t("saving") : t("save")}</Button>
         </div>
       )}
+      {openDays.length > 0 && (
+        <div className="border-t border-border pt-3">
+          <h3 className="text-sm font-semibold text-foreground">{t("openTitle")}</h3>
+          <p className="text-xs text-muted-foreground">{t("openHint")}</p>
+          <ul className="divide-y divide-border/60">{openDays.map((d) => <OpenDay key={d.date} day={d} pending={pending} onSave={(out, why) => send([d.date], { mode: "CLOCK_OUT", clockOut: out, reason: why })} />)}</ul>
+        </div>
+      )}
       {message && <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-sm font-medium text-brand-success" : "text-sm font-medium text-destructive"}>{message.text}</p>}
       {restDays.length > 0 && (
         <div className="border-t border-border pt-3">
@@ -99,5 +109,23 @@ export function AbsenceDays({ employeeId, days, restDays, rest, leaveTypes }: {
         </div>
       )}
     </div>
+  );
+}
+
+function OpenDay({ day, pending, onSave }: { day: Day & { clockIn: string | null; waiting: boolean }; pending: boolean; onSave: (clockOut: string, reason: string) => void }) {
+  const t = useTranslations("absences");
+  const [out, setOut] = useState("");
+  const [why, setWhy] = useState("");
+  return (
+    <li className="space-y-2 py-3 text-sm">
+      <p className="text-foreground">{day.label}{day.clockIn && <span className="text-muted-foreground"> ({t("cameAt", { time: day.clockIn })})</span>}</p>
+      {day.waiting ? <Link href="/approvals" className="font-semibold text-[#1565c0] hover:underline">{t("openWaiting")}</Link> : (
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); onSave(out, why); }}>
+          <div><Label htmlFor={`out-${day.date}`}>{t("clockOut")}</Label><Input id={`out-${day.date}`} type="time" required value={out} onChange={(e) => setOut(e.target.value)} className="mt-1 w-32" /></div>
+          <div className="min-w-40 flex-1"><Label htmlFor={`why-${day.date}`}>{t("reason")}</Label><Input id={`why-${day.date}`} required minLength={3} maxLength={300} value={why} onChange={(e) => setWhy(e.target.value)} className="mt-1" /></div>
+          <Button type="submit" disabled={pending}>{t("save")}</Button>
+        </form>
+      )}
+    </li>
   );
 }

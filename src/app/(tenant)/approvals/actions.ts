@@ -6,6 +6,7 @@
  * Employee submits request → authorized manager/HR approves/rejects → side effects on AttendanceDay.
  */
 
+import { WORKED_DURING_LEAVE, legacyLeaveRange, workedLeaveDays } from "@/lib/hr/worked-leave-days";
 import { managerDecide } from "@/lib/mobile/manager";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -278,6 +279,8 @@ export async function decideRequestAction(prev: any, formData: FormData) {
       }
     }
 
+    if (decision === "APPROVED" && req.type === "LEAVE_REQUEST" && formData.get("workedConfirmed") !== "true" && (await workedLeaveDays(s.tenantId, [legacyLeaveRange(req)])).size > 0) return { ok: false, error: WORKED_DURING_LEAVE };
+
     // Only a still-pending request moves, so of two managers deciding at once one wins.
     const decided = await db.approvalRequest.updateMany({
       where: { id: requestId, companyId: s.tenantId, status: "PENDING" },
@@ -422,14 +425,14 @@ export async function cancelRequestAction(requestId: string) {
 export type InboxDecision = { kind: "OVERTIME" | "LEAVE" | "ADVANCE" | "SWAP" | "CLOCK_FIX" | "MISSION" | "DEVICE"; id: string };
 
 /** Decides one or several waiting requests; each goes through its own rules. */
-export async function decideInboxAction(items: InboxDecision[], approve: boolean, notes?: string): Promise<{ ok: number; failed: Array<{ id: string; error: string }> }> {
+export async function decideInboxAction(items: InboxDecision[], approve: boolean, notes?: string, workedConfirmed = false): Promise<{ ok: number; failed: Array<{ id: string; error: string }> }> {
   const s = await requireTenant();
   const self = await db.employee.findFirst({ where: { companyId: s.tenantId, userId: s.sub, deletedAt: null }, select: { id: true } });
   const actor = { companyId: s.tenantId!, userId: s.sub, role: s.role!, email: s.email, employeeId: self?.id ?? "" };
   let ok = 0;
   const failed: Array<{ id: string; error: string }> = [];
   for (const item of items.slice(0, 100)) {
-    const result = await managerDecide(actor, { kind: item.kind, id: item.id, approve, notes }).catch(() => ({ ok: false as const, error: "UNEXPECTED" }));
+    const result = await managerDecide(actor, { kind: item.kind, id: item.id, approve, notes, workedConfirmed }).catch(() => ({ ok: false as const, error: "UNEXPECTED" }));
     if (result.ok) ok++;
     else failed.push({ id: item.id, error: result.error });
   }

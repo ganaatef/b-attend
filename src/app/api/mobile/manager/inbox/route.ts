@@ -16,6 +16,7 @@ const Body = z.object({
   decision: z.enum(["APPROVE", "REJECT"]),
   notes: z.string().trim().max(500).nullish(),
   minutes: z.number().int().min(1).max(1440).nullish(),
+  workedConfirmed: z.boolean().optional(),
 }).strict();
 
 export async function GET(request: NextRequest) {

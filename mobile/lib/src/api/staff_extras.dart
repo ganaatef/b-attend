@@ -448,6 +448,7 @@ class InboxItem {
     this.location,
     this.device,
     this.deviceNow,
+    this.workedDays = const [],
   });
 
   factory InboxItem.fromJson(Map<String, dynamic> j) => InboxItem(
@@ -482,7 +483,15 @@ class InboxItem {
     location: _str(j['location']),
     device: _str(_map(j['device'])['label']),
     deviceNow: _str(_map(j['device'])['current']),
+    workedDays: (j['workedDays'] as List? ?? [])
+        .whereType<String>()
+        .map(DateTime.tryParse)
+        .nonNulls
+        .toList(),
   );
+
+  /// LEAVE: days inside it on which they clocked in.
+  final List<DateTime> workedDays;
 
   final String kind;
 
@@ -596,6 +605,7 @@ extension ManagerApi on BAttendApi {
     required bool approve,
     String? notes,
     int? minutes,
+    bool workedConfirmed = false,
   }) async {
     await client.post('/api/mobile/manager/inbox', {
       'kind': kind,
@@ -603,6 +613,7 @@ extension ManagerApi on BAttendApi {
       'decision': approve ? 'APPROVE' : 'REJECT',
       if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
       'minutes': ?minutes,
+      if (workedConfirmed) 'workedConfirmed': true,
     });
   }
 
@@ -775,7 +786,7 @@ extension ClosingApi on BAttendApi {
   }
 
   /// Settles absent days; returns how many were saved and how many failed.
-  /// [action]: DAY_OFF, LEAVE, EXCUSED, UNEXCUSED, PRESENT or UNDO_DAY_OFF,
+  /// [action]: DAY_OFF, LEAVE, EXCUSED, UNEXCUSED, PRESENT, CLOCK_OUT or UNDO_DAY_OFF,
   /// with the details each needs. Errors come back as codes, one per kind.
   Future<({int ok, Set<String> errors})> settleAbsences(
     String employeeId,

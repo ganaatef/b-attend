@@ -37,7 +37,7 @@ export default async function AttendancePage() {
   });
 
   const stats = {
-    present: days.filter((d) => ["ON_TIME", "LATE", "OVERTIME", "EARLY_LEAVE", "LATE_AND_EARLY_LEAVE"].includes(d.status)).length,
+    present: days.filter((d) => ["ON_TIME", "LATE", "OVERTIME", "EARLY_LEAVE", "LATE_AND_EARLY_LEAVE", "NO_SCHEDULE"].includes(d.status)).length,
     absent: days.filter((d) => d.status === "ABSENT").length,
     late: days.filter((d) => d.status === "LATE" || d.status === "LATE_AND_EARLY_LEAVE").length,
     overtime: days.filter((d) => d.overtimeMinutes > 0).length,

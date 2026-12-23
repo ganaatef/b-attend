@@ -11,7 +11,8 @@ import { NoAccess } from "@/components/ui-empty/NoAccess";
 import { closingDetail, closingList, parseMonth } from "@/lib/mobile/closing";
 import { hasTeam, managerScopes } from "@/lib/mobile/manager";
 import { payrollMonthOf, payrollPeriod } from "@/lib/hr/payroll-period";
-import { dayKeyFromYmd, formatDayKey } from "@/lib/time/tenant-time";
+import { dayKeyFromYmd, formatDayKey, formatTenantTime } from "@/lib/time/tenant-time";
+import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { cn } from "@/lib/utils";
 import { AbsenceDays } from "./AbsenceDays";
 
@@ -33,7 +34,8 @@ export default async function AbsencesPage({ searchParams }: { searchParams: Pro
   const locale = await getLocale();
   const { year, month } = await parseMonth(params.month ?? null, companyId);
   const [rows, current, period] = await Promise.all([closingList(actor, scopes, year, month), payrollMonthOf(companyId), payrollPeriod(companyId, year, month)]);
-  const absent = rows.filter((r) => r.absent > 0).sort((a, b) => b.absent - a.absent);
+  const timeZone = await getCompanyTimeZone(companyId);
+  const absent = rows.filter((r) => r.absent + r.missingOut > 0).sort((a, b) => b.absent + b.missingOut - a.absent - a.missingOut);
   const detail = params.employee ? await closingDetail(actor, scopes, params.employee, year, month) : null;
   const dt = locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB";
   const day = (d: Date) => formatDayKey(d, dt, { day: "numeric", month: "long" });
@@ -57,7 +59,7 @@ export default async function AbsencesPage({ searchParams }: { searchParams: Pro
                 <li key={r.id}>
                   <Link href={`?month=${ym(year, month)}&employee=${r.id}`} aria-current={detail?.employee.id === r.id ? "true" : undefined} className={cn("flex items-center justify-between gap-3 px-4 py-3 hover:bg-muted/50", detail?.employee.id === r.id && "bg-muted")}>
                     <span className="min-w-0"><span className="block font-semibold text-foreground">{name(r)}</span><span className="block truncate text-xs text-muted-foreground">{[r.code, r.jobTitle, r.branch].filter(Boolean).join("، ")}</span></span>
-                    <span className="shrink-0 text-sm font-semibold tabular-nums text-destructive">{t("days", { count: r.absent })}</span>
+                    <span className="shrink-0 text-end text-sm font-semibold tabular-nums text-destructive">{r.absent > 0 && <span className="block">{t("days", { count: r.absent })}</span>}{r.missingOut > 0 && <span className="block text-amber-800 dark:text-amber-200">{t("openDays", { count: r.missingOut })}</span>}</span>
                   </Link>
                 </li>
               ))}
@@ -72,6 +74,7 @@ export default async function AbsencesPage({ searchParams }: { searchParams: Pro
               employeeId={detail.employee.id}
               days={detail.absences.map((a) => ({ ...a, label: formatDayKey(dayKeyFromYmd(a.date), dt, { weekday: "long", day: "numeric", month: "long" }) }))}
               restDays={detail.restDays.map((d) => ({ date: d, label: formatDayKey(dayKeyFromYmd(d), dt, { weekday: "long", day: "numeric", month: "long" }) }))}
+              openDays={detail.missingOut.map((d) => ({ date: d.date, label: formatDayKey(dayKeyFromYmd(d.date), dt, { weekday: "long", day: "numeric", month: "long" }), clockIn: d.clockIn ? formatTenantTime(new Date(d.clockIn), timeZone, dt) : null, waiting: d.pendingFix }))}
               rest={detail.rest}
               leaveTypes={detail.canConvertToLeave ? detail.leaveTypes.map((l) => ({ id: l.id, name: (locale === "ar" && l.nameAr) || l.name })) : []}
             />

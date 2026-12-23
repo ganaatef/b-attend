@@ -62,7 +62,7 @@ export default async function TodayPage() {
     return <EmptyState title={t("noEmployeeTitle")} description={t("noEmployeeDesc")} icon={Clock} />;
   }
 
-  const present = attendanceMonth.filter((a) => ["ON_TIME", "LATE", "OVERTIME", "EARLY_LEAVE", "LATE_AND_EARLY_LEAVE"].includes(a.status)).length;
+  const present = attendanceMonth.filter((a) => ["ON_TIME", "LATE", "OVERTIME", "EARLY_LEAVE", "LATE_AND_EARLY_LEAVE", "NO_SCHEDULE"].includes(a.status)).length;
   const absent = attendanceMonth.filter((a) => a.status === "ABSENT").length;
   const totalLate = attendanceMonth.reduce((s, a) => s + a.lateMinutes, 0);
   const totalWorked = attendanceMonth.reduce((s, a) => s + a.workedMinutes, 0);

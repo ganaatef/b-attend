@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { formatMoney } from "@/lib/money";
 import { notFound } from "next/navigation";
+import { ApproveLeaveButton } from "@/components/hr/ApproveLeaveButton";
+import { workedDayLabels } from "@/lib/hr/worked-leave-days";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { evaluatePermission, getPermissionAccessScopes } from "@/lib/auth/authorization";
@@ -13,7 +15,7 @@ import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { formatNumber, formatDateTime } from "@/lib/utils";
 import { getTenantTimeZone } from "@/lib/auth/tenant";
 import { getRolePermissions, getManagedBranchIds, type HrPermission } from "@/lib/hr/permissions";
-import { approveLeaveRequestAction, rejectLeaveRequestAction } from "@/app/(tenant)/hr/actions";
+import { rejectLeaveRequestAction } from "@/app/(tenant)/hr/actions";
 import { DocumentLink } from "@/components/forms/DocumentLink";
 import {
   User as UserIcon, Clock, ClipboardList, FileText, CalendarDays,
@@ -172,7 +174,8 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
     db.payrollAdjustment.findMany({ where: { employeeId: id, companyId: tid }, orderBy: { createdAt: "desc" }, take: 10 }),
   ]);
 
-  const present = attendanceDays.filter((a) => ["ON_TIME", "LATE", "OVERTIME", "EARLY_LEAVE", "LATE_AND_EARLY_LEAVE"].includes(a.status)).length;
+  const worked = await workedDayLabels(session.tenantId, leaveRequests.filter((r) => r.status === "PENDING"), locale);
+  const present = attendanceDays.filter((a) => ["ON_TIME", "LATE", "OVERTIME", "EARLY_LEAVE", "LATE_AND_EARLY_LEAVE", "NO_SCHEDULE"].includes(a.status)).length;
   const absent = attendanceDays.filter((a) => a.status === "ABSENT").length;
   const totalLate = attendanceDays.reduce((s, a) => s + a.lateMinutes, 0);
   const totalWorked = attendanceDays.reduce((s, a) => s + a.workedMinutes, 0);
@@ -467,9 +470,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                           <Badge variant={lr.status === "APPROVED" ? "default" : lr.status === "REJECTED" ? "destructive" : lr.status === "PENDING" ? "outline" : "outline"} className={lr.status === "APPROVED" ? "border-emerald-600/20 bg-emerald-50 text-emerald-800" : ""}>{getStatusLabel(lr.status, locale)}</Badge>
                           {canApproveLeave && lr.status === "PENDING" && (
                             <div className="flex gap-1">
-                              <form action={async () => { "use server"; await approveLeaveRequestAction(lr.id); }}>
-                                <button type="submit" className="rounded bg-brand-success px-1.5 py-0.5 text-xs text-white hover:bg-brand-success/90">{tA("approve")}</button>
-                              </form>
+                              <ApproveLeaveButton id={lr.id} worked={worked.get(lr.id) ?? null} />
                               <form action={async () => { "use server"; await rejectLeaveRequestAction(lr.id); }}>
                                 <button type="submit" className="rounded border border-destructive/30 px-1.5 py-0.5 text-xs text-destructive hover:bg-destructive/5">{tA("reject")}</button>
                               </form>

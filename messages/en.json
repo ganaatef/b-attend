@@ -1109,7 +1109,12 @@
     "kind_DEVICE": "New phone",
     "deviceSwap": "{next} instead of {current}",
     "fail_DEVICE_OF_COLLEAGUE": "This phone belongs to another employee.",
-    "moreWaiting": "These are the oldest requests. Newer ones appear once you clear these."
+    "moreWaiting": "These are the oldest requests. Newer ones appear once you clear these.",
+    "workedDays": "They clocked in on days inside this leave: {days}.",
+    "workedTitle": "Some of these days were worked",
+    "workedBody": "If you approve, these days become leave instead of attendance and come off the balance.",
+    "workedConfirm": "Approve anyway",
+    "fail_WORKED_DURING_LEAVE": "They clocked in during this leave. Refresh and review it."
   },
   "attendance": {
     "title": "Attendance",
@@ -2754,7 +2759,11 @@
     "missingProfilesAdd": "Add profile",
     "reopenRun": "Reopen to change it",
     "approveBlocked": "Some adjustments below are still waiting. Approve or reject them before approving the run.",
-    "employeesCount": "{count, plural, one {# employee} other {# employees}}"
+    "employeesCount": "{count, plural, one {# employee} other {# employees}}",
+    "approveOutdated": "Attendance of {count, plural, one {# employee} other {# employees}} changed after the last calculation. Recalculate before approving.",
+    "openShiftsTitle": "Missing clock-outs: {count, plural, one {# employee} other {# employees}}",
+    "openShiftsHint": "These employees are paid by the day or hour. Set when they left before approving the run, so their days are not underpaid.",
+    "setClockOut": "Set clock-out"
   },
   "hrAdvances": {
     "title": "Salary Advances",
@@ -4982,11 +4991,11 @@
     "message": "Hello {name}, this is your B-Attend Staff account. Number: {phone}, temporary password: {password}. You will change it when you first sign in. It works for 7 days; do not share it."
   },
   "absences": {
-    "title": "Absences",
+    "title": "Absences and missing clock-outs",
     "description": "Review your team’s absent days before payroll and say what each one was.",
     "previous": "Previous month",
     "next": "Next month",
-    "empty": "No absences this month",
+    "empty": "No absences or missing clock-outs this month",
     "days": "{count, plural, one {# day} other {# days}}",
     "restLeft": "Weekly rest: {used} of {limit} taken this month, {left} left.",
     "restFixed": "Fixed rest days: {limit} this month, counted by themselves. {left} left to move (when they worked on a rest day).",
@@ -5028,6 +5037,12 @@
     "error_TIME_IN_FUTURE": "The leaving time is in the future.",
     "error_TOO_LONG": "Longer than the company’s longest shift.",
     "error_HAS_PUNCHES": "There is another clock-in at that time.",
-    "error_OUT_OF_SCOPE": "You may not decide for this employee."
+    "error_OUT_OF_SCOPE": "You may not decide for this employee.",
+    "openDays": "{count, plural, one {# missing clock-out} other {# missing clock-outs}}",
+    "openTitle": "Days without a clock-out",
+    "openHint": "They clocked in but never out. Set when they left.",
+    "cameAt": "in at {time}",
+    "openWaiting": "They sent a clock-out request. Review it in Requests",
+    "error_REQUEST_WAITING": "They already sent a clock-out request for this day. Review it in Requests."
   }
 }

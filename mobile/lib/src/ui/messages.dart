@@ -107,6 +107,8 @@ String apiErrorMessage(AppLocalizations l, ApiException error) {
       return l.errInvalidRequest;
     case 'INSUFFICIENT_LEAVE_BALANCE':
       return l.errInsufficientBalance;
+    case 'WORKED_DURING_LEAVE':
+      return l.errWorkedDuringLeave;
     case 'NO_OPEN_CLOCK_IN':
       return l.errNoOpenClockIn;
     case 'TIME_BEFORE_CLOCK_IN':

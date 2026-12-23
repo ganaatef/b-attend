@@ -209,6 +209,10 @@ export async function summarizeAttendanceForPayroll(
       case "LATE_AND_EARLY_LEAVE":
         presentDays++;
         break;
+      case "NO_SCHEDULE":
+        // Came and left without a planned shift: a worked day like any other.
+        if (ad.actualClockIn && ad.actualClockOut) presentDays++;
+        break;
       case "ABSENT":
         absentDays++;
         break;

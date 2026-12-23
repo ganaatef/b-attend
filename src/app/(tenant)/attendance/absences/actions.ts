@@ -11,6 +11,7 @@ const Dates = z.array(z.string()).min(1).max(62);
 const Input = z.discriminatedUnion("mode", [
   z.object({ mode: z.enum(["DAY_OFF", "EXCUSED", "UNEXCUSED", "UNDO_DAY_OFF"]) }),
   z.object({ mode: z.literal("LEAVE"), leaveTypeId: z.string().min(1) }),
+  z.object({ mode: z.literal("CLOCK_OUT"), clockOut: z.string(), reason: z.string().trim().min(3).max(300) }),
   z.object({ mode: z.literal("PRESENT"), clockIn: z.string(), clockOut: z.string(), reason: z.string().trim().min(3).max(300), mission: z.boolean() }),
 ]);
 export type AbsenceInput = z.infer<typeof Input>;

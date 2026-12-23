@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { legacyLeaveRange, workedDayLabels } from "@/lib/hr/worked-leave-days";
 import { DecideForm } from "./DecideForm";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { formatDateTime } from "@/lib/utils";
@@ -95,6 +96,7 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
     : null;
   const claimedMinutes = clockFix?.type === "CLOCK_OUT" && clockFix.at && clockFix.clockIn
     ? Math.round((clockFix.at.getTime() - clockFix.clockIn.getTime()) / 60_000) : null;
+  const worked = req.type === "LEAVE_REQUEST" && req.status === "PENDING" ? (await workedDayLabels(session.tenantId, [legacyLeaveRange(req)], locale)).get(req.id) : null;
   let requested: Record<string, unknown> = {};
   if (req.requestedData && !isOvertime && !clockFix) {
     try { requested = JSON.parse(req.requestedData) ?? {}; } catch { /* legacy text */ }
@@ -218,6 +220,7 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
           <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("decisionCard")}</CardTitle></CardHeader>
           <CardContent>
             <DecideForm
+              worked={worked}
               requestId={req.id}
               requireRejectReason={isOvertime}
               overtime={isOvertime ? {

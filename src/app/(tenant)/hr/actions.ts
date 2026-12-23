@@ -1,6 +1,7 @@
 "use server";
 
 import { recordAbsences } from "@/lib/attendance/record-absences";
+import { payrollApprovalBlockers } from "@/lib/hr/payroll-approval";
 import { eachLimit } from "@/lib/each-limit";
 import { enrollsNewEmployees } from "@/lib/hr/enrollment";
 /**
@@ -741,10 +742,10 @@ export async function createLeaveRequestAction(prev: any, formData: FormData) {
   }
 }
 
-export async function approveLeaveRequestAction(leaveRequestId: string) {
+export async function approveLeaveRequestAction(leaveRequestId: string, workedConfirmed = false) {
   try {
     const s = await requireHrSession();
-    const result = await approveLeaveRequest(s, leaveRequestId);
+    const result = await approveLeaveRequest(s, leaveRequestId, { workedConfirmed });
     if (!result.ok) return result;
     revalidatePath("/hr/leaves");
     revalidatePath(`/employees/${result.employeeId}`);
@@ -1991,6 +1992,9 @@ export async function approvePayrollRunAction(runId: string) {
 
     // Approved figures are final, so nothing may still be waiting on them.
     if (await db.payrollAdjustment.count({ where: { payrollRunId: runId, companyId: s.tenantId, status: "PENDING" } })) return { ok: false, error: "Decide the pending adjustments before approving" };
+    const blockers = await payrollApprovalBlockers(run);
+    if (blockers.missingClockOut.length) return { ok: false, error: "Set the missing clock-outs of daily and hourly staff before approving" };
+    if (blockers.outdated.length) return { ok: false, error: "Attendance changed after the calculation. Recalculate before approving" };
     const approved = await db.payrollRun.updateMany({ where: { id: runId, status: "REVIEW" }, data: { status: "APPROVED", approvedById: s.userId, approvedAt: new Date() } });
     if (approved.count !== 1) return { ok: false, error: "Only REVIEW runs can be approved" };
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "PAYROLL_RUN_APPROVED", entityType: "PayrollRun", entityId: runId });

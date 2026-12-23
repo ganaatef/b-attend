@@ -2,6 +2,7 @@
 
 /** Requests waiting for a decision: search, filter by kind, approve or reject one or many. */
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { useMemo, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Check, FileText, Search, X } from "lucide-react";
@@ -15,6 +16,8 @@ export type InboxRow = {
   date: string | null; created: string; clockIn: string | null; clockOut: string | null; minutes: number | null; days: number | null;
   amount: string | null; leaveType: string | null; other: string | null; reason: string | null; documentId: string | null;
   step: number | null; firstApprover: string | null; href: string | null;
+  /** LEAVE: days inside it on which they clocked in. */
+  worked: string | null;
 };
 
 const KINDS = ["OVERTIME", "CLOCK_FIX", "LEAVE", "MISSION", "ADVANCE", "SWAP", "DEVICE"] as const;
@@ -30,6 +33,7 @@ export function InboxTable({ rows }: { rows: InboxRow[] }) {
   const [kind, setKind] = useState<string>("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [rejecting, setRejecting] = useState<InboxRow[] | null>(null);
+  const [confirming, setConfirming] = useState<InboxRow[] | null>(null);
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null);
   const [pending, start] = useTransition();
@@ -42,8 +46,8 @@ export function InboxTable({ rows }: { rows: InboxRow[] }) {
   const chosen = visible.filter((r) => selected.has(r.id));
   const all = visible.length > 0 && chosen.length === visible.length;
 
-  const decide = (items: InboxRow[], approve: boolean, notes?: string) => start(async () => {
-    const result = await decideInboxAction(items.map(({ id, kind: k }) => ({ id, kind: k })), approve, notes);
+  const decide = (items: InboxRow[], approve: boolean, notes?: string, workedConfirmed = false) => start(async () => {
+    const result = await decideInboxAction(items.map(({ id, kind: k }) => ({ id, kind: k })), approve, notes, workedConfirmed);
     const first = result.failed[0]?.error;
     setMessage({
       text: result.failed.length === 0 ? t("decidedOk", { count: result.ok }) : `${t("decidedSome", { ok: result.ok, failed: result.failed.length })} ${t.has(`fail_${first}` as never) ? t(`fail_${first}` as never) : ""}`,
@@ -51,8 +55,11 @@ export function InboxTable({ rows }: { rows: InboxRow[] }) {
     });
     setSelected(new Set());
     setRejecting(null);
+    setConfirming(null);
     setReason("");
   });
+  /** Leave over days they worked is confirmed first. */
+  const approve = (items: InboxRow[]) => (items.some((r) => r.worked) ? setConfirming(items) : decide(items, true));
 
   return (
     <div className="space-y-3">
@@ -73,7 +80,7 @@ export function InboxTable({ rows }: { rows: InboxRow[] }) {
       {chosen.length > 0 && (
         <div className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-xl bg-[#0b2545] px-4 py-2.5 text-white shadow-lg">
           <span className="flex-1 text-sm font-semibold">{t("selectedCount", { count: chosen.length })}</span>
-          <Button size="sm" disabled={pending} onClick={() => decide(chosen, true)} className="bg-emerald-600 text-white hover:bg-emerald-700"><Check className="h-4 w-4" />{t("approveSelected")}</Button>
+          <Button size="sm" disabled={pending} onClick={() => approve(chosen)} className="bg-emerald-600 text-white hover:bg-emerald-700"><Check className="h-4 w-4" />{t("approveSelected")}</Button>
           <Button size="sm" variant="outline" disabled={pending} onClick={() => setRejecting(chosen)} className="border-white/40 bg-transparent text-white hover:bg-white/10"><X className="h-4 w-4" />{t("rejectSelected")}</Button>
         </div>
       )}
@@ -109,12 +116,13 @@ export function InboxTable({ rows }: { rows: InboxRow[] }) {
                       </div>
                     ) : r.other ? <p className="text-sm text-foreground">{r.other}</p> : null}
                     {r.reason && <p className="truncate text-xs text-muted-foreground" title={r.reason}>{r.reason}</p>}
+                    {r.worked && <p className="text-xs font-semibold text-amber-800 dark:text-amber-200">{t("workedDays", { days: r.worked })}</p>}
                     {r.step === 2 && <p className="text-xs font-semibold text-amber-700">{t("stepTwo", { name: r.firstApprover ?? "—" })}</p>}
                     {r.documentId && <a href={`/api/attachments/${r.documentId}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-[#1565c0]"><FileText className="h-3.5 w-3.5" />{t("viewDocument")}</a>}
                   </div>
                   <div className="flex items-center gap-1.5 justify-self-end">
                     {r.href && <Link href={r.href} className="hidden px-2 text-sm font-semibold text-[#1565c0] hover:underline sm:block">{t("open")}</Link>}
-                    <button type="button" disabled={pending} onClick={() => decide([r], true)} aria-label={`${t("approve")} ${r.name}`} title={t("approve")} className="flex h-10 w-10 items-center justify-center rounded-lg text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"><Check className="h-5 w-5" /></button>
+                    <button type="button" disabled={pending} onClick={() => approve([r])} aria-label={`${t("approve")} ${r.name}`} title={t("approve")} className="flex h-10 w-10 items-center justify-center rounded-lg text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"><Check className="h-5 w-5" /></button>
                     <button type="button" disabled={pending} onClick={() => setRejecting([r])} aria-label={`${t("reject")} ${r.name}`} title={t("reject")} className="flex h-10 w-10 items-center justify-center rounded-lg text-red-600 hover:bg-red-50 disabled:opacity-50"><X className="h-5 w-5" /></button>
                   </div>
                 </li>
@@ -123,7 +131,21 @@ export function InboxTable({ rows }: { rows: InboxRow[] }) {
           </>
         )}
       </div>
-      {rejecting && (
+      {confirming && createPortal(
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label={t("workedTitle")}>
+          <div className="w-full max-w-md space-y-3 rounded-2xl bg-card p-5 shadow-xl">
+            <p className="text-lg font-bold text-foreground">{t("workedTitle")}</p>
+            <ul className="space-y-1 text-sm text-foreground">{confirming.filter((r) => r.worked).map((r) => <li key={r.id}><span className="font-semibold">{r.name}</span>: {r.worked}</li>)}</ul>
+            <p className="text-sm text-muted-foreground">{t("workedBody")}</p>
+            <div className="flex justify-end gap-2">
+              <Button autoFocus variant="outline" onClick={() => setConfirming(null)}>{t("back")}</Button>
+              <Button disabled={pending} onClick={() => decide(confirming, true, undefined, true)}>{t("workedConfirm")}</Button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
+      {rejecting && createPortal(
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label={t("rejectTitle", { count: rejecting.length })}>
           <div className="w-full max-w-md space-y-3 rounded-2xl bg-card p-5 shadow-xl">
             <p className="text-lg font-bold text-foreground">{t("rejectTitle", { count: rejecting.length })}</p>
@@ -133,7 +155,8 @@ export function InboxTable({ rows }: { rows: InboxRow[] }) {
               <Button variant="destructive" disabled={pending || reason.trim().length < 3} onClick={() => decide(rejecting, false, reason)}>{t("reject")}</Button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

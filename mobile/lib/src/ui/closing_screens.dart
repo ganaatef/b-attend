@@ -610,9 +610,28 @@ class _ClosingEmployeeScreenState extends State<ClosingEmployeeScreen> {
                       l.closingClockedIn(
                         TimeOfDay.fromDateTime(m.clockIn!).format(context),
                       ),
-                    l.closingMissingOutWaiting,
+                    l.closingSetOut,
                   ].join(l.comma),
                 ),
+                trailing: const Icon(Icons.chevron_right),
+                enabled: !_busy,
+                onTap: () async {
+                  final details =
+                      await showModalBottomSheet<Map<String, Object>>(
+                        context: context,
+                        isScrollControlled: true,
+                        builder: (_) => WorkedHoursSheet(
+                          mission: false,
+                          cameAt: m.clockIn == null
+                              ? null
+                              : TimeOfDay.fromDateTime(m.clockIn!),
+                          onlyOut: true,
+                        ),
+                      );
+                  if (details != null) {
+                    await _settle([m.date], 'CLOCK_OUT', details);
+                  }
+                },
               ),
           ],
         ],
@@ -628,14 +647,23 @@ String absenceError(AppLocalizations l, String code) => switch (code) {
   'TIME_IN_FUTURE' => l.absenceErrFuture,
   'TOO_LONG' => l.absenceErrTooLong,
   'HAS_PUNCHES' => l.absenceErrHasPunches,
+  'REQUEST_WAITING' => l.absenceErrWaiting,
   _ => l.absenceErrChanged,
 };
 
-/// When they came and left, for a day they worked without clocking in.
+/// When they came and left, for a day they worked without clocking in; or only
+/// when they left, for a day they never clocked out.
 class WorkedHoursSheet extends StatefulWidget {
-  const WorkedHoursSheet({super.key, required this.mission});
+  const WorkedHoursSheet({
+    super.key,
+    required this.mission,
+    this.cameAt,
+    this.onlyOut = false,
+  });
 
   final bool mission;
+  final TimeOfDay? cameAt;
+  final bool onlyOut;
 
   @override
   State<WorkedHoursSheet> createState() => _WorkedHoursSheetState();
@@ -680,7 +708,11 @@ class _WorkedHoursSheetState extends State<WorkedHoursSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              widget.mission ? l.absenceMission : l.absencePresent,
+              widget.onlyOut
+                  ? l.closingMissingOutTitle
+                  : widget.mission
+                  ? l.absenceMission
+                  : l.absencePresent,
               style: Theme.of(context).textTheme.titleMedium,
             ),
             for (final (start, label, time) in [
@@ -692,10 +724,15 @@ class _WorkedHoursSheetState extends State<WorkedHoursSheet> {
                 contentPadding: EdgeInsets.zero,
                 title: Text(label),
                 trailing: Text(
-                  time.format(context),
+                  (start && widget.onlyOut ? widget.cameAt : time)?.format(
+                        context,
+                      ) ??
+                      '—',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                onTap: () => _pick(start: start),
+                onTap: start && widget.onlyOut
+                    ? null
+                    : () => _pick(start: start),
               ),
             TextField(
               key: const Key('worked.reason'),
@@ -718,10 +755,10 @@ class _WorkedHoursSheetState extends State<WorkedHoursSheet> {
                   return;
                 }
                 Navigator.pop(context, <String, Object>{
-                  'clockIn': _hhmm(_in),
+                  if (!widget.onlyOut) 'clockIn': _hhmm(_in),
                   'clockOut': _hhmm(_out),
                   'reason': _reason.text.trim(),
-                  'mission': widget.mission,
+                  if (!widget.onlyOut) 'mission': widget.mission,
                 });
               },
             ),

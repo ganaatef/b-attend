@@ -2,13 +2,15 @@
 import { getStatusLabel } from "@/lib/status-labels";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ApproveLeaveButton } from "@/components/hr/ApproveLeaveButton";
+import { workedDayLabels } from "@/lib/hr/worked-leave-days";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { getRolePermissions, type HrPermission } from "@/lib/hr/permissions";
-import { approveLeaveRequestAction, rejectLeaveRequestAction, cancelLeaveRequestAction } from "../../actions";
+import { rejectLeaveRequestAction, cancelLeaveRequestAction } from "../../actions";
 import { CalendarDays, Lock } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { DocumentLink } from "@/components/forms/DocumentLink";
@@ -57,6 +59,7 @@ export default async function LeaveRequestDetailPage({ params }: { params: Promi
     },
   });
   if (!lr) notFound();
+  const worked = await workedDayLabels(tid, lr.status === "PENDING" ? [lr] : [], statusLocale);
 
   const canApprove = hasPerm(session.role, "APPROVE_LEAVE");
   const statusColor = (status: string) => {
@@ -137,11 +140,7 @@ export default async function LeaveRequestDetailPage({ params }: { params: Promi
         <Card className="border-border">
           <CardHeader className="pb-3"><CardTitle className="text-sm font-semibold text-foreground">{t("actions")}</CardTitle></CardHeader>
           <CardContent className="flex gap-2">
-            <form action={async () => { "use server"; await approveLeaveRequestAction(lr.id); }}>
-              <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-brand-success px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-success/90">
-                {t("approve")}
-              </button>
-            </form>
+            <ApproveLeaveButton id={lr.id} worked={worked.get(lr.id) ?? null} className="rounded-md bg-brand-success px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-success/90" />
             <form action={async () => { "use server"; await rejectLeaveRequestAction(lr.id); }}>
               <button type="submit" className="inline-flex items-center gap-1.5 rounded-md border border-destructive/30 px-3 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/5">
                 {t("reject")}

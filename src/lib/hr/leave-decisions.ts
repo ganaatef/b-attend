@@ -12,12 +12,13 @@ import { applyLeaveBalanceChange, checkLeaveBalance, ensureLeaveBalances } from 
 import { leaveDayKeys, leaveYear } from "@/lib/hr/leave-rules";
 import { LEAVE_REQUEST_ERROR_MESSAGES } from "@/lib/hr/leave-requests";
 import { ymdFromDayKey } from "@/lib/time/tenant-time";
+import { WORKED_DURING_LEAVE, workedLeaveDays } from "@/lib/hr/worked-leave-days";
 import { notifyRequestDecided } from "@/lib/notifications/request-events";
 
 type Actor = { tenantId: string; userId: string; role: string; email: string };
 type Result = { ok: true; employeeId: string } | { ok: false; error: string };
 
-export async function approveLeaveRequest(s: Actor, leaveRequestId: string): Promise<Result> {
+export async function approveLeaveRequest(s: Actor, leaveRequestId: string, options: { workedConfirmed?: boolean } = {}): Promise<Result> {
   const lr = await db.leaveRequest.findFirst({ where: { id: leaveRequestId, companyId: s.tenantId } });
   if (!lr) return { ok: false, error: "Leave request not found" };
   const targetEmployee = await db.employee.findFirst({
@@ -55,6 +56,7 @@ export async function approveLeaveRequest(s: Actor, leaveRequestId: string): Pro
   const balanceTarget = { companyId: s.tenantId, employeeId: lr.employeeId, leaveTypeId: lr.leaveTypeId, year: leaveYear(lr.startDate) };
   const fits = await checkLeaveBalance(balanceTarget, "approve", lr.daysCount);
   if (!fits.ok) return { ok: false, error: LEAVE_REQUEST_ERROR_MESSAGES.INSUFFICIENT_LEAVE_BALANCE };
+  if (!options.workedConfirmed && (await workedLeaveDays(s.tenantId, [lr])).size > 0) return { ok: false, error: WORKED_DURING_LEAVE };
 
   const approved = await db.$transaction(async (tx) => {
     // Only a still-pending request moves, so a double click cannot count the days twice.

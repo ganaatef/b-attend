@@ -59,7 +59,11 @@ class _TeamInboxScreenState extends State<TeamInboxScreen> {
         context: context,
         builder: (context) => AlertDialog(
           title: Text(l.inboxApproveMany(items.length)),
-          content: Text(l.inboxApproveManyBody),
+          content: Text(
+            items.any((item) => item.workedDays.isNotEmpty)
+                ? '${l.inboxApproveManyBody}\n\n${l.leaveWorkedMany}'
+                : l.inboxApproveManyBody,
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
@@ -84,6 +88,7 @@ class _TeamInboxScreenState extends State<TeamInboxScreen> {
           approve: approve,
           notes: notes,
           minutes: approve && item.kind == 'OVERTIME' ? item.minutes : null,
+          workedConfirmed: approve && item.workedDays.isNotEmpty,
         );
         saved++;
       } on Object {
@@ -375,6 +380,25 @@ Future<bool> decideInboxItem(
   } else if (item.kind == 'OVERTIME') {
     minutes = await _askMinutes(context, item.minutes ?? 0);
     if (minutes == null) return false;
+  } else if (item.workedDays.isNotEmpty) {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.leaveWorkedTitle),
+        content: Text('${_workedDays(context, item)} ${l.leaveWorkedBody}'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.leaveWorkedConfirm),
+          ),
+        ],
+      ),
+    );
+    if (sure != true) return false;
   }
   try {
     await api.managerDecide(
@@ -383,6 +407,7 @@ Future<bool> decideInboxItem(
       approve: approve,
       notes: notes,
       minutes: minutes,
+      workedConfirmed: approve && item.workedDays.isNotEmpty,
     );
     messenger.showSnackBar(SnackBar(content: Text(l.teamDone)));
     return true;
@@ -390,6 +415,14 @@ Future<bool> decideInboxItem(
     messenger.showSnackBar(SnackBar(content: Text(errorMessage(l, error))));
     return false;
   }
+}
+
+String _workedDays(BuildContext context, InboxItem item) {
+  final l = AppLocalizations.of(context);
+  final locale = Localizations.localeOf(context).toLanguageTag();
+  return l.leaveWorkedDays(
+    item.workedDays.map((day) => formatDate(locale, day)).join(l.comma),
+  );
 }
 
 /// One request waiting for the manager, with everything needed to decide it.
@@ -531,6 +564,13 @@ class InboxItemCard extends StatelessWidget {
           if (item.reason?.isNotEmpty ?? false) ...[
             const SizedBox(height: Gap.s),
             Text(item.reason!),
+          ],
+          if (item.workedDays.isNotEmpty) ...[
+            const SizedBox(height: Gap.s),
+            Text(
+              _workedDays(context, item),
+              style: theme.textTheme.labelLarge?.copyWith(color: brand.warning),
+            ),
           ],
           if (item.kind == 'OVERTIME' && item.steps == 2) ...[
             const SizedBox(height: Gap.s),

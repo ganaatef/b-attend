@@ -5,6 +5,8 @@ import { ensureCompanyLeaveBalances, ensureDefaultLeaveTypes } from "@/lib/hr/le
 import { leaveTypeDisplayName } from "@/lib/hr/leave-rules";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import Link from "next/link";
+import { ApproveLeaveButton } from "@/components/hr/ApproveLeaveButton";
+import { workedDayLabels } from "@/lib/hr/worked-leave-days";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,7 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { hasHrPermission, getManagedBranchIds } from "@/lib/hr/permissions";
-import { approveLeaveRequestAction, rejectLeaveRequestAction, cancelLeaveRequestAction, createLeaveTypeAction, deleteLeaveTypeAction, updateLeaveTypeAction } from "../actions";
+import { rejectLeaveRequestAction, cancelLeaveRequestAction, createLeaveTypeAction, deleteLeaveTypeAction, updateLeaveTypeAction } from "../actions";
 import { CalendarDays, Download, Lock, Plus, CheckCircle2, XCircle, Clock, Trash2, Eye } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { DocumentLink } from "@/components/forms/DocumentLink";
@@ -103,6 +105,7 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
     }),
   ]);
 
+  const worked = await workedDayLabels(tid, leaveRequests.filter((r) => r.status === "PENDING"), statusLocale);
   const pendingCount = leaveRequests.filter((r) => r.status === "PENDING").length;
   const approvedCount = leaveRequests.filter((r) => r.status === "APPROVED").length;
   // Day key of the tenant's today (AttendanceDay.date is UTC midnight of the tenant date).
@@ -190,11 +193,7 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
                         <Badge variant={lr.status === "APPROVED" ? "default" : "outline"} className={`text-xs ${requestStatusColor(lr.status)}`}>{getStatusLabel(lr.status, statusLocale)}</Badge>
                         {canApprove && lr.status === "PENDING" && lr.employee.id !== self?.id && (
                           <div className="flex gap-1">
-                            <form action={async () => { "use server"; await approveLeaveRequestAction(lr.id); }}>
-                              <button type="submit" className="inline-flex items-center gap-1 rounded-md bg-brand-success px-2 py-1 text-xs font-medium text-white hover:bg-brand-success/90">
-                                <CheckCircle2 className="h-3 w-3" /> {t("approve")}
-                              </button>
-                            </form>
+                            <ApproveLeaveButton id={lr.id} worked={worked.get(lr.id) ?? null} />
                             <form action={async () => { "use server"; await rejectLeaveRequestAction(lr.id); }}>
                               <button type="submit" className="inline-flex items-center gap-1 rounded-md border border-destructive/30 px-2 py-1 text-xs font-medium text-destructive hover:bg-destructive/5">
                                 <XCircle className="h-3 w-3" /> {t("reject")}

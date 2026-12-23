@@ -1914,5 +1914,20 @@
   "absenceErrFuture": "The leaving time is in the future.",
   "absenceErrTooLong": "Longer than the company’s longest shift.",
   "absenceErrHasPunches": "There is another clock-in at that time.",
-  "absenceErrChanged": "A day changed or cannot be converted."
+  "absenceErrChanged": "A day changed or cannot be converted.",
+  "leaveWorkedTitle": "Some of these days were worked",
+  "leaveWorkedDays": "They clocked in on days inside this leave: {days}.",
+  "leaveWorkedBody": "If you approve, these days become leave instead of attendance and come off the balance.",
+  "leaveWorkedMany": "In some of these leaves the employee clocked in. If you approve, those days become leave.",
+  "leaveWorkedConfirm": "Approve anyway",
+  "closingSetOut": "Tap to set when they left",
+  "absenceErrWaiting": "They already sent a clock-out request for this day. Review it in Requests.",
+  "errWorkedDuringLeave": "They clocked in during this leave. Refresh and review it.",
+  "@leaveWorkedDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  }
 }

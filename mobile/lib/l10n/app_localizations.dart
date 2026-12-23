@@ -6082,6 +6082,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A day changed or cannot be converted.'**
   String get absenceErrChanged;
+
+  /// No description provided for @leaveWorkedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Some of these days were worked'**
+  String get leaveWorkedTitle;
+
+  /// No description provided for @leaveWorkedDays.
+  ///
+  /// In en, this message translates to:
+  /// **'They clocked in on days inside this leave: {days}.'**
+  String leaveWorkedDays(String days);
+
+  /// No description provided for @leaveWorkedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If you approve, these days become leave instead of attendance and come off the balance.'**
+  String get leaveWorkedBody;
+
+  /// No description provided for @leaveWorkedMany.
+  ///
+  /// In en, this message translates to:
+  /// **'In some of these leaves the employee clocked in. If you approve, those days become leave.'**
+  String get leaveWorkedMany;
+
+  /// No description provided for @leaveWorkedConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve anyway'**
+  String get leaveWorkedConfirm;
+
+  /// No description provided for @closingSetOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to set when they left'**
+  String get closingSetOut;
+
+  /// No description provided for @absenceErrWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'They already sent a clock-out request for this day. Review it in Requests.'**
+  String get absenceErrWaiting;
+
+  /// No description provided for @errWorkedDuringLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'They clocked in during this leave. Refresh and review it.'**
+  String get errWorkedDuringLeave;
 }
 
 class _AppLocalizationsDelegate

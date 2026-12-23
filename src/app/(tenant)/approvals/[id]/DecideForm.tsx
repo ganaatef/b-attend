@@ -13,7 +13,7 @@ import { ServerError } from "@/components/forms/ServerError";
 
 type OvertimeDecideProps = { maxMinutes: number; defaultMinutes: number; sendsToHr: boolean; override: boolean };
 
-export function DecideForm({ requestId, requireRejectReason = false, overtime }: { requestId: string; requireRejectReason?: boolean; overtime?: OvertimeDecideProps }) {
+export function DecideForm({ requestId, requireRejectReason = false, overtime, worked }: { worked?: string | null; requestId: string; requireRejectReason?: boolean; overtime?: OvertimeDecideProps }) {
   const t = useTranslations("approvals");
   const [state, formAction] = useActionState(decideRequestAction, { ok: false });
   const { pending } = useFormStatus();
@@ -37,6 +37,7 @@ export function DecideForm({ requestId, requireRejectReason = false, overtime }:
       }}
     >
       <input type="hidden" name="requestId" value={requestId} />
+      {worked && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900"><input type="hidden" name="workedConfirmed" value="true" />{t("workedDays", { days: worked })} {t("workedBody")}</p>}
       {overtime ? (
         <div>
           <Label htmlFor="approvedMinutes">{t("otEditMinutes")}</Label>
@@ -76,7 +77,7 @@ export function DecideForm({ requestId, requireRejectReason = false, overtime }:
       {state.ok && <p className="text-xs text-brand-success">{t("decisionRecorded")}</p>}
       <div className="flex gap-2">
         <Button type="submit" name="decision" value="APPROVED" disabled={pending} className="bg-brand-success hover:bg-brand-success/90">
-          {pending ? <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> : <Check className="me-1.5 h-3.5 w-3.5" />} {overtime?.sendsToHr ? t("otApproveAndSend") : t("approve")}
+          {pending ? <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> : <Check className="me-1.5 h-3.5 w-3.5" />} {overtime?.sendsToHr ? t("otApproveAndSend") : worked ? t("workedConfirm") : t("approve")}
         </Button>
         <Button type="submit" name="decision" value="REJECTED" variant="destructive" disabled={pending}>
           {pending ? <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> : <X className="me-1.5 h-3.5 w-3.5" />} {t("reject")}

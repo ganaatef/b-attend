@@ -3475,4 +3475,34 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get absenceErrChanged => 'فيه يوم اتغيّر أو ما ينفعش يتحوّل.';
+
+  @override
+  String get leaveWorkedTitle => 'فيه أيام حضور جوه الإجازة';
+
+  @override
+  String leaveWorkedDays(String days) {
+    return 'سجّل حضور في أيام من الإجازة: $days.';
+  }
+
+  @override
+  String get leaveWorkedBody =>
+      'لو وافقت، الأيام دي هتبقى إجازة بدل حضور وهتتخصم من الرصيد.';
+
+  @override
+  String get leaveWorkedMany =>
+      'فيه إجازات منهم الموظف سجّل حضور في أيامها. لو وافقت، الأيام دي هتبقى إجازة.';
+
+  @override
+  String get leaveWorkedConfirm => 'وافق برضه';
+
+  @override
+  String get closingSetOut => 'اضغط وحدّد مشي الساعة كام';
+
+  @override
+  String get absenceErrWaiting =>
+      'الموظف بعت طلب انصراف لليوم ده. راجعه من الطلبات.';
+
+  @override
+  String get errWorkedDuringLeave =>
+      'الموظف سجّل حضور في أيام من الإجازة. حدّث الطلبات وراجعها.';
 }

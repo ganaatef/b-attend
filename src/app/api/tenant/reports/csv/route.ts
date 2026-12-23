@@ -112,7 +112,7 @@ export async function GET(req: NextRequest) {
       }
       const r = byEmployee.get(key);
       r.scheduledDays++;
-      if (["ON_TIME", "LATE", "OVERTIME", "EARLY_LEAVE", "LATE_AND_EARLY_LEAVE"].includes(a.status)) r.presentDays++;
+      if (["ON_TIME", "LATE", "OVERTIME", "EARLY_LEAVE", "LATE_AND_EARLY_LEAVE", "NO_SCHEDULE"].includes(a.status)) r.presentDays++;
       if (a.status === "ABSENT") r.absentDays++;
       if (a.status === "LEAVE") r.leaveDays++;
       if (a.status === "OFF") r.offDays++;
@@ -203,7 +203,7 @@ export async function GET(req: NextRequest) {
       }
       const r = byBranch.get(key);
       r.scheduledDays++;
-      if (["ON_TIME", "LATE", "OVERTIME", "EARLY_LEAVE", "LATE_AND_EARLY_LEAVE"].includes(a.status)) r.presentDays++;
+      if (["ON_TIME", "LATE", "OVERTIME", "EARLY_LEAVE", "LATE_AND_EARLY_LEAVE", "NO_SCHEDULE"].includes(a.status)) r.presentDays++;
       if (a.status === "ABSENT") r.absentDays++;
       if (a.status === "LATE" || a.status === "LATE_AND_EARLY_LEAVE") r.lateDays++;
       r.workedMinutes += a.workedMinutes;
@@ -244,7 +244,7 @@ export async function GET(req: NextRequest) {
       }
       const r = byEmployee.get(key);
       r.scheduledDays++;
-      if (["ON_TIME", "LATE", "OVERTIME", "EARLY_LEAVE", "LATE_AND_EARLY_LEAVE"].includes(a.status)) r.present++;
+      if (["ON_TIME", "LATE", "OVERTIME", "EARLY_LEAVE", "LATE_AND_EARLY_LEAVE", "NO_SCHEDULE"].includes(a.status)) r.present++;
       if (a.status === "ABSENT") r.absent++;
       if (a.status === "LEAVE") r.leave++;
       if (a.status === "OFF") r.off++;
