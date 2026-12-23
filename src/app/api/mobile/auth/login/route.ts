@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
 
   if (phone && user.forcePasswordChange) {
     if (user.mobilePhoneOnly && user.mobilePhoneBoundAt &&
-        now.getTime() - user.mobilePhoneBoundAt.getTime() >= (/^[0-9]{6}$/.test(parsed.data.password) ? 1 : 48) * 3600_000) {
+        now.getTime() - user.mobilePhoneBoundAt.getTime() >= (/^[0-9]{6}$/.test(parsed.data.password) ? 1 : 7 * 24) * 3600_000) {
       return NextResponse.json({ error: "TEMP_PASSWORD_EXPIRED" }, { status: 403 });
     }
     const next = parsed.data.newPassword;

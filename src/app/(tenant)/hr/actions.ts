@@ -1,5 +1,6 @@
 "use server";
 
+import { enrollsNewEmployees } from "@/lib/hr/enrollment";
 /**
  * B-Attend HR Module Server Actions — Phase HR-5.
  *
@@ -19,7 +20,6 @@ import { runPeriod } from "@/lib/hr/payroll-period";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { loadHolidayYmds } from "@/lib/attendance/holidays";
 import { z } from "zod";
-import { statutoryConfigFrom } from "@/lib/hr/statutory-config";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { evaluatePermission, type AuthorizationScope } from "@/lib/auth/authorization";
@@ -1699,12 +1699,6 @@ export async function disableEmployeeUserAccessAction(employeeId: string) {
 // ─────────────────────────────────────────────
 // HR-5: PAYROLL PROFILES
 // ─────────────────────────────────────────────
-
-async function enrollsNewEmployees(companyId: string) {
-  const settings = await db.companySettings.findUnique({ where: { companyId }, select: { statutoryConfig: true } });
-  const config = statutoryConfigFrom(settings?.statutoryConfig);
-  return config.insurance.enabled && config.enrollNewEmployees === true;
-}
 
 const payrollProfileSchema = z.object({
   employeeId: z.string().min(1, "Employee is required"),

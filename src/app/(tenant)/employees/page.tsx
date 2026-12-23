@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 /** /employees */
 import Link from "next/link";
 import { db } from "@/lib/db";
@@ -14,14 +16,18 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { employeeDisplayName } from "@/lib/employee-display";
 import { getStatusLabel } from "@/lib/status-labels";
 import { PageHeader } from "@/components/app/PageHeader";
-import { Users as PageIcon } from "lucide-react";
+import { Smartphone, Users as PageIcon } from "lucide-react";
 import { formatDayKey } from "@/lib/time/tenant-time";
 import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
+const PAGE_SIZE = 100;
 
-export default async function EmployeesPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
-  const archive = (await searchParams).view === "archive";
+export default async function EmployeesPage({ searchParams }: { searchParams: Promise<{ view?: string; q?: string; page?: string }> }) {
+  const params = await searchParams;
+  const archive = params.view === "archive";
+  const q = (params.q ?? "").trim().slice(0, 80);
+  const page = Math.max(1, Math.trunc(Number(params.page)) || 1);
   const t = await getTranslations("employees");
   const locale = await getLocale();
   const session = await getSession();
@@ -33,21 +39,27 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
   ]);
   const where = employeeDirectoryWhere(identity.companyId, identity.userId, viewScopes);
   if (!where) return <NoAccess />;
-  const [employees, formData, currentCount, archiveCount] = await Promise.all([
-    db.employee.findMany({ where: { AND: [where, { status: archive ? "LEFT" : { not: "LEFT" } }] }, include: { branch: true, department: true }, orderBy: archive ? { endDate: "desc" } : { employeeCode: "asc" } }),
+  const contains = { contains: q, mode: "insensitive" as const };
+  const listed = { AND: [where, { status: archive ? "LEFT" as const : { not: "LEFT" as const } }, ...(q ? [{ OR: [{ fullName: contains }, { arabicName: contains }, { employeeCode: contains }, { phone: contains }, { jobTitle: contains }] }] : [])] };
+  const [employees, found, formData, currentCount, archiveCount] = await Promise.all([
+    db.employee.findMany({ where: listed, include: { branch: true, department: true }, orderBy: archive ? { endDate: "desc" } : { employeeCode: "asc" }, skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE }),
+    db.employee.count({ where: listed }),
     !archive && hasEmployeeCreationScope(createScopes) ? loadEmployeeFormData(identity.companyId, createScopes) : null,
     db.employee.count({ where: { AND: [where, { status: { not: "LEFT" } }] } }),
     db.employee.count({ where: { AND: [where, { status: "LEFT" }] } }),
   ]);
 
+  const pageHref = (to: number) => `/employees?${new URLSearchParams({ ...(archive ? { view: "archive" } : {}), ...(q ? { q } : {}), page: String(to) })}`;
+
   return (
     <div className="mx-auto max-w-7xl space-y-4">
       <PageHeader
         title={t("title")}
-        description={t("count", { count: employees.length })}
+        description={t("count", { count: found })}
         icon={PageIcon}
         actions={
           <>
+            {session.role === "COMPANY_OWNER" && <Link href="/employees/accounts" className="ba-action"><Smartphone className="h-3.5 w-3.5" /> {t("appAccounts")}</Link>}
             {formData && <Link href="/employees/import" className="ba-action"><FileSpreadsheet className="h-3.5 w-3.5" /> {t("importExcel")}</Link>}
             {formData && <Link href="/employees/new" className="ba-action"><Plus className="h-3.5 w-3.5" /> {t("newEmployee")}</Link>}
           </>
@@ -63,8 +75,15 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
         <h2 className="mb-3 text-sm font-semibold text-foreground">{t("quickAdd")}</h2>
         <EmployeeForm {...formData} />
       </Card>}
+      {(q || (archive ? archiveCount : currentCount) > 20) && (
+        <form className="flex gap-2" role="search">
+          {archive && <input type="hidden" name="view" value="archive" />}
+          <Input name="q" type="search" defaultValue={q} aria-label={t("search")} placeholder={t("search")} className="max-w-md" />
+          <Button type="submit" variant="outline">{t("searchButton")}</Button>
+        </form>
+      )}
       <Card className="border-border">
-        {employees.length === 0 ? <EmptyState title={t(archive ? "archiveEmpty" : "noEmployees")} icon={Users} /> : (
+        {employees.length === 0 ? <EmptyState title={t(q ? "searchEmpty" : archive ? "archiveEmpty" : "noEmployees")} icon={Users} /> : (
           <div className="ba-table-wrap">
             <table className="ba-table">
               <thead>
@@ -93,6 +112,13 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
           </div>
         )}
       </Card>
+      {found > PAGE_SIZE && (
+        <nav className="flex items-center justify-between text-sm">
+          {page > 1 ? <Link href={pageHref(page - 1)} className="font-medium underline">{t("previousPage")}</Link> : <span />}
+          <span className="tabular-nums text-muted-foreground">{t("pageOf", { page, pages: Math.ceil(found / PAGE_SIZE) })}</span>
+          {page * PAGE_SIZE < found ? <Link href={pageHref(page + 1)} className="font-medium underline">{t("nextPage")}</Link> : <span />}
+        </nav>
+      )}
     </div>
   );
 }

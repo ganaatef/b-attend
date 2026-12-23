@@ -7,11 +7,14 @@ import { CheckCircle2, Download, FileSpreadsheet, Upload, XCircle } from "lucide
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { ImportPreview } from "@/lib/employees/import";
+import { OpenAccounts } from "../accounts/StaffAccounts";
 import { commitImportAction, previewImportAction } from "./actions";
 
 type Preview = ImportPreview | { ok: false; fileError: string; rows?: undefined; seatsLeft?: null };
 
-export function ImportClient() {
+export function ImportClient({ canOpenAccounts }: { /** The company owner, when phone sign-in is on. */ canOpenAccounts: boolean }) {
+  const [accounts, setAccounts] = useState(true);
+  const [ids, setIds] = useState<string[]>([]);
   const t = useTranslations("employeeImport");
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -35,9 +38,9 @@ export function ImportClient() {
 
   async function save() {
     setBusy("save"); setError(null);
-    const result = await commitImportAction(form());
+    const result = await commitImportAction(form()).catch(() => ({ ok: false as const, error: "FAILED", preview: undefined }));
     setBusy(null);
-    if (result.ok) { setDone(result.created); setPreview(null); return; }
+    if (result.ok) { setIds(result.ids); setDone(result.ids.length); setPreview(null); return; }
     if (result.preview) setPreview(result.preview);
     setError(fileMessage(result.error, result.preview?.seatsLeft));
   }
@@ -52,7 +55,8 @@ export function ImportClient() {
       <Card className="border-border p-6 text-center">
         <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
         <p className="mt-3 text-base font-semibold text-foreground">{t("done", { count: done })}</p>
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
+        {canOpenAccounts && accounts && <div className="mx-auto mt-5 max-w-xl border-t border-border pt-5 text-start"><OpenAccounts ids={ids} label={t("accountsLabel")} auto /></div>}
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
           <Link href="/employees" className="ba-action">{t("goToEmployees")}</Link>
           <Button variant="outline" size="sm" onClick={reset}>{t("importAnother")}</Button>
         </div>
@@ -103,7 +107,7 @@ export function ImportClient() {
             <table className="w-full text-sm">
               <thead className="sticky top-0 bg-muted text-xs text-muted-foreground">
                 <tr>
-                  {["colRow", "colName", "colCode", "colBranch", "colDepartment", "colPhone", "colStatus"].map((k) => (
+                  {["colRow", "colName", "colCode", "colBranch", "colDepartment", "colPhone", "colSalary", "colStatus"].map((k) => (
                     <th key={k} className="px-3 py-2 text-start font-medium">{t(k)}</th>
                   ))}
                 </tr>
@@ -117,6 +121,7 @@ export function ImportClient() {
                     <td className="px-3 py-2">{r.branchName}</td>
                     <td className="px-3 py-2">{r.departmentName ?? "—"}</td>
                     <td className="px-3 py-2 tabular-nums" dir="ltr">{r.phone ?? "—"}</td>
+                    <td className="px-3 py-2 tabular-nums">{r.salary ?? "—"}</td>
                     <td className="px-3 py-2">
                       {r.errors.length === 0 ? (
                         <span className="inline-flex items-center gap-1 text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" /> {t("statusOk")}</span>
@@ -134,9 +139,17 @@ export function ImportClient() {
             </table>
           </div>
           {full.ok && (
+            <>
+            {canOpenAccounts && (
+              <label className="mt-4 flex items-start gap-2 text-sm">
+                <input type="checkbox" className="mt-1 h-4 w-4" checked={accounts} onChange={(e) => setAccounts(e.target.checked)} />
+                <span><span className="font-medium text-foreground">{t("accountsLabel")}</span><br /><span className="text-xs text-muted-foreground">{t("accountsHint")}</span></span>
+              </label>
+            )}
             <Button className="mt-4" onClick={save} disabled={busy !== null}>
               {busy === "save" ? t("saving") : t("save", { count: rows.length })}
             </Button>
+            </>
           )}
         </Card>
       )}

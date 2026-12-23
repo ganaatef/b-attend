@@ -141,7 +141,7 @@ export default async function LivePage() {
           },
           select: { id: true, fullName: true, arabicName: true, employeeCode: true, branchId: true },
           orderBy: { fullName: "asc" },
-          take: 500,
+          take: 5000,
         }),
         db.branch.findMany({ where: { companyId: session.tenantId, deletedAt: null, status: "ACTIVE" }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
       ])

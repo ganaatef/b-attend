@@ -7,6 +7,8 @@ import { payrollMonthOf } from "@/lib/hr/payroll-period";
 import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
+/** A thousand employees take a while. */
+export const maxDuration = 300;
 
 export default async function NewPayrollRunPage() {
   const session = await getSession();

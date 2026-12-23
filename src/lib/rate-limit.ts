@@ -112,8 +112,8 @@ export async function checkRateLimit(
   path: string,
   limit: number,
   windowMs = 60_000,
+  category: string = categoryForRateLimitPath(path),
 ): Promise<RateLimitResult> {
-  const category = categoryForRateLimitPath(path);
   return (await checkRateLimitRedis(ip, category, limit, windowMs))
     ?? checkRateLimitLocal(ip, category, limit, windowMs);
 }
@@ -136,6 +136,11 @@ export const RATE_LIMITS = {
   api: 60,
   auth: 10,
   kiosk: 30,
+  /** Signed-in people are counted one by one: a whole company can share one Wi-Fi address. */
+  userGeneral: 300,
+  userApi: 120,
+  /** Staff app sign-ins from one address, e.g. everyone's first morning. Each account still locks after 5 wrong tries. */
+  staffLogin: 120,
 } as const;
 
 /** A paid SMS send must fail closed if the distributed limit is unavailable. */

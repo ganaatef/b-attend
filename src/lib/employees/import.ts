@@ -8,10 +8,11 @@ import ExcelJS from "exceljs";
 import { db } from "@/lib/db";
 import { employeeCap } from "@/lib/billing/seat-pricing";
 import { allocateEmployeeCode, EmployeeCodeRangeFullError } from "@/lib/employee-codes-server";
+import { enrollsNewEmployees } from "@/lib/hr/enrollment";
 import { tenantToday } from "@/lib/time/tenant-time";
 
-export const IMPORT_MAX_ROWS = 1000;
-export const IMPORT_MAX_BYTES = 2 * 1024 * 1024;
+export const IMPORT_MAX_ROWS = 3000;
+export const IMPORT_MAX_BYTES = 4 * 1024 * 1024;
 
 const EMPLOYMENT_TYPES = ["FULL_TIME", "PART_TIME", "DAILY_WORKER", "TEMPORARY", "CONTRACTOR"] as const;
 type EmploymentType = (typeof EMPLOYMENT_TYPES)[number];
@@ -36,6 +37,9 @@ export const IMPORT_COLUMNS = [
   { key: "employmentType", ar: "نوع التعيين", en: "Employment type", width: 16 },
   { key: "shiftPolicy", ar: "سياسة الوردية", en: "Shift policy", width: 22 },
   { key: "startDate", ar: "تاريخ التعيين", en: "Start date", width: 14 },
+  { key: "salary", ar: "المرتب الشهري", en: "Monthly salary", width: 16 },
+  { key: "bankName", ar: "البنك", en: "Bank", width: 18 },
+  { key: "bankAccount", ar: "رقم الحساب", en: "Account number", width: 26 },
 ] as const;
 type ColumnKey = (typeof IMPORT_COLUMNS)[number]["key"];
 
@@ -52,6 +56,9 @@ export type ImportErrorCode =
   | "CODE_REQUIRED"
   | "CODE_TAKEN"
   | "CODE_DUPLICATE_IN_FILE"
+  | "SALARY_INVALID"
+  | "SALARY_REQUIRED"
+  | "NO_PAYROLL_PERMISSION"
   | "NO_PERMISSION_FOR_BRANCH";
 
 export type FileErrorCode = "FILE_UNREADABLE" | "FILE_TOO_LARGE" | "NO_ROWS" | "TOO_MANY_ROWS" | "HEADERS_NOT_FOUND" | "SEAT_LIMIT";
@@ -74,6 +81,10 @@ export interface ImportRow {
   employmentType: EmploymentType;
   shiftPolicyId: string | null;
   startDate: string | null;
+  /** Whole pounds a month; a payroll profile is opened with it. */
+  salary: number | null;
+  bankName: string | null;
+  bankAccount: string | null;
   errors: ImportErrorCode[];
 }
 
@@ -177,7 +188,7 @@ export async function buildImportTemplate(companyId: string, locale: "ar" | "en"
   dropdown("employmentType", "C", nT);
   dropdown("shiftPolicy", "D", nP);
   // Codes and phones as text, so Excel keeps leading zeros.
-  for (const key of ["employeeCode", "phone"] as const) {
+  for (const key of ["employeeCode", "phone", "bankAccount"] as const) {
     ws.getColumn(IMPORT_COLUMNS.findIndex((c) => c.key === key) + 1).numFmt = "@";
   }
   ws.getColumn(IMPORT_COLUMNS.findIndex((c) => c.key === "startDate") + 1).numFmt = "yyyy-mm-dd";
@@ -191,6 +202,8 @@ export async function buildImportTemplate(companyId: string, locale: "ar" | "en"
         "• الفرع والقسم ونوع التعيين وسياسة الوردية: اختار من القايمة اللي بتنزل في الخانة.",
         "• كود الموظف: لو القسم ليه ترقيم تلقائي، سيبه فاضي وهيتعمل لوحده. غير كده لازم تكتبه ومايتكررش.",
         "• تاريخ التعيين بالشكل 2026-01-31 أو 31/01/2026. لو فاضي يبقى النهارده.",
+        "• المرتب الشهري والبنك ورقم الحساب اختياريين. لو كتبت المرتب، ملف الرواتب بيتعمل لوحده.",
+        "• الموبايل هو اللي الموظف هيدخل بيه التطبيق، فلازم يكون رقمه هو ومايتكررش.",
         "• بعد الرفع هتشوف كل الأسطر قبل الحفظ، وأي غلط هيظهر جنب السطر بتاعه. مفيش حاجة بتتحفظ غير لما الملف كله يبقى سليم.",
       ]
     : [
@@ -199,6 +212,8 @@ export async function buildImportTemplate(companyId: string, locale: "ar" | "en"
         "• Branch, department, employment type and shift policy: pick from the cell's dropdown.",
         "• Employee code: leave empty when the department numbers codes automatically; otherwise type a unique code.",
         "• Start date as 2026-01-31 or 31/01/2026. Empty means today.",
+        "• Monthly salary, bank and account number are optional. A salary opens the payroll profile.",
+        "• The mobile number is how the employee signs in to the app, so it must be their own and not repeated.",
         "• After uploading you review every row before saving; errors show next to their row. Nothing is saved until the whole file is valid.",
       ];
   lines.forEach((l, i) => { const c = help.getCell(i + 1, 1); c.value = l; if (i === 0) c.font = { bold: true, size: 13 }; });
@@ -244,6 +259,8 @@ export async function previewEmployeeImport(
   companyId: string,
   data: Uint8Array,
   canCreate: (branchId: string, departmentId: string | null) => Promise<boolean>,
+  /** May open payroll profiles. */
+  canPay = false,
 ): Promise<ImportPreview> {
   const empty = { rows: [], validCount: 0, errorCount: 0, seatsLeft: null };
   if (data.byteLength > IMPORT_MAX_BYTES) return { ok: false, fileError: "FILE_TOO_LARGE", ...empty };
@@ -290,6 +307,11 @@ export async function previewEmployeeImport(
     if (phone === "invalid") errors.push("PHONE_INVALID");
     const start = parseDate(v.startDate);
     if (start === "invalid") errors.push("DATE_INVALID");
+    const salaryText = latinDigits(v.salary).replace(/[,٬\s]/g, "");
+    const salary = salaryText ? Number(salaryText) : null;
+    if (salary !== null && !(Number.isInteger(salary) && salary > 0 && salary <= 10_000_000)) errors.push("SALARY_INVALID");
+    if (salary === null && (v.bankName || v.bankAccount)) errors.push("SALARY_REQUIRED");
+    if (salary !== null && !canPay) errors.push("NO_PAYROLL_PERMISSION");
     const code = latinDigits(v.employeeCode).trim();
     const autoCode = !code && !!dept && dept.employeeCodeStart !== null;
     if (!code && !autoCode) errors.push("CODE_REQUIRED");
@@ -316,6 +338,9 @@ export async function previewEmployeeImport(
       employmentType: type ?? "FULL_TIME",
       shiftPolicyId: policy?.id ?? null,
       startDate: start === "invalid" ? v.startDate : start,
+      salary: Number.isFinite(salary) ? salary : null,
+      bankName: v.bankName || null,
+      bankAccount: latinDigits(v.bankAccount) || null,
       errors,
     });
   }
@@ -339,7 +364,7 @@ async function seatsRemaining(companyId: string): Promise<number | null> {
 export async function commitEmployeeImport(companyId: string, rows: ImportRow[]): Promise<{ ok: true; ids: string[] } | { ok: false; code: "CODE_TAKEN" | "CODE_RANGE_FULL" | "INVALID" }> {
   if (rows.some((r) => r.errors.length > 0 || !r.branchId)) return { ok: false, code: "INVALID" };
   // An empty start date means today in the company's time zone.
-  const settings = await db.companySettings.findUnique({ where: { companyId }, select: { timezone: true } });
+  const [settings, insuranceEnrolled] = await Promise.all([db.companySettings.findUnique({ where: { companyId }, select: { timezone: true } }), enrollsNewEmployees(companyId)]);
   const today = tenantToday(settings?.timezone ?? "Africa/Cairo").ymd;
   try {
     const ids = await db.$transaction(async (tx) => {
@@ -372,8 +397,10 @@ export async function commitEmployeeImport(companyId: string, rows: ImportRow[])
         });
         created.push(emp.id);
       }
+      const paid = rows.flatMap((r, i) => (r.salary === null ? [] : [{ companyId, employeeId: created[i], baseSalary: r.salary, salaryType: "MONTHLY" as const, bankName: r.bankName, bankAccount: r.bankAccount, insuranceEnrolled }]));
+      if (paid.length) await tx.payrollProfile.createMany({ data: paid });
       return created;
-    }, { timeout: 60_000, maxWait: 10_000 });
+    }, { timeout: 200_000, maxWait: 10_000 });
     return { ok: true, ids };
   } catch (e) {
     if (e instanceof EmployeeCodeRangeFullError) return { ok: false, code: "CODE_RANGE_FULL" };

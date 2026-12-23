@@ -11,7 +11,8 @@ async function importer() {
   if (!s || s.kind !== "tenant" || !s.tenantId) return null;
   const canCreate = async (branchId: string, departmentId: string | null) =>
     (await evaluatePermission({ companyId: s.tenantId!, userId: s.sub, legacyRole: s.role, permission: "employees.create", scope: { branchId, departmentId } })).allowed;
-  return { s, canCreate };
+  const canPay = s.role !== "BRANCH_MANAGER" && (await evaluatePermission({ companyId: s.tenantId, userId: s.sub, legacyRole: s.role, permission: "payroll.manage", scope: {} })).allowed;
+  return { s, canCreate, canPay };
 }
 
 async function fileBytes(formData: FormData) {
@@ -26,20 +27,20 @@ export async function previewImportAction(formData: FormData): Promise<ImportPre
   if (!ctx) return { ok: false, fileError: "UNAUTHORIZED" };
   const bytes = await fileBytes(formData);
   if (!bytes) return { ok: false, fileError: "FILE_MISSING" };
-  return previewEmployeeImport(ctx.s.tenantId!, bytes, ctx.canCreate);
+  return previewEmployeeImport(ctx.s.tenantId!, bytes, ctx.canCreate, ctx.canPay);
 }
 
 /**
  * Saves the sheet. The file is checked again here (the browser's preview is
  * never trusted) and saved only when every row is valid.
  */
-export async function commitImportAction(formData: FormData): Promise<{ ok: true; created: number } | { ok: false; error: string; preview?: ImportPreview }> {
+export async function commitImportAction(formData: FormData): Promise<{ ok: true; ids: string[] } | { ok: false; error: string; preview?: ImportPreview }> {
   const ctx = await importer();
   if (!ctx) return { ok: false, error: "UNAUTHORIZED" };
   const bytes = await fileBytes(formData);
   if (!bytes) return { ok: false, error: "FILE_MISSING" };
   const companyId = ctx.s.tenantId!;
-  const preview = await previewEmployeeImport(companyId, bytes, ctx.canCreate);
+  const preview = await previewEmployeeImport(companyId, bytes, ctx.canCreate, ctx.canPay);
   if (!preview.ok) return { ok: false, error: preview.fileError ?? "ROWS_INVALID", preview };
   const result = await commitEmployeeImport(companyId, preview.rows);
   if (!result.ok) return { ok: false, error: result.code };
@@ -50,5 +51,6 @@ export async function commitImportAction(formData: FormData): Promise<{ ok: true
   revalidatePath("/employees");
   revalidatePath("/onboarding");
   revalidatePath("/departments");
-  return { ok: true, created: result.ids.length };
+  revalidatePath("/hr/payroll-profiles");
+  return { ok: true, ids: result.ids };
 }

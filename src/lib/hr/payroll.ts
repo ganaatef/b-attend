@@ -433,11 +433,17 @@ export async function calculatePayrollLine(
   payrollRunId?: string,
   client: Prisma.TransactionClient = db,
   knownPeriod?: PayrollPeriod,
+  /** Company settings and rules read once for a whole run instead of once per employee. */
+  shared: Map<string, Promise<unknown>> = new Map(),
 ): Promise<PayrollCalcResult> {
+  const once = <T>(key: string, load: () => Promise<T>): Promise<T> => {
+    if (!shared.has(key)) shared.set(key, load());
+    return shared.get(key) as Promise<T>;
+  };
   const period = knownPeriod ?? (await payrollPeriod(companyId, year, month, client));
   const [profile, companySettings] = await Promise.all([
     client.payrollProfile.findFirst({ where: { employeeId, companyId, active: true } }),
-    client.companySettings.findUnique({ where: { companyId } }),
+    once("settings", () => client.companySettings.findUnique({ where: { companyId } })),
   ]);
   const company = companyPayRulesFrom(companySettings);
 
@@ -493,7 +499,7 @@ export async function calculatePayrollLine(
   }
 
   const otRule = statutoryOn && (summary.overtimeHours > 0 || (summary.restDayWorkMinutes ?? 0) + (summary.holidayWorkMinutes ?? 0) > 0)
-    ? await loadRuleForMonth("overtime", year, month, client)
+    ? await once("overtime", () => loadRuleForMonth("overtime", year, month, client))
     : null;
   if (otRule && summary.overtimeHours > 0) {
     const rule = applyCompanyOvertimeRule(otRule.value, company);
@@ -533,7 +539,7 @@ export async function calculatePayrollLine(
   // Company penalty / incentive rules (opt-in). When the company has its own
   // lateness rules, they replace the per-minute late deduction so lateness is
   // never charged twice.
-  const attendanceRules = await loadActiveAttendanceRules(companyId, client);
+  const attendanceRules = await once("attendanceRules", () => loadActiveAttendanceRules(companyId, client));
   const lateByRules = attendanceRules.some((rule) => rule.kind === "PENALTY" && rule.trigger === "LATE");
   let lateDeduction: number;
   if (lateByRules) {
@@ -597,7 +603,7 @@ export async function calculatePayrollLine(
   const p = profile as typeof profile & { statutoryEnabled?: boolean; insuranceEnrolled?: boolean; insurableWage?: number | null; statutoryExempt?: boolean; statutoryBorneBy?: string | null };
   const savedStatutory = companySettings?.statutoryConfig ? statutoryConfigFrom(companySettings.statutoryConfig) : null;
   const companyStatutory = savedStatutory?.insurance.followLaw
-    ? withLawFigures(savedStatutory, (await loadRuleForMonth("social_insurance", year, month, client))?.value)
+    ? withLawFigures(savedStatutory, (await once("social_insurance", () => loadRuleForMonth("social_insurance", year, month, client)))?.value)
     : savedStatutory;
   if (companyStatutory) {
     // The company's own setup (set by its HR) replaces the per-profile opt-in.
@@ -622,9 +628,9 @@ export async function calculatePayrollLine(
     }
   } else if (p.statutoryEnabled) {
     const [insR, taxR, mfR] = await Promise.all([
-      loadRuleForMonth("social_insurance", year, month, client),
-      loadRuleForMonth("income_tax", year, month, client),
-      loadRuleForMonth("martyrs_fund", year, month, client),
+      once("social_insurance", () => loadRuleForMonth("social_insurance", year, month, client)),
+      once("income_tax", () => loadRuleForMonth("income_tax", year, month, client)),
+      once("martyrs_fund", () => loadRuleForMonth("martyrs_fund", year, month, client)),
     ]);
     if (insR && taxR && mfR) {
       const st = computeStatutory(grossEarnings, p.insurableWage ?? profile.baseSalary, !!p.insuranceEnrolled, {
@@ -718,7 +724,7 @@ export async function employeesMissingPayrollProfile(companyId: string, year: nu
 
 export async function generatePayrollRun(options: GenerateRunOptions): Promise<GenerateRunResult> {
   // A failed calculation must not leave an empty draft or consume advances.
-  return db.$transaction((client) => generatePayrollRunInTransaction(options, client), { timeout: 60_000 });
+  return db.$transaction((client) => generatePayrollRunInTransaction(options, client), { timeout: 240_000 });
 }
 
 async function generatePayrollRunInTransaction(
@@ -808,8 +814,9 @@ async function generatePayrollRunInTransaction(
     status: "DRAFT" | "REVIEW" | "APPROVED" | "LOCKED";
   }> = [];
 
+  const shared = new Map<string, Promise<unknown>>();
   for (const emp of activeEmployees) {
-    const calc = await calculatePayrollLine(emp.id, companyId, year, month, run.id, client, period);
+    const calc = await calculatePayrollLine(emp.id, companyId, year, month, run.id, client, period, shared);
     if (!emp.startDateConfirmed && emp.startDate && emp.startDate >= period.start) {
       warnings.push(`${emp.fullName} (${emp.employeeCode}): start date not entered by the company — paid the full month. Set the real start date and recalculate.`);
     }

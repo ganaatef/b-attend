@@ -11,6 +11,8 @@ import { checkRateLimit, getRateLimitHeaders, categoryForRateLimitPath, RATE_LIM
 import { DEMO_READ_ONLY_HEADER, REQUEST_METHOD_HEADER } from "@/lib/auth/demo";
 
 const COOKIE_NAME = "battend_session";
+/** As in src/lib/auth/session.ts. */
+const MOBILE_TOKEN_AUDIENCE = "battend-staff-mobile";
 
 function getSecret(): Uint8Array {
   const raw = process.env.SESSION_SECRET;
@@ -54,12 +56,13 @@ const PUBLIC_PREFIXES = [
   "/robots.txt",
 ];
 
-type ProxySession = { kind: string; role: string; tenantId?: string; demo: boolean };
+type ProxySession = { userId: string | null; kind: string; role: string; tenantId?: string; demo: boolean };
 
 async function verifyToken(token: string): Promise<ProxySession | null> {
   try {
     const { payload } = await jwtVerify(token, getSecret());
     return {
+      userId: typeof payload.sub === "string" ? payload.sub : null,
       kind: typeof payload.kind === "string" ? payload.kind : "platform",
       role: typeof payload.role === "string" ? payload.role : "",
       tenantId: typeof payload.tenantId === "string" ? payload.tenantId : undefined,
@@ -76,15 +79,35 @@ function getClientIp(req: NextRequest): string {
     || "unknown";
 }
 
-function limitForPath(pathname: string) {
-  const category = categoryForRateLimitPath(pathname);
-  return category === "auth"
-    ? RATE_LIMITS.auth
-    : category === "kiosk"
-      ? RATE_LIMITS.kiosk
-      : category === "api"
-        ? RATE_LIMITS.api
-        : RATE_LIMITS.general;
+/** The staff app's signed token, when the request carries a valid one. */
+async function staffAppUser(req: NextRequest): Promise<string | null> {
+  const authorization = req.headers.get("authorization");
+  if (!authorization?.startsWith("Bearer ")) return null;
+  try {
+    const { payload } = await jwtVerify(authorization.slice(7).trim(), getSecret(), { audience: MOBILE_TOKEN_AUDIENCE });
+    return typeof payload.sub === "string" ? payload.sub : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whose requests are counted and how many a minute they get: the signed-in
+ * person, else the network address. Password attempts always count per address.
+ */
+async function rateRule(req: NextRequest, session: ProxySession | null): Promise<{ subject: string; category: string; limit: number }> {
+  const path = req.nextUrl.pathname;
+  const ip = getClientIp(req);
+  let category = categoryForRateLimitPath(path);
+  if (path === "/api/mobile/auth/login") return { subject: ip, category: "staff-login", limit: RATE_LIMITS.staffLogin };
+  // Looking at the sign-in page is not an attempt.
+  if (category === "auth" && req.method === "GET" && !path.startsWith("/api/")) category = "general";
+  if (category === "api" || category === "general") {
+    // Demo visitors all share one login, so they stay apart by address.
+    const user = session && !session.demo ? session.userId : path.startsWith("/api/mobile/") ? await staffAppUser(req) : null;
+    if (user) return { subject: `user:${user}`, category, limit: category === "api" ? RATE_LIMITS.userApi : RATE_LIMITS.userGeneral };
+  }
+  return { subject: ip, category, limit: RATE_LIMITS[category] };
 }
 
 function withRateHeaders(response: NextResponse, remaining: number) {
@@ -108,8 +131,10 @@ function apiUnauthorized(status: 401 | 403, remaining: number) {
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  const limit = limitForPath(pathname);
-  const rl = await checkRateLimit(getClientIp(req), pathname, limit);
+  const token = req.cookies.get(COOKIE_NAME)?.value;
+  const session = token ? await verifyToken(token) : null;
+  const { subject, category, limit } = await rateRule(req, session);
+  const rl = await checkRateLimit(subject, pathname, limit, 60_000, category);
 
   if (!rl.allowed) {
     return NextResponse.json(
@@ -125,8 +150,6 @@ export async function proxy(req: NextRequest) {
     return withRateHeaders(pass(req), rl.remaining);
   }
 
-  const token = req.cookies.get(COOKIE_NAME)?.value;
-  const session = token ? await verifyToken(token) : null;
   const isApi = pathname.startsWith("/api/");
   if (session?.demo && req.method !== "GET" && req.method !== "HEAD") {
     const refused = NextResponse.json({ error: "DEMO_READ_ONLY" }, { status: 403 });
