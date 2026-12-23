@@ -164,20 +164,19 @@ export async function POST(request: NextRequest) {
   if (schedule?.shiftPolicy && !schedule.shiftPolicy.allowsMobileClockIn) {
     return NextResponse.json({ error: "MOBILE_CLOCK_DISABLED" }, { status: 403 });
   }
-  // Work rules: a day off or public holiday with no schedule is rest-day /
-  // holiday work when the employee's department allows it; otherwise a punch
-  // without a schedule is refused as before. Location is checked against the
+  // Work rules: nobody needs a schedule to clock in. Only a day off or public
+  // holiday can be refused, by the employee's department. Location is checked against the
   // employee's own branch, or the nearest branch for "any branch" employees.
   const rules = await resolvePunchRules({
     employee: context.employee,
     userRole: "EMPLOYEE",
     dayKey,
     hasSchedule: !!schedule,
-    companyAllowsNoSchedule: !!settings?.allowNoScheduleClockIn,
     latitude: input.latitude,
     longitude: input.longitude,
   });
-  if (rules.decision === "NO_SCHEDULE") {
+  // Whoever is already on the clock can always clock out.
+  if (rules.decision === "NO_SCHEDULE" && !(input.type === "CLOCK_OUT" && clock.onTheClock)) {
     return NextResponse.json({ error: "NO_SCHEDULE", dayType: rules.dayType }, { status: 422 });
   }
   if (input.type === "CLOCK_IN" && clock.onTheClock) {

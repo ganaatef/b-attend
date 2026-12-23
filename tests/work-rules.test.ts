@@ -72,18 +72,17 @@ describe("daily target and overtime minimum", () => {
 });
 
 describe("clocking on a day without a schedule", () => {
-  const base = { hasSchedule: false, allowNoScheduleClockIn: false };
+  const base = { hasSchedule: false };
   it("allows rest-day and holiday work when the department allows it", () => {
     expect(decideUnscheduledPunch({ ...base, dayType: "DAY_OFF", allowClockOnDaysOff: true })).toBe("REST_DAY_WORK");
     expect(decideUnscheduledPunch({ ...base, dayType: "HOLIDAY", allowClockOnDaysOff: true })).toBe("HOLIDAY_WORK");
   });
-  it("keeps NO_SCHEDULE on a working day and when the setting is off", () => {
-    expect(decideUnscheduledPunch({ ...base, dayType: "WORKDAY", allowClockOnDaysOff: true })).toBe("NO_SCHEDULE");
-    expect(decideUnscheduledPunch({ ...base, dayType: "DAY_OFF", allowClockOnDaysOff: false })).toBe("NO_SCHEDULE");
+  it("never needs a schedule on a working day", () => {
+    expect(decideUnscheduledPunch({ ...base, dayType: "WORKDAY", allowClockOnDaysOff: false })).toBe("UNSCHEDULED_ALLOWED");
   });
-  it("still honours the existing no-schedule switches and real schedules", () => {
-    expect(decideUnscheduledPunch({ ...base, allowNoScheduleClockIn: true, dayType: "WORKDAY", allowClockOnDaysOff: false })).toBe("UNSCHEDULED_ALLOWED");
-    expect(decideUnscheduledPunch({ hasSchedule: true, allowNoScheduleClockIn: false, dayType: "DAY_OFF", allowClockOnDaysOff: false })).toBe("SCHEDULED");
+  it("refuses a day off only when the department does", () => {
+    expect(decideUnscheduledPunch({ ...base, dayType: "DAY_OFF", allowClockOnDaysOff: false })).toBe("NO_SCHEDULE");
+    expect(decideUnscheduledPunch({ hasSchedule: true, dayType: "DAY_OFF", allowClockOnDaysOff: false })).toBe("SCHEDULED");
   });
 });
 

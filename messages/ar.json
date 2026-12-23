@@ -1142,7 +1142,8 @@
     "lateDays": "أيام التأخر",
     "overtimeDays": "أيام العمل الإضافي",
     "noAttendanceYet": "لا توجد سجلات حضور بعد",
-    "noEmployeeTitle": "لا يوجد سجل موظف"
+    "noEmployeeTitle": "لا يوجد سجل موظف",
+    "outsideShift": "برّه ميعاد الوردية"
   },
   "clock": {
     "title": "تسجيل الحضور",
@@ -1273,7 +1274,14 @@
     "recordErrorLaterPunch": "الموظف عنده تسجيل بعد الوقت ده؛ صلّحه من الطلبات بدل كده.",
     "recordErrorInvalid": "راجع البيانات.",
     "recordErrorGeneric": "ما اتسجّلش. جرّب تاني.",
-    "onMission": "مأمورية"
+    "onMission": "مأمورية",
+    "offPlanTitle": "حضور برّه الجدول: {count}",
+    "offPlanHint": "حضورهم متسجّل عادي. راجع لو محتاج تظبط الجدول.",
+    "noShift": "بدون وردية",
+    "outsideShift": "برّه ميعاد الوردية",
+    "cameAt": "حضر {time}",
+    "leftAt": "مشي {time}",
+    "shiftWas": "ورديته {start} لـ {end}"
   },
   "reports": {
     "title": "التقارير",
@@ -1326,7 +1334,6 @@
     "enableKioskClock": "تفعيل تسجيل الحضور من الكشك",
     "requireApprovalOutsideGeofence": "تطلب موافقة خارج النطاق الجغرافي",
     "requireApprovalOvertime": "تطلب موافقة العمل الإضافي",
-    "allowNoScheduleClockIn": "السماح بالحضور بدون جدول",
     "allowManualRequests": "السماح بالطلبات اليدوية",
     "enableEmployeeSelfService": "تفعيل الخدمة الذاتية للموظفين",
     "enableBranchManagerApprovals": "تفعيل موافقات مديري الفروع",

@@ -1,4 +1,8 @@
 /** Who is in, late, missing or off right now, for the manager's team tab. */
+import { effectiveDayType } from "@/lib/attendance/work-rules";
+import { loadHolidayYmds } from "@/lib/attendance/holidays";
+import { shiftFlag } from "@/lib/attendance/shift-flags";
+import { weekOf } from "@/lib/attendance/unscheduled-absence";
 import { db } from "@/lib/db";
 import { getPermissionAccessScopes } from "@/lib/auth/authorization";
 import { hasTeamAccess, teamEmployeeScopeWhere } from "@/lib/auth/employee-directory-scope";
@@ -19,17 +23,23 @@ export async function teamToday(actor: ManagerActor, now: Date = new Date()) {
   const yesterday = dayKeyFromYmd(addDaysYmd(ymd, -1));
   const employees = await db.employee.findMany({
     where: { companyId, deletedAt: null, status: "ACTIVE", id: { not: actor.employeeId }, ...teamEmployeeScopeWhere(scopes) },
-    select: { id: true, fullName: true, arabicName: true, employeeCode: true, jobTitle: true, branchId: true, branch: { select: { name: true } } },
+    select: { id: true, fullName: true, arabicName: true, employeeCode: true, jobTitle: true, branchId: true, branch: { select: { name: true } }, attendanceExempt: true, weeklyDaysOff: true, defaultShiftPolicy: { select: { weekendDays: true } } },
     orderBy: { fullName: "asc" }, take: 5000,
   });
   const ids = employees.map((e) => e.id);
-  const [days, schedules, leaves, recent, suspended] = await Promise.all([
-    db.attendanceDay.findMany({ where: { companyId, employeeId: { in: ids }, date: { in: [key, yesterday] } }, select: { employeeId: true, date: true, status: true, actualClockIn: true, actualClockOut: true, scheduledEnd: true, lateMinutes: true, workedMinutes: true } }),
+  const week = weekOf(ymd);
+  const [days, schedules, leaves, recent, suspended, plannedWeek, holidayYmds] = await Promise.all([
+    db.attendanceDay.findMany({ where: { companyId, employeeId: { in: ids }, date: { in: [key, yesterday] } }, select: { employeeId: true, date: true, status: true, actualClockIn: true, actualClockOut: true, scheduledEnd: true, lateMinutes: true, workedMinutes: true, exceptionFlags: true } }),
     db.schedule.findMany({ where: { companyId, employeeId: { in: ids }, date: key, status: "SCHEDULED" }, select: { employeeId: true, expectedStart: true, expectedEnd: true } }),
     db.leaveRequest.findMany({ where: { companyId, employeeId: { in: ids }, status: "APPROVED", startDate: { lte: key }, endDate: { gte: key } }, select: { employeeId: true } }),
     db.attendanceDay.findMany({ where: { companyId, employeeId: { in: ids }, date: { gte: dayKeyFromYmd(addDaysYmd(ymd, -30)), lt: key } }, select: { employeeId: true, date: true, status: true }, orderBy: { date: "desc" } }),
     db.investigation.findMany({ where: { companyId, employeeId: { in: ids }, suspendedFrom: { lte: key }, suspendedUntil: { gte: key } }, select: { employeeId: true } }),
+    db.schedule.findMany({ where: { companyId, employeeId: { in: ids }, date: { gte: dayKeyFromYmd(week), lte: dayKeyFromYmd(addDaysYmd(week, 6)) }, status: { in: ["SCHEDULED", "ABSENT"] } }, select: { employeeId: true }, distinct: ["employeeId"] }),
+    loadHolidayYmds(companyId, ymd, ymd),
   ]);
+  const planned = new Set(plannedWeek.map((s) => s.employeeId));
+  const longest = await db.companySettings.findUnique({ where: { companyId }, select: { maxShiftMinutes: true } });
+  const openSince = new Date(now.getTime() - (longest?.maxShiftMinutes ?? 960) * 60_000);
   const isSuspended = new Set(suspended.map((s) => s.employeeId));
   const onLeave = new Set(leaves.map((l) => l.employeeId));
   const byEmployee = <T extends { employeeId: string }>(rows: T[]) => {
@@ -44,14 +54,15 @@ export async function teamToday(actor: ManagerActor, now: Date = new Date()) {
     const own = daysOf.get(e.id) ?? [];
     const today = own.find((d) => ymdFromDayKey(d.date) === ymd);
     // Last night's shift still open counts as working now.
-    const night = own.find((d) => ymdFromDayKey(d.date) !== ymd && d.actualClockIn && !d.actualClockOut && d.scheduledEnd && d.scheduledEnd > now);
+    const night = own.find((d) => ymdFromDayKey(d.date) !== ymd && d.actualClockIn && !d.actualClockOut && (d.scheduledEnd ? d.scheduledEnd > now : d.actualClockIn > openSince));
     const day = today?.actualClockIn ? today : night ?? today;
     const shift = shiftOf.get(e.id);
     let state: TodayState;
     if (day?.actualClockIn) state = day.actualClockOut ? "OUT" : day.lateMinutes > 0 ? "LATE" : "IN";
     else if (isSuspended.has(e.id)) state = "SUSPENDED";
     else if (onLeave.has(e.id) || today?.status === "LEAVE") state = "LEAVE";
-    else if (!shift) state = "OFF";
+    // Works without a schedule: expected today unless it is their day off.
+    else if (!shift) state = !e.attendanceExempt && !planned.has(e.id) && effectiveDayType({ ymd, hasSchedule: false, employee: e, policy: e.defaultShiftPolicy, holidayYmds }) === "WORKDAY" ? "NOT_YET" : "OFF";
     else state = shift.expectedStart && shift.expectedStart <= now ? "NO_SHOW" : "NOT_YET";
     // Consecutive recorded absences before today (days off in between don't break the run).
     let absentRun = 0;
@@ -65,6 +76,7 @@ export async function teamToday(actor: ManagerActor, now: Date = new Date()) {
     return {
       id: e.id, name: e.arabicName || e.fullName, nameEn: e.fullName, code: e.employeeCode, jobTitle: e.jobTitle, branchId: e.branchId, branch: e.branch?.name ?? null,
       state, clockIn: day?.actualClockIn ?? null, clockOut: day?.actualClockOut ?? null, lateMinutes: day?.lateMinutes ?? 0,
+      flag: day?.actualClockIn ? shiftFlag(day) : null,
       shiftStart: shift?.expectedStart ?? null, shiftEnd: shift?.expectedEnd ?? null, absentRun,
     };
   });
@@ -72,7 +84,7 @@ export async function teamToday(actor: ManagerActor, now: Date = new Date()) {
   const order: TodayState[] = ["NO_SHOW", "LATE", "IN", "NOT_YET", "OUT", "LEAVE", "SUSPENDED", "OFF"];
   return {
     date: ymd,
-    counts: { total: people.length, present: count("IN", "LATE"), late: people.filter((p) => p.lateMinutes > 0).length, noShow: count("NO_SHOW"), leave: count("LEAVE"), notYet: count("NOT_YET"), off: count("OFF", "SUSPENDED"), out: count("OUT") },
+    counts: { total: people.length, present: count("IN", "LATE"), late: people.filter((p) => p.lateMinutes > 0).length, noShow: count("NO_SHOW"), leave: count("LEAVE"), notYet: count("NOT_YET"), off: count("OFF", "SUSPENDED"), out: count("OUT"), noShift: people.filter((p) => p.flag === "NO_SHIFT").length, outsideShift: people.filter((p) => p.flag === "OUTSIDE_SHIFT").length },
     alerts: people.filter((p) => p.absentRun >= ABSENCE_ALERT_DAYS).map((p) => ({ id: p.id, name: p.name, nameEn: p.nameEn, days: p.absentRun })),
     people: people.sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state)),
   };

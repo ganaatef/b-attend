@@ -1,6 +1,7 @@
 /** /live — Live attendance feed for today. */
 import { hasTeamAccess, teamEmployeeScopeWhere } from "@/lib/auth/employee-directory-scope";
 import { getStatusLabel } from "@/lib/status-labels";
+import { shiftFlag } from "@/lib/attendance/shift-flags";
 import { db } from "@/lib/db";
 import { recordAbsencesSoon } from "@/lib/attendance/record-absences";
 import { getSession } from "@/lib/auth/session";
@@ -105,7 +106,7 @@ export default async function LivePage() {
       where: {
         companyId: session.tenantId,
         ...accessFilter,
-        AND: [{ OR: [{ date: today }, { date: yesterday, scheduledEnd: { gt: now } }] }],
+        AND: [{ OR: [{ date: today }, { date: yesterday, scheduledEnd: { gt: now } }, { date: yesterday, scheduleId: null, actualClockOut: null, actualClockIn: { gte: new Date(now.getTime() - 16 * 3_600_000) } }] }],
       },
       include: { employee: true, branch: true },
     }),
@@ -149,6 +150,7 @@ export default async function LivePage() {
       ])
     : [[], []];
 
+  const offPlan = attendance.flatMap((a) => { const flag = a.actualClockIn && shiftFlag(a); return flag ? [{ ...a, flag }] : []; });
   const stats = {
     scheduled: new Set(scheduledToday.map((s) => s.employeeId)).size,
     // Anyone who clocked in today counts as present, including work on a day
@@ -204,6 +206,28 @@ export default async function LivePage() {
               />
             </div>
           </details>
+        </Card>
+      )}
+
+      {offPlan.length > 0 && (
+        <Card className="border-amber-300/70">
+          <div className="border-b border-border px-4 py-3">
+            <h2 className="text-sm font-semibold text-foreground">{t("offPlanTitle", { count: offPlan.length })}</h2>
+            <p className="text-xs text-muted-foreground">{t("offPlanHint")}</p>
+          </div>
+          <ul className="divide-y divide-border/60">
+            {offPlan.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 text-sm">
+                <span className="font-medium text-foreground">{employeeDisplayName(a.employee, locale)}</span>
+                <span className="text-muted-foreground">
+                  <span className="font-semibold text-amber-800 dark:text-amber-200">{t(a.flag === "NO_SHIFT" ? "noShift" : "outsideShift")}</span>
+                  {isArabic ? "، " : ", "}{t("cameAt", { time: formatTenantTime(a.actualClockIn!, timeZone) })}
+                  {a.actualClockOut && <>{isArabic ? "، " : ", "}{t("leftAt", { time: formatTenantTime(a.actualClockOut, timeZone) })}</>}
+                  {a.scheduledStart && a.scheduledEnd && <>{isArabic ? "، " : ", "}{t("shiftWas", { start: formatTenantTime(a.scheduledStart, timeZone), end: formatTenantTime(a.scheduledEnd, timeZone) })}</>}
+                </span>
+              </li>
+            ))}
+          </ul>
         </Card>
       )}
 

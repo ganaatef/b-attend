@@ -2,7 +2,7 @@
  * The work rules that decide whether and where a self-service punch is
  * recorded (shared by the web clock and the B-Attend Staff mobile API):
  * - the day type (working day, weekly day off, public holiday),
- * - whether a punch without a schedule is allowed (rest-day / holiday work),
+ * - whether a punch on a day off or holiday is allowed (rest-day / holiday work),
  * - which branch the punch is checked against (own branch, or the nearest
  *   company branch for managers and "clock at any branch" employees),
  * - the employee's approved mission (مأمورية) covering the day, if any.
@@ -22,7 +22,7 @@ export interface PunchRulesEmployee {
   departmentId: string | null;
   weeklyDaysOff: string | null;
   canClockAtAnyBranch: boolean;
-  defaultShiftPolicy: { weekendDays: string; allowNoScheduleClockIn: boolean } | null;
+  defaultShiftPolicy: { weekendDays: string } | null;
   branch: BranchGeo | null;
 }
 
@@ -43,8 +43,6 @@ export async function resolvePunchRules(input: {
   /** Attendance day the punch attaches to. */
   dayKey: Date;
   hasSchedule: boolean;
-  /** CompanySettings.allowNoScheduleClockIn. */
-  companyAllowsNoSchedule: boolean;
   latitude: number | null;
   longitude: number | null;
 }): Promise<PunchRules> {
@@ -78,7 +76,6 @@ export async function resolvePunchRules(input: {
     dayType,
     // Employees without a department follow the default (allowed).
     allowClockOnDaysOff: department?.allowClockOnDaysOff ?? true,
-    allowNoScheduleClockIn: !!employee.defaultShiftPolicy?.allowNoScheduleClockIn || input.companyAllowsNoSchedule,
   });
 
   const location = input.latitude != null && input.longitude != null

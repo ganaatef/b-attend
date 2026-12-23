@@ -1,4 +1,5 @@
 /** /attendance — employee's own attendance history */
+import { shiftFlag } from "@/lib/attendance/shift-flags";
 import { db } from "@/lib/db";
 import { dayKeyFromYmd, formatDayKey, formatTenantDate, formatTenantTime, monthRangeYmd, tenantYmd } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
@@ -68,7 +69,7 @@ export default async function AttendancePage() {
                     {" · "}<Duration minutes={d.workedMinutes} locale={locale} />
                   </p>
                 </div>
-                <Badge variant="outline" className="text-xs">{getStatusLabel(d.status, locale)}</Badge>
+                <Badge variant="outline" className="text-xs">{shiftFlag(d) === "OUTSIDE_SHIFT" ? t("outsideShift") : getStatusLabel(d.status, locale)}</Badge>
               </div>
             ))}
           </div>

@@ -1142,7 +1142,8 @@
     "lateDays": "Late days",
     "overtimeDays": "Overtime days",
     "noAttendanceYet": "No attendance yet",
-    "noEmployeeTitle": "No employee record"
+    "noEmployeeTitle": "No employee record",
+    "outsideShift": "Outside shift time"
   },
   "clock": {
     "title": "Clock In/Out",
@@ -1273,7 +1274,14 @@
     "recordErrorLaterPunch": "The employee already has a later punch; fix it from approvals instead.",
     "recordErrorInvalid": "Check the fields.",
     "recordErrorGeneric": "Couldn't record. Try again.",
-    "onMission": "mission"
+    "onMission": "mission",
+    "offPlanTitle": "Off-schedule attendance: {count}",
+    "offPlanHint": "Their attendance is recorded as usual. Check whether the schedule needs a change.",
+    "noShift": "No shift",
+    "outsideShift": "Outside shift time",
+    "cameAt": "in {time}",
+    "leftAt": "out {time}",
+    "shiftWas": "shift {start} to {end}"
   },
   "reports": {
     "title": "Reports",
@@ -1326,7 +1334,6 @@
     "enableKioskClock": "Enable Kiosk Clock",
     "requireApprovalOutsideGeofence": "Require Approval Outside Geofence",
     "requireApprovalOvertime": "Require Approval Overtime",
-    "allowNoScheduleClockIn": "Allow No Schedule Clock In",
     "allowManualRequests": "Allow Manual Requests",
     "enableEmployeeSelfService": "Enable Employee Self Service",
     "enableBranchManagerApprovals": "Enable Branch Manager Approvals",

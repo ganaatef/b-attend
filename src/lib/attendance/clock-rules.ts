@@ -25,7 +25,8 @@ export function hasCurrentOpenClockIn({ lastPunch, lastPunchSchedule, now, maxSh
   if (!lastPunch || lastPunch.type !== "CLOCK_IN") return false;
   const age = now.getTime() - lastPunch.timestamp.getTime();
   if (age > SHIFT_WINDOW.OPEN_CLOCK_IN_LOOKBACK_MINUTES * 60_000) return false;
-  if (lastPunchSchedule?.expectedEnd) {
+  // Clocked in after the shift ended: open like any unscheduled clock-in.
+  if (lastPunchSchedule?.expectedEnd && lastPunch.timestamp < lastPunchSchedule.expectedEnd) {
     return now.getTime() <= lastPunchSchedule.expectedEnd.getTime() + SHIFT_WINDOW.LATE_CLOCK_OUT_MINUTES * 60_000;
   }
   return age <= maxShiftMinutes * 60_000;

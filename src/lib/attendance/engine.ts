@@ -52,18 +52,39 @@ type PunchRow = { type: string; status: string; timestamp: Date; insideGeofence:
  * tenant's local day, plus the clock-out that closes a clock-in left open at
  * the end of that day.
  */
-async function loadDayPunches(params: {
+async function loadDayPunches(params: DayPunchesInput): Promise<PunchRow[]> {
+  const punches = await readDayPunches(params);
+  const first = punches.find((p) => p.status !== "REJECTED");
+  if (first?.type !== "CLOCK_OUT" || first.scheduleId) return punches;
+  // The morning clock-out of last night's work belongs to the day it started.
+  const before = await db.punch.findFirst({
+    where: { employeeId: params.employeeId, status: { not: "REJECTED" }, timestamp: { lt: first.timestamp, gte: new Date(first.timestamp.getTime() - params.maxShiftMinutes * 60_000) } },
+    orderBy: { timestamp: "desc" }, select: { type: true, timestamp: true },
+  });
+  return before?.type === "CLOCK_IN" && !punches.some((p) => p.timestamp.getTime() === before.timestamp.getTime()) ? punches.filter((p) => p !== first) : punches;
+}
+
+interface DayPunchesInput {
+  companyId: string;
   employeeId: string;
   schedule: { id: string; expectedStart: Date | null; expectedEnd: Date | null } | null;
   bounds: { start: Date; end: Date };
   /** The company's longest shift. */
   maxShiftMinutes: number;
-}): Promise<PunchRow[]> {
+}
+
+async function inAnotherShift(companyId: string, employeeId: string, scheduleId: string, at: Date): Promise<boolean> {
+  const day = 86_400_000;
+  const near = await db.schedule.findMany({ where: { companyId, employeeId, id: { not: scheduleId }, expectedStart: { gte: new Date(at.getTime() - 2 * day), lte: new Date(at.getTime() + day) }, expectedEnd: { not: null } }, select: { expectedStart: true, expectedEnd: true } });
+  return near.some((s) => { const w = shiftPunchWindow(s.expectedStart!, s.expectedEnd!); return at >= w.from && at <= w.to; });
+}
+
+async function readDayPunches(params: DayPunchesInput): Promise<PunchRow[]> {
   const { employeeId, schedule, bounds, maxShiftMinutes } = params;
   const select = { type: true, status: true, timestamp: true, insideGeofence: true, scheduleId: true, missionId: true } as const;
   if (schedule?.expectedStart && schedule.expectedEnd) {
     const { from, to } = shiftPunchWindow(schedule.expectedStart, schedule.expectedEnd);
-    return db.punch.findMany({
+    const inShift: PunchRow[] = await db.punch.findMany({
       where: {
         employeeId,
         OR: [
@@ -74,6 +95,18 @@ async function loadDayPunches(params: {
       select,
       orderBy: { timestamp: "asc" },
     });
+    const last = [...inShift].reverse().find((p) => p.status !== "REJECTED");
+    if (last?.type === "CLOCK_IN" && !last.scheduleId) {
+      // Started inside the window and finished after it, with no shift at the time.
+      const next = await db.punch.findFirst({ where: { employeeId, scheduleId: null, status: { not: "REJECTED" }, timestamp: { gt: last.timestamp, lte: new Date(last.timestamp.getTime() + maxShiftMinutes * 60_000) } }, select, orderBy: { timestamp: "asc" } });
+      if (next?.type === "CLOCK_OUT") inShift.push(next);
+    }
+    if (last && inShift.some((p) => p.type === "CLOCK_IN" && p.status !== "REJECTED")) return inShift;
+    // Nobody clocked in for the shift. If the day was already worked at another
+    // time, before the shift was added to it, that work still counts.
+    const other = await readDayPunches({ ...params, schedule: null });
+    const own = other.some((p) => p.type === "CLOCK_IN" && p.status !== "REJECTED" && (p.timestamp < from || p.timestamp > to)) && !(await inAnotherShift(params.companyId, employeeId, schedule.id, other[0].timestamp));
+    return own ? other : inShift;
   }
 
   const punches: PunchRow[] = await db.punch.findMany({
@@ -136,7 +169,7 @@ export async function recalculateAttendanceDay({ employeeId, date, timeZone, qui
     loadHolidayYmds(employee.companyId, ymd, ymd),
   ]);
 
-  const punches = await loadDayPunches({ employeeId, schedule, bounds, maxShiftMinutes: settings?.maxShiftMinutes ?? SHIFT_WINDOW.UNSCHEDULED_MAX_SHIFT_MINUTES });
+  const punches = await loadDayPunches({ companyId: employee.companyId, employeeId, schedule, bounds, maxShiftMinutes: settings?.maxShiftMinutes ?? SHIFT_WINDOW.UNSCHEDULED_MAX_SHIFT_MINUTES });
 
   const dayType = effectiveDayType({
     ymd,

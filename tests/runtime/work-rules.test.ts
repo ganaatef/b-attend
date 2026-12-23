@@ -192,11 +192,13 @@ describe("rest-day attendance", () => {
     expect(day.overtimeMinutes).toBe(0);
   });
 
-  it("keeps NO_SCHEDULE on a working day, and on a day off when the department turns it off", async () => {
+  it("records a working day without a schedule as no shift", async () => {
     const workday = await mobileClock(mobile("/api/mobile/clock", emp.workday.token!, clockBody("CLOCK_IN", DOWNTOWN)));
-    expect(workday.status).toBe(422);
-    expect(await workday.json()).toMatchObject({ error: "NO_SCHEDULE", dayType: "WORKDAY" });
+    expect(workday.status).toBe(201);
+    expect((await db.attendanceDay.findFirstOrThrow({ where: { employeeId: emp.workday.id } })).status).toBe("NO_SCHEDULE");
+  });
 
+  it("refuses a day off when the department turns it off", async () => {
     await db.department.update({ where: { id: departmentId }, data: { allowClockOnDaysOff: false } });
     try {
       const refused = await mobileClock(mobile("/api/mobile/clock", emp.rest.token!, clockBody("CLOCK_IN", DOWNTOWN)));

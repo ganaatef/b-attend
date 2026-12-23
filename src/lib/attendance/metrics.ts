@@ -5,6 +5,7 @@
  */
 
 import type { DayType } from "./work-rules";
+import { SHIFT_WINDOW } from "@/lib/time/tenant-time";
 
 export interface MetricsPolicy {
   lateGraceMinutes: number;
@@ -81,6 +82,11 @@ function isUnexplainedOutsidePunch(p: MetricsPunch): boolean {
   return p.insideGeofence === false && p.status !== "REJECTED" && !p.missionId;
 }
 
+/** They came long before the shift or after it ended, or left before it started. */
+export function isOutsideShift(start: Date, end: Date | null, clockIn: Date, clockOut: Date | null): boolean {
+  return clockIn.getTime() < start.getTime() - SHIFT_WINDOW.EARLY_CLOCK_IN_MINUTES * 60_000 || (!!end && clockIn >= end) || (!!clockOut && clockOut <= start);
+}
+
 export function computeAttendanceMetrics({
   schedule,
   punches,
@@ -132,8 +138,13 @@ export function computeAttendanceMetrics({
       requiresApproval = true;
     }
   } else if (!schedule && sorted.length > 0) {
+    // Nothing is left to decide once they clocked in and out.
     status = "NO_SCHEDULE";
-    requiresApproval = true;
+    requiresApproval = !(actualClockIn && actualClockOut);
+    if (sorted.some(isUnexplainedOutsidePunch)) {
+      exceptionFlags.push("OUTSIDE_GEOFENCE");
+      requiresApproval = true;
+    }
     if (actualClockIn && actualClockOut) {
       workedMinutes = Math.max(0, Math.round((actualClockOut.getTime() - actualClockIn.getTime()) / 60000) - breakMinutes);
     }
@@ -152,7 +163,11 @@ export function computeAttendanceMetrics({
     } else if (!actualClockIn && absentAfter < now) {
       status = "ABSENT";
     } else if (actualClockIn && schedule.expectedStart) {
-      const lateMs = actualClockIn.getTime() - schedule.expectedStart.getTime();
+      // Worked at another time than the shift: recorded as usual with no
+      // lateness or early leave, and flagged for the manager.
+      const outsideShift = isOutsideShift(schedule.expectedStart, schedule.expectedEnd, actualClockIn, actualClockOut);
+      if (outsideShift) exceptionFlags.push("OUTSIDE_SHIFT");
+      const lateMs = outsideShift ? 0 : actualClockIn.getTime() - schedule.expectedStart.getTime();
       if (lateMs > policy.lateGraceMinutes * 60000) {
         lateMinutes = Math.round(lateMs / 60000);
         exceptionFlags.push("LATE");
@@ -160,7 +175,7 @@ export function computeAttendanceMetrics({
       }
       if (actualClockOut) {
         workedMinutes = Math.max(0, Math.round((actualClockOut.getTime() - actualClockIn.getTime()) / 60000) - breakMinutes);
-        if (schedule.expectedEnd) {
+        if (schedule.expectedEnd && !outsideShift) {
           const earlyMs = schedule.expectedEnd.getTime() - actualClockOut.getTime();
           if (earlyMs > policy.earlyLeaveGraceMinutes * 60000) {
             earlyLeaveMinutes = Math.round(earlyMs / 60000);

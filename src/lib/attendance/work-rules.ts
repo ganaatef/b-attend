@@ -95,29 +95,25 @@ export type NoScheduleDecision =
   /** No schedule, but the day is a day off or a holiday and the employee may still come in. */
   | "REST_DAY_WORK"
   | "HOLIDAY_WORK"
-  /** No schedule on a working day, but the company/policy allows unscheduled punches. */
+  /** No schedule on a working day: recorded as usual and shown as "no shift". */
   | "UNSCHEDULED_ALLOWED"
-  /** Refused: no schedule (the clock route answers NO_SCHEDULE). */
+  /** Refused: a day off or holiday, and the department does not allow work on those. */
   | "NO_SCHEDULE";
 
 /**
  * Whether a punch may be recorded on a day with or without a schedule.
- * On a day off or holiday with no schedule the employee may clock in when
- * `allowClockOnDaysOff` is on (their department's setting); otherwise the
- * existing "allow clock-in without a schedule" switches decide, as before.
+ * Nobody needs a schedule to clock in. Only a day off or holiday can be
+ * refused, by the department's `allowClockOnDaysOff` setting.
  */
 export function decideUnscheduledPunch(input: {
   hasSchedule: boolean;
   dayType: DayType;
   allowClockOnDaysOff: boolean;
-  allowNoScheduleClockIn: boolean;
 }): NoScheduleDecision {
   if (input.hasSchedule) return "SCHEDULED";
-  if (input.dayType !== "WORKDAY" && input.allowClockOnDaysOff) {
-    return input.dayType === "HOLIDAY" ? "HOLIDAY_WORK" : "REST_DAY_WORK";
-  }
-  if (input.allowNoScheduleClockIn) return "UNSCHEDULED_ALLOWED";
-  return "NO_SCHEDULE";
+  if (input.dayType === "WORKDAY") return "UNSCHEDULED_ALLOWED";
+  if (!input.allowClockOnDaysOff) return "NO_SCHEDULE";
+  return input.dayType === "HOLIDAY" ? "HOLIDAY_WORK" : "REST_DAY_WORK";
 }
 
 /** Hours and minutes of a minute count, for forms ("8h 30m" -> {8, 30}). */

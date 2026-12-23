@@ -16,7 +16,7 @@ export type MobileEmployeeContext = {
     weeklyDaysOff: string | null;
     canClockAtAnyBranch: boolean;
     branch: { id: string; name: string; latitude: number | null; longitude: number | null; geofenceRadius: number } | null;
-    defaultShiftPolicy: { id: string; allowsMobileClockIn: boolean; allowNoScheduleClockIn: boolean; weekendDays: string } | null;
+    defaultShiftPolicy: { id: string; allowsMobileClockIn: boolean; weekendDays: string } | null;
   };
 };
 
@@ -66,7 +66,7 @@ export async function requireMobileStaff(request: NextRequest): Promise<MobileEm
         employee: {
           include: {
             branch: { select: { id: true, name: true, latitude: true, longitude: true, geofenceRadius: true } },
-            defaultShiftPolicy: { select: { id: true, allowsMobileClockIn: true, allowNoScheduleClockIn: true, weekendDays: true } },
+            defaultShiftPolicy: { select: { id: true, allowsMobileClockIn: true, weekendDays: true } },
           },
         },
       },

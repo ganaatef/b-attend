@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { shiftFlag } from "@/lib/attendance/shift-flags";
 import { db } from "@/lib/db";
 import { requireMobileEmployee } from "@/lib/auth/mobile";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
       earlyLeaveMinutes: true,
       workedMinutes: true,
       overtimeMinutes: true,
-      requiresApproval: true,
+      requiresApproval: true, exceptionFlags: true,
       branch: { select: { name: true } },
     },
   });
@@ -87,6 +88,7 @@ export async function GET(request: NextRequest) {
     days: days.map((day) => ({
       date: ymdFromDayKey(day.date),
       status: day.status,
+      flag: shiftFlag(day),
       scheduledStart: day.scheduledStart,
       scheduledEnd: day.scheduledEnd,
       clockIn: day.actualClockIn,

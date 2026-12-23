@@ -75,7 +75,7 @@ export async function clockAction(prev: any, formData: FormData) {
       where: { id: d.employeeId, companyId: s.tenantId },
       include: {
         branch: true,
-        defaultShiftPolicy: { select: { weekendDays: true, allowNoScheduleClockIn: true } },
+        defaultShiftPolicy: { select: { weekendDays: true } },
         user: { select: { role: true } },
       },
     });
@@ -136,14 +136,11 @@ export async function clockAction(prev: any, formData: FormData) {
       userRole: employee.user?.role ?? null,
       dayKey,
       hasSchedule: !!schedule,
-      companyAllowsNoSchedule: !!settings?.allowNoScheduleClockIn,
       latitude: d.source === "MOBILE_WEB" ? d.latitude : null,
       longitude: d.source === "MOBILE_WEB" ? d.longitude : null,
     });
-    // The web clock has always accepted unscheduled punches on working days
-    // (they go to review). On a day off or holiday it follows the department's
-    // rest-day setting.
-    if (rules.decision === "NO_SCHEDULE" && rules.dayType !== "WORKDAY") {
+    // On a day off or holiday it follows the department's rest-day setting.
+    if (rules.decision === "NO_SCHEDULE" && !(d.type === "CLOCK_OUT" && clock.onTheClock)) {
       return { ok: false, error: "Clocking in on a day off isn't allowed for your department" };
     }
 

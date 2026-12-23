@@ -67,7 +67,6 @@ export function CustomerSettingsForm({ settings }: { settings: CompanySettings |
           { key: "enableKioskClock", label: t("enableKioskClock"), def: true },
           { key: "requireApprovalOutsideGeofence", label: t("requireApprovalOutsideGeofence"), def: true },
           { key: "requireApprovalOvertime", label: t("requireApprovalOvertime"), def: true },
-          { key: "allowNoScheduleClockIn", label: t("allowNoScheduleClockIn"), def: false },
           { key: "allowManualRequests", label: t("allowManualRequests"), def: true },
           { key: "enableEmployeeSelfService", label: t("enableEmployeeSelfService"), def: true },
           { key: "showPayslipsToEmployees", label: t("showPayslipsToEmployees"), def: false },

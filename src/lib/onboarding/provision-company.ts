@@ -11,6 +11,8 @@
  * The raw invitation token is returned once and never stored or logged; only
  * its hash is kept.
  */
+import { EGYPT_TEMPLATE } from "@/lib/hr/attendance-rules";
+import { SUGGESTED_POLICY } from "@/lib/hr/penalty-policy";
 import type { BusinessType } from "@prisma/client";
 import { db } from "@/lib/db";
 import { logPlatformEvent } from "@/lib/auth/audit";
@@ -191,6 +193,11 @@ export async function provisionCompanyFromLead(input: ProvisionCompanyInput): Pr
 
       // Egyptian default leave types (annual, casual, sick, unpaid), so leave works from day one.
       await tx.leaveType.createMany({ data: defaultLeaveTypeRows(tenant.id), skipDuplicates: true });
+
+      // A ready penalty policy to edit, and the lateness and absence rules to look
+      // over. The rules start off: nothing is deducted until the company turns one on.
+      await tx.penaltyPolicyItem.createMany({ data: SUGGESTED_POLICY.map((item, sortOrder) => ({ ...item, companyId: tenant.id, sortOrder })) });
+      await tx.attendanceRule.createMany({ data: EGYPT_TEMPLATE.map((rule) => ({ ...rule, companyId: tenant.id, active: false, createdById: input.actor.id })) });
 
       const roles = await seedSystemRoles(tx, tenant.id);
       const ownerRole = roles.find((role) => role.code === SYSTEM_ROLE_CODES.OWNER);
