@@ -4,12 +4,12 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { requireMobileEmployee } from "@/lib/auth/mobile";
+import { requireMobileStaff } from "@/lib/auth/mobile";
 import { managerActor, managerScopes } from "@/lib/mobile/manager";
 import { closingDetail, parseMonth, settleAbsences } from "@/lib/mobile/closing";
 
 async function actorFor(request: NextRequest) {
-  const context = await requireMobileEmployee(request);
+  const context = await requireMobileStaff(request);
   if (!context) return null;
   const actor = await managerActor(context);
   return actor ? { actor, scopes: await managerScopes(actor) } : null;

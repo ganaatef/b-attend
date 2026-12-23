@@ -5,9 +5,11 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { logTenantEvent } from "@/lib/auth/audit";
 import { ensureSystemRoles, requirePermission, type AccessScopeType } from "@/lib/auth/authorization";
-import { isPermissionKey } from "@/lib/auth/permission-catalog";
+import { SYSTEM_ROLE_CODES, isPermissionKey } from "@/lib/auth/permission-catalog";
 import { buildInvitationUrl, generateInvitationToken } from "@/lib/auth/invitation-token";
 import { sendTransactionalEmail } from "@/lib/email/transactional";
+import { invitationEmail } from "@/lib/email/templates";
+import { roleDisplayName } from "@/lib/auth/permission-labels";
 
 const ScopeTypeSchema = z.enum(["TENANT", "BRANCH", "DEPARTMENT", "SELF"]);
 
@@ -68,7 +70,7 @@ export async function createCustomRoleAction(prev: unknown, formData: FormData) 
 
     const code = normalizeRoleCode(parsed.data.code);
     if (!code) return { ok: false, error: "Role code is invalid." };
-    if (["OWNER", "HR_ADMIN", "BRANCH_MANAGER", "EMPLOYEE"].includes(code)) {
+    if (Object.values<string>(SYSTEM_ROLE_CODES).includes(code)) {
       return { ok: false, error: "This role code is reserved by the system." };
     }
 
@@ -167,7 +169,7 @@ export async function inviteUserAction(prev: unknown, formData: FormData) {
 
     const role = await db.tenantRole.findFirst({
       where: { id: input.roleId, companyId: session.tenantId!, deletedAt: null },
-      select: { id: true, code: true, name: true },
+      select: { id: true, code: true, name: true, isSystem: true },
     });
     if (!role) return { ok: false, error: "Role not found." };
     if (role.code === "OWNER") return { ok: false, error: "Use the ownership-transfer flow to change the primary owner." };
@@ -222,12 +224,15 @@ export async function inviteUserAction(prev: unknown, formData: FormData) {
     });
 
     const invitationUrl = buildInvitationUrl(token);
-    const delivery = await sendTransactionalEmail({
+    const company = await db.tenant.findUnique({ where: { id: session.tenantId! }, select: { name: true, nameAr: true } });
+    const delivery = await sendTransactionalEmail(invitationEmail({
       to: input.email,
-      subject: "You are invited to B-Attend",
-      text: `Hello ${input.name},\n\nYou were invited to join your company on B-Attend as ${role.name}.\nSet your password using this secure link (expires in 72 hours):\n${invitationUrl}\n\nIf you did not expect this invitation, ignore this message.`,
-      html: `<p>Hello ${input.name},</p><p>You were invited to join your company on <strong>B-Attend</strong> as <strong>${role.name}</strong>.</p><p><a href="${invitationUrl}">Accept invitation and set your password</a></p><p>This link expires in 72 hours.</p>`,
-    });
+      name: input.name,
+      company: company?.nameAr || company?.name || "B-Attend",
+      role: { ar: roleDisplayName(role, true), en: roleDisplayName(role, false) },
+      url: invitationUrl,
+      hours: 72,
+    }));
 
     await logTenantEvent({
       companyId: session.tenantId!,

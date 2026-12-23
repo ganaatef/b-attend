@@ -6,7 +6,7 @@ import { getSession } from "@/lib/auth/session";
 import { getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { getRolePermissions, type HrPermission } from "@/lib/hr/permissions";
+import { hasHrPermission } from "@/lib/hr/permissions";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { CreditCard, Plus, Lock, CheckCircle, Clock, XCircle, Eye } from "lucide-react";
 import { PageHeader } from "@/components/app/PageHeader";
@@ -20,10 +20,6 @@ import { formatDayKey } from "@/lib/time/tenant-time";
 
 export const dynamic = "force-dynamic";
 
-function hasPerm(role: string, perm: HrPermission): boolean {
-  return getRolePermissions(role).includes(perm);
-}
-
 const monthKeys = ["", "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"] as const;
 
 export default async function PayrollRunsPage({
@@ -34,12 +30,11 @@ export default async function PayrollRunsPage({
   const locale = await getLocale();
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
-  if (session.role === "BRANCH_MANAGER" || session.role === "EMPLOYEE") return <NoAccess />;
   const tid = session.tenantId;
   const t = await getTranslations("hrPayrollRuns");
   const { status: statusFilter, year: yearFilter } = await searchParams;
 
-  const canView = hasPerm(session.role, "VIEW_PAYROLL");
+  const canView = (await hasHrPermission("VIEW_PAYROLL"));
   if (!canView) return <NoAccess />;
 
   const featureCheck = await canUseHrFeature(tid, "hr_payroll");

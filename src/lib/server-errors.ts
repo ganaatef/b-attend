@@ -51,7 +51,16 @@ const SERVER_ERRORS_AR: Record<string, string> = {
   "Only photos (JPG, PNG, HEIC) or PDF files are accepted": "مقبول صور (JPG أو PNG أو HEIC) أو ملف PDF بس.",
   "This date is the employee's weekly day off": "هذا اليوم إجازة أسبوعية للموظف.",
   "Clocking in on a day off isn't allowed for your department": "تسجيل الحضور في يوم الإجازة مش مسموح لقسمك.",
-  "Daily working hours must be between 30 minutes and 16 hours": "ساعات العمل اليومية لازم تكون بين نص ساعة و١٦ ساعة.",
+  "Hire date is required": "اكتب تاريخ التعيين. المرتب بيتحسب من اليوم ده.",
+  "Hire date is not a valid date": "تاريخ التعيين مش صح. اختاره من التقويم.",
+  "Employee name is required": "اكتب اسم الموظف.",
+  "Choose the branch": "اختر الفرع.",
+  "Branch name is required": "اكتب اسم الفرع.",
+  "Branch code is required": "اكتب كود للفرع، مثلاً NC أو 01.",
+  "Branch code already exists": "كود الفرع ده مستخدم قبل كده (ممكن في فرع محذوف). اكتب كود تاني.",
+  "Enter at least one department": "اكتب اسم قسم واحد على الأقل.",
+  "Policy name is required": "اكتب اسم سياسة الوردية.",
+  "Overtime must start before the longest shift ends": "الإضافي لازم يبدأ قبل نهاية أطول وردية مسموحة.",
   "Request is not pending": "الطلب لم يعد معلّقًا.",
   "Only pending requests can be cancelled": "يمكن إلغاء الطلبات المعلّقة فقط.",
   "No employee profile linked to your account": "لا يوجد ملف موظف مرتبط بحسابك.",
@@ -73,6 +82,13 @@ export function localizeServerError(error: string | null | undefined, locale: st
   if (!error) return "";
   if (!locale?.toLowerCase().startsWith("ar") || HAS_ARABIC.test(error)) return error;
   if (SERVER_ERRORS_AR[error]) return SERVER_ERRORS_AR[error];
+  const hours = /^Daily working hours must be between 30 minutes and (\d+) hours$/.exec(error);
+  if (hours) return `ساعات العمل اليومية لازم تكون بين نص ساعة و${hours[1]} ساعة. الحد ده بيتغيّر من إعدادات الشركة.`;
+  const missing = /^(\d+) employee\(s\) have no payroll profile/.exec(error);
+  if (missing) return `${missing[1]} موظف ملهمش ملف رواتب. اعمل ملفاتهم الأول وبعدها ولّد المسير.`;
+  const exists = /^A payroll run for (\d+)\/(\d+) already exists/.exec(error);
+  if (exists) return `فيه مسير لشهر ${exists[1]}/${exists[2]} موجود بالفعل. الغيه الأول لو عايز تعمل واحد جديد.`;
+  if (error.startsWith("Seat limit reached")) return "وصلت لعدد الموظفين المدفوع. صاحب الشركة يقدر يزوّد العدد من صفحة الاشتراك.";
   if (error.startsWith("Plan limit reached")) return "وصلت إلى الحد الأقصى المسموح به في باقتك.";
   return GENERIC_AR;
 }

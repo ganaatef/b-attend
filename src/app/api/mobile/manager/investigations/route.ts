@@ -4,14 +4,14 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { requireMobileEmployee } from "@/lib/auth/mobile";
+import { requireMobileStaff } from "@/lib/auth/mobile";
 import { db } from "@/lib/db";
 import { hasTeam, managerActor, managerScopes, scopeWhere } from "@/lib/mobile/manager";
 import { openInvestigation } from "@/lib/hr/investigations";
 import { ymdFromDayKey } from "@/lib/time/tenant-time";
 
 export async function GET(request: NextRequest) {
-  const context = await requireMobileEmployee(request);
+  const context = await requireMobileStaff(request);
   const actor = context && (await managerActor(context));
   if (!actor) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   const scope = (await managerScopes(actor)).overtime;
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
 const Body = z.object({ employeeId: z.string().min(1), title: z.string().trim().min(3).max(160), details: z.string().max(4000).optional(), date: z.string().date() }).strict();
 
 export async function POST(request: NextRequest) {
-  const context = await requireMobileEmployee(request);
+  const context = await requireMobileStaff(request);
   const actor = context && (await managerActor(context));
   if (!actor) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   const parsed = Body.safeParse(await request.json().catch(() => null));

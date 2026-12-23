@@ -39,13 +39,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _changePassword() async {
+  Future<void> _changePassword(int minLength) async {
     final changed = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (_) => const ChangePasswordSheet(),
+      builder: (_) => ChangePasswordSheet(minLength: minLength),
     );
     if (changed == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -59,6 +59,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final l = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final arabic = l.localeName.startsWith('ar');
+    final managerOnly = AppScope.of(context).auth.session?.managerOnly ?? false;
     return FutureBuilder<EmployeeProfile>(
       future: _future,
       builder: (context, snapshot) => RefreshIndicator(
@@ -106,64 +107,67 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     (l.profileEmail, profile.email),
                   ],
                 ),
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    start: 4,
-                    bottom: Gap.l,
-                  ),
-                  child: Text(
-                    l.profileDataHint,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                if (!managerOnly)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: 4,
+                      bottom: Gap.l,
+                    ),
+                    child: Text(
+                      l.profileDataHint,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ),
-                SectionHeader(l.myRecords),
-                SurfaceCard(
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    children: [
-                      for (final (index, entry)
-                          in <(Key, IconData, String, Widget)>[
-                            (
-                              const Key('records.warnings'),
-                              Icons.report_gmailerrorred,
-                              l.warningsTitle,
-                              const WarningsScreen(),
+                if (!managerOnly) ...[
+                  SectionHeader(l.myRecords),
+                  SurfaceCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        for (final (index, entry)
+                            in <(Key, IconData, String, Widget)>[
+                              (
+                                const Key('records.warnings'),
+                                Icons.report_gmailerrorred,
+                                l.warningsTitle,
+                                const WarningsScreen(),
+                              ),
+                              (
+                                const Key('records.training'),
+                                Icons.school_outlined,
+                                l.trainingTitle,
+                                const TrainingScreen(),
+                              ),
+                              (
+                                const Key('records.assets'),
+                                Icons.inventory_2_outlined,
+                                l.assetsTitle,
+                                const AssetsScreen(),
+                              ),
+                              (
+                                const Key('records.payslips'),
+                                Icons.receipt_long_outlined,
+                                l.payslipsTitle,
+                                const PayslipsScreen(),
+                              ),
+                            ].indexed) ...[
+                          if (index > 0) const Divider(height: 1),
+                          ListTile(
+                            key: entry.$1,
+                            leading: Icon(entry.$2),
+                            title: Text(entry.$3),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(builder: (_) => entry.$4),
                             ),
-                            (
-                              const Key('records.training'),
-                              Icons.school_outlined,
-                              l.trainingTitle,
-                              const TrainingScreen(),
-                            ),
-                            (
-                              const Key('records.assets'),
-                              Icons.inventory_2_outlined,
-                              l.assetsTitle,
-                              const AssetsScreen(),
-                            ),
-                            (
-                              const Key('records.payslips'),
-                              Icons.receipt_long_outlined,
-                              l.payslipsTitle,
-                              const PayslipsScreen(),
-                            ),
-                          ].indexed) ...[
-                        if (index > 0) const Divider(height: 1),
-                        ListTile(
-                          key: entry.$1,
-                          leading: Icon(entry.$2),
-                          title: Text(entry.$3),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(builder: (_) => entry.$4),
                           ),
-                        ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
+                ],
                 SectionHeader(l.profileSettings),
                 SurfaceCard(
                   padding: EdgeInsets.zero,
@@ -174,7 +178,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         leading: const Icon(Icons.lock_reset),
                         title: Text(l.changePassword),
                         trailing: const Icon(Icons.chevron_right),
-                        onTap: _changePassword,
+                        onTap: () => _changePassword(profile.passwordMin),
                       ),
                       const Divider(height: 1),
                       ListTile(
@@ -298,7 +302,9 @@ class _InfoCard extends StatelessWidget {
 
 /// Bottom sheet that changes the password and keeps the employee signed in.
 class ChangePasswordSheet extends StatefulWidget {
-  const ChangePasswordSheet({super.key});
+  const ChangePasswordSheet({super.key, this.minLength = 6});
+
+  final int minLength;
 
   @override
   State<ChangePasswordSheet> createState() => _ChangePasswordSheetState();
@@ -321,8 +327,8 @@ class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
     super.dispose();
   }
 
-  static bool _validShape(String value) =>
-      value.length >= 6 &&
+  bool _validShape(String value) =>
+      value.length >= widget.minLength &&
       RegExp(r'\p{L}', unicode: true).hasMatch(value) &&
       RegExp(r'[0-9]').hasMatch(value);
 
@@ -346,7 +352,8 @@ class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
         _busy = false;
         _error = switch (error.code) {
           'INVALID_CURRENT_PASSWORD' => l.errInvalidCurrentPassword,
-          'INVALID_NEW_PASSWORD' => l.passwordRuleHint,
+          'INVALID_NEW_PASSWORD' ||
+          'NEW_PASSWORD_TOO_SHORT' => l.passwordRuleHint(widget.minLength),
           'ACCOUNT_LOCKED' => l.errAccountLocked,
           _ => apiErrorMessage(l, error),
         };
@@ -386,7 +393,7 @@ class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
               ),
               const SizedBox(height: Gap.xs),
               Text(
-                l.passwordRuleHint,
+                l.passwordRuleHint(widget.minLength),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -415,8 +422,9 @@ class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
                 obscureText: _obscure,
                 autofillHints: const [AutofillHints.newPassword],
                 decoration: InputDecoration(labelText: l.newPasswordLabel),
-                validator: (value) =>
-                    _validShape(value ?? '') ? null : l.passwordRuleHint,
+                validator: (value) => _validShape(value ?? '')
+                    ? null
+                    : l.passwordRuleHint(widget.minLength),
               ),
               const SizedBox(height: Gap.m),
               TextFormField(

@@ -19,7 +19,7 @@ describe("effective-dated payroll rules", () => {
       source: "test",
       verifiedByAccountant: true,
     };
-    const rows = [...DEFAULT_RULES, next];
+    const rows = [...DEFAULT_RULES.filter((r) => r.effectiveFrom < next.effectiveFrom), next];
     expect(resolveRule(rows, "social_insurance", payrollMonthStart(2026, 12))?.value.maxInsurableWage).toBe(16700);
     expect(resolveRule(rows, "social_insurance", payrollMonthStart(2027, 1))?.value.maxInsurableWage).toBe(18000);
   });

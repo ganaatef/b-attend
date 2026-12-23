@@ -23,6 +23,8 @@ export const StatutoryConfigSchema = z.object({
     minWage: money,
     maxWage: money,
     borneBy: z.enum(BORNE_BY),
+    /** The rates and wage limits follow the law for the month being paid, until HR types their own. */
+    followLaw: z.boolean().optional(),
   }).refine((v) => v.maxWage === 0 || v.maxWage >= v.minWage, { message: "maxWage < minWage" }),
   tax: z.object({
     enabled: z.boolean(),
@@ -34,6 +36,8 @@ export const StatutoryConfigSchema = z.object({
     rate,
     borneBy: z.enum(BORNE_BY),
   }),
+  /** Enrol each new payroll profile in insurance. On for companies that started with it on; older ones enrol by hand. */
+  enrollNewEmployees: z.boolean().optional(),
   /** HR confirmed these figures for their company (they no longer show as "needs accountant"). */
   confirmedAt: z.string().nullable(),
   confirmedByName: z.string().nullable(),
@@ -60,6 +64,19 @@ export const DEFAULT_STATUTORY_CONFIG: StatutoryConfig = {
   confirmedByName: null,
 };
 
+/**
+ * What a new company starts with: insurance, tax and the martyrs fund on, at
+ * the law's figures, not confirmed. Runs say "needs the accountant" until the
+ * company's HR confirms them. Never applied to companies that already exist.
+ */
+export const NEW_COMPANY_STATUTORY_CONFIG: StatutoryConfig = {
+  ...DEFAULT_STATUTORY_CONFIG,
+  insurance: { ...DEFAULT_STATUTORY_CONFIG.insurance, enabled: true, followLaw: true },
+  tax: { ...DEFAULT_STATUTORY_CONFIG.tax, enabled: true },
+  martyrs: { ...DEFAULT_STATUTORY_CONFIG.martyrs, enabled: true },
+  enrollNewEmployees: true,
+};
+
 /** The company's saved setup, or the default when none (or an unreadable one) is saved. */
 export function statutoryConfigFrom(json: string | null | undefined): StatutoryConfig {
   if (!json) return DEFAULT_STATUTORY_CONFIG;
@@ -69,6 +86,12 @@ export function statutoryConfigFrom(json: string | null | undefined): StatutoryC
   } catch {
     return DEFAULT_STATUTORY_CONFIG;
   }
+}
+
+/** The setup with the law's insurance figures for one month filled in, when the company follows them. */
+export function withLawFigures(config: StatutoryConfig, law: SocialInsuranceRule | null | undefined): StatutoryConfig {
+  if (!config.insurance.followLaw || !law) return config;
+  return { ...config, insurance: { ...config.insurance, employeeRate: law.employeeRate, employerRate: law.employerRate, minWage: law.minInsurableWage, maxWage: law.maxInsurableWage } };
 }
 
 export function anyStatutoryEnabled(config: StatutoryConfig) {

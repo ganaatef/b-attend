@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSession } from "@/lib/auth/session";
+import { exportAccess } from "@/lib/export-access";
 import { db } from "@/lib/db";
 import {
   createWorkbook,
@@ -9,41 +9,17 @@ import {
   excelFilename,
   type ExcelColumn, type ExcelRow,
 } from "@/lib/excel/exporter";
-import { getRolePermissions } from "@/lib/hr/permissions";
 import { logTenantEvent } from "@/lib/auth/audit";
-import { canUseHrFeature } from "@/lib/hr/feature-gates";
 
 const NO_RECORDS: ExcelRow[] = [{ msg: "No records found." }];
 const EMPTY_COL: ExcelColumn[] = [{ key: "msg", label: "Info", width: 40 }];
 
 export async function GET(req: NextRequest) {
   try {
-    const session = await getSession();
-    if (!session || session.kind !== "tenant" || !session.tenantId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-    if (session.role === "EMPLOYEE" || session.role === "BRANCH_MANAGER") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
-
+  const access = await exportAccess(req, { anyOf: ["payroll.export"], excelFeature: true });
+  if (!access.ok) return access.response;
+  const { session, can } = access;
   const tid = session.tenantId;
-  const permissions = getRolePermissions(session.role);
-  if (!permissions.includes("EXPORT_HR_EXCEL")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  const featureGate = await canUseHrFeature(tid, "hr_excel_export");
-  if (!featureGate.allowed) {
-    const featureGate2 = await canUseHrFeature(tid, "excel_export");
-    if (!featureGate2.allowed) {
-      return NextResponse.json({ error: featureGate2.reason ?? "Feature not available" }, { status: 403 });
-    }
-  }
-
-  const subscription = await db.subscription.findUnique({ where: { tenantId: tid } });
-  if (!subscription || subscription.status !== "ACTIVE") {
-    return NextResponse.json({ error: "Active subscription required" }, { status: 403 });
-  }
 
   const profiles = await db.payrollProfile.findMany({
     where: { companyId: tid },
@@ -62,7 +38,7 @@ export async function GET(req: NextRequest) {
   const tenant = await db.tenant.findUnique({ where: { id: tid }, select: { name: true } });
   const activeCount = profiles.filter((p) => p.active).length;
 
-  const canViewSalary = ["HR_ADMIN", "HR_MANAGER", "SUPER_ADMIN"].includes(session.role);
+  const canViewSalary = await can("payroll.view");
 
   const columns: ExcelColumn[] = [
     { key: "employeeCode", label: "Employee Code", width: 18 },

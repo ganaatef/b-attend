@@ -12,7 +12,7 @@ import { updateSettingsAction } from "@/app/admin/actions";
 import type { Plan, SystemSetting } from "@prisma/client";
 import { Loader2 } from "lucide-react";
 
-export function SettingsForm({ settings, plans }: { settings: SystemSetting & { defaultPlan?: Plan | null }; plans: Plan[] }) {
+export function SettingsForm({ settings, plans, companies, emailReady }: { settings: SystemSetting & { defaultPlan?: Plan | null }; plans: Plan[]; companies: Array<{ id: string; name: string }>; /** Emails can be sent. */ emailReady: boolean }) {
   const t = useTranslations("adminSettings");
   const [state, formAction] = useActionState(updateSettingsAction, { ok: false });
   const { pending } = useFormStatus();
@@ -66,6 +66,22 @@ export function SettingsForm({ settings, plans }: { settings: SystemSetting & { 
         <Label htmlFor="paymentInstructions">{t("paymentInstructions")}</Label>
         <p className="text-xs text-muted-foreground">{t("paymentInstructionsHint")}</p>
         <textarea id="paymentInstructions" name="paymentInstructions" rows={5} maxLength={2000} defaultValue={settings.paymentInstructions ?? ""} className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
+      </div>
+      <div>
+        <Label htmlFor="demoTenantId">{t("demoCompany")}</Label>
+        <select id="demoTenantId" name="demoTenantId" defaultValue={settings.demoTenantId ?? ""} className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm sm:w-1/2">
+          <option value="">{t("demoCompanyNone")}</option>
+          {companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
+        </select>
+        <p className="mt-1 text-xs text-muted-foreground">{t("demoCompanyHint")}</p>
+      </div>
+      <div>
+        <div className="flex items-center gap-2">
+          <Checkbox id="selfSignupEnabled" name="selfSignupEnabled" value="true" defaultChecked={settings.selfSignupEnabled} />
+          <Label htmlFor="selfSignupEnabled" className="text-sm">{t("selfSignup")}</Label>
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">{t("selfSignupHint")}</p>
+        {!emailReady ? <p className="mt-1 text-xs font-medium text-destructive">{t("selfSignupNeedsEmail")}</p> : null}
       </div>
       <div className="flex items-center gap-6 pt-2">
         <div className="flex items-center gap-2">

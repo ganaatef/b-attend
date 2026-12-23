@@ -17,6 +17,7 @@ import 'tasks_screen.dart';
 import 'salary_screen.dart';
 import '../api/staff_extras.dart';
 import 'login_screen.dart';
+import 'messages.dart';
 import 'profile_screen.dart';
 import 'records_screens.dart';
 import 'requests_hub.dart';
@@ -97,6 +98,7 @@ class _MainShellState extends State<MainShell> {
 
   /// What this person manages; null until known, then the Team tab appears.
   ManagerSummary? _manager;
+  Object? _managerError;
 
   @override
   void didChangeDependencies() {
@@ -104,19 +106,29 @@ class _MainShellState extends State<MainShell> {
     if (_manager == null) unawaited(_loadManager());
   }
 
+  /// An owner or HR login with no employee record: no clock-in, no "my" pages.
+  bool get _managerOnly =>
+      AppScope.of(context).auth.session?.managerOnly ?? false;
+
   Future<void> _loadManager() async {
+    if (_managerError != null) setState(() => _managerError = null);
     try {
       final summary = await AppScope.of(context).api.managerSummary();
       if (!mounted) return;
       setState(() {
         // The tab is second: keep the open page open when it appears.
-        if (_manager?.isManager != true && summary.isManager && _index > 0) {
+        if (!_managerOnly &&
+            _manager?.isManager != true &&
+            summary.isManager &&
+            _index > 0) {
           _index++;
         }
         _manager = summary;
       });
-    } on Object {
-      // Offline or an older server: the employee's own tabs still work.
+    } on Object catch (error) {
+      // Offline or an older server: the employee's own tabs still work. A
+      // manager-only login has just the team, so it shows the error.
+      if (mounted) setState(() => _managerError = error);
     }
   }
 
@@ -149,16 +161,33 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final manager = _manager;
+    final managerOnly = _managerOnly;
     final team = manager != null && manager.isManager;
     final waiting = team ? manager.pending + manager.tasksToReview : 0;
     final pages = <(Key, IconData, IconData, String, Widget)>[
-      (
-        const Key('nav.home'),
-        Icons.home_outlined,
-        Icons.home,
-        l.navHome,
-        const HomeScreen(),
-      ),
+      if (!managerOnly)
+        (
+          const Key('nav.home'),
+          Icons.home_outlined,
+          Icons.home,
+          l.navHome,
+          const HomeScreen(),
+        ),
+      if (managerOnly && !team)
+        (
+          const Key('nav.team'),
+          Icons.groups_outlined,
+          Icons.groups,
+          l.navTeam,
+          _TeamPending(
+            message: _managerError != null
+                ? errorMessage(l, _managerError!)
+                : manager != null
+                ? l.errNoAppAccess
+                : null,
+            onRetry: _loadManager,
+          ),
+        ),
       if (team)
         (
           const Key('nav.team'),
@@ -171,20 +200,22 @@ class _MainShellState extends State<MainShell> {
             onChanged: _loadManager,
           ),
         ),
-      (
-        const Key('nav.requests'),
-        Icons.event_note_outlined,
-        Icons.event_note,
-        l.navMyRequests,
-        RequestsHub(key: ValueKey('requests$_reloadKey')),
-      ),
-      (
-        const Key('nav.schedule'),
-        Icons.calendar_month_outlined,
-        Icons.calendar_month,
-        l.navSchedule,
-        ScheduleScreen(key: ValueKey('schedule$_reloadKey')),
-      ),
+      if (!managerOnly) ...[
+        (
+          const Key('nav.requests'),
+          Icons.event_note_outlined,
+          Icons.event_note,
+          l.navMyRequests,
+          RequestsHub(key: ValueKey('requests$_reloadKey')),
+        ),
+        (
+          const Key('nav.schedule'),
+          Icons.calendar_month_outlined,
+          Icons.calendar_month,
+          l.navSchedule,
+          ScheduleScreen(key: ValueKey('schedule$_reloadKey')),
+        ),
+      ],
       (
         const Key('nav.more'),
         Icons.menu,
@@ -194,7 +225,8 @@ class _MainShellState extends State<MainShell> {
       ),
     ];
     final index = _index.clamp(0, pages.length - 1);
-    Widget icon(int i, IconData data) => team && i == 1 && waiting > 0
+    Widget icon(int i, IconData data) =>
+        pages[i].$1 == const Key('nav.team') && waiting > 0
         ? Badge.count(count: waiting, child: Icon(data))
         : Icon(data);
     return Scaffold(
@@ -247,6 +279,35 @@ class _MainShellState extends State<MainShell> {
   }
 }
 
+/// The team tab before its content is known.
+class _TeamPending extends StatelessWidget {
+  const _TeamPending({required this.message, required this.onRetry});
+
+  /// Null while loading.
+  final String? message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    if (message == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    return ListView(
+      padding: pagePadding(context, top: Gap.xl),
+      children: [
+        Text(message!, textAlign: TextAlign.center),
+        const SizedBox(height: Gap.l),
+        Center(
+          child: OutlinedButton(
+            onPressed: onRetry,
+            child: Text(AppLocalizations.of(context).retry),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Attendance, account, updates and language behind one tab.
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key, required this.onSignOut});
@@ -267,6 +328,7 @@ class MoreScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final managerOnly = AppScope.of(context).auth.session?.managerOnly ?? false;
     void go(Widget screen) => Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => screen));
@@ -312,32 +374,36 @@ class MoreScreen extends StatelessWidget {
             l.myTasksTitle,
             () => go(const MyTasksScreen()),
           ),
-          (
-            const Key('more.attendance'),
-            Icons.insights_outlined,
-            l.moreAttendance,
-            () => _open(context, l.moreAttendance, const AttendanceScreen()),
-          ),
-          (
-            const Key('more.salary'),
-            Icons.payments_outlined,
-            l.salaryTitle,
-            () => go(const SalaryScreen()),
-          ),
+          if (!managerOnly) ...[
+            (
+              const Key('more.attendance'),
+              Icons.insights_outlined,
+              l.moreAttendance,
+              () => _open(context, l.moreAttendance, const AttendanceScreen()),
+            ),
+            (
+              const Key('more.salary'),
+              Icons.payments_outlined,
+              l.salaryTitle,
+              () => go(const SalaryScreen()),
+            ),
+          ],
         ]),
         group(l.moreCompany, [
-          (
-            const Key('more.documents'),
-            Icons.folder_outlined,
-            l.myDocumentsTitle,
-            () => go(const MyDocumentsScreen()),
-          ),
-          (
-            const Key('more.rules'),
-            Icons.menu_book_outlined,
-            l.rulesTitle,
-            () => go(const CompanyRulesScreen()),
-          ),
+          if (!managerOnly) ...[
+            (
+              const Key('more.documents'),
+              Icons.folder_outlined,
+              l.myDocumentsTitle,
+              () => go(const MyDocumentsScreen()),
+            ),
+            (
+              const Key('more.rules'),
+              Icons.menu_book_outlined,
+              l.rulesTitle,
+              () => go(const CompanyRulesScreen()),
+            ),
+          ],
           (
             const Key('more.updates'),
             Icons.notifications_none,

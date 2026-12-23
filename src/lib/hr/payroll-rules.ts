@@ -84,8 +84,14 @@ export const DEFAULT_RULES: RuleRow[] = [
       "Wage limits: NOSI https://www.nosi.gov.eg/ar/News/Pages/2025-11-30.aspx (Law 148/2019). Rates: secondary source npiegypt.com, NOT verified against the law text.",
     verifiedByAccountant: false,
   },
-  // Jan 2027 step-up is NOT seeded: new min/max are unpublished. Add a row with
-  // effectiveFrom 2027-01-01 once the accountant confirms the figures.
+  {
+    key: "social_insurance",
+    effectiveFrom: d("2027-01-01"),
+    value: { minInsurableWage: 3200, maxInsurableWage: 19300, employeeRate: 0.115, employerRate: 0.1925 },
+    source:
+      "Wage limits: press reports of the NOSI announcement, e.g. https://www.banker.news/161536 (Nov 2026). Rates: the law's 1% step-up split equally, from secondary sources, NOT verified against NOSI.",
+    verifiedByAccountant: false,
+  },
   {
     key: "income_tax",
     effectiveFrom: d("2026-01-01"),

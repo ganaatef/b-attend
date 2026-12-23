@@ -3,7 +3,7 @@
 /**
  * /clock — Mobile web clock with browser geolocation.
  */
-import { useState } from "react";
+import { useSyncExternalStore, useState } from "react";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,15 @@ interface ClockPageProps {
   timeZone: string;
 }
 
+function watchConnection(changed: () => void) {
+  window.addEventListener("online", changed);
+  window.addEventListener("offline", changed);
+  return () => {
+    window.removeEventListener("online", changed);
+    window.removeEventListener("offline", changed);
+  };
+}
+
 export function ClockPage({ employee, schedule, lastPunch, nextAction, timeZone }: ClockPageProps) {
   const t = useTranslations("clock");
   const locale = useLocale();
@@ -40,6 +49,7 @@ export function ClockPage({ employee, schedule, lastPunch, nextAction, timeZone 
   const [geoError, setGeoError] = useState<string | null>(null);
   // Outside the work area with no approved mission: offer to request one.
   const [missionHint, setMissionHint] = useState(false);
+  const online = useSyncExternalStore(watchConnection, () => navigator.onLine, () => true);
 
   if (!employee) {
     return (
@@ -52,7 +62,9 @@ export function ClockPage({ employee, schedule, lastPunch, nextAction, timeZone 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setGeoError(null);
+    if (!navigator.onLine) return setGeoError(t("offline"));
     setPending(true);
+    let sending = false;
     try {
       if (!("geolocation" in navigator)) {
         setGeoError(t("geolocationNotSupported"));
@@ -68,11 +80,14 @@ export function ClockPage({ employee, schedule, lastPunch, nextAction, timeZone 
       formData.set("latitude", String(pos.coords.latitude));
       formData.set("longitude", String(pos.coords.longitude));
       formData.set("source", "MOBILE_WEB");
+      sending = true;
       const result = await clockAction({}, formData);
       if (!result.ok) setGeoError(result.error ?? t("clockFailed"));
       else if ("suggestMission" in result && result.suggestMission) setMissionHint(true);
       else window.location.reload();
     } catch (err: any) {
+      // The connection dropped on the way: nothing was confirmed.
+      if (sending || !navigator.onLine) return setGeoError(t("offline"));
       if (err?.code === 1) setGeoError(t("locationPermissionDenied"));
       else if (err?.code === 2) setGeoError(t("locationUnavailable"));
       else if (err?.code === 3) setGeoError(t("locationTimeout"));
@@ -88,7 +103,7 @@ export function ClockPage({ employee, schedule, lastPunch, nextAction, timeZone 
     <div className="mx-auto max-w-md space-y-4">
       <PageHeader
         title={t("title")}
-        description={formatDateTime(new Date(), "en-US", timeZone)}
+        description={formatDateTime(new Date(), locale === "ar" ? "ar-EG" : "en-US", timeZone)}
         icon={PageIcon}
       />
 
@@ -126,10 +141,11 @@ export function ClockPage({ employee, schedule, lastPunch, nextAction, timeZone 
 
       <Card>
         <CardContent className="pt-4">
+          {!online && <p role="alert" className="mb-3 rounded-md border border-amber-400 bg-amber-50 p-3 text-sm font-medium text-amber-950 dark:bg-amber-500/10 dark:text-amber-100">{t("offline")}</p>}
           <form onSubmit={handleSubmit} className="space-y-3">
             <input type="hidden" name="employeeId" value={employee.id} />
             <input type="hidden" name="type" value={nextAction} />
-            <Button type="submit" size="lg" className="ba-btn-glow w-full rounded-xl shadow-[0_10px_30px_-10px_rgba(30,136,229,0.8)]" disabled={pending}>
+            <Button type="submit" size="lg" className="ba-btn-glow w-full rounded-xl shadow-[0_10px_30px_-10px_rgba(30,136,229,0.8)]" disabled={pending || !online}>
               {pending ? <><Loader2 className="me-2 h-4 w-4 animate-spin" /> {t("capturingLocation")}</> :
                 nextAction === "CLOCK_IN" ? <><LogIn className="me-2 h-4 w-4" /> {t("clockIn")}</> : <><LogOut className="me-2 h-4 w-4" /> {t("clockOut")}</>}
             </Button>

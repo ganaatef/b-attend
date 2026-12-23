@@ -10,6 +10,8 @@ export interface OpenClockInInput {
   /** The schedule the last punch was stamped with, if any. */
   lastPunchSchedule: { expectedStart: Date | null; expectedEnd: Date | null } | null;
   now: Date;
+  /** The company's longest shift; how long an unscheduled clock-in stays open. */
+  maxShiftMinutes?: number;
 }
 
 /**
@@ -19,14 +21,14 @@ export interface OpenClockInInput {
  * UNSCHEDULED_MAX_SHIFT_MINUTES without one. A forgotten clock-out from an
  * earlier shift then doesn't block the next clock-in.
  */
-export function hasCurrentOpenClockIn({ lastPunch, lastPunchSchedule, now }: OpenClockInInput): boolean {
+export function hasCurrentOpenClockIn({ lastPunch, lastPunchSchedule, now, maxShiftMinutes = SHIFT_WINDOW.UNSCHEDULED_MAX_SHIFT_MINUTES }: OpenClockInInput): boolean {
   if (!lastPunch || lastPunch.type !== "CLOCK_IN") return false;
   const age = now.getTime() - lastPunch.timestamp.getTime();
   if (age > SHIFT_WINDOW.OPEN_CLOCK_IN_LOOKBACK_MINUTES * 60_000) return false;
   if (lastPunchSchedule?.expectedEnd) {
     return now.getTime() <= lastPunchSchedule.expectedEnd.getTime() + SHIFT_WINDOW.LATE_CLOCK_OUT_MINUTES * 60_000;
   }
-  return age <= SHIFT_WINDOW.UNSCHEDULED_MAX_SHIFT_MINUTES * 60_000;
+  return age <= maxShiftMinutes * 60_000;
 }
 
 /**
@@ -38,11 +40,12 @@ export function canPairClockOut(
   lastPunch: { type: string; timestamp: Date } | null,
   now: Date,
   lastPunchSchedule?: { expectedEnd: Date | null } | null,
+  maxShiftMinutes: number = SHIFT_WINDOW.UNSCHEDULED_MAX_SHIFT_MINUTES,
 ): boolean {
   if (!lastPunch || lastPunch.type !== "CLOCK_IN") return false;
   const age = now.getTime() - lastPunch.timestamp.getTime();
   if (age > SHIFT_WINDOW.OPEN_CLOCK_IN_LOOKBACK_MINUTES * 60_000) return false;
-  if (!lastPunchSchedule?.expectedEnd) return age <= SHIFT_WINDOW.UNSCHEDULED_MAX_SHIFT_MINUTES * 60_000;
+  if (!lastPunchSchedule?.expectedEnd) return age <= maxShiftMinutes * 60_000;
   return true;
 }
 
@@ -58,6 +61,7 @@ interface PunchTargetInput<S extends { date: Date }> {
   /** The last non-rejected punch and the schedule it was stamped with. */
   lastPunch: { type: string; timestamp: Date } | null;
   lastPunchSchedule: S | null;
+  maxShiftMinutes?: number;
 }
 
 /**
@@ -67,8 +71,8 @@ interface PunchTargetInput<S extends { date: Date }> {
  * the tenant's today.
  */
 export function punchTarget<S extends { date: Date; expectedEnd?: Date | null }>(input: PunchTargetInput<S>): { dayKey: Date; schedule: S | null } {
-  const { type, now, timeZone, todayKey, todaySchedule, currentSchedule, lastPunch, lastPunchSchedule } = input;
-  if (type === "CLOCK_OUT" && lastPunch && canPairClockOut(lastPunch, now, lastPunchSchedule ? { expectedEnd: lastPunchSchedule.expectedEnd ?? null } : null)) {
+  const { type, now, timeZone, todayKey, todaySchedule, currentSchedule, lastPunch, lastPunchSchedule, maxShiftMinutes } = input;
+  if (type === "CLOCK_OUT" && lastPunch && canPairClockOut(lastPunch, now, lastPunchSchedule ? { expectedEnd: lastPunchSchedule.expectedEnd ?? null } : null, maxShiftMinutes)) {
     if (lastPunchSchedule) return { dayKey: normalizeDayKey(lastPunchSchedule.date), schedule: lastPunchSchedule };
     return { dayKey: tenantDayKey(lastPunch.timestamp, timeZone), schedule: null };
   }

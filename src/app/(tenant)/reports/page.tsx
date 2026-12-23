@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { tenantDateRange } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { getSession } from "@/lib/auth/session";
+import { evaluatePermission } from "@/lib/auth/authorization";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -30,7 +31,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const t = await getTranslations("reports");
-  if (session.role === "EMPLOYEE") return <NoAccess />;
+  const access = await evaluatePermission({ companyId: session.tenantId, userId: session.sub, legacyRole: session.role, permission: "reports.view" });
+  if (!access.allowed && session.role !== "BRANCH_MANAGER") return <NoAccess />;
 
   const params = await searchParams;
   // Defaults: the 1st of the tenant's current month through the tenant's today.

@@ -186,7 +186,7 @@ describe("create company from a lead", () => {
     expect(trialMs).toBeGreaterThan(13 * DAY);
 
     const roles = await db.tenantRole.findMany({ where: { companyId: trialTenantId, isSystem: true } });
-    expect(roles.map((role) => role.code).sort()).toEqual(["BRANCH_MANAGER", "EMPLOYEE", "HR_ADMIN", "OWNER"]);
+    expect(roles.map((role) => role.code).sort()).toEqual(["ACCOUNTANT", "BRANCH_MANAGER", "EMPLOYEE", "HR_ADMIN", "OWNER"]);
     expect(await db.tenantRolePermission.count({ where: { companyId: trialTenantId } })).toBeGreaterThan(0);
 
     expect(await db.user.count({ where: { companyId: trialTenantId } })).toBe(0);

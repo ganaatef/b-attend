@@ -10,7 +10,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getSession } from "@/lib/auth/session";
 import { MAX_SEATS, MIN_SEATS } from "@/lib/billing/seat-pricing";
-import { provisionCompanyFromLead, type ProvisionErrorCode } from "@/lib/onboarding/provision-company";
+import { sendTransactionalEmail } from "@/lib/email/transactional";
+import { invitationEmail } from "@/lib/email/templates";
+import { OWNER_INVITATION_TTL_HOURS, provisionCompanyFromLead, type ProvisionErrorCode } from "@/lib/onboarding/provision-company";
 
 const CREATE_COMPANY_ROLES = new Set(["SUPER_ADMIN", "SALES_ADMIN"]);
 
@@ -44,7 +46,7 @@ export type CreateCompanyField = "companyName" | "ownerName" | "ownerEmail" | "o
 
 export type CreateCompanyState =
   | { ok: false; errorCode?: ProvisionErrorCode | "INVALID_INPUT"; field?: CreateCompanyField }
-  | { ok: true; tenantId: string; invitationUrl: string; expiresAt: string; invoiceNumber: string | null };
+  | { ok: true; emailSent: boolean; tenantId: string; invitationUrl: string; expiresAt: string; invoiceNumber: string | null };
 
 const FIELDS = new Set<string>(["companyName", "ownerName", "ownerEmail", "ownerPhone", "employeesCount", "branchesCount", "seats"]);
 
@@ -88,11 +90,16 @@ export async function createCompanyFromLeadAction(_prev: CreateCompanyState, for
   });
   if (!result.ok) return { ok: false, errorCode: result.code };
 
+  const delivery = await sendTransactionalEmail(invitationEmail({
+    to: input.ownerEmail, name: input.ownerName, company: input.companyName, role: { ar: "مالك الشركة", en: "Company Owner" }, url: result.invitationUrl, hours: OWNER_INVITATION_TTL_HOURS,
+  }));
+
   revalidatePath("/admin/leads");
   revalidatePath("/admin/tenants");
   revalidatePath("/admin");
   return {
     ok: true,
+    emailSent: delivery.sent,
     tenantId: result.tenantId,
     invitationUrl: result.invitationUrl,
     expiresAt: result.expiresAt.toISOString(),

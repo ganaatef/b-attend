@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
-import { getRolePermissions, type HrPermission } from "@/lib/hr/permissions";
+import { hasHrPermission } from "@/lib/hr/permissions";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { overtimeRequestPolicy } from "@/lib/attendance/overtime-requests";
 import { formatNumber } from "@/lib/utils";
@@ -64,15 +64,10 @@ const adjustmentStatusCls: Record<string, string> = {
   CANCELLED: "bg-muted text-muted-foreground border-border",
 };
 
-function hasPerm(role: string, perm: HrPermission): boolean {
-  return getRolePermissions(role).includes(perm);
-}
-
 
 export default async function PayrollRunDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
-  if (session.role === "BRANCH_MANAGER" || session.role === "EMPLOYEE") return <NoAccess />;
   const { id } = await params;
   const tid = session.tenantId;
 
@@ -81,7 +76,7 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
   const locale = await getLocale();
   const formatCurrency = (n: number) => formatMoney(n, "EGP", locale);
 
-  const canView = hasPerm(session.role, "VIEW_PAYROLL");
+  const canView = (await hasHrPermission("VIEW_PAYROLL"));
   if (!canView) return <NoAccess />;
 
   const featureCheck = await canUseHrFeature(tid, "hr_payroll");
@@ -137,7 +132,7 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
 
   if (!run) notFound();
 
-  const canManage = hasPerm(session.role, "MANAGE_PAYROLL");
+  const canManage = (await hasHrPermission("MANAGE_PAYROLL"));
   const cfg = statusConfig[run.status] ?? statusConfig.DRAFT;
   const Icon = cfg.icon;
 

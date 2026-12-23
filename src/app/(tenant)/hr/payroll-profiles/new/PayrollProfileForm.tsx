@@ -31,7 +31,7 @@ type Employee = {
 
 type FormState = { ok: boolean; error?: string; id?: string };
 
-export function PayrollProfileForm({ employees }: { employees: Employee[] }) {
+export function PayrollProfileForm({ employees, selected }: { employees: Employee[]; /** Opened from someone's name. */ selected?: string }) {
   const router = useRouter();
   const t = useTranslations("hrPayrollProfiles");
   const [state, formAction] = useActionState<FormState, FormData>(async (prev, formData) => {
@@ -49,7 +49,7 @@ export function PayrollProfileForm({ employees }: { employees: Employee[] }) {
 
           <div className="space-y-1.5">
             <Label htmlFor="employeeId">{t("employeeRequired")}</Label>
-            <select id="employeeId" name="employeeId" required className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm">
+            <select id="employeeId" name="employeeId" required defaultValue={employees.some((e) => e.id === selected) ? selected : undefined} className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm">
               <option value="">{t("selectEmployee")}</option>
               {employees.map((e) => (
                 <option key={e.id} value={e.id}>{e.fullName} ({e.employeeCode}) — {e.branch?.name ?? t("noBranch")}</option>

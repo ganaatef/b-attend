@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { db } from "@/lib/db";
 import { verifyPassword } from "@/lib/auth/password";
+import { demoVisitor } from "@/lib/auth/demo-company";
 import { createSession, type SessionKind } from "@/lib/auth/session";
 import { logPlatformEvent } from "@/lib/auth/audit";
 import { authFailure, issueCode, type AuthErrorCode } from "@/lib/auth/auth-errors";
@@ -37,6 +38,14 @@ export type LaunchLoginState =
   | { ok: false; error?: string; errorCode?: AuthErrorCode }
   | { ok: true; next?: string; forcePasswordChange?: false }
   | { ok: true; forcePasswordChange: true };
+
+/** "Try the demo" on the sign-in page: the demo company, read only, no password. */
+export async function openDemoAction(): Promise<void> {
+  const visitor = await demoVisitor();
+  if (!visitor) redirect("/login");
+  await createSession({ sub: visitor.owner.id, kind: "tenant", role: visitor.owner.role, name: visitor.owner.name, email: visitor.owner.email, tenantId: visitor.tenantId, demo: true });
+  redirect("/dashboard");
+}
 
 /** Five wrong passwords lock the account for 15 minutes; the next five start from zero. */
 function afterWrongPassword(attemptsBefore: number) {

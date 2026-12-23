@@ -46,7 +46,8 @@ const SettingsSchema = z.object({
   defaultLanguage: z.string().default("en"),
   defaultGeofenceRadius: z.coerce.number().int().min(50).max(2000),
   defaultGraceMinutes: z.coerce.number().int().min(0).max(120),
-  defaultOvertimeThresholdMinutes: z.coerce.number().int().min(0).max(1440),
+  overtimeAfterHours: z.coerce.number().min(1).max(24),
+  maxShiftHours: z.coerce.number().int().min(8).max(24),
   enableMobileClock: z.enum(["true", "false"]).or(z.boolean()),
   enableKioskClock: z.enum(["true", "false"]).or(z.boolean()),
   requireApprovalOutsideGeofence: z.enum(["true", "false"]).or(z.boolean()),
@@ -77,7 +78,8 @@ export async function updateCustomerSettingsAction(prev: any, formData: FormData
       defaultLanguage: formData.get("defaultLanguage"),
       defaultGeofenceRadius: formData.get("defaultGeofenceRadius"),
       defaultGraceMinutes: formData.get("defaultGraceMinutes"),
-      defaultOvertimeThresholdMinutes: formData.get("defaultOvertimeThresholdMinutes"),
+      overtimeAfterHours: formData.get("overtimeAfterHours"),
+      maxShiftHours: formData.get("maxShiftHours"),
       enableMobileClock: formData.get("enableMobileClock") ?? "true",
       enableKioskClock: formData.get("enableKioskClock") ?? "true",
       requireApprovalOutsideGeofence: formData.get("requireApprovalOutsideGeofence") ?? "true",
@@ -102,7 +104,9 @@ export async function updateCustomerSettingsAction(prev: any, formData: FormData
       return { ok: false, error: "Trust reject threshold must be lower than the review threshold" };
     }
 
-    const d: any = parsed.data;
+    const { overtimeAfterHours, maxShiftHours, ...rest } = parsed.data;
+    const d: any = { ...rest, defaultOvertimeThresholdMinutes: Math.round(overtimeAfterHours * 60), maxShiftMinutes: maxShiftHours * 60 };
+    if (d.defaultOvertimeThresholdMinutes > d.maxShiftMinutes) return { ok: false, error: "Overtime must start before the longest shift ends" };
     for (const k of [
       "enableMobileClock",
       "enableKioskClock",

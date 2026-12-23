@@ -68,9 +68,12 @@ export async function onboardingStep1Action(prev: any, formData: FormData) {
   }
 }
 
+const companyMaxShiftMinutes = async (companyId: string) => (await db.companySettings.findUnique({ where: { companyId }, select: { maxShiftMinutes: true } }))?.maxShiftMinutes ?? 960;
+const dailyHoursError = (maxMinutes: number) => `Daily working hours must be between 30 minutes and ${Math.round(maxMinutes / 60)} hours`;
+
 const OnboardingStep2Schema = z.object({
-  name: z.string().min(1),
-  code: z.string().min(1),
+  name: z.string({ error: "Branch name is required" }).trim().min(1, "Branch name is required"),
+  code: z.string({ error: "Branch code is required" }).trim().min(1, "Branch code is required"),
   address: z.string().optional(),
   city: z.string().optional(),
   area: z.string().optional(),
@@ -108,13 +111,14 @@ export async function onboardingCreateBranchAction(prev: any, formData: FormData
     revalidatePath("/branches");
     return { ok: true };
   } catch (e) {
+    if (isUniqueViolation(e)) return { ok: false, error: "Branch code already exists" };
     console.error("[actions] onboardingCreateBranchAction failed:", e);
     return { ok: false, error: "An unexpected error occurred. Please try again." };
   }
 }
 
 const OnboardingStep3Schema = z.object({
-  names: z.string().min(1), // comma-separated
+  names: z.string({ error: "Enter at least one department" }).trim().min(1, "Enter at least one department"), // comma-separated
 });
 
 export async function onboardingCreateDepartmentsAction(prev: any, formData: FormData) {
@@ -122,7 +126,7 @@ export async function onboardingCreateDepartmentsAction(prev: any, formData: For
     const { session: s } = await requirePermission("departments.manage");
     const parsed = OnboardingStep3Schema.safeParse({ names: formData.get("names") });
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message };
-    const names = parsed.data.names.split(",").map((n) => n.trim()).filter(Boolean);
+    const names = parsed.data.names.split(/[,،\n]/).map((n) => n.trim()).filter(Boolean);
     let count = 0;
     for (const name of names) {
       const existing = await db.department.findFirst({ where: { companyId: s.tenantId!, name } });
@@ -142,7 +146,7 @@ export async function onboardingCreateDepartmentsAction(prev: any, formData: For
 }
 
 const OnboardingStep4Schema = z.object({
-  name: z.string().min(1),
+  name: z.string({ error: "Policy name is required" }).trim().min(1, "Policy name is required"),
   startTime: z.string().min(1),
   endTime: z.string().min(1),
   breakMinutes: z.coerce.number().int().min(0).default(0),
@@ -181,8 +185,8 @@ export async function onboardingCreatePolicyAction(prev: any, formData: FormData
 // ─────────────────────────────────────────────
 
 const BranchSchema = z.object({
-  name: z.string().min(1),
-  code: z.string().min(1),
+  name: z.string({ error: "Branch name is required" }).trim().min(1, "Branch name is required"),
+  code: z.string({ error: "Branch code is required" }).trim().min(1, "Branch code is required"),
   address: z.string().optional(),
   city: z.string().optional(),
   area: z.string().optional(),
@@ -212,6 +216,7 @@ export async function createBranchAction(prev: any, formData: FormData) {
     revalidatePath("/branches");
     return { ok: true };
   } catch (e) {
+    if (isUniqueViolation(e)) return { ok: false, error: "Branch code already exists" };
     console.error("[actions] createBranchAction failed:", e);
     return { ok: false, error: "An unexpected error occurred. Please try again." };
   }
@@ -420,11 +425,11 @@ const EmployeeSchema = z.object({
   // untouched suggestion) means "allocate the next code of the department".
   employeeCode: z.string().trim().max(64).optional(),
   autoCode: z.string().trim().max(64).optional(),
-  fullName: z.string().min(2),
+  fullName: z.string({ error: "Employee name is required" }).trim().min(2, "Employee name is required"),
   phone: z.string().optional(),
   email: z.string().email().optional().or(z.literal("")),
   jobTitle: z.string().optional(),
-  branchId: z.string().min(1),
+  branchId: z.string({ error: "Choose the branch" }).min(1, "Choose the branch"),
   departmentId: z.string().optional(),
   employmentType: z.enum(["FULL_TIME", "PART_TIME", "DAILY_WORKER", "TEMPORARY", "CONTRACTOR"]).default("FULL_TIME"),
   defaultShiftPolicyId: z.string().optional(),
@@ -455,13 +460,17 @@ export async function createEmployeeAction(prev: any, formData: FormData): Promi
     });
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message };
     const d = parsed.data;
-    const pattern = parseWorkPatternForm(formData);
-    if (!pattern.ok) return { ok: false, error: "Daily working hours must be between 30 minutes and 16 hours" };
     const { session: s } = await requirePermission("employees.create", {
       branchId: d.branchId,
       departmentId: d.departmentId || null,
     });
     const companyId = s.tenantId!;
+    const maxShift = await companyMaxShiftMinutes(companyId);
+    const pattern = parseWorkPatternForm(formData, maxShift);
+    if (!pattern.ok) return { ok: false, error: dailyHoursError(maxShift) };
+    const startInput = String(formData.get("startDate") ?? "").trim();
+    if (!startInput) return { ok: false, error: "Hire date is required" };
+    if (!isYmd(startInput) || startInput < "1950-01-01" || startInput > "2100-01-01") return { ok: false, error: "Hire date is not a valid date" };
     // Plan limit
     const tenant = await db.tenant.findUnique({ where: { id: companyId }, include: { subscription: { include: { plan: true } } } });
     if (tenant?.subscription?.plan) {
@@ -504,8 +513,6 @@ export async function createEmployeeAction(prev: any, formData: FormData): Promi
 
     // Employees never store a plaintext PIN. New PINs are bcrypt-hashed into
     // pinHash for constant-time kiosk verification.
-    const startInput = String(formData.get("startDate") ?? "");
-    const startYmd = isYmd(startInput) ? startInput : null;
     const pinHash = d.pinCode ? await hashPassword(d.pinCode) : null;
     const data = {
       companyId,
@@ -523,8 +530,8 @@ export async function createEmployeeAction(prev: any, formData: FormData): Promi
       weeklyDaysOff: pattern.weeklyDaysOff,
       pinHash,
       status: "ACTIVE" as const,
-      startDate: startYmd ? dayKeyFromYmd(startYmd) : new Date(),
-      startDateConfirmed: Boolean(startYmd),
+      startDate: dayKeyFromYmd(startInput),
+      startDateConfirmed: true,
     };
 
     let emp: { id: string; employeeCode: string };
@@ -624,8 +631,9 @@ export async function updateEmployeeWorkRulesAction(employeeId: string, _prev: W
     if (decision.source === "legacy" && isManager(base.role) && (!emp.branchId || !(await getManagedBranchIds(base.sub, base.tenantId)).includes(emp.branchId))) {
       return { ok: false, errorCode: "FORBIDDEN", error: "Permission denied" };
     }
-    const pattern = parseWorkPatternForm(formData);
-    if (!pattern.ok) return { ok: false, errorCode: pattern.error, error: "Daily working hours must be between 30 minutes and 16 hours" };
+    const maxShift = await companyMaxShiftMinutes(base.tenantId);
+    const pattern = parseWorkPatternForm(formData, maxShift);
+    if (!pattern.ok) return { ok: false, errorCode: pattern.error, error: dailyHoursError(maxShift) };
 
     const data: { dailyWorkMinutes: number | null; weeklyDaysOff: string | null; canClockAtAnyBranch?: boolean } = {
       dailyWorkMinutes: pattern.dailyWorkMinutes,

@@ -8,6 +8,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 import { checkRateLimit, getRateLimitHeaders, categoryForRateLimitPath, RATE_LIMITS } from "@/lib/rate-limit";
 
+import { DEMO_READ_ONLY_HEADER, REQUEST_METHOD_HEADER } from "@/lib/auth/demo";
+
 const COOKIE_NAME = "battend_session";
 
 function getSecret(): Uint8Array {
@@ -52,7 +54,7 @@ const PUBLIC_PREFIXES = [
   "/robots.txt",
 ];
 
-type ProxySession = { kind: string; role: string; tenantId?: string };
+type ProxySession = { kind: string; role: string; tenantId?: string; demo: boolean };
 
 async function verifyToken(token: string): Promise<ProxySession | null> {
   try {
@@ -61,6 +63,7 @@ async function verifyToken(token: string): Promise<ProxySession | null> {
       kind: typeof payload.kind === "string" ? payload.kind : "platform",
       role: typeof payload.role === "string" ? payload.role : "",
       tenantId: typeof payload.tenantId === "string" ? payload.tenantId : undefined,
+      demo: payload.demo === true,
     };
   } catch {
     return null;
@@ -89,6 +92,13 @@ function withRateHeaders(response: NextResponse, remaining: number) {
   return response;
 }
 
+/** Carry on, telling the app the real request method (see REQUEST_METHOD_HEADER). */
+function pass(req: NextRequest) {
+  const headers = new Headers(req.headers);
+  headers.set(REQUEST_METHOD_HEADER, req.method);
+  return NextResponse.next({ request: { headers } });
+}
+
 function apiUnauthorized(status: 401 | 403, remaining: number) {
   return withRateHeaders(
     NextResponse.json({ error: status === 401 ? "UNAUTHORIZED" : "FORBIDDEN" }, { status }),
@@ -112,12 +122,17 @@ export async function proxy(req: NextRequest) {
   }
 
   if (PUBLIC_ROUTES.has(pathname) || PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
-    return withRateHeaders(NextResponse.next(), rl.remaining);
+    return withRateHeaders(pass(req), rl.remaining);
   }
 
   const token = req.cookies.get(COOKIE_NAME)?.value;
   const session = token ? await verifyToken(token) : null;
   const isApi = pathname.startsWith("/api/");
+  if (session?.demo && req.method !== "GET" && req.method !== "HEAD") {
+    const refused = NextResponse.json({ error: "DEMO_READ_ONLY" }, { status: 403 });
+    refused.headers.set(DEMO_READ_ONLY_HEADER, "1");
+    return withRateHeaders(refused, rl.remaining);
+  }
 
   if (!session) {
     if (isApi) return apiUnauthorized(401, rl.remaining);
@@ -135,11 +150,11 @@ export async function proxy(req: NextRequest) {
       home.search = "";
       return NextResponse.redirect(home);
     }
-    return withRateHeaders(NextResponse.next(), rl.remaining);
+    return withRateHeaders(pass(req), rl.remaining);
   }
 
   if (pathname === "/change-password") {
-    return withRateHeaders(NextResponse.next(), rl.remaining);
+    return withRateHeaders(pass(req), rl.remaining);
   }
 
   if (session.kind !== "tenant" || !session.tenantId) {
@@ -150,7 +165,7 @@ export async function proxy(req: NextRequest) {
     return NextResponse.redirect(home);
   }
 
-  return withRateHeaders(NextResponse.next(), rl.remaining);
+  return withRateHeaders(pass(req), rl.remaining);
 }
 
 export const config = {

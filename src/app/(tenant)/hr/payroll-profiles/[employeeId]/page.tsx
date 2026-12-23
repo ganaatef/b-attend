@@ -6,7 +6,7 @@ import { getSession } from "@/lib/auth/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
-import { getRolePermissions, type HrPermission } from "@/lib/hr/permissions";
+import { hasHrPermission } from "@/lib/hr/permissions";
 import { deactivatePayrollProfileAction } from "../../actions";
 import { Wallet } from "lucide-react";
 import { formatNumber } from "@/lib/utils";
@@ -19,10 +19,6 @@ import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
 
-function hasPerm(role: string, perm: HrPermission): boolean {
-  return getRolePermissions(role).includes(perm);
-}
-
 export default async function PayrollProfileDetailPage({
   params,
 }: {
@@ -32,8 +28,7 @@ export default async function PayrollProfileDetailPage({
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const locale = await getLocaleCode();
-  if (session.role === "BRANCH_MANAGER" || session.role === "EMPLOYEE") return <NoAccess />;
-  if (!hasPerm(session.role, "VIEW_PAYROLL")) return <NoAccess />;
+  if (!(await hasHrPermission("VIEW_PAYROLL"))) return <NoAccess />;
   const tid = session.tenantId;
 
   const featureCheck = await canUseHrFeature(tid, "hr_payroll");
@@ -54,7 +49,7 @@ export default async function PayrollProfileDetailPage({
   });
   if (!profile) notFound();
 
-  const canManage = hasPerm(session.role, "MANAGE_PAYROLL");
+  const canManage = (await hasHrPermission("MANAGE_PAYROLL"));
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">

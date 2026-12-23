@@ -933,7 +933,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get passwordsDoNotMatch => 'كلمتين المرور مش متطابقين.';
 
   @override
-  String get passwordRuleHint => '6 حروف على الأقل وفيها حرف ورقم.';
+  String passwordRuleHint(int min) {
+    return '$min حروف على الأقل وفيها حرف ورقم.';
+  }
 
   @override
   String get passwordChanged => 'تم تغيير كلمة المرور.';
@@ -3282,4 +3284,8 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get comma => '، ';
+
+  @override
+  String get errNoAppAccess =>
+      'الحساب ده مش مربوط بموظف ومش بيدير فريق. اطلب من الموارد البشرية تربطه بملف موظف.';
 }

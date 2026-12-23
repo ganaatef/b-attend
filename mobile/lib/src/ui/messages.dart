@@ -50,6 +50,8 @@ String apiErrorMessage(AppLocalizations l, ApiException error) {
       return l.errorOfflineTimeInvalid;
     case 'INVALID_CREDENTIALS':
       return l.errInvalidCredentials;
+    case 'NO_APP_ACCESS':
+      return l.errNoAppAccess;
     case 'WORKSPACE_REQUIRED':
       return l.errWorkspaceRequired;
     case 'PHONE_UNAVAILABLE':

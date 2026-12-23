@@ -22,9 +22,10 @@ import { decideSalaryAdvance } from "@/lib/hr/salary-advances";
 import { defaultDeductMonth } from "@/lib/hr/salary-advance-rules";
 import { tenantToday, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
+import { hasTeamScope, loadTaskScopes } from "@/lib/tasks/access";
 import type { MobileEmployeeContext } from "@/lib/auth/mobile";
 
-export type ManagerActor = { companyId: string; userId: string; role: string; email: string; employeeId: string };
+export type ManagerActor = { companyId: string; userId: string; role: string; email: string; /** Empty for a login with no employee record. */ employeeId: string };
 
 export async function managerActor(context: MobileEmployeeContext): Promise<ManagerActor | null> {
   const user = await db.user.findFirst({ where: { id: context.user.id, companyId: context.employee.companyId }, select: { role: true } });
@@ -57,6 +58,28 @@ export async function managerScopes(actor: ManagerActor): Promise<ManagerScopes>
 /** Team scope only: a SELF scope does not make anyone a manager. */
 export function hasTeam(scope: PermissionAccessScopes) {
   return scope.tenant || scope.branchIds.length > 0 || scope.departmentIds.length > 0 || (scope.divisionIds?.length ?? 0) > 0;
+}
+
+/** Which manager screens this login has. All false: not a manager. */
+export async function managerAreas(actor: ManagerActor) {
+  const scopes = await managerScopes(actor);
+  const attendance = await getPermissionAccessScopes({ companyId: actor.companyId, userId: actor.userId, legacyRole: actor.role, permission: "attendance.team.view" });
+  const can = {
+    overtime: hasTeam(scopes.overtime),
+    leave: hasTeam(scopes.leave),
+    advances: hasTeam(scopes.advances),
+    swaps: hasTeam(scopes.swaps),
+    employees: hasTeam(scopes.employees),
+    tasks: false,
+    // The team tab: today's attendance, the week's shifts, penalties.
+    today: hasTeam(attendance),
+    schedule: hasTeam(scopes.swaps),
+    penalties: hasTeam(scopes.overtime),
+  };
+  // Tasks: anyone who may assign/review tasks (branch, department or directorate managers, HR, owner).
+  const taskScopes = await loadTaskScopes(actor);
+  can.tasks = hasTeamScope(taskScopes.manage);
+  return { can, scopes, taskScopes };
 }
 
 export function inScope(scope: PermissionAccessScopes, employee: { branchId: string | null; departmentId: string | null; divisionId?: string | null }) {

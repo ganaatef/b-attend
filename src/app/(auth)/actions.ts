@@ -33,6 +33,9 @@ import {
   type AuthNoticeCode,
 } from "@/lib/auth/auth-errors";
 import { sendTransactionalEmail } from "@/lib/email/transactional";
+import { alreadyRegisteredEmail, passwordResetEmail, trialReadyEmail } from "@/lib/email/templates";
+import { selfSignupOpen } from "@/lib/onboarding/self-signup";
+import { provisionCompanyFromLead } from "@/lib/onboarding/provision-company";
 
 // ─────────────────────────────────────────────
 // LOGOUT
@@ -82,7 +85,8 @@ const SignupRequestSchema = z.object({
 
 export type SignupRequestState =
   | { ok: false; fieldErrors?: Partial<Record<SignupRequestField, SignupRequestErrorCode>>; formError?: "generic" }
-  | { ok: true };
+  /** checkEmail: the account is ready and its link was emailed. */
+  | { ok: true; checkEmail?: boolean };
 
 const SIGNUP_ERROR_CODES = new Set<string>(["required", "invalidEmail", "invalidPhone", "invalidNumber", "tooLong"]);
 
@@ -114,6 +118,7 @@ export async function signupRequestAction(_prev: SignupRequestState, formData: F
   const d = parsed.data;
   const email = d.email.toLowerCase();
 
+  let leadId: string;
   try {
     const lead = await db.lead.create({
       data: {
@@ -130,6 +135,8 @@ export async function signupRequestAction(_prev: SignupRequestState, formData: F
       },
     });
 
+    leadId = lead.id;
+
     await logPlatformEvent({
       actorEmail: email,
       action: "LEAD_CREATED",
@@ -140,6 +147,24 @@ export async function signupRequestAction(_prev: SignupRequestState, formData: F
   } catch (error) {
     console.error("[signup] could not save the request", error);
     return { ok: false, formError: "generic" };
+  }
+
+  if (await selfSignupOpen()) {
+    // Same answer whether the address is new or not; the email says which.
+    const appUrl = (process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "");
+    const issuer = await db.platformUser.findFirst({ where: { role: "SUPER_ADMIN", status: "ACTIVE", deletedAt: null }, orderBy: { createdAt: "asc" }, select: { id: true } });
+    if (issuer) {
+      const result = await provisionCompanyFromLead({
+        leadId, companyName: d.companyName, ownerName: d.contactName, ownerEmail: email, ownerPhone: d.phone,
+        businessType: "OTHER", city: d.city || null, employeesCount: d.employeesCount ?? 0, branchesCount: d.branchesCount ?? 0,
+        billing: { mode: "TRIAL" }, actor: { id: issuer.id, email: "self-signup" },
+      });
+      const message = result.ok
+        ? trialReadyEmail({ to: email, name: d.contactName, company: d.companyName, url: result.invitationUrl, trialDays: result.trialDays ?? 14, appUrl })
+        : result.code === "EMAIL_IN_USE" ? alreadyRegisteredEmail({ to: email, appUrl }) : null;
+      if (message && (await sendTransactionalEmail(message)).sent) return { ok: true, checkEmail: true };
+      console.error("[signup] self-service signup fell back to a request", result.ok ? "email not sent" : result.code);
+    }
   }
 
   // Nothing internal (no ID, no status) goes back to the public page.
@@ -298,12 +323,7 @@ const RESET_LINK_SENT = { ok: true as const, message: AUTH_NOTICE_MESSAGES_EN.RE
  * printed so a developer without email can still test the flow.
  */
 async function deliverResetLink(email: string, url: string, kind: "platform" | "tenant") {
-  const delivery = await sendTransactionalEmail({
-    to: email,
-    subject: "Reset your B-Attend password",
-    text: `A password reset was requested for your B-Attend account.\nSet a new password using this link (it expires soon):\n${url}\n\nIf you did not request this, ignore this message.`,
-    html: `<p>A password reset was requested for your <strong>B-Attend</strong> account.</p><p><a href="${url}">Set a new password</a></p><p>If you did not request this, ignore this message.</p>`,
-  });
+  const delivery = await sendTransactionalEmail(passwordResetEmail({ to: email, url }));
   if (process.env.NODE_ENV !== "production") {
     console.log(`[DEV] ${kind} password reset URL: ${url}`);
   } else {

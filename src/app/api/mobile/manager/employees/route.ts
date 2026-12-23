@@ -4,11 +4,11 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
-import { requireMobileEmployee } from "@/lib/auth/mobile";
+import { requireMobileStaff } from "@/lib/auth/mobile";
 import { hasTeam, managerActor, managerScopes, scopeWhere } from "@/lib/mobile/manager";
 
 export async function GET(request: NextRequest) {
-  const context = await requireMobileEmployee(request);
+  const context = await requireMobileStaff(request);
   if (!context) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   const actor = await managerActor(context);
   if (!actor) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });

@@ -30,6 +30,8 @@ function cleanup() {
 }
 
 export function categoryForRateLimitPath(path: string): "auth" | "kiosk" | "api" | "general" {
+  // Signing out is not a guess at a password; it must not run out of tries.
+  if (path === "/api/auth/logout") return "api";
   if (
     path === "/login" ||
     path === "/signup" ||

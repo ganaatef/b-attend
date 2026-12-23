@@ -160,6 +160,7 @@ export const PERMISSION_GROUPS: ReadonlyArray<{
 export const SYSTEM_ROLE_CODES = {
   OWNER: "OWNER",
   HR_ADMIN: "HR_ADMIN",
+  ACCOUNTANT: "ACCOUNTANT",
   BRANCH_MANAGER: "BRANCH_MANAGER",
   EMPLOYEE: "EMPLOYEE",
 } as const;
@@ -171,6 +172,31 @@ const ALL = [...PERMISSIONS] as PermissionKey[];
 export const SYSTEM_ROLE_PERMISSIONS: Record<SystemRoleCode, readonly PermissionKey[]> = {
   OWNER: ALL,
   HR_ADMIN: PERMISSIONS.filter((permission) => !["billing.manage", "users.roles.manage"].includes(permission)),
+  // Payroll and its inputs, nothing else: no contracts, documents, warnings,
+  // users or company settings. Plus their own self-service as staff.
+  ACCOUNTANT: [
+    "company.view",
+    "employees.view",
+    "branches.view",
+    "departments.view",
+    "attendance.team.view",
+    "attendance.export",
+    "payroll.view",
+    "payroll.manage",
+    "payroll.export",
+    "reports.view",
+    "reports.export",
+    "attendance.self.view",
+    "attendance.self.clock",
+    "attendance.self.request",
+    "schedules.self.view",
+    "leave.self.view",
+    "leave.self.request",
+    "documents.self.view",
+    "training.self.view",
+    "assets.self.view",
+    "support.use",
+  ],
   BRANCH_MANAGER: [
     "company.view",
     "employees.view",

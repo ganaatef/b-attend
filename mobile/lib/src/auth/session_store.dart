@@ -10,6 +10,7 @@ class StoredSession {
     required this.workspace,
     required this.employeeName,
     this.employeeArabicName,
+    this.managerOnly = false,
   });
 
   factory StoredSession.fromJson(Map<String, dynamic> json) => StoredSession(
@@ -18,6 +19,7 @@ class StoredSession {
     workspace: json['workspace'] as String? ?? '',
     employeeName: json['employeeName'] as String? ?? '',
     employeeArabicName: json['employeeArabicName'] as String?,
+    managerOnly: json['managerOnly'] == true,
   );
 
   final String token;
@@ -25,6 +27,9 @@ class StoredSession {
   final String workspace;
   final String employeeName;
   final String? employeeArabicName;
+
+  /// No employee record: the app shows the team screens only.
+  final bool managerOnly;
 
   bool isExpired(DateTime now) => !now.isBefore(expiresAt);
 
@@ -34,6 +39,7 @@ class StoredSession {
     'workspace': workspace,
     'employeeName': employeeName,
     'employeeArabicName': employeeArabicName,
+    'managerOnly': managerOnly,
   };
 }
 

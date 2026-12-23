@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { StatCard, StatGrid } from "@/components/app/StatCard";
 import { db } from "@/lib/db";
 import { ensureSystemRoles, getEffectivePermissions, evaluatePermission } from "@/lib/auth/authorization";
+import { SYSTEM_ROLE_CODES } from "@/lib/auth/permission-catalog";
 import { MobilePhoneAccessCard } from "./MobilePhoneAccessCard";
 import { isMobilePasswordPilotEnabled } from "@/lib/auth/mobile-password-pilot";
 import { isMobilePhoneLoginEnabled } from "@/lib/auth/mobile-sms-provider";
@@ -44,7 +45,7 @@ export default async function AccessPage() {
   const now = new Date();
   const companyName = (await db.tenant.findUnique({ where: { id: companyId }, select: { name: true } }))?.name ?? "";
   const systemRoleCount = await db.tenantRole.count({ where: { companyId, isSystem: true, deletedAt: null } });
-  if (systemRoleCount < 4) await ensureSystemRoles(companyId);
+  if (systemRoleCount < Object.keys(SYSTEM_ROLE_CODES).length) await ensureSystemRoles(companyId);
 
   const [roles, users, invitations, employeeRecords, branches, departments, effectivePermissions] = await Promise.all([
     db.tenantRole.findMany({

@@ -48,7 +48,6 @@ function LockedCard({ title, message }: { title: string; message: string }) {
 export default async function SalaryAdvancesPage() {
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
-  if (session.role === "EMPLOYEE") return <NoAccess />;
   const tid = session.tenantId;
   const t = await getTranslations("hrAdvances");
   const locale = await getLocale();

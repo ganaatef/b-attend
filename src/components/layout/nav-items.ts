@@ -1,6 +1,7 @@
 /**
  * Navigation items shared by the desktop sidebar and the phone menu.
  */
+import { FileUp } from "lucide-react";
 import {
   Network,
   ListChecks,
@@ -141,11 +142,12 @@ export const tenantManagementNavKeys: NavItem[] = [
   { href: "/hr/onboarding", labelKey: "onboarding", icon: UserPlus, permission: "employees.create", group: "hr" },
   { href: "/hr/offboarding", labelKey: "offboarding", icon: UserMinus, permission: "employees.deactivate", group: "hr" },
   { href: "/hr/advances", labelKey: "salaryAdvances", icon: HandCoins, permission: "payroll.view", group: "hr" },
+  { href: "/hr/import", labelKey: "dataImport", icon: FileUp, permission: "attendance.manage", group: "hr" },
   { href: "/hr/payroll-profiles", labelKey: "payrollProfiles", icon: Wallet, permission: "payroll.view", group: "payroll" },
   { href: "/hr/payroll-runs", labelKey: "payrollRuns", icon: CreditCard, permission: "payroll.view", group: "payroll" },
-  { href: "/settings/payroll-statutory", labelKey: "payrollStatutory", icon: Landmark, permission: "payroll.manage", group: "payroll", hiddenForRoles: ["EMPLOYEE", "BRANCH_MANAGER"] },
+  { href: "/settings/payroll-statutory", labelKey: "payrollStatutory", icon: Landmark, permission: "payroll.manage", group: "payroll" },
   { href: "/reports", labelKey: "reports", icon: FileBarChart, permission: "reports.view", group: "insights" },
-  { href: "/hr/reports", labelKey: "hrReports", icon: FileBarChart, permission: "reports.view", group: "insights" },
+  { href: "/hr/reports", labelKey: "hrReports", icon: FileBarChart, permission: "hr.export", group: "insights" },
   { href: "/daily-briefing", labelKey: "dailyBriefing", icon: Sunrise, permission: "reports.view", group: "insights" },
   { href: "/team-coach", labelKey: "teamCoachAI", icon: Brain, permission: "ai.use", group: "insights" },
   { href: "/coach-library", labelKey: "coachLibrary", icon: BookOpen, permission: "ai.use", group: "insights" },

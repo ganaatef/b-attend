@@ -218,7 +218,8 @@
     "divisions": "Directorates",
     "penalties": "Penalties",
     "investigations": "Investigations",
-    "overtimeLog": "Overtime log"
+    "overtimeLog": "Overtime log",
+    "dataImport": "Import data"
   },
   "navGroups": {
     "company": "Company",
@@ -340,7 +341,10 @@
       "RESET_LINK_SENT": "If an account exists with this email, a reset link has been sent.",
       "PASSWORD_RESET_DONE": "Password reset successful. You can now sign in.",
       "INVITE_ACCEPTED": "Your B-Attend account is ready. You can sign in now."
-    }
+    },
+    "startTrial": "Start a free trial",
+    "openDemo": "Open the demo",
+    "openDemoHint": "A sample restaurant group, no sign-up."
   },
   "landing": {
     "heroTitle": "Stop losing money to uncontrolled attendance",
@@ -1158,7 +1162,8 @@
     "outsideWorkAreaTitle": "You're outside the work area",
     "outsideWorkAreaBody": "If you're working off-site today, request a mission. Once your manager approves it, clocking in from there is accepted.",
     "requestMission": "Request a mission",
-    "continue": "Continue"
+    "continue": "Continue",
+    "offline": "No connection, so nothing was recorded. Use the staff app: it saves the clock-in and sends it when you are back online."
   },
   "today": {
     "title": "My Day",
@@ -1303,7 +1308,6 @@
     "arabic": "Arabic",
     "geofenceRadius": "Default Geofence Radius",
     "graceMinutes": "Default Grace Minutes",
-    "overtimeThreshold": "Overtime Threshold (minutes)",
     "enableMobileClock": "Enable Mobile Clock",
     "enableKioskClock": "Enable Kiosk Clock",
     "requireApprovalOutsideGeofence": "Require Approval Outside Geofence",
@@ -1335,7 +1339,11 @@
     "workRulesLink": "Work rules and holidays",
     "workRulesLinkDesc": "Official holidays, rest-day attendance, overtime and holiday-work pay.",
     "showPayslipsToEmployees": "Employees see their payslip in the app (after payroll approval)",
-    "comingSoon": "coming soon"
+    "comingSoon": "coming soon",
+    "overtimeAfterHours": "Overtime starts after (hours)",
+    "overtimeAfterHoursHint": "Used when neither the employee nor the shift policy sets it.",
+    "maxShiftHours": "Longest shift allowed (hours)",
+    "maxShiftHoursHint": "Caps an open clock-in with no schedule, daily working hours, and forgotten clock-outs."
   },
   "billing": {
     "title": "Billing",
@@ -2016,7 +2024,11 @@
     "stepDone": "Done",
     "languageArabic": "Arabic",
     "languageEnglish": "English",
-    "weekendDaysLabel": "Weekly days off"
+    "weekendDaysLabel": "Weekly days off",
+    "branchSaved": "Branch added.",
+    "departmentsSaved": "Departments added.",
+    "policySaved": "Shift policy added.",
+    "stepsDone": "{done} of {total} steps done"
   },
   "hr": {
     "dashboard": "HR Dashboard",
@@ -2706,7 +2718,7 @@
     "december": "December",
     "newPayrollRun": "New Payroll Run",
     "runDetails": "Run Details",
-    "linesInfo": "Lines will be generated from AttendanceDay data. Employees without active payroll profiles will appear in warnings.",
+    "linesInfo": "The run is calculated from attendance. Every employee needs a payroll profile first, or the run is not created.",
     "taxNoteShort": "If statutory calculations are enabled, use accountant-verified rules and review all payroll amounts before payment.",
     "optionalNotes": "Optional notes about this payroll run",
     "creating": "Creating...",
@@ -2727,7 +2739,10 @@
     "printPayslip": "Payslip PDF",
     "periodRange": "{from} to {to}",
     "unsureStartTitle": "{count, plural, one {# employee needs} other {# employees need}} a confirmed start date",
-    "unsureStartHint": "They were added during this period without a start date, so they are paid in full. Enter the real date in each file, then recalculate the run."
+    "unsureStartHint": "They were added during this period without a start date, so they are paid in full. Enter the real date in each file, then recalculate the run.",
+    "missingProfilesTitle": "{count, plural, =1{1 employee has no payroll profile} other{{count} employees have no payroll profile}}",
+    "missingProfilesBody": "The run was not created, because they would be paid zero. Add a profile for each, then try again.",
+    "missingProfilesAdd": "Add profile"
   },
   "hrAdvances": {
     "title": "Salary Advances",
@@ -3139,7 +3154,8 @@
     "openCompanyNamed": "Open {name}",
     "historyTitle": "History",
     "noHistory": "No changes recorded yet.",
-    "sizeLine": "{employees, plural, one {# employee} other {# employees}} · {branches, plural, one {# branch} other {# branches}}"
+    "sizeLine": "{employees, plural, one {# employee} other {# employees}} · {branches, plural, one {# branch} other {# branches}}",
+    "inviteEmailed": "The invitation was emailed to the owner. Here is the link too."
   },
   "adminPlans": {
     "title": "Plans",
@@ -3296,7 +3312,19 @@
     "paymobPlaceholder": "Paymob (placeholder)",
     "fawryPlaceholder": "Fawry (placeholder)",
     "paymentInstructions": "Transfer payment details",
-    "paymentInstructionsHint": "Shown to customers on the billing page: bank name, account or IBAN, InstaPay address…"
+    "paymentInstructionsHint": "Shown to customers on the billing page: bank name, account or IBAN, InstaPay address…",
+    "demoCompany": "Demo company",
+    "demoCompanyNone": "No demo button",
+    "demoCompanyHint": "Anyone can look at this company from the sign-in page without a password, and change nothing. Choose one with made-up data only.",
+    "selfSignup": "Companies start their own trial",
+    "selfSignupHint": "Instead of a request form, a company signs up and gets its link by email. The trial length is set above.",
+    "selfSignupNeedsEmail": "It stays off until email delivery is set up.",
+    "email": "Email delivery",
+    "emailOff": "Email is off. Set EMAIL_PROVIDER, EMAIL_FROM and the service key in the hosting settings.",
+    "emailTestTo": "Send a test to",
+    "emailTestSend": "Send",
+    "emailTestSent": "Sent. Check that it arrived.",
+    "emailTestFailed": "Not sent:"
   },
   "adminAudit": {
     "title": "Audit Log",
@@ -3490,7 +3518,12 @@
       "invalidNumber": "Enter a whole number.",
       "tooLong": "This is too long.",
       "generic": "We could not send your request. Please try again."
-    }
+    },
+    "trialTitle": "Start your free trial",
+    "trialSubtitle": "Free for {days} days, no card. Enter your company and we will email your sign-in link.",
+    "trialSubmit": "Start the trial",
+    "trialSuccessTitle": "Check your email",
+    "trialSuccessDesc": "We sent a link to set your password and open your company. If you cannot find it, look in spam."
   },
   "contact": {
     "title": "Talk to us",
@@ -4215,7 +4248,8 @@
     "insurableWage": "Insurable wage (EGP)",
     "insurableWageHint": "Empty means the base salary",
     "exempt": "Exempt from insurance and tax",
-    "companySettingsLink": "Company insurance and tax settings"
+    "companySettingsLink": "Company insurance and tax settings",
+    "needsAccountant": "Insurance and tax are on with the law’s figures, not confirmed yet. Review them with your accountant, then confirm. Every run says “needs the accountant” until you do."
   },
   "print": {
     "download": "Download PDF / Print",
@@ -4808,5 +4842,74 @@
     "msg_OUTCOME_NOTES_REQUIRED": "Write the reasons.",
     "msg_FILE_INVALID": "Attach a photo or PDF up to 4 MB.",
     "msg_PENALTY_FAILED": "The penalty was not recorded. Check the chosen violation."
+  },
+  "demoMode": {
+    "banner": "This is a demo: look at everything, changes are off.",
+    "cta": "Start with your company",
+    "readOnly": "This is a demo, so changes are not saved."
+  },
+  "dataImport": {
+    "title": "Import data",
+    "description": "Bring past attendance and balances from your sheets or fingerprint device.",
+    "tab_attendance": "Attendance",
+    "tab_leave": "Leave balances",
+    "tab_advances": "Past advances",
+    "hint_attendance": "Upload the fingerprint device’s file as it is (ZKTeco: attlog.dat, Excel or CSV), or fill the template. The code on the device must match the employee code here.",
+    "hint_leave": "Download the template with every employee, type the days each has left today, and upload it.",
+    "hint_advances": "Download the template and type what each employee still owes and the instalments. Each month’s payroll deducts them.",
+    "template": "Download the template",
+    "choose": "Choose the file",
+    "check": "Check the file",
+    "checking": "Checking…",
+    "saving": "Saving… this can take a minute",
+    "saveAttendance": "Save {count, plural, one {# punch} other {# punches}}",
+    "saveRows": "Save {count, plural, one {# row} other {# rows}}",
+    "summary": "{shifts, plural, one {# shift} other {# shifts}} for {people, plural, one {# employee} other {# employees}}",
+    "nothingNew": "Everything in the file is already recorded, or no row can be saved.",
+    "missingOutNote": "Days with a clock-in and no clock-out will show in attendance for you to complete.",
+    "skippedTitle": "Will not be saved",
+    "skip_BAD_DATE": "Unreadable date",
+    "skip_BAD_TIME": "Unreadable time",
+    "skip_FUTURE": "In the future",
+    "skip_NO_EMPLOYEE": "Code not on the staff list",
+    "skip_ALREADY_RECORDED": "Day already recorded by the app or a manager",
+    "skip_PERIOD_CLOSED": "Month with approved payroll",
+    "skipLine": "{reason}: {count}",
+    "colCode": "Code",
+    "colName": "Name",
+    "colShifts": "Shifts",
+    "colMissing": "No clock-out",
+    "colPeriod": "Period",
+    "colRow": "Row",
+    "colType": "Leave type",
+    "colNow": "Balance now",
+    "colNew": "New balance",
+    "colAmount": "Amount",
+    "colInstalments": "Instalments",
+    "colFrom": "First month",
+    "colProblem": "Problem",
+    "err_NO_EMPLOYEE": "Code not on the staff list",
+    "err_TYPE_NOT_FOUND": "Leave type not found or has no balance",
+    "err_DAYS_INVALID": "Type whole days, 0 to 365",
+    "err_AMOUNT_INVALID": "Type a whole EGP amount",
+    "err_INSTALMENTS_INVALID": "Instalments are 1 to 36",
+    "err_MONTH_INVALID": "Type the month as 2027-01",
+    "err_DUPLICATE": "Repeated in the file",
+    "err_ALREADY_IMPORTED": "Past advance already imported",
+    "fixRows": "{count, plural, one {# row needs} other {# rows need}} fixing. Correct the file and upload it again; nothing was saved.",
+    "file_FILE_MISSING": "Choose a file first.",
+    "file_FILE_UNREADABLE": "The file cannot be read. Use Excel (xlsx), CSV or the device’s log.",
+    "file_FILE_TOO_LARGE": "The file is over 4 MB. Split it by month.",
+    "file_FILE_OLD_EXCEL": "This is an old Excel file (xls). Save it as xlsx and upload again.",
+    "file_NO_ROWS": "The file is empty.",
+    "file_TOO_MANY_ROWS": "Too many rows. Split the file by month.",
+    "file_TOO_MANY_SHIFTS": "More than 3000 shifts. Split the file by month.",
+    "file_HEADERS_NOT_FOUND": "No employee code or time column found. Use the template, or the device’s file unedited.",
+    "file_UNAUTHORIZED": "You may not do this import.",
+    "file_FAILED": "Saving failed. Upload the file again; what was recorded will not repeat.",
+    "done_attendance": "{count, plural, one {# punch} other {# punches}} saved and their days calculated.",
+    "done_leave": "{count} leave balances updated.",
+    "done_advances": "Advances of {count} employees recorded.",
+    "again": "Import another file"
   }
 }

@@ -28,6 +28,8 @@ export { canPairClockOut, hasCurrentOpenClockIn, punchTarget } from "./clock-rul
 export type ScheduleWithPolicy = Schedule & { shiftPolicy: ShiftPolicy | null };
 
 export interface ClockContext {
+  /** The company's longest shift, in minutes. */
+  maxShiftMinutes: number;
   timeZone: string;
   now: Date;
   /** Tenant "today" as a day key. */
@@ -60,7 +62,8 @@ export async function resolveClockContext(params: {
   const todayKey = dayKeyFromYmd(todayYmd);
   const lookback = new Date(now.getTime() - SHIFT_WINDOW.OPEN_CLOCK_IN_LOOKBACK_MINUTES * 60_000);
 
-  const [schedules, lastPunch] = await Promise.all([
+  const [settings, schedules, lastPunch] = await Promise.all([
+    db.companySettings.findUnique({ where: { companyId }, select: { maxShiftMinutes: true } }),
     db.schedule.findMany({
       where: {
         companyId,
@@ -75,6 +78,7 @@ export async function resolveClockContext(params: {
     }),
   ]);
 
+  const maxShiftMinutes = settings?.maxShiftMinutes ?? SHIFT_WINDOW.UNSCHEDULED_MAX_SHIFT_MINUTES;
   const todaySchedule = schedules.find((s) => normalizeDayKey(s.date).getTime() === todayKey.getTime()) ?? null;
   const currentSchedule = pickScheduleForInstant(schedules, now);
 
@@ -84,7 +88,7 @@ export async function resolveClockContext(params: {
       ?? await db.schedule.findFirst({ where: { id: lastPunch.scheduleId, companyId }, include: { shiftPolicy: true } });
   }
 
-  const onTheClock = hasCurrentOpenClockIn({ lastPunch, lastPunchSchedule, now });
+  const onTheClock = hasCurrentOpenClockIn({ lastPunch, lastPunchSchedule, now, maxShiftMinutes });
 
   return {
     timeZone,
@@ -95,8 +99,9 @@ export async function resolveClockContext(params: {
     lastPunch,
     lastPunchSchedule,
     onTheClock,
+    maxShiftMinutes,
     forType(type) {
-      return punchTarget({ type, now, timeZone, todayKey, todaySchedule, currentSchedule, lastPunch, lastPunchSchedule });
+      return punchTarget({ type, now, timeZone, todayKey, todaySchedule, currentSchedule, lastPunch, lastPunchSchedule, maxShiftMinutes });
     },
   };
 }

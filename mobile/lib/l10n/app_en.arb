@@ -482,7 +482,7 @@
   "newPasswordLabel": "New password",
   "confirmNewPassword": "Confirm new password",
   "passwordsDoNotMatch": "The two passwords do not match.",
-  "passwordRuleHint": "At least 6 characters with a letter and a number.",
+  "passwordRuleHint": "At least {min} characters with a letter and a number.",
   "passwordChanged": "Password changed.",
   "save": "Save",
   "language": "Language",
@@ -1799,5 +1799,13 @@
   "comma": ", ",
   "@comma": {
     "description": "Between the parts of one line, e.g. date and time."
+  },
+  "errNoAppAccess": "This login has no employee record and no team. Ask HR to link it to an employee.",
+  "@passwordRuleHint": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -20,9 +20,6 @@ export type ForgotClockOutError =
   | "TOO_LONG"
   | "ALREADY_REQUESTED";
 
-/** Longest shift a forgotten clock-out may claim. */
-const MAX_CLAIMED_MINUTES = 16 * 60;
-
 /** The latest day (last 7 days) with a clock-in and no clock-out, if any. */
 export async function findDayMissingClockOut(companyId: string, employeeId: string) {
   const since = new Date(Date.now() - 7 * 86_400_000);
@@ -62,7 +59,9 @@ export async function submitForgotClockOut(input: {
   const at = manualPunchInstant({ type: "CLOCK_OUT", ymd: input.ymd, hm: input.hm, timeZone, reference: day.actualClockIn });
   if (at <= day.actualClockIn) return { ok: false, code: "TIME_BEFORE_CLOCK_IN" };
   if (at > now) return { ok: false, code: "TIME_IN_FUTURE" };
-  if (at.getTime() - day.actualClockIn.getTime() > MAX_CLAIMED_MINUTES * 60_000) return { ok: false, code: "TOO_LONG" };
+  // A forgotten clock-out may claim the company's longest shift at most.
+  const settings = await db.companySettings.findUnique({ where: { companyId: input.companyId }, select: { maxShiftMinutes: true } });
+  if (at.getTime() - day.actualClockIn.getTime() > (settings?.maxShiftMinutes ?? 16 * 60) * 60_000) return { ok: false, code: "TOO_LONG" };
   const existing = await db.approvalRequest.findFirst({
     where: { companyId: input.companyId, employeeId: input.employee.id, date: dayKey, type: { in: ["MANUAL_CLOCK_OUT", "MISSING_CLOCK_OUT"] }, status: "PENDING" },
     select: { id: true },

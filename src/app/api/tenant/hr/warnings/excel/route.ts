@@ -1,49 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getSession } from "@/lib/auth/session";
+import { exportAccess } from "@/lib/export-access";
 import { logTenantEvent } from "@/lib/auth/audit";
-import { canUseHrFeature } from "@/lib/hr/feature-gates";
-import { getRolePermissions, getManagedBranchIds, type HrPermission } from "@/lib/hr/permissions";
+import { getManagedBranchIds } from "@/lib/hr/permissions";
 import {
   createWorkbook, addReportHeaderSheet, addWorksheetFromRows,
   sendWorkbookResponse, excelFilename,
   type ExcelColumn, type ExcelRow,
 } from "@/lib/excel/exporter";
 
-function hasPerm(role: string, perm: HrPermission): boolean {
-  return getRolePermissions(role).includes(perm);
-}
-
 const NO_RECORDS: ExcelRow[] = [{ msg: "No records found." }];
 const EMPTY_COL: ExcelColumn[] = [{ key: "msg", label: "Info", width: 40 }];
 
 export async function GET(req: NextRequest) {
   try {
-    const session = await getSession();
-    if (!session || session.kind !== "tenant" || !session.tenantId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-    if (session.role === "EMPLOYEE") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
-    const tid = session.tenantId;
-
-  const featureCheck = await canUseHrFeature(tid, "hr_excel_export");
-  if (!featureCheck.allowed) {
-    const featureCheck2 = await canUseHrFeature(tid, "excel_export");
-    if (!featureCheck2.allowed) {
-      return NextResponse.json({ error: "Feature not available", reason: featureCheck2.reason ?? "Upgrade your plan." }, { status: 403 });
-    }
-  }
-
-  if (!hasPerm(session.role, "EXPORT_HR_EXCEL")) {
-    return NextResponse.json({ error: "Permission denied" }, { status: 403 });
-  }
-
-  const subscription = await db.subscription.findUnique({ where: { tenantId: tid } });
-  if (!subscription || subscription.status !== "ACTIVE") {
-    return NextResponse.json({ error: "Active subscription required" }, { status: 403 });
-  }
+  const access = await exportAccess(req, { anyOf: ["hr.export"], branchManagers: true, excelFeature: true });
+  if (!access.ok) return access.response;
+  const { session, can } = access;
+  const tid = session.tenantId;
 
   const tenant = await db.tenant.findUnique({ where: { id: tid }, select: { name: true } });
 
@@ -57,7 +31,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "No branches assigned" }, { status: 403 });
   }
 
-  const canViewSensitive = hasPerm(session.role, "VIEW_EMPLOYEE_SENSITIVE_DATA") && !isBranchManager;
+  const canViewSensitive = (await can("employees.sensitive.view")) && !isBranchManager;
 
   const where: any = { companyId: tid };
   if (branchId) {

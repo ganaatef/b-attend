@@ -2,8 +2,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getLocale } from "next-intl/server";
 import { db } from "@/lib/db";
-import { getSession } from "@/lib/auth/session";
-import { evaluatePermission } from "@/lib/auth/authorization";
+import { exportAccess, exportError } from "@/lib/export-access";
 import { logTenantEvent } from "@/lib/auth/audit";
 import { buildBankTransferFile } from "@/lib/hr/bank-transfer-file";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
@@ -11,14 +10,12 @@ import { getStatusLabel } from "@/lib/status-labels";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const session = await getSession();
-  if (!session || session.kind !== "tenant" || !session.tenantId) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
-  const companyId = session.tenantId;
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   // Bank accounts: only people who manage the whole company's payroll.
-  const allowed = await evaluatePermission({ companyId, userId: session.sub, legacyRole: session.role, permission: "payroll.manage" });
-  if (!allowed.allowed || session.role === "EMPLOYEE" || session.role === "BRANCH_MANAGER") return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
-
+  const access = await exportAccess(req, { anyOf: ["payroll.manage"] });
+  if (!access.ok) return access.response;
+  const { session } = access;
+  const companyId = session.tenantId;
   const { id } = await params;
   const run = await db.payrollRun.findFirst({
     where: { id, companyId },
@@ -32,8 +29,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       },
     },
   });
-  if (!run) return NextResponse.json({ error: "NOT_FOUND" }, { status: 404 });
-  if (run.status !== "APPROVED" && run.status !== "LOCKED") return NextResponse.json({ error: "RUN_NOT_APPROVED" }, { status: 409 });
+  if (!run) return exportError(req, "NOT_FOUND");
+  if (run.status !== "APPROVED" && run.status !== "LOCKED") return exportError(req, "RUN_NOT_APPROVED");
 
   const locale = (await getLocale()) === "en" ? "en" : "ar";
   const [tenant, timeZone] = await Promise.all([db.tenant.findUnique({ where: { id: companyId }, select: { name: true } }), getCompanyTimeZone(companyId)]);

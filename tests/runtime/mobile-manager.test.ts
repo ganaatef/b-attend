@@ -6,6 +6,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { PrismaClient } from "@prisma/client";
+import { GET as getProfile } from "@/app/api/mobile/profile/route";
+import { GET as getDashboard } from "@/app/api/mobile/dashboard/route";
 import { GET as getManager } from "@/app/api/mobile/manager/route";
 import { GET as getInbox, POST as postInbox } from "@/app/api/mobile/manager/inbox/route";
 import { GET as getEmployees } from "@/app/api/mobile/manager/employees/route";
@@ -148,13 +150,24 @@ describe("staff app manager screens", () => {
     expect(ids).not.toContain(req.bossOt);
   });
 
-  it("a branch manager login with no employee record, and HR/owner logins, still cannot use the app", async () => {
+  it("HR and owner logins with no employee record manage their team; a branch manager with no branch does not get in", async () => {
     const password = `QA-${suffix}-2`;
     for (const role of ["BRANCH_MANAGER", "HR_ADMIN", "COMPANY_OWNER"] as const) {
       const email = `${role.toLowerCase()}-${suffix}@mgr.test`;
       await db.user.create({ data: { companyId, name: role, email, passwordHash: await hashPassword(password), role, status: "ACTIVE" } });
       const res = await login(new NextRequest("http://localhost/api/mobile/auth/login", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "10.9.9.8" }, body: JSON.stringify({ email, password }) }));
-      expect(res.status, role).toBe(401);
+      if (role === "BRANCH_MANAGER") { expect(res.status).toBe(403); expect((await res.json()).error).toBe("NO_APP_ACCESS"); continue; }
+      expect(res.status, role).toBe(200);
+      const body = await res.json();
+      expect(body).toMatchObject({ managerOnly: true, employee: { id: null, name: role } });
+      token[role] = body.token;
+      expect((await (await call(role, getManager, "/api/mobile/manager")).json()).isManager).toBe(true);
+      const { items } = await (await call(role, getInbox, "/api/mobile/manager/inbox")).json();
+      expect(items.length).toBeGreaterThan(0);
+      // Their own profile works; clocking in and the "my" pages do not exist for them.
+      const profile = await (await call(role, getProfile, "/api/mobile/profile")).json();
+      expect(profile.profile).toMatchObject({ name: role, email });
+      expect((await call(role, getDashboard, "/api/mobile/dashboard")).status).toBe(401);
     }
   });
 });

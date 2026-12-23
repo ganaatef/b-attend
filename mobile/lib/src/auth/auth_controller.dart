@@ -100,6 +100,7 @@ class AuthController extends ChangeNotifier {
       workspace: result.workspace,
       employeeName: result.employeeName,
       employeeArabicName: result.employeeArabicName,
+      managerOnly: result.managerOnly,
     );
     await _store.write(session);
     _signOutReason = null;
@@ -116,6 +117,7 @@ class AuthController extends ChangeNotifier {
       workspace: current.workspace,
       employeeName: current.employeeName,
       employeeArabicName: current.employeeArabicName,
+      managerOnly: current.managerOnly,
     );
     await _store.write(session);
     _set(AuthStatus.signedIn, session);

@@ -20,7 +20,7 @@ function field(formData: FormData, name: string): string {
  * - weeklyDaysOffMode: "POLICY" (follow the shift policy) or "CUSTOM", with the
  *   picked days in weeklyDaysOff ("" = no fixed day off).
  */
-export function parseWorkPatternForm(formData: FormData): WorkPatternFormResult {
+export function parseWorkPatternForm(formData: FormData, maxMinutes: number = MAX_DAILY_WORK_MINUTES): WorkPatternFormResult {
   const hoursRaw = field(formData, "dailyWorkHours");
   const minutesRaw = field(formData, "dailyWorkExtraMinutes");
   let dailyWorkMinutes: number | null = null;
@@ -31,7 +31,7 @@ export function parseWorkPatternForm(formData: FormData): WorkPatternFormResult 
       return { ok: false, error: "INVALID_DAILY_HOURS" };
     }
     dailyWorkMinutes = hours * 60 + minutes;
-    if (dailyWorkMinutes < 30 || dailyWorkMinutes > MAX_DAILY_WORK_MINUTES) return { ok: false, error: "INVALID_DAILY_HOURS" };
+    if (dailyWorkMinutes < 30 || dailyWorkMinutes > maxMinutes) return { ok: false, error: "INVALID_DAILY_HOURS" };
   }
   const mode = field(formData, "weeklyDaysOffMode");
   const weeklyDaysOff = mode === "CUSTOM" ? serializeWeekendDays(field(formData, "weeklyDaysOff").split(",")) : null;

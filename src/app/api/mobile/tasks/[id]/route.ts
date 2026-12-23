@@ -6,13 +6,13 @@
  * Reviewing stays on the web.
  */
 import { NextResponse, type NextRequest } from "next/server";
-import { requireMobileEmployee } from "@/lib/auth/mobile";
+import { requireMobileStaff } from "@/lib/auth/mobile";
 import { commentOnTask, getTask, setChecklistItem, transitionTask } from "@/lib/tasks/service";
 
 const STATUS: Record<string, number> = { NOT_FOUND: 404, FORBIDDEN: 403, INVALID_TRANSITION: 409, CONFLICT: 409 };
 
 async function actorFor(request: NextRequest) {
-  const context = await requireMobileEmployee(request);
+  const context = await requireMobileStaff(request);
   if (!context) return null;
   return { companyId: context.user.companyId, userId: context.user.id, role: context.user.role, email: context.user.email };
 }

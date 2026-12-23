@@ -1,11 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
-import { requireMobileEmployee } from "@/lib/auth/mobile";
+import { requireMobileStaff } from "@/lib/auth/mobile";
 
 /** The signed-in employee's own work profile (read-only) for the staff app. */
 export async function GET(request: NextRequest) {
-  const context = await requireMobileEmployee(request);
+  const context = await requireMobileStaff(request);
   if (!context) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+
+  if (!context.employee.id) {
+    const company = await db.tenant.findUnique({ where: { id: context.user.companyId }, select: { name: true, nameAr: true } });
+    return NextResponse.json({ profile: { name: context.user.name, email: context.user.email, passwordMin: 12, company: company?.name ?? null, companyArabic: company?.nameAr ?? null } });
+  }
 
   const employee = await db.employee.findFirst({
     where: { id: context.employee.id, companyId: context.employee.companyId },
@@ -21,7 +26,7 @@ export async function GET(request: NextRequest) {
       employmentType: true,
       department: { select: { name: true } },
       branch: { select: { name: true } },
-      user: { select: { email: true, mobileLoginPhone: true, lastPasswordChangeAt: true } },
+      user: { select: { email: true, mobileLoginPhone: true, mobilePhoneOnly: true, lastPasswordChangeAt: true } },
       tenant: { select: { name: true, nameAr: true } },
     },
   });
@@ -49,6 +54,7 @@ export async function GET(request: NextRequest) {
       startDate: employee.startDate,
       phone: employee.phone,
       email: employee.email,
+      passwordMin: employee.user?.mobilePhoneOnly ? 6 : 12,
       loginPhone: employee.user?.mobileLoginPhone ?? null,
       lastPasswordChangeAt: employee.user?.lastPasswordChangeAt ?? null,
     },

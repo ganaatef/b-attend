@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { formatDayKey, formatTenantDate } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
-import { getSession } from "@/lib/auth/session";
+import { exportAccess } from "@/lib/export-access";
 import { db } from "@/lib/db";
 import {
   createWorkbook,
@@ -11,9 +11,7 @@ import {
   excelFilename,
   type ExcelColumn,
 } from "@/lib/excel/exporter";
-import { getRolePermissions } from "@/lib/hr/permissions";
 import { logTenantEvent } from "@/lib/auth/audit";
-import { canUseHrFeature } from "@/lib/hr/feature-gates";
 
 const NO_RECORDS = [{ msg: "No records found." }];
 const EMPTY_COL: ExcelColumn[] = [{ key: "msg", label: "Info", width: 40 }];
@@ -35,33 +33,11 @@ export async function GET(
   req: NextRequest,
 ) {
   try {
-    const session = await getSession();
-    if (!session || session.kind !== "tenant" || !session.tenantId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-    if (session.role === "EMPLOYEE") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
-
+  const access = await exportAccess(req, { anyOf: ["hr.export"], branchManagers: true, excelFeature: true });
+  if (!access.ok) return access.response;
+  const { session, can } = access;
   const tid = session.tenantId;
   const timeZone = await getCompanyTimeZone(tid);
-  const permissions = getRolePermissions(session.role);
-  if (!permissions.includes("EXPORT_HR_EXCEL")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  const excelGate = await canUseHrFeature(tid, "hr_excel_export");
-  if (!excelGate.allowed) {
-    const fallback = await canUseHrFeature(tid, "excel_export");
-    if (!fallback.allowed) {
-      return NextResponse.json({ error: fallback.reason ?? "Feature not available" }, { status: 403 });
-    }
-  }
-
-  const subscription = await db.subscription.findUnique({ where: { tenantId: tid } });
-  if (!subscription || subscription.status !== "ACTIVE") {
-    return NextResponse.json({ error: "Active subscription required" }, { status: 403 });
-  }
 
   const type = (req.nextUrl.searchParams.get("type") || "all") as ReportType;
   if (type !== "all" && !REPORT_TYPES.includes(type)) {
@@ -69,7 +45,7 @@ export async function GET(
   }
 
   const isBranchManager = session.role === "BRANCH_MANAGER";
-  const canViewPayroll = !isBranchManager && (session.role === "COMPANY_OWNER" || session.role === "HR_ADMIN" || permissions.includes("VIEW_PAYROLL"));
+  const canViewPayroll = !isBranchManager && (await can("payroll.view"));
 
   const tenant = await db.tenant.findUnique({ where: { id: tid }, select: { name: true } });
   const wb = createWorkbook();

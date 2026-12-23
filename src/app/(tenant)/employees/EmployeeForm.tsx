@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { createEmployeeAction, type CreateEmployeeState } from "../actions";
 import type { Branch, Department, ShiftPolicy } from "@prisma/client";
 import { Loader2 } from "lucide-react";
+import { localizeServerError } from "@/lib/server-errors";
 import { WorkPatternFields } from "@/components/employees/WorkPatternFields";
 
 export function EmployeeForm({
@@ -49,25 +50,32 @@ export function EmployeeForm({
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
-    startTransition(() => formAction(formData));
+    // The branch list is not a native field, so the browser would refuse the
+    // form without saying why. Check here and name what is missing.
+    const missing = !String(formData.get("fullName") ?? "").trim() ? "Employee name is required"
+      : !formData.get("branchId") ? "Choose the branch"
+      : !formData.get("startDate") ? "Hire date is required"
+      : null;
+    setMissing(missing);
+    if (!missing) startTransition(() => formAction(formData));
   }
 
+  const [missing, setMissing] = useState<string | null>(null);
   const numbered = departmentId !== "" && departmentId in nextCodes;
   const suggestion = numbered ? nextCodes[departmentId] : null;
   const codeValue = typedCode ?? suggestion ?? "";
 
-  const errorText = (() => {
+  const errorText = missing ? localizeServerError(missing, locale) : (() => {
     switch (state.errorCode) {
       case "CODE_REQUIRED": return t("errorCodeRequired");
       case "CODE_TAKEN": return t("errorCodeTaken");
       case "CODE_RANGE_FULL": return t("errorCodeRangeFull");
-      // Other server messages are English; Arabic readers get a translated notice instead.
-      default: return state.error && locale === "ar" ? t("errorGeneric") : state.error;
+      default: return localizeServerError(state.error, locale);
     }
   })();
 
   return (
-    <form key={formKey} action={formAction} onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-3">
+    <form key={formKey} noValidate action={formAction} onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-3">
       <div>
         <Label htmlFor="employeeCode">{t("codeRequired")}</Label>
         <Input
@@ -122,8 +130,8 @@ export function EmployeeForm({
         <div className="pt-3"><WorkPatternFields idPrefix="new-employee-pattern" /></div>
       </details>
       <div className="sm:col-span-3 flex items-center gap-3">
-        {!state.ok && errorText && <p className="text-xs text-destructive">{errorText}</p>}
-        {state.ok && <p role="status" className="text-xs font-medium text-brand-success">{state.employeeCode ? t("employeeAddedWithCode", { code: state.employeeCode }) : t("employeeAdded")}</p>}
+        {(missing || !state.ok) && errorText && <p role="alert" className="text-sm font-medium text-destructive">{errorText}</p>}
+        {state.ok && !missing && <p role="status" className="text-xs font-medium text-brand-success">{state.employeeCode ? t("employeeAddedWithCode", { code: state.employeeCode }) : t("employeeAdded")}</p>}
         <Button type="submit" size="sm" disabled={pending} className="ms-auto">{pending ? <><Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> {t("saving")}</> : t("addEmployeeBtn")}</Button>
       </div>
     </form>

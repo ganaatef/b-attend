@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,8 +25,10 @@ import { ServerError } from "@/components/forms/ServerError";
 import { LocationFields } from "@/components/branches/LocationFields";
 
 export function OnboardingWizard({
-  tenant, settings, branches, departments, policies, employees,
+  tenant, settings, branches, departments, policies, employees, steps,
 }: {
+  /** The six steps and whether each is done (same list as the dashboard). */
+  steps: Array<{ key: string; label: string; done: boolean }>;
   tenant: Tenant;
   settings: CompanySettings | null;
   branches: Branch[];
@@ -64,7 +66,7 @@ export function OnboardingWizard({
           {tab === "policies" && <Step4Policies policies={policies} />}
           {tab === "employees" && <Step5Employees branches={branches} departments={departments} policies={policies} employees={employees} />}
           {tab === "schedules" && <Step6Schedules branches={branches} policies={policies} employees={employees} />}
-          {tab === "review" && <Step7Review branches={branches} departments={departments} policies={policies} employees={employees} />}
+          {tab === "review" && <Review steps={steps} />}
         </div>
       </CardContent>
     </Card>
@@ -77,6 +79,51 @@ const CURRENCIES = ["EGP", "SAR", "AED", "KWD", "QAR", "BHD", "JOD", "USD"];
 /** Keeps a value saved earlier in the list even when it isn't one of the usual ones. */
 function withCurrent(options: string[], current: string): string[] {
   return options.includes(current) ? options : [current, ...options];
+}
+
+type StepResult = { ok?: boolean; error?: string };
+
+/**
+ * One wizard form: keeps what was typed when the server refuses it, says why,
+ * and clears itself after a successful add.
+ */
+function StepForm({ action, done, submit, className, children }: {
+  action: (prev: StepResult, formData: FormData) => Promise<StepResult>;
+  done: string;
+  submit: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const router = useRouter();
+  const [state, setState] = useState<StepResult>({});
+  const [pending, startTransition] = useTransition();
+  const [formKey, setFormKey] = useState(0);
+  return (
+    <form
+      key={formKey}
+      noValidate
+      className={className}
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        startTransition(async () => {
+          const result = await action({}, formData).catch(() => ({ ok: false, error: "An unexpected error occurred. Please try again." }));
+          setState(result);
+          if (result.ok) {
+            setFormKey((key) => key + 1);
+            router.refresh();
+          }
+        });
+      }}
+    >
+      {children}
+      <div className="sm:col-span-2 space-y-2">
+        {state.error && <p role="alert" className="text-sm font-medium text-destructive"><ServerError message={state.error} /></p>}
+        {state.ok && <p role="status" className="text-sm font-medium text-brand-success">{done}</p>}
+        <Button type="submit" size="sm" disabled={pending}>{pending ? <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> : null}{submit}</Button>
+      </div>
+    </form>
+  );
 }
 
 function Step1Profile({ settings, tenant }: { settings: CompanySettings | null; tenant: Tenant }) {
@@ -158,14 +205,13 @@ function Step2Branch({ branches }: { branches: Branch[] }) {
           ))}
         </div>
       )}
-      <form action={onboardingCreateBranchAction as any} className="grid gap-3 sm:grid-cols-2">
+      <StepForm action={onboardingCreateBranchAction} done={t("branchSaved")} submit={t("addBranch")} className="grid gap-3 sm:grid-cols-2">
         <div><Label htmlFor="name">{t("branchNameLabel")}</Label><Input id="name" name="name" required placeholder={t("branchNamePlaceholder")} /></div>
         <div><Label htmlFor="code">{t("codeLabel")}</Label><Input id="code" name="code" required placeholder={t("codePlaceholder")} /></div>
         <div><Label htmlFor="address">{t("addressLabel")}</Label><Input id="address" name="address" placeholder={t("addressPlaceholder")} /></div>
         <div><Label htmlFor="city">{t("cityLabel")}</Label><Input id="city" name="city" placeholder={t("cityPlaceholder")} /></div>
         <LocationFields />
-        <div className="sm:col-span-2"><Button type="submit" className="w-full sm:w-auto">{t("addBranch")}</Button></div>
-      </form>
+      </StepForm>
     </div>
   );
 }
@@ -181,13 +227,12 @@ function Step3Departments({ departments }: { departments: Department[] }) {
           ))}
         </div>
       )}
-      <form action={onboardingCreateDepartmentsAction as any} className="space-y-3">
+      <StepForm action={onboardingCreateDepartmentsAction} done={t("departmentsSaved")} submit={t("createDepartments")} className="space-y-3">
         <div>
           <Label htmlFor="names">{t("departmentsLabel")}</Label>
           <Input id="names" name="names" placeholder={t("departmentsPlaceholder")} />
         </div>
-        <Button type="submit" size="sm">{t("createDepartments")}</Button>
-      </form>
+      </StepForm>
     </div>
   );
 }
@@ -206,7 +251,7 @@ function Step4Policies({ policies }: { policies: ShiftPolicy[] }) {
           ))}
         </div>
       )}
-      <form action={onboardingCreatePolicyAction as any} className="grid gap-3 sm:grid-cols-2">
+      <StepForm action={onboardingCreatePolicyAction} done={t("policySaved")} submit={t("createPolicy")} className="grid gap-3 sm:grid-cols-2">
         <div><Label htmlFor="name">{t("policyNameLabel")}</Label><Input id="name" name="name" required placeholder={t("policyNamePlaceholder")} /></div>
         <div><Label htmlFor="startTime">{t("startTimeLabel")}</Label><Input id="startTime" name="startTime" type="time" required defaultValue="08:00" /></div>
         <div><Label htmlFor="endTime">{t("endTimeLabel")}</Label><Input id="endTime" name="endTime" type="time" required defaultValue="16:00" /></div>
@@ -214,8 +259,7 @@ function Step4Policies({ policies }: { policies: ShiftPolicy[] }) {
         <div><Label htmlFor="lateGraceMinutes">{t("lateGraceMinLabel")}</Label><Input id="lateGraceMinutes" name="lateGraceMinutes" type="number" min={0} defaultValue={10} /></div>
         <div><Label htmlFor="earlyLeaveGraceMinutes">{t("earlyLeaveGraceMinLabel")}</Label><Input id="earlyLeaveGraceMinutes" name="earlyLeaveGraceMinutes" type="number" min={0} defaultValue={0} /></div>
         <div><Label htmlFor="overtimeStartsAfterMinutes">{t("overtimeAfterMinLabel")}</Label><Input id="overtimeStartsAfterMinutes" name="overtimeStartsAfterMinutes" type="number" min={0} defaultValue={480} /></div>
-        <div className="sm:col-span-2"><Button type="submit" size="sm">{t("createPolicy")}</Button></div>
-      </form>
+      </StepForm>
     </div>
   );
 }
@@ -302,24 +346,16 @@ function Step6Schedules({ branches, policies, employees }: { branches: Branch[];
   );
 }
 
-function Step7Review({ branches, departments, policies, employees }: { branches: Branch[]; departments: Department[]; policies: ShiftPolicy[]; employees: Employee[] }) {
+function Review({ steps }: { steps: Array<{ key: string; label: string; done: boolean }> }) {
   const t = useTranslations("onboarding");
-  const steps = [
-    { label: t("companyProfile"), done: true },
-    { label: t("branchesLabel"), done: branches.length > 0, count: branches.length },
-    { label: t("departmentsTitle"), done: departments.length > 0, count: departments.length },
-    { label: t("shiftPoliciesLabel"), done: policies.length > 0, count: policies.length },
-    { label: t("employeesTitle"), done: employees.length > 0, count: employees.length },
-  ];
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">{t("setupProgress")}</p>
       <ul className="space-y-1.5">
         {steps.map((s) => (
-          <li key={s.label} className="flex items-center gap-3 text-sm">
+          <li key={s.key} className="flex items-center gap-3 text-sm">
             {s.done ? <CheckCircle2 className="h-4 w-4 text-brand-success" /> : <div className="h-4 w-4 rounded-full border border-border" />}
             <span className="text-foreground">{s.label}</span>
-            {s.count !== undefined && <span className="text-xs text-muted-foreground">{s.count}</span>}
           </li>
         ))}
       </ul>

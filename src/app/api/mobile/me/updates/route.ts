@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { ANNOUNCEMENT_EVENTS } from "@/lib/notifications/announcements";
 import { TASK_NOTIFICATION_EVENTS } from "@/lib/tasks/service";
-import { requireMobileEmployee } from "@/lib/auth/mobile";
+import { requireMobileStaff } from "@/lib/auth/mobile";
 
 const WINDOW_DAYS = 30;
 const MANAGER_EVENTS = ["LEAVE_REQUESTED", "MISSION_REQUESTED", "ADVANCE_REQUESTED", "OVERTIME_REQUESTED", "SHIFT_SWAP_TO_APPROVE", "OVERTIME_AWAITING_HR", "CLOCK_OUT_REQUESTED", "DEVICE_REQUESTED", "DEVICE_MISUSE", "PENALTY_REQUESTED", "INVESTIGATION_REFERRED", "INVESTIGATION_ANSWERED"];
@@ -31,7 +31,7 @@ type Update = {
  * items handed over. Announcement rows come from the employee’s own inbox.
  */
 export async function GET(request: NextRequest) {
-  const context = await requireMobileEmployee(request);
+  const context = await requireMobileStaff(request);
   if (!context) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   const companyId = context.employee.companyId;
   const employeeId = context.employee.id;

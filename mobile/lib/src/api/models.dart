@@ -36,6 +36,7 @@ class LoginResult {
     required this.workspace,
     required this.employeeName,
     this.employeeArabicName,
+    this.managerOnly = false,
   });
 
   factory LoginResult.fromJson(Map<String, dynamic> json) {
@@ -46,6 +47,7 @@ class LoginResult {
       workspace: _string(json['workspace']) ?? '',
       employeeName: _string(employee['name']) ?? '',
       employeeArabicName: _string(employee['arabicName']),
+      managerOnly: json['managerOnly'] == true,
     );
   }
 
@@ -54,6 +56,9 @@ class LoginResult {
   final String workspace;
   final String employeeName;
   final String? employeeArabicName;
+
+  /// An owner or HR login with no employee record: team screens only.
+  final bool managerOnly;
 }
 
 class ScheduleDay {
@@ -719,6 +724,7 @@ class EmployeeProfile {
     this.phone,
     this.email,
     this.loginPhone,
+    this.passwordMin = 6,
     this.lastPasswordChangeAt,
   });
 
@@ -740,6 +746,7 @@ class EmployeeProfile {
       startDate: _date(profile['startDate']),
       phone: _string(profile['phone']),
       email: _string(profile['email']),
+      passwordMin: (profile['passwordMin'] as num?)?.toInt() ?? 6,
       loginPhone: _string(profile['loginPhone']),
       lastPasswordChangeAt: _date(profile['lastPasswordChangeAt']),
     );
@@ -760,6 +767,9 @@ class EmployeeProfile {
   final String? phone;
   final String? email;
   final String? loginPhone;
+
+  /// Email logins need a longer password than phone-only staff.
+  final int passwordMin;
   final DateTime? lastPasswordChangeAt;
 
   String displayName({required bool arabic}) =>

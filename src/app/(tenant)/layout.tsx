@@ -69,6 +69,7 @@ export default async function TenantLayout({ children }: { children: React.React
     subscriptionStatus: getSubscriptionBannerStatus(tenant),
     trialEndsAt: tenant.subscription?.trialEndsAt?.toISOString() ?? null,
     unreadNotifications,
+    demo: session.demo === true,
   };
 
   return (

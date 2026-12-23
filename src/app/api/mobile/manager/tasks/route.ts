@@ -5,14 +5,14 @@
  *   form with the JSON under "payload" and photos/PDFs under "documents".
  */
 import { NextResponse, type NextRequest } from "next/server";
-import { requireMobileEmployee } from "@/lib/auth/mobile";
+import { requireMobileStaff } from "@/lib/auth/mobile";
 import { companyInstant, mobileTaskActor, readTaskBody, taskFailure, unauthorized } from "@/lib/tasks/mobile";
 import { createRecurrence, createTemplate } from "@/lib/tasks/recurrence";
 import { createTasks, listTeamTasks } from "@/lib/tasks/service";
 import { remindDueTasksSoon } from "@/lib/tasks/reminders-trigger";
 
 export async function GET(request: NextRequest) {
-  const context = await requireMobileEmployee(request);
+  const context = await requireMobileStaff(request);
   if (!context) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   const actor = { companyId: context.user.companyId, userId: context.user.id, role: context.user.role, email: context.user.email };
   const view = request.nextUrl.searchParams.get("view") ?? "review";

@@ -63,6 +63,7 @@ function CreateCompanyForm({ lead, trialDays }: { lead: LeadForCompany; trialDay
     return (
       <div className="space-y-4">
         <p className="text-sm font-medium text-brand-success">{t("createdTitle")}</p>
+        {state.emailSent ? <p className="text-sm text-foreground">{t("inviteEmailed")}</p> : null}
         <div className="space-y-1.5">
           <Label htmlFor="invitationUrl">{t("inviteLinkLabel")}</Label>
           <div className="flex gap-2">

@@ -18,6 +18,7 @@ import { seedSystemRoles } from "@/lib/auth/authorization";
 import { SYSTEM_ROLE_CODES } from "@/lib/auth/permission-catalog";
 import { buildInvitationUrl, generateInvitationToken } from "@/lib/auth/invitation-token";
 import { MAX_SEATS, MIN_SEATS, SEAT_PLAN_SLUG, monthlySeatPrice } from "@/lib/billing/seat-pricing";
+import { NEW_COMPANY_STATUTORY_CONFIG } from "@/lib/hr/statutory-config";
 import { defaultLeaveTypeRows } from "@/lib/hr/leave-rules";
 
 /** Owner invitations go out by hand, so they stay valid longer than staff ones (72 h). */
@@ -49,7 +50,7 @@ export type ProvisionErrorCode =
   | "INVALID_SEATS";
 
 export type ProvisionCompanyResult =
-  | { ok: true; tenantId: string; invitationId: string; invitationUrl: string; expiresAt: Date; invoiceNumber: string | null }
+  | { ok: true; tenantId: string; invitationId: string; invitationUrl: string; expiresAt: Date; invoiceNumber: string | null; trialDays: number | null }
   | { ok: false; code: ProvisionErrorCode };
 
 class ProvisionError extends Error {
@@ -185,7 +186,7 @@ export async function provisionCompanyFromLead(input: ProvisionCompanyInput): Pr
       // Company settings with Egyptian defaults, so the setup wizard's first step
       // starts complete and every time is shown in Cairo time from day one.
       await tx.companySettings.create({
-        data: { companyId: tenant.id, timezone: "Africa/Cairo", currency: "EGP", defaultLanguage: "ar" },
+        data: { companyId: tenant.id, timezone: "Africa/Cairo", currency: "EGP", defaultLanguage: "ar", statutoryConfig: JSON.stringify(NEW_COMPANY_STATUTORY_CONFIG) },
       });
 
       // Egyptian default leave types (annual, casual, sick, unpaid), so leave works from day one.
@@ -269,5 +270,6 @@ export async function provisionCompanyFromLead(input: ProvisionCompanyInput): Pr
     invitationUrl: buildInvitationUrl(invitationToken.token),
     expiresAt: invitationToken.expiresAt,
     invoiceNumber: created.invoiceNumber,
+    trialDays: isTrial ? trialDays : null,
   };
 }

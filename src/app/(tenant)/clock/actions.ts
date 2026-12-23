@@ -165,7 +165,7 @@ export async function clockAction(prev: any, formData: FormData) {
     if (d.type === "CLOCK_IN" && clock.onTheClock) {
       return { ok: false, error: "Already clocked in. Clock out first." };
     }
-    if (d.type === "CLOCK_OUT" && !canPairClockOut(clock.lastPunch, now, clock.lastPunchSchedule)) {
+    if (d.type === "CLOCK_OUT" && !canPairClockOut(clock.lastPunch, now, clock.lastPunchSchedule, clock.maxShiftMinutes)) {
       return { ok: false, error: "Cannot clock out without clocking in first." };
     }
 

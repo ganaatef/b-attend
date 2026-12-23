@@ -195,6 +195,8 @@ enum PunchSource {
   ADMIN
   /// Recorded by the employee's manager on their behalf (e.g. at another branch).
   MANAGER
+  /// Brought in from Excel or a fingerprint device file.
+  IMPORT
 }
 
 enum PunchStatus {
@@ -628,6 +630,10 @@ model SystemSetting {
   defaultPlanId                     String?
   defaultPlan                       Plan?               @relation("SystemSettingDefaultPlan", fields: [defaultPlanId], references: [id])
   paymentProviderMode               PaymentProviderMode @default(MANUAL)
+  /// Companies may start a trial themselves from /signup (needs email delivery).
+  selfSignupEnabled                 Boolean             @default(false)
+  /// The read-only company behind the "try the demo" button; null = no button.
+  demoTenantId                      String?
   /// Bank / InstaPay details shown to customers who pay by transfer.
   paymentInstructions               String?
   // B-Coach AI module settings
@@ -839,7 +845,10 @@ model CompanySettings {
   defaultLanguage                 String                @default("en")
   defaultGeofenceRadius           Int                   @default(150)
   defaultGraceMinutes             Int                   @default(10)
+  /// Overtime starts after this many minutes when neither the employee nor the shift policy says otherwise.
   defaultOvertimeThresholdMinutes Int                   @default(480)
+  /// Longest shift the company allows: caps a daily target, an unscheduled clock-in and a forgotten clock-out.
+  maxShiftMinutes                 Int                   @default(960)
   enableMobileClock               Boolean               @default(true)
   /// Employees see their own approved payslips in the staff app.
   showPayslipsToEmployees         Boolean               @default(false)

@@ -46,10 +46,12 @@ requireEnv("UPSTASH_REDIS_REST_TOKEN");
 
 const emailProvider = String(process.env.EMAIL_PROVIDER ?? "").toLowerCase();
 requireEnv("EMAIL_FROM", (value) => Boolean(value && value.includes("@")));
-if (emailProvider !== "resend") {
-  failures.push("EMAIL_PROVIDER must be 'resend' for production account invitations and security email");
-} else {
+if (emailProvider === "resend") {
   requireEnv("RESEND_API_KEY");
+} else if (emailProvider === "brevo") {
+  requireEnv("BREVO_API_KEY");
+} else {
+  failures.push("EMAIL_PROVIDER must be 'resend' or 'brevo' for production account invitations and security email");
 }
 
 const billingMode = String(process.env.BILLING_MODE ?? "sales_assisted").toLowerCase();

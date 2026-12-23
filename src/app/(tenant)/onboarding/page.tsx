@@ -1,4 +1,4 @@
-/** /onboarding — 7-step wizard. */
+/** /onboarding — the company setup, the same six steps the dashboard counts. */
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { Card, CardContent } from "@/components/ui/card";
@@ -45,10 +45,7 @@ export default async function OnboardingPage() {
     employees: employees.length,
     schedules: schedules,
   });
-  const steps = [
-    ...progress.steps.map((step) => ({ key: step.key, label: stepLabels[step.key], done: step.done })),
-    { key: "review", label: t("stepReview"), done: progress.complete },
-  ];
+  const steps = progress.steps.map((step) => ({ key: step.key, label: stepLabels[step.key], done: step.done }));
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
@@ -59,6 +56,7 @@ export default async function OnboardingPage() {
       />
       <Card>
         <CardContent className="pt-4">
+          <p className="mb-3 text-sm font-semibold text-foreground">{t("stepsDone", { done: progress.done, total: progress.total })}</p>
           <ol className="space-y-2">
             {steps.map((s, i) => (
               <li key={s.key} className="flex items-center gap-3">
@@ -77,6 +75,7 @@ export default async function OnboardingPage() {
         departments={departments}
         policies={policies}
         employees={employees}
+        steps={steps}
       />
     </div>
   );

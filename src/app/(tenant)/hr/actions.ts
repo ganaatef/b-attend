@@ -19,6 +19,7 @@ import { runPeriod } from "@/lib/hr/payroll-period";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { loadHolidayYmds } from "@/lib/attendance/holidays";
 import { z } from "zod";
+import { statutoryConfigFrom } from "@/lib/hr/statutory-config";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { evaluatePermission, type AuthorizationScope } from "@/lib/auth/authorization";
@@ -1699,6 +1700,12 @@ export async function disableEmployeeUserAccessAction(employeeId: string) {
 // HR-5: PAYROLL PROFILES
 // ─────────────────────────────────────────────
 
+async function enrollsNewEmployees(companyId: string) {
+  const settings = await db.companySettings.findUnique({ where: { companyId }, select: { statutoryConfig: true } });
+  const config = statutoryConfigFrom(settings?.statutoryConfig);
+  return config.insurance.enabled && config.enrollNewEmployees === true;
+}
+
 const payrollProfileSchema = z.object({
   employeeId: z.string().min(1, "Employee is required"),
   baseSalary: z.coerce.number().int().min(0, "Base salary must be non-negative"),
@@ -1745,7 +1752,8 @@ export async function createPayrollProfileAction(prev: any, formData: FormData) 
     if (existing) return { ok: false, error: "Employee already has an active payroll profile. Deactivate it first." };
 
     const profile = await db.payrollProfile.create({
-      data: { companyId: s.tenantId, ...parsed.data },
+      // New companies start with insurance on, so their staff are enrolled from the first profile.
+      data: { companyId: s.tenantId, ...parsed.data, insuranceEnrolled: await enrollsNewEmployees(s.tenantId) },
     });
 
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "PAYROLL_PROFILE_CREATED", entityType: "PayrollProfile", entityId: profile.id, reason: `${emp.fullName} — ${parsed.data.salaryType} ${parsed.data.baseSalary} ${parsed.data.currency}` });
@@ -1860,7 +1868,12 @@ export async function createPayrollRunAction(prev: any, formData: FormData) {
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message };
 
     try {
-      const { generatePayrollRun } = await import("@/lib/hr/payroll");
+      const { generatePayrollRun, employeesMissingPayrollProfile } = await import("@/lib/hr/payroll");
+      // A run with zero lines looks finished and pays people nothing: stop here.
+      const missing = await employeesMissingPayrollProfile(s.tenantId, parsed.data.year, parsed.data.month);
+      if (missing.length > 0) {
+        return { ok: false, error: `${missing.length} employee(s) have no payroll profile`, missing: missing.map((e) => ({ id: e.id, name: e.arabicName || e.fullName, code: e.employeeCode })) };
+      }
       const result = await generatePayrollRun({
         companyId: s.tenantId,
         month: parsed.data.month,
@@ -1957,6 +1970,8 @@ export async function movePayrollRunToReviewAction(runId: string) {
 
     const lineCount = await db.payrollRunLine.count({ where: { payrollRunId: runId } });
     if (lineCount === 0) return { ok: false, error: "Generate payroll lines before moving to review" };
+    const unpaid = await db.payrollRunLine.count({ where: { payrollRunId: runId, notes: { contains: "WARNING: No active payroll profile" } } });
+    if (unpaid > 0) return { ok: false, error: `${unpaid} employee(s) have no payroll profile` };
 
     await db.payrollRun.update({ where: { id: runId }, data: { status: "REVIEW" } });
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "PAYROLL_RUN_MOVED_TO_REVIEW", entityType: "PayrollRun", entityId: runId });

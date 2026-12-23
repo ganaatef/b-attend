@@ -7,7 +7,7 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
-import { requireMobileEmployee } from "@/lib/auth/mobile";
+import { requireMobileStaff } from "@/lib/auth/mobile";
 import { hasTeam, inScope, managerActor, managerScopes } from "@/lib/mobile/manager";
 import { ymdFromDayKey } from "@/lib/time/tenant-time";
 import { permissionLabel } from "@/lib/auth/permission-labels";
@@ -15,7 +15,7 @@ import { permissionLabel } from "@/lib/auth/permission-labels";
 const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const context = await requireMobileEmployee(request);
+  const context = await requireMobileStaff(request);
   if (!context) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   const actor = await managerActor(context);
   if (!actor) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });

@@ -359,6 +359,9 @@ export function displayPunchType(type: string, locale?: string): string {
 
 /* ── Audit action labels ── */
 export const auditActionLabelsAr: Record<string, string> = {
+  ATTENDANCE_IMPORTED: "استيراد حضور من ملف",
+  LEAVE_BALANCES_IMPORTED: "استيراد أرصدة إجازات",
+  ADVANCES_IMPORTED: "استيراد سلف سابقة",
   EMPLOYEE_MOBILE_PASSWORD_RESET: "إعادة تعيين كلمة مرور تطبيق الموظف",
   EMPLOYEE_TEMP_PASSWORD_CHANGED: "تغيير كلمة المرور المؤقتة من التطبيق",
   EMPLOYEE_PASSWORD_CHANGED_IN_APP: "تغيير كلمة المرور من التطبيق",

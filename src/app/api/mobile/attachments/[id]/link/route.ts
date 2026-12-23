@@ -1,12 +1,12 @@
 /** GET — a 10-minute link to open a document (PDF) in the phone's own viewer, for someone allowed to see it. */
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
-import { requireMobileEmployee } from "@/lib/auth/mobile";
+import { requireMobileStaff } from "@/lib/auth/mobile";
 import { canViewAttachment } from "@/lib/files/attachment-access";
 import { signedPrintToken } from "@/lib/print/signed-link";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const mobile = await requireMobileEmployee(request);
+  const mobile = await requireMobileStaff(request);
   if (!mobile) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   const { id } = await params;
   const companyId = mobile.employee.companyId;

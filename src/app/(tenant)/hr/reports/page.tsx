@@ -4,7 +4,7 @@ import { getSession } from "@/lib/auth/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
-import { getRolePermissions, type HrPermission } from "@/lib/hr/permissions";
+import { getRolePermissions, hasHrPermission, type HrPermission } from "@/lib/hr/permissions";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { getTranslations } from "next-intl/server";
 import {
@@ -17,10 +17,6 @@ import { FileBarChart as PageIcon } from "lucide-react";
 import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
-
-function hasPerm(role: string, perm: HrPermission): boolean {
-  return getRolePermissions(role).includes(perm);
-}
 
 interface ReportCard {
   id: string;
@@ -41,7 +37,6 @@ export default async function HRReportsPage({
 }) {
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
-  if (session.role === "EMPLOYEE") return <NoAccess />;
 
   const tid = session.tenantId;
   const sp = await searchParams;
@@ -50,9 +45,10 @@ export default async function HRReportsPage({
   const th = await getTranslations("hrDashboard");
 
   const isBranchManager = session.role === "BRANCH_MANAGER";
-  const canViewPayroll = !isBranchManager && hasPerm(session.role, "VIEW_PAYROLL");
-  const canManagePayroll = !isBranchManager && hasPerm(session.role, "MANAGE_PAYROLL");
-  const canExport = hasPerm(session.role, "EXPORT_HR_EXCEL");
+  const canViewPayroll = !isBranchManager && (await hasHrPermission("VIEW_PAYROLL"));
+  const canManagePayroll = !isBranchManager && (await hasHrPermission("MANAGE_PAYROLL"));
+  const canExport = isBranchManager || (await hasHrPermission("EXPORT_HR_EXCEL"));
+  if (!canExport) return <NoAccess />;
 
   const featureCheck = await canUseHrFeature(tid, "hr_core");
   if (!featureCheck.allowed) {
@@ -274,12 +270,16 @@ export default async function HRReportsPage({
     },
   ];
 
+  const permitted = new Set<string>();
+  for (const permission of new Set(reports.map((r) => r.permission))) {
+    if (permission && (isBranchManager ? getRolePermissions(session.role).includes(permission) : await hasHrPermission(permission))) permitted.add(permission);
+  }
   const visibleReports = reports.filter((r) => {
     if (isBranchManager) {
       if (r.permission === "VIEW_PAYROLL" || r.permission === "MANAGE_PAYROLL") return false;
       if (r.id === "offboarding") return false;
     }
-    if (r.permission && !hasPerm(session.role, r.permission)) return false;
+    if (r.permission && !permitted.has(r.permission)) return false;
     return true;
   });
 

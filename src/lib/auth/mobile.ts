@@ -25,19 +25,27 @@ function getBearerToken(request: NextRequest) {
   return authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : null;
 }
 
-/**
- * Logins that may use the staff app: employee logins, and legacy branch-manager
- * logins that are linked to their own employee record (they clock in like any
- * employee and see the manager screens for the branches they manage).
- */
-export const STAFF_APP_ROLES = ["EMPLOYEE", "BRANCH_MANAGER"] as const;
+/** Every login of a company. Clocking in still needs an employee record (requireMobileEmployee). */
+export const STAFF_APP_ROLES = ["EMPLOYEE", "BRANCH_MANAGER", "HR_ADMIN", "COMPANY_OWNER"] as const;
 
 export function isStaffAppRole(role: string | null | undefined): boolean {
   return (STAFF_APP_ROLES as readonly string[]).includes(role ?? "");
 }
 
-/** Resolves a native token to an active employee belonging to an operational tenant. */
-export async function requireMobileEmployee(request: NextRequest): Promise<MobileEmployeeContext | null> {
+/**
+ * Stands in for the employee of a login that has none (an owner or HR login
+ * that is not on the staff list). The empty id matches no record.
+ */
+function noEmployee(companyId: string): MobileEmployeeContext["employee"] {
+  return { id: "", companyId, fullName: "", arabicName: null, jobTitle: null, branchId: null, departmentId: null, weeklyDaysOff: null, canClockAtAnyBranch: false, branch: null, defaultShiftPolicy: null };
+}
+
+/**
+ * Resolves a native token to an active login of an operational company: its
+ * employee, or a stand-in with an empty id for owner/HR logins without one.
+ * For the manager screens, tasks, updates and the account page only.
+ */
+export async function requireMobileStaff(request: NextRequest): Promise<MobileEmployeeContext | null> {
   const token = getBearerToken(request);
   if (!token) return null;
 
@@ -53,7 +61,6 @@ export async function requireMobileEmployee(request: NextRequest): Promise<Mobil
         status: "ACTIVE",
         forcePasswordChange: false,
         deletedAt: null,
-        employeeId: { not: null },
       },
       include: {
         employee: {
@@ -67,12 +74,20 @@ export async function requireMobileEmployee(request: NextRequest): Promise<Mobil
     requireActiveSubscription(session.tenantId),
   ]);
 
-  if (user && sessionPredatesPasswordChange(session.iat, user.lastPasswordChangeAt)) return null;
-  if (session.phoneBindingVersion && (!user?.mobileLoginPhone || user.mobilePhoneBoundAt?.toISOString() !== session.phoneBindingVersion)) return null;
-  if (!operational || !user?.employee || user.employee.status !== "ACTIVE" || user.employee.deletedAt) return null;
+  if (!operational || !user) return null;
+  if (sessionPredatesPasswordChange(session.iat, user.lastPasswordChangeAt)) return null;
+  if (session.phoneBindingVersion && (!user.mobileLoginPhone || user.mobilePhoneBoundAt?.toISOString() !== session.phoneBindingVersion)) return null;
+  // A linked employee must still work here; leaving the company ends the app too.
+  if (user.employeeId && (!user.employee || user.employee.status !== "ACTIVE" || user.employee.deletedAt)) return null;
 
   return {
     user: { id: user.id, email: user.email, name: user.name, companyId: user.companyId, role: user.role },
-    employee: user.employee,
+    employee: user.employee ?? noEmployee(user.companyId),
   };
+}
+
+/** Same, for screens about the person's own work: only logins with an employee record. */
+export async function requireMobileEmployee(request: NextRequest): Promise<MobileEmployeeContext | null> {
+  const context = await requireMobileStaff(request);
+  return context?.employee.id ? context : null;
 }

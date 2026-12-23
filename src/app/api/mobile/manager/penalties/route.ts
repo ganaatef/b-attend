@@ -5,7 +5,7 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { requireMobileEmployee } from "@/lib/auth/mobile";
+import { requireMobileStaff } from "@/lib/auth/mobile";
 import { db } from "@/lib/db";
 import { hasTeam, inScope, managerActor, managerScopes, scopeWhere } from "@/lib/mobile/manager";
 import { createPenaltyCase, nextOccurrence } from "@/lib/hr/penalty-cases";
@@ -13,7 +13,7 @@ import { stepFor } from "@/lib/hr/penalty-policy";
 import { ymdFromDayKey } from "@/lib/time/tenant-time";
 
 export async function GET(request: NextRequest) {
-  const context = await requireMobileEmployee(request);
+  const context = await requireMobileStaff(request);
   if (!context) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   const actor = await managerActor(context);
   if (!actor) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
@@ -51,7 +51,7 @@ const Body = z.object({
 }).strict();
 
 export async function POST(request: NextRequest) {
-  const context = await requireMobileEmployee(request);
+  const context = await requireMobileStaff(request);
   if (!context) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   const actor = await managerActor(context);
   if (!actor) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });

@@ -273,7 +273,7 @@
   "newPasswordLabel": "كلمة المرور الجديدة",
   "confirmNewPassword": "تأكيد كلمة المرور الجديدة",
   "passwordsDoNotMatch": "كلمتين المرور مش متطابقين.",
-  "passwordRuleHint": "6 حروف على الأقل وفيها حرف ورقم.",
+  "passwordRuleHint": "{min} حروف على الأقل وفيها حرف ورقم.",
   "passwordChanged": "تم تغيير كلمة المرور.",
   "save": "حفظ",
   "language": "اللغة",
@@ -1212,5 +1212,6 @@
   "update_INVESTIGATION_ANSWERED": "موظف ردّ في التحقيق",
   "teamTools": "أدوات المدير",
   "teamTasksWaiting": "{count, plural, =0{مفيش تقارير مستنية مراجعتك} =1{تقرير واحد مستني مراجعتك} =2{تقريرين مستنيين مراجعتك} few{{count} تقارير مستنية مراجعتك} other{{count} تقرير مستني مراجعتك}}",
-  "comma": "، "
+  "comma": "، ",
+  "errNoAppAccess": "الحساب ده مش مربوط بموظف ومش بيدير فريق. اطلب من الموارد البشرية تربطه بملف موظف."
 }

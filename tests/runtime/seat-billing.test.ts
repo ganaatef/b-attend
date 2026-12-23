@@ -66,6 +66,7 @@ function employeeForm(code: string) {
   fd.set("fullName", `Seat Employee ${code}`);
   fd.set("branchId", branchA);
   fd.set("employmentType", "FULL_TIME");
+  fd.set("startDate", "2026-01-01");
   return fd;
 }
 

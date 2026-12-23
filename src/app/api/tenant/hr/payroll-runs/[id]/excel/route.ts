@@ -3,7 +3,7 @@ import { getLocale } from "next-intl/server";
 import { formatDayKey, formatTenantDate } from "@/lib/time/tenant-time";
 import { runPeriod } from "@/lib/hr/payroll-period";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
-import { getSession } from "@/lib/auth/session";
+import { exportAccess } from "@/lib/export-access";
 import { db } from "@/lib/db";
 import {
   createWorkbook,
@@ -15,9 +15,7 @@ import {
   type ExcelColumn,
   type ExcelRow,
 } from "@/lib/excel/exporter";
-import { getRolePermissions } from "@/lib/hr/permissions";
 import { logTenantEvent } from "@/lib/auth/audit";
-import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { formatNumber } from "@/lib/utils";
 import { checkPayrollLockReadiness } from "@/app/(tenant)/hr/actions";
 
@@ -86,30 +84,12 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getSession();
-    if (!session || session.kind !== "tenant" || !session.tenantId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-    if (session.role === "EMPLOYEE" || session.role === "BRANCH_MANAGER") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
-
+  const access = await exportAccess(req, { anyOf: ["payroll.export"], excelFeature: true });
+  if (!access.ok) return access.response;
+  const { session } = access;
   const tid = session.tenantId;
   const timeZone = await getCompanyTimeZone(tid);
   const { id } = await params;
-  const permissions = getRolePermissions(session.role);
-  if (!permissions.includes("EXPORT_HR_EXCEL")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  const featureGate = await canUseHrFeature(tid, "hr_excel_export");
-  if (!featureGate.allowed) {
-    const featureGate2 = await canUseHrFeature(tid, "excel_export");
-    if (!featureGate2.allowed) {
-      return NextResponse.json({ error: featureGate2.reason ?? "Feature not available" }, { status: 403 });
-    }
-  }
-
   const run = await db.payrollRun.findFirst({
     where: { id, companyId: tid },
     include: {

@@ -18,7 +18,7 @@ export async function generateMetadata() {
 
 export default async function PrintPayrollPage({ params }: { params: Promise<{ runId: string }> }) {
   const session = await getSession();
-  if (!session || session.kind !== "tenant" || !session.tenantId || session.role === "EMPLOYEE" || session.role === "BRANCH_MANAGER") return <NoAccess />;
+  if (!session || session.kind !== "tenant" || !session.tenantId) return <NoAccess />;
   const allowed = await evaluatePermission({ companyId: session.tenantId, userId: session.sub, legacyRole: session.role, permission: "payroll.view" });
   if (!allowed.allowed) return <NoAccess />;
   const run = await db.payrollRun.findFirst({

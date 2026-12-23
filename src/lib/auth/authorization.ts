@@ -87,13 +87,14 @@ export function scopeMatches(
 }
 
 /**
- * Seeds/synchronizes the four built-in tenant roles. Existing custom roles are
+ * Seeds/synchronizes the built-in tenant roles. Existing custom roles are
  * never touched. System role permissions are code-controlled so security fixes
  * can be rolled out consistently across tenants.
  */
 const SYSTEM_ROLE_DEFINITIONS = [
   { code: SYSTEM_ROLE_CODES.OWNER, name: "Company Owner", legacyRole: "COMPANY_OWNER" },
   { code: SYSTEM_ROLE_CODES.HR_ADMIN, name: "HR Admin", legacyRole: "HR_ADMIN" },
+  { code: SYSTEM_ROLE_CODES.ACCOUNTANT, name: "Accountant", legacyRole: "EMPLOYEE" },
   { code: SYSTEM_ROLE_CODES.BRANCH_MANAGER, name: "Branch Manager", legacyRole: "BRANCH_MANAGER" },
   { code: SYSTEM_ROLE_CODES.EMPLOYEE, name: "Employee", legacyRole: "EMPLOYEE" },
 ] as const;
@@ -114,7 +115,7 @@ export async function seedSystemRoles(tx: Prisma.TransactionClient, companyId: s
       where: { companyId_code: { companyId, code: definition.code } },
       update: {
         name: definition.name,
-        description: `Built-in B-Attend role for ${definition.legacyRole}`,
+        description: `Built-in B-Attend role: ${definition.name}`,
         isSystem: true,
         isEditable: false,
         deletedAt: null,
@@ -123,7 +124,7 @@ export async function seedSystemRoles(tx: Prisma.TransactionClient, companyId: s
         companyId,
         code: definition.code,
         name: definition.name,
-        description: `Built-in B-Attend role for ${definition.legacyRole}`,
+        description: `Built-in B-Attend role: ${definition.name}`,
         isSystem: true,
         isEditable: false,
       },

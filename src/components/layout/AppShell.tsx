@@ -12,6 +12,7 @@ import { PhoneTableCards } from "./PhoneTableCards";
 import { MobileBottomNav } from "./MobileBottomNav";
 import { SubscriptionBanner } from "@/components/banners/SubscriptionBanner";
 import { DemoBanner } from "@/components/DemoBanner";
+import { DemoGuard } from "./DemoGuard";
 import { isDemoMode } from "@/lib/demo-mode";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +23,8 @@ export interface AppShellSession extends SidebarUser {
   subscriptionStatus?: string;
   trialEndsAt?: string | null;
   unreadNotifications?: number;
+  /** The public read-only demo. */
+  demo?: boolean;
 }
 
 export function AppShell({ session, children }: { session: AppShellSession; children: React.ReactNode }) {
@@ -53,6 +56,7 @@ export function AppShell({ session, children }: { session: AppShellSession; chil
               <SubscriptionBanner status={session.subscriptionStatus} trialEndsAt={session.trialEndsAt} />
             )}
             <Header user={session} onLogout={handleLogout} unreadNotifications={session.unreadNotifications ?? 0} />
+            {session.demo ? <DemoGuard /> : null}
             {SHOW_DEMO_BANNER ? <DemoBanner /> : null}
           </div>
           <main className="flex-1 px-4 py-6 pb-28 sm:px-6 md:pb-6 print:p-0">{children}</main>

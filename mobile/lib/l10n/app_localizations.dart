@@ -1736,8 +1736,8 @@ abstract class AppLocalizations {
   /// No description provided for @passwordRuleHint.
   ///
   /// In en, this message translates to:
-  /// **'At least 6 characters with a letter and a number.'**
-  String get passwordRuleHint;
+  /// **'At least {min} characters with a letter and a number.'**
+  String passwordRuleHint(int min);
 
   /// No description provided for @passwordChanged.
   ///
@@ -5782,6 +5782,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **', '**
   String get comma;
+
+  /// No description provided for @errNoAppAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'This login has no employee record and no team. Ask HR to link it to an employee.'**
+  String get errNoAppAccess;
 }
 
 class _AppLocalizationsDelegate

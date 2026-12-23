@@ -9,7 +9,8 @@
  */
 
 import { SignJWT, jwtVerify } from "jose";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { REQUEST_METHOD_HEADER } from "@/lib/auth/demo";
 import { db } from "@/lib/db";
 import { isTenantOperationalState } from "@/lib/auth/subscription-state";
 
@@ -41,6 +42,8 @@ export interface SessionPayload {
   tenantId?: string;
   sessionVersion?: number;
   phoneBindingVersion?: string; // Native phone-login token only.
+  /** The public demo: may look at everything, change nothing. */
+  demo?: boolean;
 }
 
 export interface SessionTokenPayload extends SessionPayload {
@@ -95,7 +98,11 @@ async function readVerifiedCookie(): Promise<SessionTokenPayload | null> {
   const c = await cookies();
   const token = c.get(COOKIE_NAME)?.value;
   if (!token) return null;
-  return verify(token);
+  const session = await verify(token);
+  // The proxy stamps the real method. A demo visitor has no identity outside
+  // plain page views, so no action or endpoint can act for them.
+  if (session?.demo && (await headers()).get(REQUEST_METHOD_HEADER) !== "GET") return null;
+  return session;
 }
 
 type LiveIdentity = { role: string; name: string; email: string };

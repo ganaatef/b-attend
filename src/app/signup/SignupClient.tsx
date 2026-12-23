@@ -16,12 +16,12 @@ import { PageHero } from "@/components/marketing/PageHero";
 
 const initialState: SignupRequestState = { ok: false };
 
-function SubmitButton() {
+function SubmitButton({ selfSignup }: { selfSignup: boolean }) {
   const { pending } = useFormStatus();
   const t = useTranslations("signup");
   return (
     <Button type="submit" disabled={pending} className="ba-btn-glow h-11 w-full rounded-xl px-6 font-bold shadow-[0_10px_30px_-10px_rgba(30,136,229,0.8)] sm:w-auto">
-      {pending ? <><Loader2 className="me-2 h-4 w-4 animate-spin" /> {t("submitting")}</> : t("submit")}
+      {pending ? <><Loader2 className="me-2 h-4 w-4 animate-spin" /> {t("submitting")}</> : t(selfSignup ? "trialSubmit" : "submit")}
     </Button>
   );
 }
@@ -32,7 +32,7 @@ function prefilledCount(raw: string | null): string {
   return Number.isInteger(n) && n > 0 && n <= 100_000 ? String(n) : "";
 }
 
-export function SignupRequestForm() {
+export function SignupRequestForm({ selfSignup }: { selfSignup: boolean }) {
   const [state, formAction] = useActionState<SignupRequestState, FormData>(signupRequestAction, initialState);
   const t = useTranslations("signup");
   const searchParams = useSearchParams();
@@ -41,8 +41,8 @@ export function SignupRequestForm() {
     return (
       <div className="rounded-lg border border-brand-accent/30 bg-brand-accent/5 p-6 text-center">
         <CheckCircle2 className="mx-auto h-10 w-10 text-brand-success" />
-        <h2 className="mt-3 text-base font-semibold text-foreground">{t("successTitle")}</h2>
-        <p className="mt-2 text-sm text-muted-foreground">{t("successDesc")}</p>
+        <h2 className="mt-3 text-base font-semibold text-foreground">{t(state.checkEmail ? "trialSuccessTitle" : "successTitle")}</h2>
+        <p className="mt-2 text-sm text-muted-foreground">{t(state.checkEmail ? "trialSuccessDesc" : "successDesc")}</p>
         <div className="mt-5 flex justify-center">
           <Link href="/" className="inline-flex items-center justify-center rounded-md border border-border bg-card px-4 py-2 text-sm font-medium text-foreground hover:bg-muted">{t("backToHome")}</Link>
         </div>
@@ -81,22 +81,22 @@ export function SignupRequestForm() {
       {state.formError ? <p className="text-sm text-destructive">{t("errors.generic")}</p> : null}
       <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-muted-foreground">{t("privacyNote")} <Link href="/legal/privacy" className="font-medium text-brand-accent hover:underline">{t("privacy")}</Link></p>
-        <SubmitButton />
+        <SubmitButton selfSignup={selfSignup} />
       </div>
       <p className="text-xs text-muted-foreground">{t("haveAccount")} <Link href="/login" className="font-medium text-brand-accent hover:underline">{t("signIn")}</Link></p>
     </form>
   );
 }
 
-export function SignupClient() {
+export function SignupClient({ selfSignup, trialDays }: { trialDays: number; /** The company opens its own trial; otherwise this is a request to our team. */ selfSignup: boolean }) {
   const t = useTranslations("signup");
   return (
     <>
-      <PageHero title={t("title")} subtitle={t("subtitle")} overlap />
+      <PageHero title={t(selfSignup ? "trialTitle" : "title")} subtitle={selfSignup ? t("trialSubtitle", { days: trialDays }) : t("subtitle")} overlap />
       <section className="relative z-10 -mt-20 pb-20 sm:-mt-24">
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
           <div className="ba-glass-card ba-enter-scale rounded-3xl p-5 sm:p-8" style={{ "--d": "200ms" } as React.CSSProperties}>
-            <SignupRequestForm />
+            <SignupRequestForm selfSignup={selfSignup} />
           </div>
         </div>
       </section>

@@ -135,6 +135,7 @@ export const statusLabelsAr: Record<string, string> = {
   // Added for screens that showed raw codes
   ARCHIVED: "مؤرشف",
   MOBILE_WEB: "متصفح الجوال",
+  IMPORT: "من ملف",
   MOBILE_APP: "تطبيق الجوال",
   KIOSK: "جهاز الحضور",
   MANUAL_ADJUSTMENT: "تعديل يدوي",
@@ -273,6 +274,7 @@ export const statusLabelsEn: Record<string, string> = {
   // Added for screens that showed raw codes
   ARCHIVED: "Archived",
   MOBILE_WEB: "Mobile browser",
+  IMPORT: "Imported file",
   MOBILE_APP: "Mobile app",
   KIOSK: "Kiosk",
   MANUAL_ADJUSTMENT: "Manual adjustment",

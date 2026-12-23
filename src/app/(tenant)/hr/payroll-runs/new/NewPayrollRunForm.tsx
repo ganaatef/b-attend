@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -27,11 +27,16 @@ function SubmitButton() {
   );
 }
 
+type RunState = { ok: boolean; error?: string; missing?: Array<{ id: string; name: string; code: string }> };
+
 export function NewPayrollRunForm({ currentMonth, currentYear }: { currentMonth: number; currentYear: number }) {
   const router = useRouter();
   const t = useTranslations("hrPayrollRuns");
-  const [state, formAction] = useActionState(
-    async (prev: any, formData: FormData) => {
+  // Kept when the run is refused, so a retry is for the same month.
+  const [month, setMonth] = useState(String(currentMonth));
+  const [year, setYear] = useState(String(currentYear));
+  const [state, formAction] = useActionState<RunState, FormData>(
+    async (prev, formData: FormData) => {
       const result = await createPayrollRunAction(prev, formData);
       if (result.ok) {
         if (result.warnings && result.warnings.length > 0) {
@@ -75,7 +80,21 @@ export function NewPayrollRunForm({ currentMonth, currentYear }: { currentMonth:
         </CardHeader>
         <CardContent>
           <form action={formAction} className="space-y-4">
-            {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
+            {state.error && !state.missing && <p role="alert" className="text-sm text-destructive"><ServerError message={state.error} /></p>}
+            {state.missing && (
+              <div role="alert" className="rounded-lg border-2 border-destructive bg-destructive/5 p-4">
+                <p className="text-base font-bold text-destructive">{t("missingProfilesTitle", { count: state.missing.length })}</p>
+                <p className="mt-1 text-sm text-foreground">{t("missingProfilesBody")}</p>
+                <ul className="mt-3 max-h-[17.5rem] divide-y divide-border overflow-y-auto">
+                  {state.missing.map((person) => (
+                    <li key={person.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                      <span>{person.name} <bdi className="text-muted-foreground">{person.code}</bdi></span>
+                      <Link href={`/hr/payroll-profiles/new?employeeId=${person.id}`} target="_blank" className="font-medium underline">{t("missingProfilesAdd")}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
@@ -83,7 +102,8 @@ export function NewPayrollRunForm({ currentMonth, currentYear }: { currentMonth:
                 <select
                   id="month"
                   name="month"
-                  defaultValue={currentMonth}
+                  value={month}
+                  onChange={(e) => setMonth(e.target.value)}
                   required
                   className="flex h-9 w-full rounded-lg border border-input bg-card px-3 py-1 text-sm"
                 >
@@ -102,7 +122,8 @@ export function NewPayrollRunForm({ currentMonth, currentYear }: { currentMonth:
                   type="number"
                   min={2020}
                   max={2050}
-                  defaultValue={currentYear}
+                  value={year}
+                  onChange={(e) => setYear(e.target.value)}
                   required
                 />
               </div>

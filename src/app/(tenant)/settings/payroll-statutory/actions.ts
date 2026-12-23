@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth/authorization";
 import { logTenantEvent } from "@/lib/auth/audit";
-import { StatutoryConfigSchema, statutoryConfigFrom } from "@/lib/hr/statutory-config";
+import { loadRuleForMonth } from "@/lib/hr/payroll-rules";
+import { payrollMonthOf } from "@/lib/hr/payroll-period";
+import { StatutoryConfigSchema, statutoryConfigFrom, withLawFigures } from "@/lib/hr/statutory-config";
 
 export type StatutoryFormState = { ok: boolean; error?: string; enrolled?: number };
 
@@ -45,10 +47,18 @@ export async function saveStatutoryConfigAction(_prev: StatutoryFormState | null
         rate: pct(formData.get("martyrsRate")),
         borneBy: borne(formData.get("martyrsBorneBy")),
       },
+      enrollNewEmployees: before.enrollNewEmployees,
       confirmedAt: confirm ? new Date().toISOString() : null,
       confirmedByName: confirm ? (user?.name ?? s.email) : null,
     });
     if (!parsed.success) return { ok: false, error: "INVALID" };
+    // Still the law's figures as shown on the page: keep following the law. Typed over: they are the company's own now.
+    if (before.insurance.followLaw) {
+      const month = await payrollMonthOf(s.tenantId!);
+      const shown = withLawFigures(before, (await loadRuleForMonth("social_insurance", month.year, month.month))?.value).insurance;
+      const typed = parsed.data.insurance;
+      parsed.data.insurance.followLaw = (["employeeRate", "employerRate", "minWage", "maxWage"] as const).every((key) => Math.abs(typed[key] - shown[key]) < 1e-9);
+    }
 
     await db.companySettings.upsert({
       where: { companyId: s.tenantId! },

@@ -36,6 +36,8 @@ interface RecalcOptions {
   date: Date;
   /** The tenant's zone; looked up from CompanySettings when omitted. */
   timeZone?: string;
+  /** Old days being imported: do not alert managers about each overtime found. */
+  quiet?: boolean;
 }
 
 type PunchRow = { type: string; status: string; timestamp: Date; insideGeofence: boolean | null; scheduleId: string | null; missionId: string | null };
@@ -52,8 +54,10 @@ async function loadDayPunches(params: {
   employeeId: string;
   schedule: { id: string; expectedStart: Date | null; expectedEnd: Date | null } | null;
   bounds: { start: Date; end: Date };
+  /** The company's longest shift. */
+  maxShiftMinutes: number;
 }): Promise<PunchRow[]> {
-  const { employeeId, schedule, bounds } = params;
+  const { employeeId, schedule, bounds, maxShiftMinutes } = params;
   const select = { type: true, status: true, timestamp: true, insideGeofence: true, scheduleId: true, missionId: true } as const;
   if (schedule?.expectedStart && schedule.expectedEnd) {
     const { from, to } = shiftPunchWindow(schedule.expectedStart, schedule.expectedEnd);
@@ -89,8 +93,8 @@ async function loadDayPunches(params: {
         scheduleId: schedule ? schedule.id : null,
         timestamp: {
           gte: bounds.end,
-          // Without a timed shift a clock-in stays open UNSCHEDULED_MAX_SHIFT_MINUTES at most.
-          lte: new Date(lastActive.timestamp.getTime() + (schedule?.expectedEnd ? SHIFT_WINDOW.OPEN_CLOCK_IN_LOOKBACK_MINUTES : SHIFT_WINDOW.UNSCHEDULED_MAX_SHIFT_MINUTES) * 60_000),
+          // Without a timed shift a clock-in stays open for the company's longest shift at most.
+          lte: new Date(lastActive.timestamp.getTime() + (schedule?.expectedEnd ? SHIFT_WINDOW.OPEN_CLOCK_IN_LOOKBACK_MINUTES : maxShiftMinutes) * 60_000),
         },
       },
       select,
@@ -101,7 +105,7 @@ async function loadDayPunches(params: {
   return punches;
 }
 
-export async function recalculateAttendanceDay({ employeeId, date, timeZone }: RecalcOptions) {
+export async function recalculateAttendanceDay({ employeeId, date, timeZone, quiet }: RecalcOptions) {
   const employee = await db.employee.findUnique({
     where: { id: employeeId },
     include: { branch: true, defaultShiftPolicy: { select: { weekendDays: true, overtimeStartsAfterMinutes: true } } },
@@ -118,11 +122,11 @@ export async function recalculateAttendanceDay({ employeeId, date, timeZone }: R
       where: { companyId_employeeId_date: { companyId: employee.companyId, employeeId, date: dayKey } },
       include: { shiftPolicy: true },
     }),
-    db.companySettings.findUnique({ where: { companyId: employee.companyId }, select: { requireApprovalOvertime: true } }),
+    db.companySettings.findUnique({ where: { companyId: employee.companyId }, select: { requireApprovalOvertime: true, defaultOvertimeThresholdMinutes: true, maxShiftMinutes: true } }),
     loadHolidayYmds(employee.companyId, ymd, ymd),
   ]);
 
-  const punches = await loadDayPunches({ employeeId, schedule, bounds });
+  const punches = await loadDayPunches({ employeeId, schedule, bounds, maxShiftMinutes: settings?.maxShiftMinutes ?? SHIFT_WINDOW.UNSCHEDULED_MAX_SHIFT_MINUTES });
 
   const dayType = effectiveDayType({
     ymd,
@@ -138,7 +142,7 @@ export async function recalculateAttendanceDay({ employeeId, date, timeZone }: R
     now: new Date(),
     absentAfter: schedule?.expectedEnd ?? bounds.end,
     dayType,
-    dailyTargetMinutes: dailyTargetMinutes(employee, schedule?.shiftPolicy ?? employee.defaultShiftPolicy),
+    dailyTargetMinutes: dailyTargetMinutes(employee, schedule?.shiftPolicy ?? employee.defaultShiftPolicy, settings?.defaultOvertimeThresholdMinutes),
     overtimeApprovalRequired: settings?.requireApprovalOvertime ?? true,
   });
 
@@ -173,7 +177,7 @@ export async function recalculateAttendanceDay({ employeeId, date, timeZone }: R
   // Companies with automatic overtime requests: open (once) or refresh the
   // shift's request. Never blocks attendance if it fails.
   try {
-    await syncAutoOvertimeRequest(saved);
+    await syncAutoOvertimeRequest(saved, { quiet });
   } catch (error) {
     console.error("[attendance] overtime request sync failed", error);
   }

@@ -84,6 +84,7 @@ export const PERMISSION_GROUP_LABELS: Record<string, Bilingual> = {
 export const SYSTEM_ROLE_LABELS: Record<string, Bilingual> = {
   OWNER: { en: "Company Owner", ar: "مالك الشركة" },
   HR_ADMIN: { en: "HR Admin", ar: "مسؤول الموارد البشرية" },
+  ACCOUNTANT: { en: "Accountant", ar: "محاسب" },
   BRANCH_MANAGER: { en: "Branch Manager", ar: "مدير فرع" },
   EMPLOYEE: { en: "Employee", ar: "موظف" },
 };

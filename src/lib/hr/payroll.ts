@@ -27,7 +27,7 @@ import {
   type CompanyPayRules,
 } from "./work-pay-rules";
 import { claimAdvancesForPayrollRun } from "./salary-advances";
-import { anyStatutoryEnabled, computeCompanyStatutory, statutoryConfigFrom } from "./statutory-config";
+import { anyStatutoryEnabled, computeCompanyStatutory, statutoryConfigFrom, withLawFigures } from "./statutory-config";
 
 // ─────────────────────────────────────────────
 // Types
@@ -595,7 +595,10 @@ export async function calculatePayrollLine(
   const grossEarnings = basePay + overtimePay + grossAdditions + ruleIncentives - absenceDeduction - lateDeduction - ruleDeductions;
   let statutoryCompanyPaid = 0;
   const p = profile as typeof profile & { statutoryEnabled?: boolean; insuranceEnrolled?: boolean; insurableWage?: number | null; statutoryExempt?: boolean; statutoryBorneBy?: string | null };
-  const companyStatutory = companySettings?.statutoryConfig ? statutoryConfigFrom(companySettings.statutoryConfig) : null;
+  const savedStatutory = companySettings?.statutoryConfig ? statutoryConfigFrom(companySettings.statutoryConfig) : null;
+  const companyStatutory = savedStatutory?.insurance.followLaw
+    ? withLawFigures(savedStatutory, (await loadRuleForMonth("social_insurance", year, month, client))?.value)
+    : savedStatutory;
   if (companyStatutory) {
     // The company's own setup (set by its HR) replaces the per-profile opt-in.
     if (!anyStatutoryEnabled(companyStatutory)) {
@@ -691,6 +694,28 @@ export interface GenerateRunResult {
   warnings: string[];
 }
 
+/** Everyone this month's run would pay: active, or left during the period. */
+const payableEmployeesWhere = (companyId: string, period: { start: Date; end: Date }): Prisma.EmployeeWhereInput => ({
+  companyId,
+  deletedAt: null,
+  AND: [
+    // Whoever left during the month is paid for the days they were here.
+    { OR: [{ status: "ACTIVE" }, { status: "LEFT", endDate: { gte: period.start } }] },
+    // Whoever starts after the closing day belongs to the next run.
+    { NOT: { startDateConfirmed: true, startDate: { gt: period.end } } },
+  ],
+});
+
+/** Employees a run for this month would pay zero because their salary was never entered. */
+export async function employeesMissingPayrollProfile(companyId: string, year: number, month: number) {
+  const period = await payrollPeriod(companyId, year, month);
+  return db.employee.findMany({
+    where: { AND: [payableEmployeesWhere(companyId, period), { NOT: { payrollProfile: { is: { active: true } } } }] },
+    select: { id: true, fullName: true, arabicName: true, employeeCode: true },
+    orderBy: { fullName: "asc" },
+  });
+}
+
 export async function generatePayrollRun(options: GenerateRunOptions): Promise<GenerateRunResult> {
   // A failed calculation must not leave an empty draft or consume advances.
   return db.$transaction((client) => generatePayrollRunInTransaction(options, client), { timeout: 60_000 });
@@ -711,12 +736,7 @@ async function generatePayrollRunInTransaction(
 
   const period = await payrollPeriod(companyId, year, month, client);
   const activeEmployees = await client.employee.findMany({
-    // Whoever left during the month is paid for the days they were here.
-    where: { companyId, deletedAt: null, AND: [
-      { OR: [{ status: "ACTIVE" }, { status: "LEFT", endDate: { gte: period.start } }] },
-      // Whoever starts after the closing day belongs to the next run.
-      { NOT: { startDateConfirmed: true, startDate: { gt: period.end } } },
-    ] },
+    where: payableEmployeesWhere(companyId, period),
     select: { startDate: true, startDateConfirmed: true, id: true, fullName: true, employeeCode: true },
     orderBy: { fullName: "asc" },
   });

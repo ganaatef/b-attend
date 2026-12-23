@@ -6,7 +6,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getSession } from "@/lib/auth/session";
+import { exportAccess } from "@/lib/export-access";
 import { logTenantEvent } from "@/lib/auth/audit";
 import { toCsv, csvFilename, formatDate, formatTime, type CsvColumn, type CsvRow } from "@/lib/csv";
 import { tenantDateRange } from "@/lib/time/tenant-time";
@@ -14,14 +14,9 @@ import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 
 export async function GET(req: NextRequest) {
   try {
-    const session = await getSession();
-    if (!session || session.kind !== "tenant" || !session.tenantId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-    if (session.role === "EMPLOYEE") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
-
+  const access = await exportAccess(req, { anyOf: ["reports.export"], branchManagers: true });
+  if (!access.ok) return access.response;
+  const { session } = access;
   const url = new URL(req.url);
   const type = url.searchParams.get("type") ?? "daily";
   const from = url.searchParams.get("from");

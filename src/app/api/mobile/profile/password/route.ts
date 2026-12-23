@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { requireMobileEmployee } from "@/lib/auth/mobile";
+import { requireMobileStaff } from "@/lib/auth/mobile";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { createMobileSessionToken } from "@/lib/auth/session";
 import { isValidMobilePilotPassword } from "@/lib/auth/mobile-password-pilot";
@@ -23,7 +23,7 @@ const LOCK_MINUTES = 15;
  * change stop working, so the response carries a fresh token.
  */
 export async function POST(request: NextRequest) {
-  const context = await requireMobileEmployee(request);
+  const context = await requireMobileStaff(request);
   if (!context) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
 
   const parsed = BodySchema.safeParse(await request.json().catch(() => null));
@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
     ? isValidMobilePilotPassword(newPassword)
     : newPassword.length >= 12 && Buffer.byteLength(newPassword, "utf8") <= 72;
   if (!validShape || newPassword === currentPassword) {
-    return NextResponse.json({ error: "INVALID_NEW_PASSWORD" }, { status: 400 });
+    return NextResponse.json({ error: user.mobilePhoneOnly ? "INVALID_NEW_PASSWORD" : "NEW_PASSWORD_TOO_SHORT" }, { status: 400 });
   }
 
   const passwordHash = await hashPassword(newPassword);

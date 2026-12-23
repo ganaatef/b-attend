@@ -288,7 +288,7 @@ type DayRow = {
  * request per employee and day (unique dedupeKey), refreshes a still-pending
  * request when the day's figures change, and never touches a decided one.
  */
-export async function syncAutoOvertimeRequest(day: DayRow): Promise<{ created: boolean; requestId?: string; reason?: string }> {
+export async function syncAutoOvertimeRequest(day: DayRow, opts: { quiet?: boolean } = {}): Promise<{ created: boolean; requestId?: string; reason?: string }> {
   const settings = await db.companySettings.findUnique({
     where: { companyId: day.companyId },
     select: {
@@ -367,7 +367,7 @@ export async function syncAutoOvertimeRequest(day: DayRow): Promise<{ created: b
     throw error;
   }
 
-  await notifyApproversOfOvertime({ companyId: day.companyId, employeeId: day.employeeId, requestId, minutes: verdict.minutes, level: policy.level });
+  if (!opts.quiet) await notifyApproversOfOvertime({ companyId: day.companyId, employeeId: day.employeeId, requestId, minutes: verdict.minutes, level: policy.level });
   return { created: true, requestId };
 }
 

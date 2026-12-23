@@ -26,7 +26,7 @@ export interface PolicyWorkPattern {
   overtimeStartsAfterMinutes: number;
 }
 
-/** Longest daily target an employee can be given (a 16-hour day). */
+/** Longest daily target when the company has not set its own (CompanySettings.maxShiftMinutes). */
 export const MAX_DAILY_WORK_MINUTES = 16 * 60;
 
 /** The weekly days off that apply to an employee: employee > policy > none. */
@@ -67,14 +67,15 @@ export function classifyDay(input: {
   return "WORKDAY";
 }
 
-/** Working minutes expected per day before overtime starts: employee > policy > 8 hours. */
+/** Working minutes expected per day before overtime starts: employee > policy > the company's setting (8 hours). */
 export function dailyTargetMinutes(
   employee: Pick<EmployeeWorkPattern, "dailyWorkMinutes"> | null | undefined,
   policy: Pick<PolicyWorkPattern, "overtimeStartsAfterMinutes"> | null | undefined,
+  companyDefault: number = 8 * 60,
 ): number {
   const own = employee?.dailyWorkMinutes;
   if (typeof own === "number" && Number.isFinite(own) && own > 0) return Math.round(own);
-  return policy?.overtimeStartsAfterMinutes ?? 8 * 60;
+  return policy?.overtimeStartsAfterMinutes ?? companyDefault;
 }
 
 /**

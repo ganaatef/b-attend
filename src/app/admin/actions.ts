@@ -10,6 +10,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { sendTransactionalEmail } from "@/lib/email/transactional";
+import { testEmail } from "@/lib/email/templates";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getSession, createSession, type SessionKind } from "@/lib/auth/session";
@@ -382,6 +384,8 @@ const SettingsSchema = z.object({
   paymentProviderMode: z.enum(["MANUAL", "STRIPE", "PAYMOB", "FAWRY"]),
   defaultPlanId: z.string().optional(),
   paymentInstructions: z.string().max(2000).optional(),
+  selfSignupEnabled: z.boolean(),
+  demoTenantId: z.string().nullable(),
 });
 
 export async function updateSettingsAction(prev: any, formData: FormData) {
@@ -397,6 +401,8 @@ export async function updateSettingsAction(prev: any, formData: FormData) {
     paymentProviderMode: formData.get("paymentProviderMode"),
     defaultPlanId: formData.get("defaultPlanId") || undefined,
     paymentInstructions: formData.get("paymentInstructions") ?? undefined,
+    selfSignupEnabled: formData.get("selfSignupEnabled") === "true",
+    demoTenantId: formData.get("demoTenantId") || null,
   });
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message };
   const d = parsed.data;
@@ -410,11 +416,22 @@ export async function updateSettingsAction(prev: any, formData: FormData) {
     maintenanceMode: d.maintenanceMode === true || d.maintenanceMode === "true",
     paymentProviderMode: d.paymentProviderMode,
     defaultPlanId: d.defaultPlanId || null,
+    selfSignupEnabled: d.selfSignupEnabled,
+    demoTenantId: d.demoTenantId,
     ...(d.paymentInstructions !== undefined ? { paymentInstructions: d.paymentInstructions.trim() || null } : {}),
   }});
   await logPlatformEvent({ actorId: s.sub, actorEmail: s.email, action: "SETTINGS_UPDATED", entityType: "SystemSetting", entityId: "main", afterData: d });
   revalidatePath("/admin/settings");
   return { ok: true };
+}
+
+/** One email to an address the platform owner types, to check delivery. */
+export async function sendTestEmailAction(_prev: { ok?: boolean; error?: string }, formData: FormData): Promise<{ ok?: boolean; error?: string }> {
+  await requirePlatform("SUPER_ADMIN");
+  const to = z.string().trim().email().safeParse(formData.get("to"));
+  if (!to.success) return { error: "Invalid email" };
+  const result = await sendTransactionalEmail(testEmail({ to: to.data }));
+  return result.sent ? { ok: true } : { error: result.error ?? "Not sent" };
 }
 
 // ─────────────────────────────────────────────

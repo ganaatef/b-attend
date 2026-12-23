@@ -5,7 +5,7 @@
  * { action: comment, comment }; { action: edit, title, description, priority, dueYmd, dueTime, projectId, assigneeEmployeeId }.
  */
 import { NextResponse, type NextRequest } from "next/server";
-import { requireMobileEmployee } from "@/lib/auth/mobile";
+import { requireMobileStaff } from "@/lib/auth/mobile";
 import { companyInstant, taskFailure } from "@/lib/tasks/mobile";
 import { tenantYmd } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
@@ -14,7 +14,7 @@ import { commentOnTask, editTask, getTask, transitionTask } from "@/lib/tasks/se
 const fileJson = (f: { attachment: { id: string; fileName: string; mimeType: string } }) => ({ id: f.attachment.id, fileName: f.attachment.fileName, mimeType: f.attachment.mimeType });
 
 async function actorFor(request: NextRequest) {
-  const context = await requireMobileEmployee(request);
+  const context = await requireMobileStaff(request);
   if (!context) return null;
   return { companyId: context.user.companyId, userId: context.user.id, role: context.user.role, email: context.user.email };
 }

@@ -943,8 +943,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passwordsDoNotMatch => 'The two passwords do not match.';
 
   @override
-  String get passwordRuleHint =>
-      'At least 6 characters with a letter and a number.';
+  String passwordRuleHint(int min) {
+    return 'At least $min characters with a letter and a number.';
+  }
 
   @override
   String get passwordChanged => 'Password changed.';
@@ -3289,4 +3290,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get comma => ', ';
+
+  @override
+  String get errNoAppAccess =>
+      'This login has no employee record and no team. Ask HR to link it to an employee.';
 }

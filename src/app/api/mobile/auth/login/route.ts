@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { createMobileSessionToken } from "@/lib/auth/session";
 import { STAFF_APP_ROLES } from "@/lib/auth/mobile";
+import { managerAreas } from "@/lib/mobile/manager";
 import { requireActiveSubscription } from "@/lib/auth/tenant";
 
 import { normalizeEgyptianMobile } from "@/lib/auth/egypt-mobile-number";
@@ -32,12 +33,11 @@ export async function POST(request: NextRequest) {
   const candidates = await db.user.findMany({
     where: {
       ...(phone ? { mobileLoginPhone: phone, mobilePhoneBoundAt: { not: null } } : { email: parsed.data.email, mobilePhoneOnly: false, forcePasswordChange: false }),
-      // Phone logins are employee accounts; email logins may also be a branch
-      // manager's own login when it is linked to their employee record.
+      // Phone logins are employee accounts; email logins are anyone in the company.
       role: phone ? "EMPLOYEE" : { in: [...STAFF_APP_ROLES] },
       status: "ACTIVE",
       deletedAt: null,
-      employeeId: { not: null },
+      ...(phone ? { employeeId: { not: null } } : {}),
       ...(parsed.data.workspace
         ? { tenant: { slug: parsed.data.workspace, deletedAt: null } }
         : { tenant: { deletedAt: null } }),
@@ -57,7 +57,8 @@ export async function POST(request: NextRequest) {
   const validCandidates = [] as typeof candidates;
   for (const candidate of candidates) {
     if (candidate.lockedUntil && candidate.lockedUntil > now) continue;
-    if (!candidate.employee || candidate.employee.companyId !== candidate.companyId || candidate.employee.status !== "ACTIVE" || candidate.employee.deletedAt) continue;
+    // A linked employee must be active; an owner or HR login may have none.
+    if (candidate.employeeId && (!candidate.employee || candidate.employee.companyId !== candidate.companyId || candidate.employee.status !== "ACTIVE" || candidate.employee.deletedAt)) continue;
     if (await verifyPassword(parsed.data.password, candidate.passwordHash)) validCandidates.push(candidate);
   }
 
@@ -87,6 +88,11 @@ export async function POST(request: NextRequest) {
   const user = validCandidates[0];
   const subscriptionActive = await requireActiveSubscription(user.companyId);
   if (!subscriptionActive) return NextResponse.json({ error: "SUBSCRIPTION_INACTIVE" }, { status: 403 });
+
+  if (!user.employee) {
+    const { can } = await managerAreas({ companyId: user.companyId, userId: user.id, role: user.role, email: user.email, employeeId: "" });
+    if (!Object.values(can).some(Boolean)) return NextResponse.json({ error: "NO_APP_ACCESS" }, { status: 403 });
+  }
 
   if (phone && user.forcePasswordChange) {
     if (user.mobilePhoneOnly && user.mobilePhoneBoundAt &&
@@ -148,10 +154,12 @@ export async function POST(request: NextRequest) {
     token,
     expiresInSeconds: 60 * 60 * 24 * 7,
     workspace: user.tenant.slug,
+    // No employee record: the app opens on the team screens, without clock-in or "my" pages.
+    managerOnly: !user.employee,
     employee: {
-      id: user.employee!.id,
-      name: user.employee!.fullName,
-      arabicName: user.employee!.arabicName,
+      id: user.employee?.id ?? null,
+      name: user.employee?.fullName ?? user.name,
+      arabicName: user.employee?.arabicName ?? null,
     },
   });
 }
