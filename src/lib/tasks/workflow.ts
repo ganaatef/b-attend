@@ -46,6 +46,14 @@ export function canEditChecklist(status: TaskStatus) {
   return (WORKING_TASK_STATUSES as readonly string[]).includes(status);
 }
 
+/** A work checklist stays open this long after its end time, for shifts that run late. */
+export const CHECKLIST_GRACE_MS = 6 * 60 * 60 * 1000;
+
+/** Ticks (and corrections) are taken until the checklist's day is over, also once all is ticked. */
+export function checklistOpen(task: { status: TaskStatus; dueAt: Date | null }, now: Date = new Date()) {
+  return ["ASSIGNED", "IN_PROGRESS", "COMPLETED"].includes(task.status) && Boolean(task.dueAt && now.getTime() < task.dueAt.getTime() + CHECKLIST_GRACE_MS);
+}
+
 export function canTransition(action: TaskAction, from: TaskStatus, as: TaskActorRole): boolean {
   const rule = TASK_TRANSITIONS[action];
   return rule.by === as && rule.from.includes(from);

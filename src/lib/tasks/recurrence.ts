@@ -11,6 +11,7 @@ import { db } from "@/lib/db";
 import { logTenantEvent } from "@/lib/auth/audit";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { isYmd, tenantToday, weekdayOfYmd, zonedDateTime } from "@/lib/time/tenant-time";
+import { isDayOff } from "@/lib/attendance/day-off";
 import { loadTaskScopes, scopeCovers, type TaskActor } from "./access";
 import { createTasks, parseChecklist, type TaskError } from "./service";
 import { TASK_LIMITS, TASK_PRIORITIES } from "./workflow";
@@ -60,7 +61,7 @@ export async function deleteTemplate(actor: TaskActor, id: string): Promise<Resu
 /** Schedules the actor set up, or that cover people the actor manages. */
 export async function listRecurrences(actor: TaskActor) {
   const scopes = await loadTaskScopes(actor);
-  const all = await db.taskRecurrence.findMany({ where: { companyId: actor.companyId }, orderBy: [{ active: "desc" }, { createdAt: "desc" }], take: 300 });
+  const all = await db.taskRecurrence.findMany({ where: { companyId: actor.companyId, isChecklist: false }, orderBy: [{ active: "desc" }, { createdAt: "desc" }], take: 300 });
   const ids = [...new Set(all.flatMap((r) => r.assigneeEmployeeIds))];
   const people = new Map((await db.employee.findMany({ where: { id: { in: ids }, companyId: actor.companyId }, select: { id: true, fullName: true, arabicName: true, divisionId: true, branchId: true, departmentId: true } })).map((p) => [p.id, p]));
   return all
@@ -93,7 +94,8 @@ export function runsOn(rec: { frequency: TaskFrequency; weekdays: string | null;
   return Number(ymd.slice(8, 10)) === rec.monthDay;
 }
 
-export async function createRecurrence(actor: TaskActor, input: RecurrenceInput, now: Date = new Date()): Promise<Result> {
+/** `perPerson`: work checklists, one schedule for each employee so each can be changed alone. */
+export async function createRecurrence(actor: TaskActor, input: RecurrenceInput, now: Date = new Date(), options: { perPerson?: boolean } = {}): Promise<Result> {
   const title = text(input.title, TASK_LIMITS.title + 1);
   if (!title) return { ok: false, error: "TITLE_REQUIRED" };
   if (title.length > TASK_LIMITS.title) return { ok: false, error: "TITLE_TOO_LONG" };
@@ -101,6 +103,7 @@ export async function createRecurrence(actor: TaskActor, input: RecurrenceInput,
   if (!(TASK_PRIORITIES as readonly string[]).includes(priority)) return { ok: false, error: "INVALID_PRIORITY" };
   const checklist = parseChecklist(input.checklist);
   if (checklist === "too_long") return { ok: false, error: "CHECKLIST_TOO_LONG" };
+  if (options.perPerson && checklist.length === 0) return { ok: false, error: "CHECKLIST_REQUIRED" };
   const frequency = String(input.frequency ?? "") as TaskFrequency;
   if (!(FREQUENCIES as readonly string[]).includes(frequency)) return { ok: false, error: "INVALID_FREQUENCY" };
   const weekdays = (Array.isArray(input.weekdays) ? input.weekdays : String(input.weekdays ?? "").split(",")).map(String).filter((d) => (WEEKDAYS as readonly string[]).includes(d));
@@ -124,19 +127,20 @@ export async function createRecurrence(actor: TaskActor, input: RecurrenceInput,
   if (employees.some((e) => !scopeCovers(scopes.manage, e))) return { ok: false, error: "OUT_OF_SCOPE" };
   if (employees.some((e) => !e.userId)) return { ok: false, error: "EMPLOYEE_NO_LOGIN" };
 
-  const rec = await db.taskRecurrence.create({
+  const recs = await db.$transaction((options.perPerson ? ids.map((id) => [id]) : [ids]).map((people) => db.taskRecurrence.create({
     data: {
+      isChecklist: options.perPerson ?? false,
       companyId: actor.companyId, title, description: text(input.description, TASK_LIMITS.description) || null, priority, checklist,
-      requiresPhoto: input.requiresPhoto === true || input.requiresPhoto === "on", assigneeEmployeeIds: ids, frequency,
+      requiresPhoto: input.requiresPhoto === true || input.requiresPhoto === "on", assigneeEmployeeIds: people, frequency,
       weekdays: frequency === "WEEKLY" ? weekdays.join(",") : null, monthDay: frequency === "MONTHLY" ? monthDay : null,
       dueTime, startYmd, endYmd, createdByUserId: actor.userId,
     },
     select: { id: true },
-  });
-  await logTenantEvent({ companyId: actor.companyId, actorId: actor.userId, actorEmail: actor.email, action: "TASK_RECURRENCE_CREATED", entityType: "TaskRecurrence", entityId: rec.id, afterData: { title, frequency, weekdays, monthDay, dueTime, startYmd, endYmd, assignees: ids.length } });
+  })));
+  await logTenantEvent({ companyId: actor.companyId, actorId: actor.userId, actorEmail: actor.email, action: options.perPerson ? "CHECKLIST_CREATED" : "TASK_RECURRENCE_CREATED", entityType: "TaskRecurrence", entityId: recs[0].id, afterData: { title, frequency, weekdays, monthDay, dueTime, startYmd, endYmd, assignees: ids.length } });
   // Today's tasks right away, when today is one of its days.
-  await generateRecurringTasks({ companyId: actor.companyId, now, onlyId: rec.id });
-  return { ok: true, id: rec.id };
+  for (const rec of recs) await generateRecurringTasks({ companyId: actor.companyId, now, onlyId: rec.id });
+  return { ok: true, id: recs[0].id };
 }
 
 /** Pause, resume or end a schedule (its creator, or anyone managing all its people). */
@@ -158,11 +162,13 @@ export async function setRecurrenceActive(actor: TaskActor, id: string, active: 
  * The tasks are given in the name of the manager who set the schedule up, and
  * only to people that manager may still assign to.
  */
-export async function generateRecurringTasks(params: { companyId?: string; now?: Date; onlyId?: string } = {}) {
+export async function generateRecurringTasks(params: { companyId?: string; now?: Date; onlyId?: string; /** Only this person's work checklists. */ checklistsOf?: string; limit?: number } = {}) {
   const now = params.now ?? new Date();
+  // One company: leave out what already ran today, so a long list never hides the rest.
+  const pending = params.companyId ? tenantToday(await getCompanyTimeZone(params.companyId), now).ymd : null;
   const schedules = await db.taskRecurrence.findMany({
-    where: { active: true, ...(params.companyId ? { companyId: params.companyId } : {}), ...(params.onlyId ? { id: params.onlyId } : {}) },
-    take: 500,
+    where: { active: true, ...(pending ? { OR: [{ lastGeneratedYmd: null }, { lastGeneratedYmd: { not: pending } }] } : {}), ...(params.companyId ? { companyId: params.companyId } : {}), ...(params.onlyId ? { id: params.onlyId } : {}), ...(params.checklistsOf ? { isChecklist: true, assigneeEmployeeIds: { has: params.checklistsOf } } : {}) },
+    take: params.limit ?? 2000,
   });
   const zones = new Map<string, string>();
   let created = 0;
@@ -171,6 +177,8 @@ export async function generateRecurringTasks(params: { companyId?: string; now?:
     const timeZone = zones.get(rec.companyId)!;
     const today = tenantToday(timeZone, now).ymd;
     if (rec.lastGeneratedYmd === today || !runsOn(rec, today)) continue;
+    // No list on a day off (looked at again if they do come in).
+    if (rec.isChecklist && (await isDayOff(rec.companyId, rec.assigneeEmployeeIds[0], today))) continue;
     // Claim the day first so two runs at once cannot both create the tasks.
     const claimed = await db.taskRecurrence.updateMany({ where: { id: rec.id, OR: [{ lastGeneratedYmd: null }, { lastGeneratedYmd: { not: today } }] }, data: { lastGeneratedYmd: today } });
     if (claimed.count !== 1) continue;
@@ -190,7 +198,7 @@ export async function generateRecurringTasks(params: { companyId?: string; now?:
     const result = await createTasks(actor, {
       title: rec.title, description: rec.description, priority: rec.priority, checklist: rec.checklist, requiresPhoto: rec.requiresPhoto,
       assigneeEmployeeIds: active.map((e) => e.id), dueAt: zonedDateTime(today, rec.dueTime, timeZone),
-    }, now, { recurrenceId: rec.id, allowPastDue: true });
+    }, now, { recurrenceId: rec.id, allowPastDue: true, isChecklist: rec.isChecklist, silent: rec.isChecklist && !params.onlyId });
     await db.taskRecurrence.update({ where: { id: rec.id }, data: { lastError: result.ok ? null : result.error } });
     if (result.ok) created += result.ids.length;
   }

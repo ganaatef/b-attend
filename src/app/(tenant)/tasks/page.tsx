@@ -1,7 +1,7 @@
 /** /tasks — managers: team tasks with counts, overdue, and filters. */
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { AlarmClock, BarChart3, Repeat, CheckCircle2, ClipboardCheck, FolderKanban, ListChecks, Plus, RotateCcw, Timer, XCircle } from "lucide-react";
+import { AlarmClock, BarChart3, CheckCheck, Repeat, CheckCircle2, ClipboardCheck, FolderKanban, ListChecks, Plus, RotateCcw, Timer, XCircle } from "lucide-react";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { listTeamTasks } from "@/lib/tasks/service";
@@ -74,6 +74,9 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
       <PageHeader title={t("title")} description={t("subtitle")} icon={ListChecks}>
         <Link href="/tasks/projects" className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-semibold hover:bg-muted">
           <FolderKanban className="h-4 w-4" />{t("projectsLink")}
+        </Link>
+        <Link href="/tasks/checklists" className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-semibold hover:bg-muted">
+          <CheckCheck className="h-4 w-4" />{t("checklistsLink")}
         </Link>
         <Link href="/tasks/recurring" className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-semibold hover:bg-muted">
           <Repeat className="h-4 w-4" />{t("recurringLink")}

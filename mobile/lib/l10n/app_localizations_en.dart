@@ -3564,6 +3564,107 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get checklistsTitle => 'Daily checklists';
+
+  @override
+  String get checklistsOne => 'Daily checklist';
+
+  @override
+  String get checklistsHint => 'What each employee does every day';
+
+  @override
+  String get checklistNew => 'New checklist';
+
+  @override
+  String get checklistEdit => 'Edit checklist';
+
+  @override
+  String get checklistName => 'Checklist name';
+
+  @override
+  String get checklistNameHint => 'e.g. Opening the branch';
+
+  @override
+  String get checklistItems => 'Items';
+
+  @override
+  String checklistItem(int n) {
+    return 'Item $n';
+  }
+
+  @override
+  String get checklistAddItem => 'Add an item';
+
+  @override
+  String get checklistErrItems => 'Add at least one item.';
+
+  @override
+  String get checklistErrName => 'Write the checklist name.';
+
+  @override
+  String get checklistDays => 'Days';
+
+  @override
+  String get checklistDaysHint =>
+      'The checklist is not shown on rest days or leave.';
+
+  @override
+  String checklistDue(String time) {
+    return 'Ends at $time';
+  }
+
+  @override
+  String get checklistEach =>
+      'Each employee gets their own copy that can be changed alone.';
+
+  @override
+  String get checklistsEmpty =>
+      'No checklists yet. Create a list of what the employee does every day.';
+
+  @override
+  String get checklistNoToday => 'No checklist today';
+
+  @override
+  String get checklistDone => 'Complete';
+
+  @override
+  String get checklistAllDone => 'Well done, everything is complete';
+
+  @override
+  String get checklistStopped => 'Stopped';
+
+  @override
+  String get checklistStop => 'Stop checklist';
+
+  @override
+  String get checklistStopAsk =>
+      'The employee will no longer see it. You can start it again later.';
+
+  @override
+  String get checklistResume => 'Start again';
+
+  @override
+  String get checklistToday => 'Today';
+
+  @override
+  String get checklistHistory => 'Previous days';
+
+  @override
+  String get checklistNoHistory => 'No previous days yet.';
+
+  @override
+  String checklistMissed(String items) {
+    return 'Not done: $items';
+  }
+
+  @override
+  String get checklistSaved => 'Checklist saved';
+
+  @override
+  String get checklistNeedsManager =>
+      'This stopped because the manager who made it is no longer in charge. Open edit and save it to continue under your name.';
+
+  @override
   String get notebookTitle => 'Notebook and reminders';
 
   @override

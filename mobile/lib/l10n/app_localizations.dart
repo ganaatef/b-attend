@@ -6215,6 +6215,186 @@ abstract class AppLocalizations {
   /// **'{left} to go, at {time}'**
   String reminderLeft(String left, String time);
 
+  /// No description provided for @checklistsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily checklists'**
+  String get checklistsTitle;
+
+  /// No description provided for @checklistsOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily checklist'**
+  String get checklistsOne;
+
+  /// No description provided for @checklistsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What each employee does every day'**
+  String get checklistsHint;
+
+  /// No description provided for @checklistNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New checklist'**
+  String get checklistNew;
+
+  /// No description provided for @checklistEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit checklist'**
+  String get checklistEdit;
+
+  /// No description provided for @checklistName.
+  ///
+  /// In en, this message translates to:
+  /// **'Checklist name'**
+  String get checklistName;
+
+  /// No description provided for @checklistNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Opening the branch'**
+  String get checklistNameHint;
+
+  /// No description provided for @checklistItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Items'**
+  String get checklistItems;
+
+  /// No description provided for @checklistItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item {n}'**
+  String checklistItem(int n);
+
+  /// No description provided for @checklistAddItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an item'**
+  String get checklistAddItem;
+
+  /// No description provided for @checklistErrItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one item.'**
+  String get checklistErrItems;
+
+  /// No description provided for @checklistErrName.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the checklist name.'**
+  String get checklistErrName;
+
+  /// No description provided for @checklistDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get checklistDays;
+
+  /// No description provided for @checklistDaysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The checklist is not shown on rest days or leave.'**
+  String get checklistDaysHint;
+
+  /// No description provided for @checklistDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends at {time}'**
+  String checklistDue(String time);
+
+  /// No description provided for @checklistEach.
+  ///
+  /// In en, this message translates to:
+  /// **'Each employee gets their own copy that can be changed alone.'**
+  String get checklistEach;
+
+  /// No description provided for @checklistsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No checklists yet. Create a list of what the employee does every day.'**
+  String get checklistsEmpty;
+
+  /// No description provided for @checklistNoToday.
+  ///
+  /// In en, this message translates to:
+  /// **'No checklist today'**
+  String get checklistNoToday;
+
+  /// No description provided for @checklistDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete'**
+  String get checklistDone;
+
+  /// No description provided for @checklistAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Well done, everything is complete'**
+  String get checklistAllDone;
+
+  /// No description provided for @checklistStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get checklistStopped;
+
+  /// No description provided for @checklistStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop checklist'**
+  String get checklistStop;
+
+  /// No description provided for @checklistStopAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'The employee will no longer see it. You can start it again later.'**
+  String get checklistStopAsk;
+
+  /// No description provided for @checklistResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Start again'**
+  String get checklistResume;
+
+  /// No description provided for @checklistToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get checklistToday;
+
+  /// No description provided for @checklistHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous days'**
+  String get checklistHistory;
+
+  /// No description provided for @checklistNoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No previous days yet.'**
+  String get checklistNoHistory;
+
+  /// No description provided for @checklistMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not done: {items}'**
+  String checklistMissed(String items);
+
+  /// No description provided for @checklistSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Checklist saved'**
+  String get checklistSaved;
+
+  /// No description provided for @checklistNeedsManager.
+  ///
+  /// In en, this message translates to:
+  /// **'This stopped because the manager who made it is no longer in charge. Open edit and save it to continue under your name.'**
+  String get checklistNeedsManager;
+
   /// No description provided for @notebookTitle.
   ///
   /// In en, this message translates to:

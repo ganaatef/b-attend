@@ -4,6 +4,7 @@ import '../api/saved_answers.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/api_client.dart';
 import 'app_scope.dart';
+import 'checklists.dart';
 import 'document_picker.dart';
 import 'fx.dart';
 import 'messages.dart';
@@ -56,6 +57,8 @@ String taskErrorText(AppLocalizations l, Object error) {
         return l.taskErrChanged;
       case 'NOT_FOUND':
         return l.taskErrNotFound;
+      case 'CHECKLIST_REQUIRED':
+        return l.checklistErrItems;
       case 'TITLE_REQUIRED':
         return l.taskErrTitle;
       case 'NO_ASSIGNEE' || 'EMPLOYEE_NOT_FOUND':
@@ -250,6 +253,7 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
                   .whereType<Map<String, dynamic>>()
                   .toList();
           final open = rows('open');
+          final checklists = rows('checklists');
           final closed = rows('closed');
           Widget card(Map<String, dynamic> task) => TaskRow(
             key: Key('task.${task['id']}'),
@@ -262,7 +266,9 @@ class _MyTasksScreenState extends State<MyTasksScreen> {
             child: ListView(
               padding: pagePadding(context),
               children: [
-                if (open.isEmpty)
+                for (final list in checklists)
+                  ChecklistCard(key: Key('list.${list['id']}'), list: list),
+                if (open.isEmpty && checklists.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: Gap.xl),
                     child: EmptyState(message: l.myTasksEmpty),

@@ -3567,6 +3567,106 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get checklistsTitle => 'قوائم العمل اليومية';
+
+  @override
+  String get checklistsOne => 'قائمة العمل اليومية';
+
+  @override
+  String get checklistsHint => 'بنود ثابتة ينجزها كل موظف يوميًا';
+
+  @override
+  String get checklistNew => 'قائمة جديدة';
+
+  @override
+  String get checklistEdit => 'تعديل القائمة';
+
+  @override
+  String get checklistName => 'اسم القائمة';
+
+  @override
+  String get checklistNameHint => 'مثال: افتتاح الفرع';
+
+  @override
+  String get checklistItems => 'البنود';
+
+  @override
+  String checklistItem(int n) {
+    return 'البند $n';
+  }
+
+  @override
+  String get checklistAddItem => 'إضافة بند';
+
+  @override
+  String get checklistErrItems => 'أضف بندًا واحدًا على الأقل.';
+
+  @override
+  String get checklistErrName => 'اكتب اسم القائمة.';
+
+  @override
+  String get checklistDays => 'أيام القائمة';
+
+  @override
+  String get checklistDaysHint => 'لا تظهر القائمة في أيام الراحة أو الإجازة.';
+
+  @override
+  String checklistDue(String time) {
+    return 'تنتهي الساعة $time';
+  }
+
+  @override
+  String get checklistEach =>
+      'سيحصل كل موظف على نسخة مستقلة يمكن تعديلها وحدها.';
+
+  @override
+  String get checklistsEmpty =>
+      'لا توجد قوائم بعد. أنشئ قائمة بالبنود التي ينجزها الموظف كل يوم.';
+
+  @override
+  String get checklistNoToday => 'لا توجد قائمة اليوم';
+
+  @override
+  String get checklistDone => 'مكتملة';
+
+  @override
+  String get checklistAllDone => 'أحسنت، أنجزت كل البنود';
+
+  @override
+  String get checklistStopped => 'متوقفة';
+
+  @override
+  String get checklistStop => 'إيقاف القائمة';
+
+  @override
+  String get checklistStopAsk =>
+      'لن تظهر القائمة للموظف بعد الآن. يمكنك إعادة تشغيلها لاحقًا.';
+
+  @override
+  String get checklistResume => 'إعادة تشغيل القائمة';
+
+  @override
+  String get checklistToday => 'اليوم';
+
+  @override
+  String get checklistHistory => 'الأيام السابقة';
+
+  @override
+  String get checklistNoHistory => 'لا توجد أيام سابقة بعد.';
+
+  @override
+  String checklistMissed(String items) {
+    return 'لم يُنجز: $items';
+  }
+
+  @override
+  String get checklistSaved => 'تم حفظ القائمة';
+
+  @override
+  String get checklistNeedsManager =>
+      'توقفت القائمة لأن المدير الذي أنشأها لم يعد مسؤولًا. افتح التعديل واحفظها لتستمر باسمك.';
+
+  @override
   String get notebookTitle => 'المفكرة والتنبيهات';
 
   @override

@@ -17,7 +17,7 @@ typedef _Json = Map<String, dynamic>;
 List<_Json> _maps(Object? value) =>
     (value as List? ?? []).whereType<_Json>().toList();
 
-const _weekdays = [
+const taskWeekdays = [
   'SATURDAY',
   'SUNDAY',
   'MONDAY',
@@ -30,7 +30,7 @@ const _weekdays = [
 /// "الأحد" for SUNDAY.
 String weekdayName(String locale, String code) {
   // 3 January 2026 was a Saturday.
-  final index = _weekdays.indexOf(code);
+  final index = taskWeekdays.indexOf(code);
   if (index < 0) return code;
   return DateFormat.EEEE(locale).format(DateTime(2026, 1, 3 + index));
 }
@@ -358,7 +358,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
       MaterialPageRoute<Set<String>>(
         fullscreenDialog: true,
         builder: (_) =>
-            _PeoplePicker(people: people, picked: _people, single: _editing),
+            PeoplePicker(people: people, picked: _people, single: _editing),
       ),
     );
     if (picked == null || !mounted) return;
@@ -765,7 +765,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
               spacing: Gap.s,
               runSpacing: Gap.s,
               children: [
-                for (final day in _weekdays)
+                for (final day in taskWeekdays)
                   FilterChip(
                     label: Text(weekdayName(locale, day)),
                     selected: _days.contains(day),
@@ -862,24 +862,25 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
 }
 
 /// The manager's people, searchable. Returns the chosen ids.
-class _PeoplePicker extends StatefulWidget {
-  const _PeoplePicker({
+class PeoplePicker extends StatefulWidget {
+  const PeoplePicker({
+    super.key,
     required this.people,
     required this.picked,
-    required this.single,
+    this.single = false,
   });
 
-  final List<_Json> people;
+  final List<Map<String, dynamic>> people;
   final Set<String> picked;
 
   /// Changing one task: choosing someone else moves it and closes the page.
   final bool single;
 
   @override
-  State<_PeoplePicker> createState() => _PeoplePickerState();
+  State<PeoplePicker> createState() => _PeoplePickerState();
 }
 
-class _PeoplePickerState extends State<_PeoplePicker> {
+class _PeoplePickerState extends State<PeoplePicker> {
   late final Set<String> _picked = {...widget.picked};
   String _search = '';
 

@@ -26,8 +26,10 @@ import {
   WORKING_TASK_STATUSES,
   approvalTarget,
   availableActions,
+  CHECKLIST_GRACE_MS,
   canEditChecklist,
   canTransition,
+  checklistOpen,
   isOverdue,
   type TaskAction,
 } from "./workflow";
@@ -51,6 +53,7 @@ export type TaskError =
   | "DUE_IN_PAST"
   | "INVALID_OUTCOME"
   | "CHECKLIST_TOO_LONG"
+  | "CHECKLIST_REQUIRED"
   | "CHECKLIST_INCOMPLETE"
   | "PHOTO_REQUIRED"
   | "TOO_MANY_FILES"
@@ -183,6 +186,10 @@ export interface CreateTaskOptions {
   recurrenceId?: string;
   /** A schedule run late in the day may create a task whose due time has passed. */
   allowPastDue?: boolean;
+  /** One day of a work checklist. */
+  isChecklist?: boolean;
+  /** Nobody is told: the day's list is simply there. */
+  silent?: boolean;
 }
 
 export async function createTasks(actor: TaskActor, input: CreateTaskInput, now: Date = new Date(), options: CreateTaskOptions = {}): Promise<TaskResult<{ ids: string[]; id: string }>> {
@@ -256,6 +263,7 @@ export async function createTasks(actor: TaskActor, input: CreateTaskInput, now:
           createdByUserId: actor.userId,
           batchId,
           recurrenceId: options.recurrenceId ?? null,
+          isChecklist: options.isChecklist ?? false,
           projectId,
           dependsOnId,
           checklist: { create: checklist.map((label, position) => ({ companyId: actor.companyId, label, position })) },
@@ -269,12 +277,13 @@ export async function createTasks(actor: TaskActor, input: CreateTaskInput, now:
     return tasks;
   });
 
-  await logTenantEvent({
+  // The checklist itself is in the audit log; its daily copies would only fill it.
+  if (!options.isChecklist) await logTenantEvent({
     companyId: actor.companyId, actorId: actor.userId, actorEmail: actor.email,
     action: "TASK_CREATED", entityType: "Task", entityId: created[0].id,
     afterData: { taskIds: created.map((task) => task.id), assigneeEmployeeIds: created.map((task) => task.employeeId), priority, dueAt: dueAt?.toISOString() ?? null, checklist: checklist.length, requiresPhoto },
   });
-  for (const task of created) await notify(actor.companyId, [task.userId], "TASK_ASSIGNED", task, { forAssignee: true });
+  if (!options.silent) for (const task of created) await notify(actor.companyId, [task.userId], "TASK_ASSIGNED", task, { forAssignee: true });
   return { ok: true, id: created[0].id, ids: created.map((task) => task.id) };
 }
 
@@ -309,7 +318,8 @@ export async function listTeamTasks(actor: TaskActor, filters: TaskFilters = {},
   const base = teamTaskWhere(scope);
   if (!base) return null;
   const timeZone = await getCompanyTimeZone(actor.companyId);
-  const and: Prisma.TaskWhereInput[] = [{ companyId: actor.companyId }, base];
+  // Work checklists have their own page: their daily copies would bury the tasks.
+  const and: Prisma.TaskWhereInput[] = [{ companyId: actor.companyId, isChecklist: false }, base];
   if (filters.employeeId) and.push({ assigneeEmployeeId: filters.employeeId });
   if (filters.divisionId) and.push({ divisionId: filters.divisionId });
   if (filters.departmentId) and.push({ departmentId: filters.departmentId });
@@ -370,10 +380,10 @@ function dueFilter(due: string | undefined, now: Date, timeZone: string): Prisma
 }
 
 async function teamSummary(companyId: string, base: Prisma.TaskWhereInput, now: Date) {
-  const where = { AND: [{ companyId }, base] };
+  const where = { AND: [{ companyId, isChecklist: false }, base] };
   const [byStatus, overdue] = await Promise.all([
     db.task.groupBy({ by: ["status"], where, _count: { _all: true } }),
-    db.task.count({ where: { AND: [{ companyId }, base, { dueAt: { lt: now }, status: { in: [...WORKING_TASK_STATUSES] } }] } }),
+    db.task.count({ where: { AND: [{ companyId, isChecklist: false }, base, { dueAt: { lt: now }, status: { in: [...WORKING_TASK_STATUSES] } }] } }),
   ]);
   const count = (status: TaskStatus) => byStatus.find((row) => row.status === status)?._count._all ?? 0;
   return {
@@ -387,17 +397,23 @@ async function teamSummary(companyId: string, base: Prisma.TaskWhereInput, now: 
   };
 }
 
-/** The signed-in employee's own tasks (open first, then the last 30 closed). */
+/** The signed-in employee's own tasks (open first, then the last 30 closed) and today's checklists. */
 export async function listMyTasks(actor: TaskActor, now: Date = new Date()) {
-  const where = { companyId: actor.companyId, assigneeUserId: actor.userId };
+  const mine = { companyId: actor.companyId, assigneeUserId: actor.userId };
+  const where = { ...mine, isChecklist: false };
   const select = { id: true, title: true, priority: true, status: true, dueAt: true, createdAt: true, updatedAt: true, lastOutcome: true, checklist: { select: { done: true } } } as const;
-  const [open, closed] = await Promise.all([
+  const [open, closed, checklists] = await Promise.all([
     db.task.findMany({ where: { ...where, status: { in: [...OPEN_TASK_STATUSES] } }, orderBy: [{ dueAt: { sort: "asc", nulls: "last" } }, { createdAt: "desc" }], take: 200, select }),
     db.task.findMany({ where: { ...where, status: { in: [...CLOSED_TASK_STATUSES] } }, orderBy: { updatedAt: "desc" }, take: 30, select }),
+    db.task.findMany({
+      where: { ...mine, isChecklist: true, status: { in: ["ASSIGNED", "IN_PROGRESS", "COMPLETED"] }, dueAt: { gt: new Date(now.getTime() - CHECKLIST_GRACE_MS) } },
+      orderBy: [{ dueAt: "asc" }, { createdAt: "asc" }], take: 20,
+      select: { ...select, checklist: { orderBy: { position: "asc" }, select: { id: true, label: true, done: true } } },
+    }),
   ]);
   const mark = <T extends { status: TaskStatus; dueAt: Date | null; checklist: Array<{ done: boolean }> }>(rows: T[]) =>
     rows.map(({ checklist, ...task }) => ({ ...task, overdue: isOverdue(task, now), checklistDone: checklist.filter((item) => item.done).length, checklistTotal: checklist.length }));
-  return { open: mark(open), closed: mark(closed) };
+  return { open: mark(open), closed: mark(closed), checklists: checklists.map((task) => ({ ...task, overdue: isOverdue(task, now) })) };
 }
 
 /** One task with its history, or null if the actor may not see it. */
@@ -423,8 +439,9 @@ export async function getTask(actor: TaskActor, taskId: string, now: Date = new 
   return {
     task: { ...task, overdue: isOverdue(task, now) },
     relation,
-    actions: availableActions(task.status, relation),
-    canChecklist: relation.assignee && canEditChecklist(task.status),
+    // A checklist is only ticked: nothing to start, report or review.
+    actions: task.isChecklist ? [] : availableActions(task.status, relation),
+    canChecklist: relation.assignee && (task.isChecklist ? checklistOpen(task, now) : canEditChecklist(task.status)),
     names: Object.fromEntries(users.map((user) => [user.id, user.name])) as Record<string, string>,
   };
 }
@@ -453,7 +470,7 @@ export async function transitionTask(actor: TaskActor, taskId: string, input: Tr
   const task = await db.task.findFirst({
     where: { id: taskId, companyId: actor.companyId },
     select: {
-      id: true, title: true, status: true, assigneeEmployeeId: true, assigneeUserId: true, divisionId: true, branchId: true, departmentId: true,
+      id: true, title: true, status: true, isChecklist: true, assigneeEmployeeId: true, assigneeUserId: true, divisionId: true, branchId: true, departmentId: true,
       createdByUserId: true, requiresPhoto: true, lastOutcome: true, dependsOn: { select: { status: true } }, checklist: { select: { done: true } },
     },
   });
@@ -463,7 +480,7 @@ export async function transitionTask(actor: TaskActor, taskId: string, input: Tr
   if (!relation.viewer) return fail("NOT_FOUND");
   const as = rule.by;
   if ((as === "assignee" && !relation.assignee) || (as === "reviewer" && !relation.reviewer)) return fail("FORBIDDEN");
-  if (!canTransition(input.action, task.status, as)) return fail("INVALID_TRANSITION");
+  if (task.isChecklist || !canTransition(input.action, task.status, as)) return fail("INVALID_TRANSITION");
 
   // A finished or cancelled task no longer holds this one back.
   if ((input.action === "start" || input.action === "submit") && task.dependsOn && !["COMPLETED", "NOT_COMPLETED", "CANCELLED"].includes(task.dependsOn.status)) return fail("WAITING_FOR_OTHER");
@@ -540,16 +557,25 @@ export async function transitionTask(actor: TaskActor, taskId: string, input: Tr
 export async function setChecklistItem(actor: TaskActor, taskId: string, itemId: string, done: boolean, now: Date = new Date()): Promise<TaskResult> {
   const task = await db.task.findFirst({
     where: { id: taskId, companyId: actor.companyId },
-    select: { id: true, status: true, assigneeEmployeeId: true, assigneeUserId: true, divisionId: true, branchId: true, departmentId: true },
+    select: { id: true, status: true, dueAt: true, isChecklist: true, assigneeEmployeeId: true, assigneeUserId: true, divisionId: true, branchId: true, departmentId: true },
   });
   if (!task) return fail("NOT_FOUND");
   const relation = relationTo(await loadTaskScopes(actor), actor, task);
   if (!relation.viewer) return fail("NOT_FOUND");
   if (!relation.assignee) return fail("FORBIDDEN");
-  if (!canEditChecklist(task.status)) return fail("INVALID_TRANSITION");
+  if (task.isChecklist ? !checklistOpen(task, now) : !canEditChecklist(task.status)) return fail("INVALID_TRANSITION");
   const item = await db.taskChecklistItem.findFirst({ where: { id: itemId, taskId: task.id, companyId: actor.companyId }, select: { id: true, label: true, done: true } });
   if (!item) return fail("NOT_FOUND");
   if (item.done === done) return { ok: true, id: task.id };
+  if (task.isChecklist) {
+    await db.$transaction(async (tx) => {
+      // Locks the task first, so two quick ticks cannot each miss the other.
+      await tx.task.update({ where: { id: task.id }, data: { status: "IN_PROGRESS", completedAt: null } });
+      await tx.taskChecklistItem.update({ where: { id: item.id }, data: done ? { done: true, doneAt: now, doneByUserId: actor.userId } : { done: false, doneAt: null, doneByUserId: null } });
+      if ((await tx.taskChecklistItem.count({ where: { taskId: task.id, done: false } })) === 0) await tx.task.update({ where: { id: task.id }, data: { status: "COMPLETED", completedAt: now } });
+    });
+    return { ok: true, id: task.id };
+  }
   await db.$transaction([
     db.taskChecklistItem.update({ where: { id: item.id }, data: done ? { done: true, doneAt: now, doneByUserId: actor.userId } : { done: false, doneAt: null, doneByUserId: null } }),
     db.taskEvent.create({ data: { companyId: actor.companyId, taskId: task.id, type: "CHECKLIST", actorUserId: actor.userId, comment: `${done ? "✓" : "✗"} ${item.label}` } }),
@@ -589,6 +615,7 @@ export async function editTask(actor: TaskActor, taskId: string, input: { title?
   const relation = relationTo(scopes, actor, task);
   if (!relation.viewer) return fail("NOT_FOUND");
   if (!relation.reviewer) return fail("FORBIDDEN");
+  if (task.isChecklist) return fail("INVALID_TRANSITION");
   if (!(OPEN_TASK_STATUSES as readonly string[]).includes(task.status)) return fail("TASK_CLOSED");
   const title = cleanText(input.title);
   const description = cleanText(input.description);
@@ -649,6 +676,7 @@ export async function sendDueTaskReminders(params: { companyId?: string; now?: D
     where: {
       ...(params.companyId ? { companyId: params.companyId } : {}),
       status: { in: [...WORKING_TASK_STATUSES] },
+      isChecklist: false,
       reminderSentAt: null,
       dueAt: { gt: now, lte: new Date(now.getTime() + TASK_REMINDER_LEAD_MS) },
     },

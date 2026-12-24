@@ -6,6 +6,7 @@ import { logTenantEvent } from "@/lib/auth/audit";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
 import { createRecurrence, createTemplate, deleteTemplate, setRecurrenceActive, type RecurrenceError } from "@/lib/tasks/recurrence";
+import { createChecklist, editChecklist, setChecklistActive } from "@/lib/tasks/checklists";
 import { createProject, setProjectClosed } from "@/lib/tasks/projects";
 import { commentOnTask, createTasks, editTask, setChecklistItem, transitionTask, type TaskError } from "@/lib/tasks/service";
 import type { TaskActor } from "@/lib/tasks/access";
@@ -157,6 +158,28 @@ export async function recurrenceActiveAction(formData: FormData): Promise<void> 
   if (!who) return;
   await setRecurrenceActive(who, String(formData.get("id") ?? ""), formData.get("active") === "true");
   revalidatePath("/tasks/recurring");
+}
+
+/** A new work checklist, or changes to one (hidden "id"). */
+export async function saveChecklistAction(_prev: TaskFormState, formData: FormData): Promise<TaskFormState> {
+  const who = await actor();
+  if (!who) return { ok: false, error: "UNAUTHENTICATED" };
+  const id = String(formData.get("id") ?? "");
+  const input = { title: formData.get("title"), items: formData.get("items"), weekdays: formData.getAll("weekdays"), dueTime: formData.get("dueTime") };
+  const result = id ? await editChecklist(who, id, input) : await createChecklist(who, { ...input, assigneeEmployeeIds: formData.getAll("assigneeEmployeeIds") });
+  if (!result.ok) return { ok: false, error: result.error };
+  revalidatePath("/my-tasks");
+  revalidatePath("/tasks/checklists");
+  redirect(id ? `/tasks/checklists/${id}` : "/tasks/checklists");
+}
+
+export async function checklistActiveAction(formData: FormData): Promise<void> {
+  const who = await actor();
+  if (!who) return;
+  const id = String(formData.get("id") ?? "");
+  await setChecklistActive(who, id, formData.get("active") === "true");
+  revalidatePath("/tasks/checklists");
+  revalidatePath(`/tasks/checklists/${id}`);
 }
 
 export async function deleteTemplateAction(formData: FormData): Promise<void> {

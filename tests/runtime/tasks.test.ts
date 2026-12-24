@@ -14,6 +14,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 
 import { commentOnTask, createTask, createTasks, getTask, listMyTasks, listTeamTasks, sendDueTaskReminders, setChecklistItem, transitionTask } from "@/lib/tasks/service";
+import { closePastChecklists, createChecklist, editChecklist, listChecklists, setChecklistActive } from "@/lib/tasks/checklists";
 import { taskReport } from "@/lib/tasks/report";
 import { createDivision, setDivisionMembers, updateDivision } from "@/lib/org/divisions";
 import { evaluatePermission, getEffectivePermissions, getPermissionAccessScopes } from "@/lib/auth/authorization";
@@ -21,6 +22,9 @@ import { canViewAttachment } from "@/lib/files/attachment-access";
 import { GET as mobileTask, POST as mobileTaskPost } from "@/app/api/mobile/tasks/[id]/route";
 import { GET as managerTasks, POST as managerCreate } from "@/app/api/mobile/manager/tasks/route";
 import { GET as managerTask, POST as managerDecide } from "@/app/api/mobile/manager/tasks/[id]/route";
+import { GET as myTasksApi } from "@/app/api/mobile/tasks/route";
+import { GET as checklistsApi, POST as checklistsPost } from "@/app/api/mobile/manager/checklists/route";
+import { POST as checklistPost } from "@/app/api/mobile/manager/checklists/[id]/route";
 import { GET as taskOptions } from "@/app/api/mobile/manager/tasks/options/route";
 import { GET as mobileProjects, POST as mobileProjectPost } from "@/app/api/mobile/manager/tasks/projects/route";
 import { GET as mobileRecurring, POST as mobileRecurringPost } from "@/app/api/mobile/manager/tasks/recurring/route";
@@ -94,6 +98,7 @@ afterAll(async () => {
     await db.taskChecklistItem.deleteMany({ where: { companyId: tenantId } });
     await db.taskEvent.deleteMany({ where: { companyId: tenantId } });
     await db.task.deleteMany({ where: { companyId: tenantId } });
+    await db.schedule.deleteMany({ where: { companyId: tenantId } });
     await db.taskRecurrence.deleteMany({ where: { companyId: tenantId } });
     await db.taskProject.deleteMany({ where: { companyId: tenantId } });
     await db.fileAttachment.deleteMany({ where: { companyId: tenantId } });
@@ -551,5 +556,105 @@ describe("recurring tasks and templates", () => {
     expect(await db.taskTemplate.findUniqueOrThrow({ where: { id: made.id } })).toMatchObject({ checklist: ["Lock", "Alarm"], requiresPhoto: true });
     expect(await deleteTemplate(actors.lead, made.id)).toEqual({ ok: false, error: "FORBIDDEN" });
     expect((await deleteTemplate(actors.owner, made.id)).ok).toBe(true);
+  });
+});
+
+describe("work checklists", () => {
+  // Far from the other tests' days: Monday 3 June 2030.
+  const at = (ymd: string, hm = "09:00") => new Date(`${ymd}T${hm}:00+03:00`);
+  const input = { title: "Opening", items: ["Lights", "Till", "Fridge"], weekdays: [], dueTime: "17:00" };
+  const today = async (key: string, now: Date) => (await listMyTasks(actors[key], now)).checklists.filter((c) => c.title.startsWith("Opening"));
+
+  it("gives each person their own list, only within the manager's team", async () => {
+    expect(await createChecklist(actors.bm, { ...input, assigneeEmployeeIds: [ids.bassemEmp] }, at("2030-06-03"))).toEqual({ ok: false, error: "OUT_OF_SCOPE" });
+    expect(await createChecklist(actors.amira, { ...input, assigneeEmployeeIds: [ids.amiraEmp] }, at("2030-06-03"))).toEqual({ ok: false, error: "OUT_OF_SCOPE" });
+    expect(await createChecklist(actors.bm, { ...input, items: [], assigneeEmployeeIds: [ids.amiraEmp] }, at("2030-06-03"))).toEqual({ ok: false, error: "CHECKLIST_REQUIRED" });
+    expect(await createChecklist(actors.owner, { ...input, assigneeEmployeeIds: [ids.amiraEmp, ids.carolEmp] }, at("2030-06-03"))).toMatchObject({ ok: true });
+    const all = (await listChecklists(actors.owner, {}, at("2030-06-03")))!;
+    expect(all.map((c) => c.employee.id).sort()).toEqual([ids.amiraEmp, ids.carolEmp].sort());
+    expect((await listChecklists(actors.bm, {}, at("2030-06-03")))!.map((c) => c.employee.id)).toEqual([ids.amiraEmp]);
+    expect(await listChecklists(actors.stranger, {}, at("2030-06-03"))).toEqual([]);
+    expect(await listChecklists(actors.amira, {}, at("2030-06-03"))).toBeNull();
+    ids.list = all.find((c) => c.employee.id === ids.amiraEmp)!.id;
+    ids.carolList = all.find((c) => c.employee.id === ids.carolEmp)!.id;
+  });
+
+  it("completes with the last tick, needs no start or review, and can be corrected", async () => {
+    const now = at("2030-06-03", "10:00");
+    const [list] = await today("amira", now);
+    // Two quick ticks at once, then the last one.
+    await Promise.all(list.checklist.slice(0, 2).map((i) => setChecklistItem(actors.amira, list.id, i.id, true, now)));
+    expect((await today("amira", now))[0].status).toBe("IN_PROGRESS");
+    expect(await setChecklistItem(actors.bm, list.id, list.checklist[2].id, true, now)).toEqual({ ok: false, error: "FORBIDDEN" });
+    expect(await setChecklistItem(actors.amira, list.id, list.checklist[2].id, true, now)).toMatchObject({ ok: true });
+    expect((await today("amira", now))[0].status).toBe("COMPLETED");
+    await setChecklistItem(actors.amira, list.id, list.checklist[2].id, false, now);
+    expect((await today("amira", now))[0].status).toBe("IN_PROGRESS");
+    expect(await transitionTask(actors.amira, list.id, { action: "submit", comment: "x" }, now)).toEqual({ ok: false, error: "INVALID_TRANSITION" });
+    expect((await getTask(actors.amira, list.id, now))!.actions).toEqual([]);
+    // Not among the tasks, on either side.
+    expect((await listMyTasks(actors.amira, now)).open.some((t) => t.id === list.id)).toBe(false);
+    expect((await listTeamTasks(actors.bm, { includeClosed: true }, now))!.tasks.some((t) => t.id === list.id)).toBe(false);
+    expect((await listChecklists(actors.bm, {}, now))![0].today).toMatchObject({ done: 2, total: 3, state: "OPEN" });
+  });
+
+  it("an edit changes today's list and keeps the ticks", async () => {
+    const now = at("2030-06-03", "11:00");
+    expect(await editChecklist(actors.lead, ids.carolList, { ...input, title: "Opening" }, now)).toMatchObject({ ok: true });
+    expect(await editChecklist(actors.stranger, ids.list, input, now)).toEqual({ ok: false, error: "NOT_FOUND" });
+    expect(await editChecklist(actors.amira, ids.list, input, now)).toEqual({ ok: false, error: "NOT_FOUND" });
+    expect(await editChecklist(actors.bm, ids.list, { ...input, title: "Opening the shop", items: ["Till", "Lights"] }, now)).toMatchObject({ ok: true });
+    const [list] = await today("amira", now);
+    expect(list).toMatchObject({ title: "Opening the shop", status: "COMPLETED" });
+    expect(list.checklist.map((i) => i.label)).toEqual(["Till", "Lights"]);
+  });
+
+  it("comes back every working day, closes a missed day, and skips days off", async () => {
+    await generateRecurringTasks({ companyId: ids.tenant, now: at("2030-06-04") });
+    await generateRecurringTasks({ companyId: ids.tenant, now: at("2030-06-04", "12:00") });
+    expect(await today("amira", at("2030-06-04"))).toHaveLength(1);
+    const daily = await db.notification.count({ where: { companyId: ids.tenant, userId: ids.amira, title: "Opening the shop" } });
+    expect(daily).toBe(0); // Told once, when it was set up under its first name.
+    // Still open a few hours after the end time; closed after that.
+    const [tuesday] = await today("amira", at("2030-06-04"));
+    await closePastChecklists({ companyId: ids.tenant, now: at("2030-06-04", "20:00") });
+    expect((await db.task.findUniqueOrThrow({ where: { id: tuesday.id } })).status).toBe("ASSIGNED");
+    await closePastChecklists({ companyId: ids.tenant, now: at("2030-06-05", "01:00") });
+    expect((await db.task.findUniqueOrThrow({ where: { id: tuesday.id } })).status).toBe("NOT_COMPLETED");
+    expect(await setChecklistItem(actors.amira, tuesday.id, tuesday.checklist[0].id, true, at("2030-06-05", "01:00"))).toEqual({ ok: false, error: "INVALID_TRANSITION" });
+
+    await db.schedule.create({ data: { companyId: ids.tenant, employeeId: ids.amiraEmp, branchId: ids.branchA, date: new Date("2030-06-05T00:00:00Z"), expectedStart: at("2030-06-05"), expectedEnd: at("2030-06-05", "17:00"), status: "OFF" } });
+    await generateRecurringTasks({ companyId: ids.tenant, now: at("2030-06-05") });
+    expect(await today("amira", at("2030-06-05"))).toHaveLength(0);
+    expect((await listChecklists(actors.bm, {}, at("2030-06-05")))![0].history.map((h) => [h.ymd, h.state])).toEqual([["2030-06-04", "MISSED"], ["2030-06-03", "DONE"]]);
+    await db.schedule.deleteMany({ where: { companyId: ids.tenant, employeeId: ids.amiraEmp } });
+  });
+
+  it("stops and starts again", async () => {
+    const now = at("2030-06-06");
+    await generateRecurringTasks({ companyId: ids.tenant, now });
+    expect(await setChecklistActive(actors.bm, ids.list, false, now)).toMatchObject({ ok: true });
+    expect(await today("amira", now)).toHaveLength(0);
+    expect(await setChecklistActive(actors.bm, ids.list, true, now)).toMatchObject({ ok: true });
+    expect(await today("amira", now)).toHaveLength(1);
+  });
+
+  it("works over the staff app", async () => {
+    const req = async (key: string, url: string, body?: unknown) => new NextRequest(`http://test${url}`, {
+      method: body ? "POST" : "GET", body: body ? JSON.stringify(body) : undefined,
+      headers: { authorization: `Bearer ${await createMobileSessionToken({ sub: actors[key].userId, kind: "tenant", role: actors[key].role, email: actors[key].email, tenantId: actors[key].companyId, name: key })}`, "content-type": "application/json" },
+    });
+    const made = await checklistsPost(await req("lead", "/c", { title: "Close up", items: ["Doors"], assigneeEmployeeIds: [ids.carolEmp], dueTime: "23:59" }));
+    expect(made.status).toBe(200);
+    const { id } = await made.json();
+    const rows = (await (await checklistsApi(await req("lead", "/c"))).json()).items;
+    expect(rows.find((r: { id: string }) => r.id === id)).toMatchObject({ title: "Close up", active: true, today: { done: 0, total: 1, state: "OPEN" } });
+    const mine = await (await myTasksApi(await req("carol", "/t"))).json();
+    const list = mine.checklists.find((c: { title: string }) => c.title === "Close up");
+    expect(list.items).toHaveLength(1);
+    expect((await mobileTaskPost(await req("carol", "/t", { action: "check", itemId: list.items[0].id, done: true }), { params: Promise.resolve({ id: list.id }) })).status).toBe(200);
+    expect((await checklistsApi(await req("carol", "/c"))).status).toBe(403);
+    expect((await checklistPost(await req("carol", "/c", { action: "stop" }), { params: Promise.resolve({ id }) })).status).toBe(404);
+    expect((await checklistPost(await req("lead", "/c", { action: "stop" }), { params: Promise.resolve({ id }) })).status).toBe(200);
   });
 });

@@ -72,7 +72,7 @@ export async function taskReport(actor: TaskActor, input: ReportInput, now: Date
   const groupBy: ReportGroup = (REPORT_GROUPS as readonly string[]).includes(input.groupBy ?? "") ? (input.groupBy as ReportGroup) : "employee";
 
   const and: Prisma.TaskWhereInput[] = [
-    { companyId: actor.companyId },
+    { companyId: actor.companyId, isChecklist: false },
     base,
     { createdAt: { gte: tenantDayBounds(from, timeZone).start, lt: tenantDayBounds(addDaysYmd(to, 0), timeZone).end } },
   ];

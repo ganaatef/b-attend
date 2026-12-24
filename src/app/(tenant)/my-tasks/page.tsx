@@ -2,8 +2,10 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ListTodo } from "lucide-react";
+import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { listMyTasks } from "@/lib/tasks/service";
+import { generateRecurringTasks } from "@/lib/tasks/recurrence";
 import { remindDueTasksSoon } from "@/lib/tasks/reminders-trigger";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { formatDateTime } from "@/lib/utils";
@@ -18,7 +20,9 @@ export const dynamic = "force-dynamic";
 export default async function MyTasksPage() {
   const session = await getSession();
   if (!session || session.kind !== "tenant" || !session.tenantId) return <NoAccess />;
-  const { open, closed } = await listMyTasks({ companyId: session.tenantId, userId: session.sub, role: session.role, email: session.email });
+  const me = await db.user.findFirst({ where: { id: session.sub, companyId: session.tenantId }, select: { employee: { select: { id: true } } } });
+  if (me?.employee) await generateRecurringTasks({ companyId: session.tenantId, checklistsOf: me.employee.id });
+  const { open, closed, checklists } = await listMyTasks({ companyId: session.tenantId, userId: session.sub, role: session.role, email: session.email });
   remindDueTasksSoon(session.tenantId);
   const t = await getTranslations("tasks");
   const locale = await getLocale();
@@ -43,6 +47,12 @@ export default async function MyTasksPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <PageHeader title={t("myTitle")} description={t("mySubtitle")} icon={ListTodo} />
+      {checklists.length > 0 && (
+        <section className="space-y-2.5">
+          <h2 className="text-sm font-semibold text-muted-foreground">{t("checklistMine")}</h2>
+          <ul className="space-y-2.5">{checklists.map(({ checklist, ...task }) => row({ ...task, checklistDone: checklist.filter((i) => i.done).length, checklistTotal: checklist.length }))}</ul>
+        </section>
+      )}
       {open.length === 0 ? (
         <Card><CardContent className="p-6"><EmptyState title={t("emptyMine")} icon={ListTodo} /></CardContent></Card>
       ) : (

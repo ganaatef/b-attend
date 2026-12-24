@@ -5,6 +5,7 @@
  */
 import { after } from "next/server";
 import { recordAbsences } from "@/lib/attendance/record-absences";
+import { closePastChecklists } from "./checklists";
 import { sendDueTaskReminders } from "./service";
 import { generateRecurringTasks } from "./recurrence";
 
@@ -14,6 +15,7 @@ export function remindDueTasksSoon(companyId: string) {
       try {
         await recordAbsences(companyId);
         await generateRecurringTasks({ companyId });
+        await closePastChecklists({ companyId });
         await sendDueTaskReminders({ companyId });
       } catch (error) {
         console.error("[tasks] due reminders failed", error);

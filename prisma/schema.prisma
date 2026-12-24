@@ -2785,6 +2785,8 @@ model Task {
   dueAt              DateTime?
   /// The report must include at least one photo when reported as done.
   requiresPhoto      Boolean             @default(false)
+  /// One day of a work checklist: ticked off, closes by itself, no review.
+  isChecklist        Boolean             @default(false)
   assigneeEmployeeId String
   assignee           Employee            @relation(fields: [assigneeEmployeeId], references: [id], onDelete: Restrict)
   /// The assignee's user at assignment time (who sees it in "My tasks").
@@ -2925,6 +2927,8 @@ model TaskRecurrence {
   checklist           String[]
   requiresPhoto       Boolean       @default(false)
   assigneeEmployeeIds String[]
+  /// A work checklist of one employee (src/lib/tasks/checklists.ts).
+  isChecklist         Boolean       @default(false)
   frequency           TaskFrequency
   /// WEEKLY: e.g. "SUNDAY,WEDNESDAY".
   weekdays            String?

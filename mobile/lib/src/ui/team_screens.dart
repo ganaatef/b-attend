@@ -5,6 +5,7 @@ import '../api/saved_answers.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/staff_extras.dart';
 import 'app_scope.dart';
+import 'checklists.dart';
 import 'closing_screens.dart';
 import 'document_picker.dart';
 import 'fx.dart';
@@ -320,6 +321,33 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
               ],
             ),
           ),
+        if (_can('tasks'))
+          SurfaceCard(
+            key: const Key('more.teamChecklists'),
+            onTap: () => _go(const TeamChecklistsScreen()),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l.checklistsTitle,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      Text(
+                        l.checklistsHint,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, size: 20),
+              ],
+            ),
+          ),
         const SizedBox(height: Gap.m),
         if (_n(counts['noShift']) + _n(counts['outsideShift']) > 0)
           Padding(
@@ -558,6 +586,12 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
                 title: Text(l.teamTasksOf(person['name'] as String? ?? '')),
                 onTap: () => Navigator.pop(context, 'tasks'),
               ),
+              ListTile(
+                key: const Key('team.checklistsOf'),
+                leading: const Icon(Icons.checklist),
+                title: Text(l.checklistsOne),
+                onTap: () => Navigator.pop(context, 'checklists'),
+              ),
             ],
             if (_can('penalties'))
               ListTile(
@@ -612,6 +646,13 @@ class _TeamHubScreenState extends State<TeamHubScreen> {
           TeamTasksOfScreen(
             title: l.teamTasksOf(person['name'] as String? ?? ''),
             employeeId: person['id'] as String,
+          ),
+        );
+      case 'checklists':
+        await _go(
+          TeamChecklistsScreen(
+            employeeId: person['id'] as String,
+            employeeName: person['name'] as String?,
           ),
         );
       case 'penalty':

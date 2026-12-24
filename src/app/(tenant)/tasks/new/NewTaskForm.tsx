@@ -1,19 +1,18 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Search, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { MultiFileField } from "@/components/forms/MultiFileField";
+import { PeopleField, type Person } from "@/components/tasks/PeopleField";
 import { createTaskAction, type TaskFormState } from "../actions";
 
 type Template = { id: string; name: string; title: string; description: string; priority: string; checklist: string; requiresPhoto: boolean };
 const WEEKDAYS = ["SATURDAY", "SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"] as const;
-
-type Person = { id: string; name: string; code: string; division: string | null; branch: string | null; department: string | null };
 
 export function NewTaskForm({ employees, minDate, preselect, templates = [], projects = [], openTasks = [], project }: { projects?: Array<{ id: string; name: string }>; openTasks?: Array<{ id: string; title: string }>; project?: string; employees: Person[]; minDate: string; preselect?: string; templates?: Template[] }) {
   const t = useTranslations("tasks");
@@ -21,30 +20,10 @@ export function NewTaskForm({ employees, minDate, preselect, templates = [], pro
   const [repeat, setRepeat] = useState("");
   const [saveTemplate, setSaveTemplate] = useState(false);
   const tpl = templates.find((x) => x.id === templateId);
+  const [people, setPeople] = useState(preselect ? 1 : 0);
   const [state, action, pending] = useActionState<TaskFormState, FormData>(createTaskAction, null);
-  const [selected, setSelected] = useState<Set<string>>(() => new Set(preselect ? [preselect] : []));
-  const [query, setQuery] = useState("");
-  const [group, setGroup] = useState("");
   const errorKey = state && !state.ok && state.error ? `error_${state.error}` : null;
   const field = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
-
-  // Filter by a directorate, branch or department, or by name/code.
-  const groups = useMemo(() => {
-    const list: Array<{ key: string; label: string }> = [];
-    const add = (kind: string, value: string | null, label: string) => { if (value && !list.some((g) => g.key === `${kind}:${value}`)) list.push({ key: `${kind}:${value}`, label: `${label}: ${value}` }); };
-    for (const e of employees) { add("division", e.division, t("division")); add("branch", e.branch, t("branch")); add("department", e.department, t("department")); }
-    return list.sort((a, b) => a.label.localeCompare(b.label));
-  }, [employees, t]);
-  const visible = employees.filter((e) => {
-    if (group) {
-      const [kind, value] = [group.slice(0, group.indexOf(":")), group.slice(group.indexOf(":") + 1)];
-      if ((e as Record<string, unknown>)[kind] !== value) return false;
-    }
-    const q = query.trim().toLowerCase();
-    return !q || e.name.toLowerCase().includes(q) || e.code.toLowerCase().includes(q);
-  });
-  const toggle = (id: string) => setSelected((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; });
-  const allVisibleSelected = visible.length > 0 && visible.every((e) => selected.has(e.id));
 
   return (
     <form action={action} className="space-y-4">
@@ -57,42 +36,7 @@ export function NewTaskForm({ employees, minDate, preselect, templates = [], pro
           </select>
         </div>
       )}
-      <div>
-        <Label>{t("assignees")}</Label>
-        <p className="mb-1.5 text-xs text-muted-foreground">{t("assigneesHint")}</p>
-        <div className="flex flex-wrap gap-2">
-          <div className="relative min-w-[12rem] flex-1">
-            <Search className="pointer-events-none absolute start-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("searchEmployee")} className="ps-8" />
-          </div>
-          <select value={group} onChange={(e) => setGroup(e.target.value)} className="h-10 rounded-md border border-input bg-background px-2 text-sm" aria-label={t("filterGroup")}>
-            <option value="">{t("filterGroup")}</option>
-            {groups.map((g) => <option key={g.key} value={g.key}>{g.label}</option>)}
-          </select>
-        </div>
-        <div className="mt-2 flex items-center justify-between text-xs">
-          <button type="button" className="font-medium text-primary hover:underline" onClick={() => setSelected((current) => { const next = new Set(current); for (const e of visible) { if (allVisibleSelected) next.delete(e.id); else next.add(e.id); } return next; })}>
-            {allVisibleSelected ? t("unselectShown") : t("selectShown", { count: visible.length })}
-          </button>
-          <span className="text-muted-foreground">{t("selectedCount", { count: selected.size })}</span>
-        </div>
-        <ul className="mt-1.5 max-h-64 divide-y divide-border/60 overflow-y-auto rounded-lg border border-border">
-          {visible.map((e) => (
-            <li key={e.id}>
-              <label className="flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-muted/40">
-                <input type="checkbox" checked={selected.has(e.id)} onChange={() => toggle(e.id)} className="h-4 w-4 accent-primary" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-foreground">{e.name} <span className="text-xs text-muted-foreground">#{e.code}</span></span>
-                  <span className="block truncate text-xs text-muted-foreground">{[e.division, e.branch, e.department].filter(Boolean).join(" · ") || "—"}</span>
-                </span>
-              </label>
-            </li>
-          ))}
-          {visible.length === 0 && <li className="px-3 py-4 text-center text-sm text-muted-foreground">{t("noMatch")}</li>}
-        </ul>
-        {[...selected].map((id) => <input key={id} type="hidden" name="assigneeEmployeeIds" value={id} />)}
-        {selected.size > 1 && <p className="mt-1.5 text-xs text-muted-foreground">{t("batchHint", { count: selected.size })}</p>}
-      </div>
+      <PeopleField onCount={setPeople} employees={employees} preselect={preselect} eachHint={(count) => t("batchHint", { count })} />
       <div key={`content-${templateId}`} className="space-y-4">
       <div>
         <Label htmlFor="title">{t("taskTitle")}</Label>
@@ -180,7 +124,7 @@ export function NewTaskForm({ employees, minDate, preselect, templates = [], pro
         {saveTemplate && <Input name="templateName" required maxLength={80} placeholder={t("templateName")} aria-label={t("templateName")} />}
       </div>
       {errorKey && <p role="alert" className="text-sm text-destructive">{t.has(errorKey as never) ? t(errorKey as never) : t("error_GENERIC")}</p>}
-      <Button type="submit" disabled={pending || selected.size === 0}><Send className="me-1.5 h-4 w-4" />{pending ? t("sending") : repeat ? t("createRepeat") : selected.size > 1 ? t("assignMany", { count: selected.size }) : t("assign")}</Button>
+      <Button type="submit" disabled={pending || people === 0}><Send className="me-1.5 h-4 w-4" />{pending ? t("sending") : repeat ? t("createRepeat") : people > 1 ? t("assignMany", { count: people }) : t("assign")}</Button>
     </form>
   );
 }

@@ -12,6 +12,7 @@ import '../reminders/reminders.dart';
 import '../api/api_client.dart';
 import '../api/saved_answers.dart';
 import 'app_scope.dart';
+import 'checklists.dart';
 import 'forgot_clock_out.dart';
 import 'clock_widgets.dart';
 import 'fx.dart';
@@ -27,6 +28,7 @@ class HomeData {
     this.upcoming, [
     this.missions,
     this.tasks = const [],
+    this.checklists = const [],
   ]);
   final Dashboard dashboard;
   final List<ScheduleDay> upcoming;
@@ -37,6 +39,9 @@ class HomeData {
 
   /// My open tasks, empty when they could not be loaded.
   final List<Map<String, dynamic>> tasks;
+
+  /// Today's work checklists, ticked right here.
+  final List<Map<String, dynamic>> checklists;
 }
 
 class HomeScreen extends StatefulWidget {
@@ -382,17 +387,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
       api.client
           .get('/api/mobile/tasks')
-          .then<List<Map<String, dynamic>>>(
-            (value) => (value['open'] as List? ?? [])
-                .whereType<Map<String, dynamic>>()
-                .toList(),
-            onError: (Object _) => <Map<String, dynamic>>[],
+          .then<Map<String, dynamic>>(
+            (value) => value,
+            onError: (Object _) => <String, dynamic>{},
           ),
     ]);
     final (dashboard, offline) = results[0] as (Dashboard, bool);
     final schedule = results[1] as List<ScheduleDay>;
     final missions = results[2] as MissionsOverview?;
-    final tasks = results[3]! as List<Map<String, dynamic>>;
+    List<Map<String, dynamic>> work(String key) =>
+        ((results[3]! as Map<String, dynamic>)[key] as List? ?? [])
+            .whereType<Map<String, dynamic>>()
+            .toList();
     if (!saved) {
       if (mounted) setState(() => _offlineMode = offline);
       _scheduleSync();
@@ -420,7 +426,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       unawaited(_checkMissingOut());
       unawaited(clock.prepare());
     }
-    return HomeData(dashboard, upcoming, missions, tasks);
+    return HomeData(
+      dashboard,
+      upcoming,
+      missions,
+      work('open'),
+      work('checklists'),
+    );
   }
 
   /// Hands the coming shifts and the current punch to the phone's reminders.
@@ -798,6 +810,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 attempt: attempt,
                 locale: locale,
               ),
+              for (final list in data.checklists)
+                ChecklistCard(key: Key('home.list.${list['id']}'), list: list),
               if (data.tasks.isNotEmpty) ...[
                 const SizedBox(height: Gap.s),
                 SectionHeader(
