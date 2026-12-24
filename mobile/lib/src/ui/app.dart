@@ -98,9 +98,11 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _index = 0;
-  // Bumped when a tab is opened so Attendance/Schedule/Requests/Account reload
-  // fresh data.
-  int _reloadKey = 0;
+  // Only visited tabs have a mounted screen. Revisiting refreshes that tab,
+  // not every offstage page.
+  final Set<Key> _visitedTabs = {};
+  final Map<Key, int> _tabRevisions = {};
+  int _revision(Key tab) => _tabRevisions[tab] ?? 0;
 
   /// What this person manages; null until known, then the Team tab appears.
   ManagerSummary? _manager;
@@ -272,7 +274,7 @@ class _MainShellState extends State<MainShell> {
           Icons.groups,
           managerOnly ? l.navHome : l.navTeam,
           TeamHubScreen(
-            key: ValueKey('team$_reloadKey'),
+            key: ValueKey('team${_revision(const Key('nav.team'))}'),
             summary: manager,
             onChanged: _loadManager,
           ),
@@ -283,14 +285,18 @@ class _MainShellState extends State<MainShell> {
           Icons.event_note_outlined,
           Icons.event_note,
           l.navMyRequests,
-          RequestsHub(key: ValueKey('requests$_reloadKey')),
+          RequestsHub(
+            key: ValueKey('requests${_revision(const Key('nav.requests'))}'),
+          ),
         ),
         (
           const Key('nav.schedule'),
           Icons.calendar_month_outlined,
           Icons.calendar_month,
           l.navSchedule,
-          ScheduleScreen(key: ValueKey('schedule$_reloadKey')),
+          ScheduleScreen(
+            key: ValueKey('schedule${_revision(const Key('nav.schedule'))}'),
+          ),
         ),
       ],
       (
@@ -333,7 +339,15 @@ class _MainShellState extends State<MainShell> {
       ),
       body: IndexedStack(
         index: index,
-        children: [for (final page in pages) page.$5],
+        children: [
+          for (final (i, page) in pages.indexed)
+            KeyedSubtree(
+              key: page.$1,
+              child: i == index || _visitedTabs.contains(page.$1)
+                  ? page.$5
+                  : const SizedBox.shrink(),
+            ),
+        ],
       ),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
@@ -349,9 +363,15 @@ class _MainShellState extends State<MainShell> {
                   ? Duration.zero
                   : AppMotion.emphasized,
               onDestinationSelected: (next) => setState(() {
-                if (next != _index && next != 0) {
-                  _reloadKey++;
-                  unawaited(_loadManager());
+                if (next != index) {
+                  final tab = pages[next].$1;
+                  _visitedTabs
+                    ..add(pages[index].$1)
+                    ..add(tab);
+                  if (tab != const Key('nav.home')) {
+                    _tabRevisions[tab] = _revision(tab) + 1;
+                    unawaited(_loadManager());
+                  }
                 }
                 _index = next;
               }),
