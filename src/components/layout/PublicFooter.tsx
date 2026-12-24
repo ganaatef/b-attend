@@ -24,7 +24,6 @@ export async function PublicFooter() {
             <span className="text-lg font-bold text-white">TeamLano</span>
           </div>
           <p className="mt-3 text-sm text-slate-300">{t("positioning")}</p>
-          <p className="mt-2 text-sm font-semibold text-cyan-300">{t("tagline")}</p>
         </div>
 
         <div>
@@ -50,7 +49,7 @@ export async function PublicFooter() {
           <ul className="mt-4 space-y-2.5 text-sm">
             <li><Link href="/legal/privacy" className={linkClass}>{t("privacyPolicy")}</Link></li>
             <li><Link href="/legal/terms" className={linkClass}>{t("termsOfService")}</Link></li>
-            <li><Link href="/privacy" className={linkClass}>{t("dataRequests")}</Link></li>
+            <li><Link href="/legal/data-requests" className={linkClass}>{t("dataRequests")}</Link></li>
           </ul>
         </div>
       </div>

@@ -350,105 +350,74 @@
     "openDemoHint": "A sample restaurant group, no sign-up."
   },
   "landing": {
-    "heroTitle": "Stop losing money to uncontrolled attendance",
-    "heroSubtitle": "TeamLano gives you one dashboard for attendance, shift scheduling, approvals, and payroll-ready reports — built for operational teams everywhere.",
-    "startTrial": "Start 14-day Trial",
-    "bookDemo": "Book a Demo",
-    "oneDashboard": "One dashboard for attendance, shifts, approvals, and reports",
-    "trustedBy": "Trusted by restaurants, cafes, retail chains, gyms, clinics, warehouses, and security companies across Egypt and MENA.",
-    "costTitle": "The cost of uncontrolled attendance",
-    "costDesc1": "Late arrivals, buddy punching, manual timesheets, and scattered shift data cost you money every single day.",
-    "costDesc2": "TeamLano replaces all of that with geofenced clock-in/out, real-time visibility, and automated approvals — so you can focus on running your business.",
-    "featuresTitle": "Everything you need to control attendance",
-    "feature1Title": "Geofenced Clock In/Out",
-    "feature1Desc": "Employees can only clock in when they're physically at the branch. GPS tracking and geofence radius ensure accuracy.",
-    "feature2Title": "Shift Scheduling",
-    "feature2Desc": "Create shift policies, assign schedules, and let the system track late arrivals, early leaves, and overtime automatically.",
-    "feature3Title": "Approval Workflows",
-    "feature3Desc": "Manual punches, overtime requests, and leave requests go through a structured approval flow with full audit trail.",
-    "feature4Title": "HR & Payroll Ready",
-    "feature4Desc": "Employee profiles, contracts, documents, leave balances, warnings, training, and payroll-ready reports — all in one place.",
-    "feature5Title": "AI Coach (B-Coach)",
-    "feature5Desc": "Daily motivational content, employee performance coaching, and manager insights — powered by AI.",
-    "feature6Title": "Multi-Branch Control",
-    "feature6Desc": "Manage multiple branches from one dashboard. See live attendance across all locations in real time.",
-    "pricingTitle": "Simple, transparent pricing",
-    "pricingDesc": "Start with a free trial. Upgrade when you're ready. No hidden fees.",
-    "faqTitle": "Frequently asked questions",
-    "faq1Q": "How does the free trial work?",
-    "faq1A": "You get 14 days of full access to all features. No payment needed to start. Cancel anytime.",
-    "faq2Q": "Can I use TeamLano for multiple branches?",
-    "faq2A": "Yes! TeamLano is built for multi-branch operations. Manage all your locations from one dashboard.",
-    "faq3Q": "Is there a mobile app?",
-    "faq3A": "TeamLano has an Android app for employees, and it also works in the phone's browser.",
-    "faq4Q": "Does it support Arabic?",
-    "faq4A": "Yes! TeamLano supports both English and Arabic with full RTL layout support.",
-    "ctaTitle": "Ready to take control of attendance?",
-    "ctaSubtitle": "Start your free trial today. No payment needed to start.",
-    "ctaButton": "Start Free Trial",
-    "footer": "Built for operational teams everywhere",
-    "liveAttendance": "Live Attendance",
-    "heroEyebrow": "Attendance & HR for restaurants and companies",
+    "heroTitle": "Know who is in your branches now, and pay for hours really worked",
+    "heroSubtitle": "Employees clock in from their own phone, inside the branch. You follow every branch on one screen, and lateness, absence and overtime reach payroll.",
+    "heroPoint1": "Android and iPhone",
+    "heroPoint2": "Clock-in works offline",
+    "heroPoint3": "Arabic and English",
     "ctaRequest": "Request TeamLano for your company",
-    "heroPoint1": "Arabic & English",
-    "heroPoint2": "Works on any phone, nothing to install",
-    "heroPoint3": "Clock-in only from inside the branch",
-    "mockExample": "Illustrative example",
-    "mockGreeting": "Good morning, Mona",
-    "mockBranch": "Downtown branch",
-    "mockInside": "Inside the branch area",
-    "mockShift": "Shift 9:00 AM – 5:00 PM",
-    "mockClockIn": "Clock in",
-    "mockNow": "Now",
-    "mockOnTime": "On time",
-    "mockLate": "Late",
-    "mockAbsent": "Absent",
-    "mockWeek": "This week",
-    "mockChipIn": "Mona clocked in · 8:57 AM",
-    "mockChipApproved": "Overtime approved",
-    "mockChipBlocked": "Clock-in from outside the branch blocked",
-    "mockEmployee1": "Mona Adel",
-    "mockEmployee2": "Karim Samir",
-    "mockEmployee3": "Youssef Nabil",
-    "mockRole1": "Cashier",
-    "mockRole2": "Kitchen",
-    "mockRole3": "Delivery",
-    "stripTitle": "A branch morning at a glance",
-    "stripClockedIn": "Clocked in",
-    "stripOnTime": "On time",
-    "stripLate": "Late arrivals",
-    "stripBlocked": "Off-site attempts blocked",
-    "madeFor": "Made for teams like",
-    "industry1": "Restaurants",
-    "industry2": "Cafés",
-    "industry3": "Retail stores",
-    "industry4": "Gyms",
-    "industry5": "Clinics",
-    "industry6": "Warehouses",
-    "industry7": "Security companies",
-    "industry8": "Offices",
-    "painEyebrow": "The problem",
-    "pain1Title": "Buddy punching",
-    "pain1Desc": "A colleague clocks in for someone who hasn't arrived yet, and you pay for hours nobody worked.",
-    "pain2Title": "Paper timesheets",
-    "pain2Desc": "Hours are copied by hand, mistakes reach payroll, and every month ends in arguments.",
-    "pain3Title": "Branches you can't see",
-    "pain3Desc": "Each branch keeps its own records, so you hear about late shifts only after the fact.",
-    "solutionEyebrow": "The solution",
-    "solutionPoint1": "A live board of who is in, late or missing",
-    "solutionPoint2": "Approvals for manual punches and overtime",
-    "solutionPoint3": "Reports ready for payroll at month end",
-    "featuresEyebrow": "Features",
-    "stepsEyebrow": "How it works",
-    "stepsTitle": "Up and running in three steps",
+    "bookDemo": "Book a demo",
+    "screensNote": "Real TeamLano screens, with a sample company's data.",
+    "altLive": "Live attendance: 24 scheduled, 21 present, 3 late and 2 absent",
+    "altHome": "The employee's screen with today's shift and the clock-in button, in Arabic",
+    "altPayroll": "November payroll for 24 employees",
+    "altRequests": "The manager's screen of team requests with approve and reject buttons, in Arabic",
+    "altChecklist": "A kitchen opening checklist showing what was done and when, in Arabic",
+    "madeFor": "Made for restaurants, cafés, retail stores, gyms, clinics, warehouses and security companies.",
+    "leaksTitle": "Where does payroll money go missing?",
+    "leaksDesc": "Five places it happens in companies with several branches, and what TeamLano does about each.",
+    "leaksToday": "What happens today",
+    "leaksWith": "With TeamLano",
+    "leak1Title": "Buddy punching",
+    "leak1Now": "A colleague clocks in for someone who hasn't arrived, and you pay for hours nobody worked.",
+    "leak1With": "Each employee is tied to their own phone and clocks in inside the branch area. A new phone needs the manager's approval.",
+    "leak2Title": "The branch you're not standing in",
+    "leak2Now": "You learn a shift started short after the day is over, or from a customer's complaint.",
+    "leak2With": "One screen shows who is in, late or absent in every branch right now.",
+    "leak3Title": "The payroll sheet",
+    "leak3Now": "Hours are copied from paper to Excel, and one mistake starts an argument with an employee.",
+    "leak3With": "Lateness, absence and overtime enter payroll from the attendance record, and you review it before approval.",
+    "leak4Title": "Insurance and tax",
+    "leak4Now": "Rates and limits worked out by hand for every employee, every month.",
+    "leak4With": "Set your company's rules once, and deductions are calculated in the sheet for your accountant to review.",
+    "leak5Title": "Leave and overtime by word of mouth",
+    "leak5Now": "Agreed in a call or a message that nobody can find at month end.",
+    "leak5With": "A request in the app, and a decision recorded with who approved it and when.",
+    "payrollTitle": "At month end, the sheet is ready to review",
+    "payrollBody": "One line per employee: days present and absent, lateness, overtime, insurance and net pay.",
+    "payrollPoint1": "Classify each absence first: rest day, excused or unexcused",
+    "payrollPoint2": "Nothing is paid before you review and approve it",
+    "payrollPoint3": "Export the sheet to Excel or PDF",
+    "phonesTitle": "What your team sees every day",
+    "phone1Title": "The employee",
+    "phone1Body": "Sees the shift and clocks in with one tap. If the internet drops, the punch is saved and sent when it returns.",
+    "phone2Title": "The manager",
+    "phone2Body": "Approves leave, overtime and punch corrections from the phone.",
+    "phone3Title": "The checklist",
+    "phone3Body": "Fixed items for opening or closing a branch, with who finished each one and when.",
+    "openFullSize": "Tap a screen picture to open it at full size.",
+    "stepsTitle": "How to start",
     "step1Title": "Send your request",
-    "step1Desc": "Tell us about your company, your branches and how many employees you have.",
-    "step2Title": "We set up your account",
-    "step2Desc": "Our team prepares your company, branches and shifts with you.",
-    "step3Title": "Your team clocks in",
-    "step3Desc": "Employees clock in from their phones, and you follow everything live.",
-    "pricingEyebrow": "Pricing",
-    "faqEyebrow": "Questions"
+    "step1Desc": "Tell us your company's name and how many branches and employees you have.",
+    "step2Title": "We set up the account with you",
+    "step2Desc": "We add branches and shifts, and you import employees from an Excel file.",
+    "step3Title": "Your team starts clocking in",
+    "step3Desc": "Begin with one branch alongside your current method, and compare before you expand.",
+    "pricingTitle": "Pay by number of employees",
+    "pricingDesc": "One plan, billed monthly in Egyptian pounds.",
+    "faqTitle": "What company owners ask",
+    "faq1Q": "What does the free trial include?",
+    "faq1A": "14 days for up to 10 employees and one branch, with no payment needed to start. If your team is larger, tell us in the request.",
+    "faq2Q": "Does it work on iPhone?",
+    "faq2A": "Yes. On Android, employees install the app from a file we send. On iPhone, they open a link and add it to the Home Screen. It is not on Google Play or the App Store yet.",
+    "faq3Q": "Can an employee clock in for a colleague?",
+    "faq3A": "Each employee is tied to one phone. Clocking in from a colleague's phone is refused and the manager is told. There is no face check at the moment.",
+    "faq4Q": "Does it replace my accountant?",
+    "faq4A": "No. TeamLano prepares the figures from attendance and your company's settings, and your accountant reviews them before payment.",
+    "faq5Q": "What if the internet goes down?",
+    "faq5A": "The punch is saved on the phone and sent when the connection returns within 24 hours. The manager then reviews it.",
+    "ctaTitle": "Start with one branch",
+    "ctaSubtitle": "Send your company's details and we'll set up the account with you."
   },
   "pricing": {
     "title": "Simple, transparent pricing",
@@ -489,19 +458,19 @@
     "featureLabel": "Feature",
     "needCustom": "Need a custom contract or onboarding?",
     "talkToSales": "Talk to our sales team",
-    "mobileClockInOut": "Mobile clock-in/out",
-    "kioskMode": "Branch kiosk mode",
-    "csvExportBom": "CSV export (UTF-8 BOM)",
-    "approvalWorkflows": "Approval workflows",
-    "auditLogFeature": "Audit log",
-    "inAppNotifications": "In-app notifications",
-    "supportTickets": "Support tickets",
+    "mobileClockInOut": "Clock in and out from the phone",
+    "kioskMode": "Attendance device at the branch door",
+    "csvExportBom": "Report export",
+    "approvalWorkflows": "Approvals",
+    "auditLogFeature": "Change history",
+    "inAppNotifications": "Notifications",
+    "supportTickets": "Technical support",
     "leaveManagement": "Leave management",
     "permissionRequests": "Permission requests",
-    "bulkScheduleGen": "Bulk schedule generation",
-    "multiBranchMgmt": "Multi-branch management",
+    "bulkScheduleGen": "Schedules in one go",
+    "multiBranchMgmt": "Several branches",
     "advancedReports": "Advanced reports",
-    "advancedGeofence": "Advanced geofence",
+    "advancedGeofence": "A clock-in area for each branch",
     "apiAccess": "API access (placeholder)",
     "orAnnual": "or {price}/yr",
     "branches": "Branches",
@@ -520,9 +489,8 @@
     "legal": "Legal",
     "privacyPolicy": "Privacy Policy",
     "termsOfService": "Terms of Service",
-    "copyright": "© {year} TeamLano. Built for operational teams everywhere.",
-    "tagline": "Your whole team, in one place.",
-    "positioning": "Smart attendance and shift control for operational teams",
+    "copyright": "© {year} TeamLano. All rights reserved.",
+    "positioning": "Attendance, shifts and payroll for companies with several branches",
     "contactTitle": "Get in touch",
     "contactSubtitle": "Have a question or want a demo? We'd love to hear from you.",
     "contactName": "Your name",
@@ -533,14 +501,16 @@
     "demoTitle": "Request a Demo",
     "demoSubtitle": "See TeamLano in action. Schedule a personalized demo with our team.",
     "demoFullName": "Full name",
-    "demoEmail": "Work email",
+    "demoEmail": "Email",
     "demoCompany": "Company name",
     "demoPhone": "Phone number",
     "demoEmployees": "Number of employees",
     "demoMessage": "Tell us about your needs",
     "demoSubmit": "Request Demo",
     "dataRequests": "Data requests",
-    "menuLabel": "Main menu"
+    "menuLabel": "Main menu",
+    "whatsapp": "Chat on WhatsApp",
+    "whatsappMessage": "Hello, I'd like to know more about TeamLano for my company."
   },
   "dashboard": {
     "actionTitle": "Needs attention",
@@ -3600,57 +3570,119 @@
     "select": "Select"
   },
   "features": {
-    "title": "Every feature operational teams need",
-    "subtitle": "From mobile clock-in to payroll export — all in one platform, no add-ons.",
-    "readyToStart": "Ready to get started?",
-    "readyToStartDesc": "Start your 14-day trial or talk to our sales team.",
-    "startTrial": "Start Trial",
-    "bookDemo": "Book a Demo",
-    "attendanceClock": "Attendance & Clock",
-    "scheduling": "Scheduling & Shifts",
-    "reportsExports": "Reports & Exports",
-    "multiTenant": "Multi-tenant SaaS",
-    "adminOps": "Admin & Operations",
-    "mobileClockIn": "Mobile clock in/out",
-    "mobileClockInDesc": "Employees clock via mobile-friendly web page. Browser geolocation captures lat/long on every punch.",
-    "gpsGeofence": "GPS geofence validation",
-    "gpsGeofenceDesc": "Each branch has a configurable radius. Distance is calculated via Haversine and saved in meters.",
-    "branchKiosk": "Branch kiosk mode",
-    "branchKioskDesc": "Tablet at the entrance. Employees enter PIN, see their shift, and clock in seconds.",
-    "antiFake": "Anti-fake location (roadmap)",
-    "antiFakeDesc": "Placeholders for mock-location detection, device fingerprinting, and impossible-travel detection.",
-    "shiftPolicies": "Shift policies",
-    "shiftPoliciesDesc": "Define start/end, break, late grace, early-leave grace, overtime threshold, weekend days.",
-    "overnight": "Overnight shift support",
-    "overnightDesc": "Shifts crossing midnight (e.g. 17:00 → 01:00) calculate worked minutes correctly.",
-    "bulkSchedule": "Bulk schedule generation",
-    "bulkScheduleDesc": "Select branch, employees, date range, shift policy, weekend/off days. Skips duplicates.",
-    "approvalWorkflow": "Approval workflow",
-    "approvalWorkflowDesc": "Manual clock-in/out, missing clock-out, outside geofence, overtime, leave, permission requests.",
-    "dailyAttendance": "Daily attendance",
-    "dailyAttendanceDesc": "Real rows from AttendanceDay with status, late/early-leave minutes, overtime, exception flags.",
-    "monthlySummary": "Monthly summary",
-    "monthlySummaryDesc": "Per-employee totals: present/absent/leave/off days, late minutes, worked hours, overtime.",
-    "exceptionsOvertime": "Exceptions & overtime",
-    "exceptionsOvertimeDesc": "Filter rows that require approval, or where overtimeMinutes > 0 (even after approval).",
-    "csvExport": "CSV export with BOM",
-    "csvExportDesc": "UTF-8 BOM for Arabic. Proper escaping of quotes, commas, newlines. Respects filters.",
-    "rolesPermissions": "Roles & permissions",
-    "rolesPermissionsDesc": "Company Owner, HR Admin, Branch Manager, Employee. Capability-based, enforced server-side.",
-    "tenantIsolation": "Tenant isolation",
-    "tenantIsolationDesc": "Strict companyId scoping on every query. Branch managers see only their assigned branch.",
-    "auditLog": "Audit log",
-    "auditLogDesc": "Tenant-scoped audit for operational actions. Platform-scoped audit for super admin actions.",
-    "subscriptionBilling": "Subscription & billing",
-    "subscriptionBillingDesc": "Trial, Starter, Growth, Pro, Enterprise. Manual activation, invoices, payments, grace periods.",
-    "superAdmin": "Super Admin control center",
-    "superAdminDesc": "Internal team manages tenants, plans, subscriptions, invoices, leads, support, audit.",
-    "notifications": "Notifications (in-app)",
-    "notificationsDesc": "Alerts for approvals, exceptions, trial ending. Email & WhatsApp placeholders for later phases.",
-    "customerSettings": "Customer settings",
-    "customerSettingsDesc": "Geofence radius, grace minutes, overtime threshold, mobile/kiosk toggles, approval rules.",
-    "complianceReady": "Compliance-ready",
-    "complianceReadyDesc": "Consent placeholders for location tracking. Data retention settings. No biometric storage in MVP."
+    "title": "What TeamLano does",
+    "subtitle": "Attendance, shifts, requests, tasks and payroll, on the phone and the web.",
+    "readyToStart": "Start with one branch",
+    "readyToStartDesc": "Send your company's details and we'll set up the account with you.",
+    "startTrial": "Request TeamLano for your company",
+    "bookDemo": "Book a demo",
+    "groups": {
+      "attendance": {
+        "title": "Attendance",
+        "items": {
+          "phone": {
+            "title": "Clock in from the phone",
+            "body": "Employees clock in and out from the Android app or from an iPhone."
+          },
+          "area": {
+            "title": "An area for each branch",
+            "body": "Set the branch's location and radius on the map; the location is checked at every punch."
+          },
+          "device": {
+            "title": "One phone per employee",
+            "body": "A colleague's phone is refused, and a new phone needs the manager's approval."
+          },
+          "offline": {
+            "title": "Works offline",
+            "body": "The punch is saved on the phone, sent when the connection returns, then reviewed by the manager."
+          }
+        }
+      },
+      "shifts": {
+        "title": "Shifts and requests",
+        "items": {
+          "policies": {
+            "title": "Shift policies",
+            "body": "Start, end, break, grace period and rest days, including night shifts."
+          },
+          "schedules": {
+            "title": "Schedules in one go",
+            "body": "Choose the branch, employees and period, and the schedules are created together."
+          },
+          "requests": {
+            "title": "Requests from the app",
+            "body": "Leave, overtime, missions, salary advances and shift swaps."
+          },
+          "approvals": {
+            "title": "Manager approvals",
+            "body": "Requests reach the direct manager, and the decision is recorded with who and when."
+          }
+        }
+      },
+      "payroll": {
+        "title": "Payroll and HR",
+        "items": {
+          "sheet": {
+            "title": "Payroll from attendance",
+            "body": "Absence, lateness and overtime are included, and you review and approve the sheet."
+          },
+          "statutory": {
+            "title": "Insurance and tax",
+            "body": "Set to each company's own rules and reviewed by your accountant."
+          },
+          "penalties": {
+            "title": "Penalties and incentives",
+            "body": "From your company's policy. No rule works until you turn it on."
+          },
+          "files": {
+            "title": "Employee files",
+            "body": "Contracts, documents, leave, assets and warnings in one file."
+          }
+        }
+      },
+      "tasks": {
+        "title": "Tasks",
+        "items": {
+          "assign": {
+            "title": "A task with a due time and steps",
+            "body": "The manager assigns it and can ask for a photo or a file."
+          },
+          "checklists": {
+            "title": "Daily checklists",
+            "body": "Fixed items for each employee, such as opening and closing a branch."
+          },
+          "reports": {
+            "title": "Completion report",
+            "body": "The employee writes what was and wasn't done, and the manager reviews it."
+          },
+          "alerts": {
+            "title": "Reminders before the shift",
+            "body": "Employees are reminded before work until they clock in."
+          }
+        }
+      },
+      "control": {
+        "title": "Oversight and permissions",
+        "items": {
+          "live": {
+            "title": "Live attendance",
+            "body": "Who is in, late or absent in every branch right now."
+          },
+          "exports": {
+            "title": "Excel and PDF reports",
+            "body": "Daily and monthly reports, and the payroll sheet."
+          },
+          "roles": {
+            "title": "Permissions by role",
+            "body": "Managers see only their team, and viewing salaries is a separate permission."
+          },
+          "audit": {
+            "title": "Change history",
+            "body": "Who changed what, and when."
+          }
+        }
+      }
+    }
   },
   "hrDashboard": {
     "title": "HR Dashboard",
@@ -3771,7 +3803,7 @@
     "calculatorTitle": "Price calculator",
     "employeesLabel": "Number of employees",
     "subscribeFor": "Subscribe for {count} employees",
-    "trialLimits": "Try everything free with up to {employees} employees and {branches} branch. No payment needed to start.",
+    "trialLimits": "Try TeamLano free for up to {employees} employees and {branches, plural, one {# branch} other {# branches}}. No payment needed to start.",
     "allIncluded": "Everything included",
     "hrIncluded": "HR suite: contracts, documents, leave, training, assets and payroll"
   },
@@ -5154,5 +5186,15 @@
     "error_MANAGER_NOT_FOUND": "That manager does not exist or has left.",
     "error_LOOP": "Not possible: that manager works under someone you selected.",
     "error_FORBIDDEN": "You are not allowed to do this."
+  },
+  "dataRequests": {
+    "title": "Personal data requests",
+    "intro": "You can ask for a copy of your data, a correction or its deletion. Who handles it depends on how you use TeamLano.",
+    "employeeTitle": "If you work for a company that uses TeamLano",
+    "employeeBody": "Your company is responsible for your work data. Sign in and send the request from your account, or contact your company's HR.",
+    "employeeAction": "Sign in and send a request",
+    "visitorTitle": "If you sent us your details from this site",
+    "visitorBody": "Write to us with the email or phone number you used, and say what you need: a copy, a correction or deletion.",
+    "visitorAction": "Contact us"
   }
 }

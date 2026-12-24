@@ -1,140 +1,57 @@
 /**
  * TeamLano landing page — /
  *
- * Server component. Motion is layered on with CSS (entrances, scroll reveals,
- * aurora) and two small client pieces (3D tilt, count-up numbers). All text
- * is in the server HTML and readable before any JavaScript runs.
+ * Shows the product with real screens and claims only what it does today:
+ * no customer names, numbers or features that do not exist yet.
  */
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
-import {
-  ArrowRight,
-  Briefcase,
-  Building2,
-  CalendarClock,
-  Check,
-  CheckSquare,
-  ChevronDown,
-  FileWarning,
-  MapPin,
-  PlayCircle,
-  Send,
-  Settings2,
-  Smartphone,
-  Sparkles,
-  Store,
-  UserX,
-} from "lucide-react";
+import { getLocale, getTranslations } from "next-intl/server";
+import { ArrowRight, Check, ChevronDown, X } from "lucide-react";
 import { PublicLayout } from "@/components/layout/PublicLayout";
 import { SeatPricingTiers } from "@/components/billing/SeatPricing";
-import { Aurora, Eyebrow } from "@/components/marketing/Aurora";
-import { DashboardMock, HeroScene } from "@/components/marketing/Mockups";
-import { LiveStrip } from "@/components/marketing/LiveStrip";
-import { Tilt } from "@/components/motion/Tilt";
+import { Aurora } from "@/components/marketing/Aurora";
+import { DesktopScreen, PhoneScreen } from "@/components/marketing/Screens";
+import { WhatsAppButton } from "@/components/marketing/WhatsAppButton";
 
-export const dynamic = "force-dynamic";
-
-type Css = React.CSSProperties;
-
-function SectionHeading({
-  eyebrow,
-  title,
-  description,
-}: {
-  eyebrow?: string;
-  title: string;
-  description?: string;
-}) {
-  return (
-    <div className="ba-reveal mx-auto max-w-2xl text-center">
-      {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-      <h2 className="mt-4 text-balance text-3xl font-bold tracking-tight text-foreground sm:text-4xl" style={{ lineHeight: 1.25 }}>
-        {title}
-      </h2>
-      {description ? (
-        <p className="mt-4 text-pretty text-base text-slate-600 sm:text-lg">{description}</p>
-      ) : null}
-    </div>
-  );
-}
+const heading = "text-balance text-3xl font-bold leading-snug tracking-tight sm:text-4xl sm:leading-snug";
+const primary = "ba-btn-glow ba-on-dark inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-bold";
+const secondary = "ba-on-dark inline-flex items-center justify-center rounded-xl border border-white/20 px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/10";
 
 export default async function HomePage() {
   const t = await getTranslations("landing");
   const tPricing = await getTranslations("pricing");
+  const locale = (await getLocale()) === "ar" ? "ar" : "en";
 
-  const pains = [
-    { icon: UserX, title: t("pain1Title"), body: t("pain1Desc") },
-    { icon: FileWarning, title: t("pain2Title"), body: t("pain2Desc") },
-    { icon: Store, title: t("pain3Title"), body: t("pain3Desc") },
+  const leaks = ([1, 2, 3, 4, 5] as const).map((n) => ({ title: t(`leak${n}Title`), now: t(`leak${n}Now`), fix: t(`leak${n}With`) }));
+  const phones = [
+    { src: "/screens/phone-home.webp", alt: t("altHome"), title: t("phone1Title"), body: t("phone1Body") },
+    { src: "/screens/phone-requests.webp", alt: t("altRequests"), title: t("phone2Title"), body: t("phone2Body") },
+    { src: "/screens/phone-checklist.webp", alt: t("altChecklist"), title: t("phone3Title"), body: t("phone3Body") },
   ];
+  const steps = ([1, 2, 3] as const).map((n) => ({ title: t(`step${n}Title`), body: t(`step${n}Desc`) }));
+  const faqs = ([1, 2, 3, 4, 5] as const).map((n) => ({ q: t(`faq${n}Q`), a: t(`faq${n}A`) }));
 
-  const features = [
-    { icon: MapPin, title: t("feature1Title"), body: t("feature1Desc") },
-    { icon: CalendarClock, title: t("feature2Title"), body: t("feature2Desc") },
-    { icon: CheckSquare, title: t("feature3Title"), body: t("feature3Desc") },
-    { icon: Briefcase, title: t("feature4Title"), body: t("feature4Desc") },
-    { icon: Sparkles, title: t("feature5Title"), body: t("feature5Desc") },
-    { icon: Building2, title: t("feature6Title"), body: t("feature6Desc") },
-  ];
-
-  const steps = [
-    { icon: Send, title: t("step1Title"), body: t("step1Desc") },
-    { icon: Settings2, title: t("step2Title"), body: t("step2Desc") },
-    { icon: Smartphone, title: t("step3Title"), body: t("step3Desc") },
-  ];
-
-  const faqs = [
-    { q: t("faq1Q"), a: t("faq1A") },
-    { q: t("faq2Q"), a: t("faq2A") },
-    { q: t("faq3Q"), a: t("faq3A") },
-    { q: t("faq4Q"), a: t("faq4A") },
-  ];
+  const actions = (
+    <>
+      <Link href="/signup" className={primary}>
+        {t("ctaRequest")}
+        <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+      </Link>
+      <WhatsAppButton />
+      <Link href="/request-demo" className={secondary}>{t("bookDemo")}</Link>
+    </>
+  );
 
   return (
     <PublicLayout>
-      {/* ───────────── HERO ───────────── */}
       <section className="ba-ink relative isolate overflow-hidden">
-        <Aurora />
-        <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-y-10 px-4 pb-12 pt-14 sm:px-6 sm:pt-20 lg:grid-cols-[1.05fr_1fr] lg:gap-x-8 lg:px-8 lg:pb-16 lg:pt-24">
-          <div className="text-center lg:text-start">
-            <div className="ba-enter">
-              <Eyebrow tone="dark">{t("heroEyebrow")}</Eyebrow>
-            </div>
-            <h1
-              className="ba-enter mt-6 text-balance text-4xl font-bold tracking-tight text-white sm:text-5xl xl:text-6xl"
-              style={{ "--d": "90ms", lineHeight: 1.18 } as Css}
-            >
-              <span className="ba-gradient-text">{t("heroTitle")}</span>
-            </h1>
-            <p
-              className="ba-enter mx-auto mt-5 max-w-xl text-pretty text-base text-slate-300 sm:text-lg lg:mx-0"
-              style={{ "--d": "180ms" } as Css}
-            >
-              {t("heroSubtitle")}
-            </p>
-            <div
-              className="ba-enter mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center lg:justify-start"
-              style={{ "--d": "270ms" } as Css}
-            >
-              <Link
-                href="/signup"
-                className="ba-btn-glow ba-on-dark inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-bold"
-              >
-                {t("ctaRequest")}
-                <ArrowRight className="h-4 w-4 rtl:rotate-180" />
-              </Link>
-              <Link
-                href="/request-demo"
-                className="ba-on-dark inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/10"
-              >
-                <PlayCircle className="h-4 w-4" />
-                {t("bookDemo")}
-              </Link>
-            </div>
-            <ul
-              className="ba-enter mt-8 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-slate-300 lg:justify-start"
-              style={{ "--d": "360ms" } as Css}
-            >
+        <Aurora still grid={false} />
+        <div className="relative z-10 mx-auto max-w-7xl px-4 pb-14 pt-12 sm:px-6 sm:pt-16 lg:px-8 lg:pb-20 lg:pt-20">
+          <div className="max-w-3xl">
+            <h1 className="text-balance text-4xl font-bold leading-tight tracking-tight text-white sm:text-5xl sm:leading-tight lg:text-6xl lg:leading-tight">{t("heroTitle")}</h1>
+            <p className="mt-5 max-w-2xl text-pretty text-base leading-relaxed text-slate-200 sm:text-lg sm:leading-relaxed">{t("heroSubtitle")}</p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">{actions}</div>
+            <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-200">
               {[t("heroPoint1"), t("heroPoint2"), t("heroPoint3")].map((point) => (
                 <li key={point} className="flex items-center gap-1.5">
                   <Check className="h-4 w-4 shrink-0 text-cyan-300" />
@@ -144,217 +61,131 @@ export default async function HomePage() {
             </ul>
           </div>
 
-          <div className="ba-enter-scale" style={{ "--d": "180ms" } as Css}>
-            <HeroScene />
-            <p className="mt-1 text-center text-xs font-medium text-slate-400">{t("mockExample")}</p>
+          <div className="relative mt-12 lg:mt-14">
+            <DesktopScreen priority src={`/screens/live-${locale}.webp`} alt={t("altLive")} className="sm:me-[13%]" />
+            <PhoneScreen priority src="/screens/phone-home.webp" alt={t("altHome")} className="absolute -bottom-6 end-0 hidden w-[23%] max-w-[270px] sm:block" />
           </div>
-        </div>
-
-        <LiveStrip />
-        <div className="ba-horizon bottom-0" />
-      </section>
-
-      {/* ───────────── PROBLEM ───────────── */}
-      <section className="relative isolate overflow-hidden bg-background">
-        <div aria-hidden="true" className="ba-grid ba-grid--light -z-10" />
-        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-          <SectionHeading eyebrow={t("painEyebrow")} title={t("costTitle")} description={t("costDesc1")} />
-          <div className="mt-14 grid gap-5 md:grid-cols-3">
-            {pains.map((p, i) => {
-              const Icon = p.icon;
-              return (
-                <div key={p.title} className="ba-reveal" style={{ "--i": i } as Css}>
-                  <div className="ba-surface ba-hover-lift relative h-full rounded-2xl p-6">
-                    <span aria-hidden="true" className="absolute end-5 top-4 text-5xl font-bold text-foreground/[0.06]">
-                      0{i + 1}
-                    </span>
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 to-orange-400 text-white shadow-lg shadow-rose-500/25">
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <h3 className="mt-5 text-lg font-bold text-foreground">{p.title}</h3>
-                    <p className="mt-2 text-sm text-muted-foreground">{p.body}</p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <p className="mt-5 text-sm text-slate-300 sm:mt-10">{t("screensNote")} {t("openFullSize")}</p>
         </div>
       </section>
 
-      {/* ───────────── SOLUTION / SHOWCASE ───────────── */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-background via-[#eef4fb] to-background">
-        <div className="mx-auto grid max-w-7xl items-center gap-y-14 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:gap-x-16 lg:px-8 lg:py-28">
-          <div className="ba-reveal text-center lg:text-start">
-            <Eyebrow>{t("solutionEyebrow")}</Eyebrow>
-            <h2 className="mt-4 text-balance text-3xl font-bold tracking-tight text-foreground sm:text-4xl" style={{ lineHeight: 1.25 }}>
-              {t("oneDashboard")}
-            </h2>
-            <p className="mt-4 text-pretty text-base text-slate-600 sm:text-lg">{t("costDesc2")}</p>
-            <ul className="mx-auto mt-8 max-w-md space-y-3 text-start lg:mx-0">
-              {[t("solutionPoint1"), t("solutionPoint2"), t("solutionPoint3")].map((point) => (
-                <li key={point} className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1e88e5] to-[#2dd4bf] text-white shadow-md shadow-sky-500/30">
-                    <Check className="h-3.5 w-3.5" />
-                  </span>
-                  <span className="font-medium text-foreground">{point}</span>
+      <section className="border-b border-border bg-card">
+        <p className="mx-auto max-w-7xl px-4 py-6 text-pretty text-base font-medium text-foreground/80 sm:px-6 lg:px-8">{t("madeFor")}</p>
+      </section>
+
+      <section className="bg-background">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+          <h2 className={`${heading} text-foreground`}>{t("leaksTitle")}</h2>
+          <p className="mt-3 max-w-2xl text-pretty text-base text-slate-600 sm:text-lg">{t("leaksDesc")}</p>
+          <div className="mt-10 divide-y divide-border border-y border-border">
+            <div aria-hidden="true" className="hidden grid-cols-[1fr_1.3fr_1.3fr] gap-8 py-3 text-sm font-semibold text-slate-600 md:grid">
+              <span />
+              <span>{t("leaksToday")}</span>
+              <span>{t("leaksWith")}</span>
+            </div>
+            {leaks.map((leak) => (
+              <div key={leak.title} className="grid gap-3 py-6 md:grid-cols-[1fr_1.3fr_1.3fr] md:gap-8">
+                <h3 className="text-lg font-bold text-foreground">{leak.title}</h3>
+                <p className="flex items-start gap-2.5 text-base text-slate-600">
+                  <X className="mt-1 h-4 w-4 shrink-0 text-rose-600" />
+                  <span><span className="sr-only">{t("leaksToday")}: </span>{leak.now}</span>
+                </p>
+                <p className="flex items-start gap-2.5 text-base font-medium text-foreground">
+                  <Check className="mt-1 h-4 w-4 shrink-0 text-emerald-700" />
+                  <span><span className="sr-only">{t("leaksWith")}: </span>{leak.fix}</span>
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-[#e9f0f9]">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_1.7fr] lg:gap-14 lg:px-8 lg:py-24">
+          <div>
+            <h2 className={`${heading} text-foreground`}>{t("payrollTitle")}</h2>
+            <p className="mt-4 text-pretty text-base text-slate-700 sm:text-lg">{t("payrollBody")}</p>
+            <ul className="mt-6 space-y-3">
+              {[t("payrollPoint1"), t("payrollPoint2"), t("payrollPoint3")].map((point) => (
+                <li key={point} className="flex items-start gap-2.5 text-base font-medium text-foreground">
+                  <Check className="mt-1 h-4 w-4 shrink-0 text-[#0b5cab]" />
+                  {point}
                 </li>
               ))}
             </ul>
           </div>
-
-          <div className="ba-reveal" style={{ "--i": 1 } as Css}>
-            <Tilt max={7} glare className="mx-auto w-full max-w-[520px]" innerClassName="rounded-[2rem]">
-              <div className="ba-ink relative isolate flex justify-center overflow-hidden rounded-[2rem] px-4 py-10 shadow-[0_40px_80px_-30px_rgba(11,37,69,0.6)] sm:px-10 sm:py-14">
-                <Aurora grid={false} />
-                <div aria-hidden="true" className="relative z-10">
-                  <DashboardMock />
-                </div>
-              </div>
-            </Tilt>
-            <p className="mt-3 text-center text-xs font-medium text-slate-600">{t("mockExample")}</p>
-          </div>
+          <DesktopScreen src={`/screens/payroll-${locale}.webp`} alt={t("altPayroll")} />
         </div>
       </section>
 
-      {/* ───────────── FEATURES ───────────── */}
-      <section className="relative bg-background">
-        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-          <SectionHeading eyebrow={t("featuresEyebrow")} title={t("featuresTitle")} />
-          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((f, i) => {
-              const Icon = f.icon;
-              return (
-                <div key={f.title} className="ba-reveal" style={{ "--i": i % 3 } as Css}>
-                  <Tilt max={8} glare lift={12} className="h-full" innerClassName="ba-surface h-full rounded-2xl p-6">
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 rounded-[inherit] bg-[radial-gradient(120%_80%_at_100%_0%,rgba(30,136,229,0.09),transparent_55%)] rtl:bg-[radial-gradient(120%_80%_at_0%_0%,rgba(30,136,229,0.09),transparent_55%)]"
-                    />
-                    <div
-                      className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0b2545] to-[#1e88e5] text-white shadow-lg shadow-sky-700/30"
-                      style={{ transform: "translateZ(40px)" }}
-                    >
-                      <Icon className="h-6 w-6" />
-                    </div>
-                    <h3 className="relative mt-5 text-lg font-bold text-foreground" style={{ transform: "translateZ(24px)" }}>
-                      {f.title}
-                    </h3>
-                    <p className="relative mt-2 text-sm text-muted-foreground" style={{ transform: "translateZ(12px)" }}>
-                      {f.body}
-                    </p>
-                  </Tilt>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* ───────────── HOW IT WORKS ───────────── */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-background to-[#eef4fb]">
-        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
-          <SectionHeading eyebrow={t("stepsEyebrow")} title={t("stepsTitle")} />
-          <div className="relative mt-14">
-            <span aria-hidden="true" className="absolute inset-x-[16%] top-7 hidden h-px bg-gradient-to-r from-transparent via-[#1e88e5]/50 to-transparent md:block" />
-            <ol className="relative grid gap-10 md:grid-cols-3 md:gap-8">
-              {steps.map((s, i) => {
-                const Icon = s.icon;
-                return (
-                  <li key={s.title} className="ba-reveal relative text-center" style={{ "--i": i } as Css}>
-                    <div className="relative mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1e88e5] to-[#0b2545] text-white shadow-xl shadow-sky-600/30">
-                      <Icon className="h-6 w-6" />
-                      <span className="absolute -end-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-white text-xs font-bold text-[#0b2545] shadow ring-1 ring-[#0b2545]/10">
-                        {i + 1}
-                      </span>
-                    </div>
-                    <h3 className="mt-5 text-lg font-bold text-foreground">{s.title}</h3>
-                    <p className="mx-auto mt-2 max-w-xs text-sm text-slate-600">{s.body}</p>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-        </div>
-      </section>
-
-      {/* ───────────── PRICING ───────────── */}
-      <section className="relative isolate overflow-hidden bg-[#eef4fb]">
-        <div
-          aria-hidden="true"
-          className="absolute left-1/2 top-1/3 -z-10 h-[520px] w-[min(900px,140vw)] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(30,136,229,0.18),transparent)]"
-        />
-        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-          <SectionHeading eyebrow={t("pricingEyebrow")} title={t("pricingTitle")} description={t("pricingDesc")} />
-          <div className="ba-reveal mx-auto mt-14 max-w-5xl" style={{ "--i": 1 } as Css}>
-            <SeatPricingTiers />
-            <div className="mt-8 text-center">
-              <Link
-                href="/pricing"
-                className="group inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#0b5cab] shadow-[var(--shadow-card)] ring-1 ring-[#0b2545]/10 transition-shadow hover:shadow-[var(--shadow-lift)]"
-              >
-                {tPricing("seePricingCalculator")}
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ───────────── FAQ ───────────── */}
       <section className="bg-background">
-        <div className="mx-auto max-w-3xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
-          <SectionHeading eyebrow={t("faqEyebrow")} title={t("faqTitle")} />
-          <div className="mt-12 space-y-3">
-            {faqs.map((f, i) => (
-              <details
-                key={f.q}
-                className="ba-reveal ba-surface group rounded-2xl px-5 py-4 transition-shadow open:shadow-[var(--shadow-lift)]"
-                style={{ "--i": i } as Css}
-              >
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-lg text-base font-semibold text-foreground [&::-webkit-details-marker]:hidden">
-                  {f.q}
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground transition-transform duration-300 group-open:rotate-180">
-                    <ChevronDown className="h-4 w-4" />
-                  </span>
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+          <h2 className={`${heading} text-foreground`}>{t("phonesTitle")}</h2>
+          <ul className="mt-10 grid gap-12 sm:grid-cols-3 sm:gap-8 lg:gap-14">
+            {phones.map((phone) => (
+              <li key={phone.src}>
+                <PhoneScreen src={phone.src} alt={phone.alt} className="mx-auto max-w-[270px] sm:mx-0" />
+                <h3 className="mt-6 text-lg font-bold text-foreground">{phone.title}</h3>
+                <p className="mt-1.5 text-base text-slate-600">{phone.body}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="border-t border-border bg-card">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+          <h2 className={`${heading} text-foreground`}>{t("stepsTitle")}</h2>
+          <ol className="mt-10 grid gap-8 md:grid-cols-3">
+            {steps.map((step, index) => (
+              <li key={step.title} className="flex gap-4">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0b2545] text-base font-bold text-white">{index + 1}</span>
+                <div>
+                  <h3 className="text-lg font-bold text-foreground">{step.title}</h3>
+                  <p className="mt-1.5 text-base text-slate-600">{step.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className="bg-[#e9f0f9]">
+        <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+          <div className="text-center">
+            <h2 className={`${heading} text-foreground`}>{t("pricingTitle")}</h2>
+            <p className="mt-3 text-base text-slate-700 sm:text-lg">{t("pricingDesc")}</p>
+          </div>
+          <div className="mt-10"><SeatPricingTiers /></div>
+          <p className="mt-8 text-center">
+            <Link href="/pricing" className="inline-flex rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#0b5cab] ring-1 ring-[#0b2545]/15 transition-shadow hover:shadow-[var(--shadow-lift)]">{tPricing("seePricingCalculator")}</Link>
+          </p>
+        </div>
+      </section>
+
+      <section className="bg-background">
+        <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+          <h2 className={`${heading} text-foreground`}>{t("faqTitle")}</h2>
+          <div className="mt-8 divide-y divide-border border-y border-border">
+            {faqs.map((faq) => (
+              <details key={faq.q} className="group">
+                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 text-base font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+                  {faq.q}
+                  <ChevronDown className="h-5 w-5 shrink-0 text-slate-500 transition-transform group-open:rotate-180" />
                 </summary>
-                <p className="mt-3 text-sm text-muted-foreground">{f.a}</p>
+                <p className="pb-5 text-base text-slate-600">{faq.a}</p>
               </details>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ───────────── CTA ───────────── */}
       <section className="ba-ink relative isolate overflow-hidden">
-        <Aurora />
-        <div className="relative z-10 mx-auto max-w-5xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-          <div className="ba-reveal relative overflow-hidden rounded-[2rem] p-px">
-            <div
-              aria-hidden="true"
-              className="ba-spin-slow absolute left-1/2 top-1/2 h-[200%] w-[200%] -translate-x-1/2 -translate-y-1/2 bg-[conic-gradient(from_0deg,transparent_0deg,#22d3ee_60deg,transparent_120deg,transparent_180deg,#1e88e5_240deg,transparent_300deg)] opacity-70"
-            />
-            <div className="relative rounded-[calc(2rem-1px)] bg-[#081a38] px-6 py-14 text-center sm:px-12">
-              <h2 className="text-balance text-3xl font-bold tracking-tight text-white sm:text-4xl" style={{ lineHeight: 1.25 }}>
-                <span className="ba-gradient-text">{t("ctaTitle")}</span>
-              </h2>
-              <p className="mx-auto mt-4 max-w-xl text-pretty text-base text-slate-300">{t("ctaSubtitle")}</p>
-              <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-                <Link
-                  href="/signup"
-                  className="ba-btn-glow ba-on-dark inline-flex items-center justify-center gap-2 rounded-xl px-7 py-3.5 text-sm font-bold"
-                >
-                  {t("ctaRequest")}
-                  <ArrowRight className="h-4 w-4 rtl:rotate-180" />
-                </Link>
-                <Link
-                  href="/request-demo"
-                  className="ba-on-dark inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-7 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/10"
-                >
-                  {t("bookDemo")}
-                </Link>
-              </div>
-            </div>
-          </div>
+        <Aurora still grid={false} />
+        <div className="relative z-10 mx-auto max-w-3xl px-4 py-16 text-center sm:px-6 lg:py-24">
+          <h2 className={`${heading} text-white`}>{t("ctaTitle")}</h2>
+          <p className="mt-3 text-base text-slate-200 sm:text-lg">{t("ctaSubtitle")}</p>
+          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">{actions}</div>
         </div>
       </section>
     </PublicLayout>
