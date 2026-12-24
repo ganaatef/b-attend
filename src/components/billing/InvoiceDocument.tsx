@@ -50,7 +50,7 @@ export async function InvoiceDocument({ invoice, backHref }: { invoice: InvoiceF
       <article className="rounded-xl border border-border bg-card p-6 text-sm shadow-sm sm:p-8 print:border-0 print:p-0 print:shadow-none">
         <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
           <div>
-            <p className="text-xl font-bold text-foreground">B-Attend</p>
+            <p className="text-xl font-bold text-foreground">TeamLano</p>
             <p className="text-xs text-muted-foreground">{t("issuer")}</p>
           </div>
           <div className="text-end">

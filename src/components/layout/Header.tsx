@@ -23,7 +23,7 @@ export function Header({ user, onLogout, unreadNotifications = 0 }: { user: Side
   const t = useTranslations("header");
   const tNav = useTranslations("nav");
   const phaseKey = phaseLabels[pathname];
-  const title = phaseKey ? t(phaseKey as any) : "B-Attend";
+  const title = phaseKey ? t(phaseKey as any) : "TeamLano";
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border/60 bg-background/80 px-4 backdrop-blur-xl supports-[backdrop-filter]:bg-background/65 sm:gap-4 sm:px-6">

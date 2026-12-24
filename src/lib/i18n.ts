@@ -1,5 +1,5 @@
 /**
- * B-Attend i18n — minimal English-first dictionary with Arabic stubs.
+ * TeamLano i18n — minimal English-first dictionary with Arabic stubs.
  * Phase 1: only `en` is wired into the UI. `ar` keys exist so Phase 8 can flip RTL.
  */
 
@@ -8,9 +8,9 @@ export type Locale = "en" | "ar";
 type Dict = Record<string, string>;
 
 const en: Dict = {
-  "brand.name": "B-Attend",
-  "brand.nameAr": "بي اتيند",
-  "brand.tagline": "Be present. Be verified.",
+  "brand.name": "TeamLano",
+  "brand.nameAr": "تيم لانو",
+  "brand.tagline": "Your whole team, in one place.",
   "brand.taglineAr": "حضور موثّق وورديات تحت السيطرة",
   "brand.positioning": "Smart attendance and shift control for operational teams",
 
@@ -28,7 +28,7 @@ const en: Dict = {
   "footer.legal": "Legal",
   "footer.privacy": "Privacy Policy",
   "footer.terms": "Terms of Service",
-  "footer.copyright": "© {year} B-Attend. Built for operational teams everywhere.",
+  "footer.copyright": "© {year} TeamLano. Built for operational teams everywhere.",
 
   "cta.startTrial": "Start 14-day Trial",
   "cta.bookDemo": "Book a Demo",
@@ -58,8 +58,8 @@ const en: Dict = {
 };
 
 const ar: Dict = {
-  "brand.name": "بي اتيند",
-  "brand.nameAr": "بي اتيند",
+  "brand.name": "تيم لانو",
+  "brand.nameAr": "تيم لانو",
   "brand.tagline": "حضور موثّق وورديات تحت السيطرة",
   "brand.positioning": "نظام حضور وورديات ذكي للشركات والمطاعم",
   // TODO Phase 8: complete Arabic translations

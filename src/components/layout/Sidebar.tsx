@@ -86,7 +86,7 @@ export function Sidebar({ user }: { user: SidebarUser }) {
           <span aria-hidden="true" className="absolute -inset-1.5 rounded-xl bg-[#1e88e5]/35 blur-md" />
           <Logo className="relative h-8 w-8 rounded-lg ring-1 ring-white/15" />
         </span>
-        <span className="text-base font-bold tracking-tight text-white">B-Attend</span>
+        <span className="text-base font-bold tracking-tight text-white">TeamLano</span>
       </div>
       <nav className="battend-scroll relative flex-1 overflow-y-auto px-3 py-4">
         <ul className="space-y-1">

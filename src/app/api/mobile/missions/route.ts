@@ -1,5 +1,5 @@
 /**
- * B-Attend Staff: missions (مأمورية, off-site work).
+ * TeamLano: missions (مأمورية, off-site work).
  *
  * GET  — the employee's missions (newest first) and whether one is APPROVED
  *        for today.
@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
       action: "MISSION_REQUESTED",
       entityType: "MissionRequest",
       entityId: result.mission.id,
-      reason: "B-Attend Staff mobile app",
+      reason: "TeamLano mobile app",
       afterData: JSON.stringify({ employeeId, date: parsed.data.date ?? today.ymd, endDate: parsed.data.endDate ?? null }),
     },
   });

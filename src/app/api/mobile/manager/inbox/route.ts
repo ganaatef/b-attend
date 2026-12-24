@@ -1,5 +1,5 @@
 /**
- * B-Attend Staff (managers): requests waiting for me.
+ * TeamLano (managers): requests waiting for me.
  * GET ?view=history — decisions of the last 60 days on my team's requests.
  * GET  — overtime, clock fixes, missions, leave, salary advances and shift swaps in my scope (never my own).
  * POST — decide one: { kind, id, decision: "APPROVE" | "REJECT", notes?, minutes? }.

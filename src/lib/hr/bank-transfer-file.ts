@@ -55,7 +55,7 @@ export async function buildBankTransferFile(input: {
 }): Promise<Buffer> {
   const t = T[input.locale];
   const wb = new ExcelJS.Workbook();
-  wb.creator = "B-Attend";
+  wb.creator = "TeamLano";
   const paid = input.rows.filter((r) => r.net > 0);
 
   const missing: Array<PaymentRow & { what: string }> = [];

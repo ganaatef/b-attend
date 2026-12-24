@@ -1,5 +1,5 @@
 /**
- * Sensitive data classification for B-Attend.
+ * Sensitive data classification for TeamLano.
  * Fields marked HIGH require encryption at rest and masking in UI.
  */
 

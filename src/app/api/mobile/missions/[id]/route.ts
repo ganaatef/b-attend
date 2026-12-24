@@ -1,5 +1,5 @@
 /**
- * B-Attend Staff: cancel one of my missions.
+ * TeamLano: cancel one of my missions.
  * DELETE — a PENDING mission, or an APPROVED one that has not started yet.
  * Errors: 401 UNAUTHORIZED, 404 NOT_FOUND, 409 NOT_CANCELLABLE.
  */
@@ -32,7 +32,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       action: "MISSION_CANCELLED",
       entityType: "MissionRequest",
       entityId: id,
-      reason: "B-Attend Staff mobile app",
+      reason: "TeamLano mobile app",
       beforeData: JSON.stringify({ status: mission.status }),
     },
   });

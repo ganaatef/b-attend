@@ -1,6 +1,6 @@
 /**
  * Runtime tests — salary advances (سلفة) against a real database: an
- * employee asks for an advance in the B-Attend Staff app, HR approves it on
+ * employee asks for an advance in the TeamLano app, HR approves it on
  * the web, and the payroll run for the following month deducts it and marks
  * it DEDUCTED. Cancelling that run hands the advance to the next run.
  *

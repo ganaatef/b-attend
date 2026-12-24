@@ -63,12 +63,6 @@ export default function PrivacyRequestPage() {
               Your privacy request has been submitted as a support ticket. Our privacy officer will
               review and respond within 5 business days.
             </p>
-            <p className="mt-4 text-xs text-muted-foreground">
-              For urgent matters, email{" "}
-              <a href="mailto:privacy@b-attend.app" className="text-brand-accent hover:underline">
-                privacy@b-attend.app
-              </a>
-            </p>
             <Button variant="outline" className="mt-6" onClick={() => { setSubmitted(false); setDetails(""); }}>
               Submit Another Request
             </Button>
@@ -123,18 +117,6 @@ export default function PrivacyRequestPage() {
                 onChange={(e) => setDetails(e.target.value)}
                 rows={4}
               />
-            </div>
-
-            <div className="rounded-md border border-border bg-muted/50 p-3 text-xs text-muted-foreground">
-              <div className="flex items-start gap-2">
-                <Mail className="mt-0.5 h-4 w-4 shrink-0" />
-                <p>
-                  You can also email our Privacy Officer directly at{" "}
-                  <a href="mailto:privacy@b-attend.app" className="font-medium text-brand-accent hover:underline">
-                    privacy@b-attend.app
-                  </a>
-                </p>
-              </div>
             </div>
 
             <Button type="submit" className="w-full" disabled={submitting}>

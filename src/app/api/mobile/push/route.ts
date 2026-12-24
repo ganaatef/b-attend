@@ -1,5 +1,5 @@
 /**
- * B-Attend Staff: phones that receive push notifications.
+ * TeamLano: phones that receive push notifications.
  * GET    — { enabled } whether the server sends push at all.
  * POST   — register this phone: { token, platform?: "android" | "ios", locale?: "ar" | "en" }.
  *          A token moves to the signed-in user if another user had it.

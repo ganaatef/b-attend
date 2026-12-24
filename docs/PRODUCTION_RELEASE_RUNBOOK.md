@@ -1,4 +1,4 @@
-# B-Attend Production Release & Rollback Runbook
+# TeamLano Production Release & Rollback Runbook
 
 **Status:** Required release procedure  
 **Applies to:** production releases from the hardened integration/release candidate  

@@ -1,5 +1,5 @@
 // ===================================================================
-// Utility helpers used across the B-Attend codebase.
+// Utility helpers used across the TeamLano codebase.
 // ===================================================================
 
 import { clsx, type ClassValue } from "clsx";

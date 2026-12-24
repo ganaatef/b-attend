@@ -1,4 +1,4 @@
-# B-Attend Sell-Ready Pilot — Baseline Record
+# TeamLano Sell-Ready Pilot — Baseline Record
 
 ## Release Branch: `release/sell-ready-pilot`
 

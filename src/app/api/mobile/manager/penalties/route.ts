@@ -1,5 +1,5 @@
 /**
- * B-Attend Staff (managers): penalties for my team.
+ * TeamLano (managers): penalties for my team.
  * GET — the company's policy and my team's cases. GET ?employee=&item=&date= — the penalty the policy gives this time.
  * POST { employeeId, policyItemId? | title + days, details?, date } — propose one; HR decides.
  */

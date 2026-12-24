@@ -1,4 +1,4 @@
-# B-Attend Mobile Attendance Verification Contract
+# TeamLano Mobile Attendance Verification Contract
 
 This contract extends the native employee clock flow without trusting device-side verdicts.
 
@@ -39,13 +39,13 @@ When the challenge endpoint reports:
 
 the Android employee app must use the Google Play Integrity **standard request** flow.
 
-The request must be content-bound to B-Attend's one-time challenge:
+The request must be content-bound to TeamLano's one-time challenge:
 
 1. UTF-8 encode `challenge.value`.
 2. Compute SHA-256.
 3. Encode the digest as base64url without padding.
 4. Pass that value to Play Integrity as `requestHash`.
-5. Submit the opaque integrity token to B-Attend as `deviceIntegrityToken` together with the unchanged B-Attend challenge ID/value.
+5. Submit the opaque integrity token to TeamLano as `deviceIntegrityToken` together with the unchanged TeamLano challenge ID/value.
 
 Equivalent definition:
 
@@ -53,12 +53,12 @@ Equivalent definition:
 requestHash = base64url_no_padding(SHA256(UTF8(challenge.value)))
 ```
 
-Do not decode, interpret or replace Google's verdict on the device. B-Attend's server exchanges its Google service-account assertion for an OAuth access token, calls Google's `decodeIntegrityToken` endpoint, validates the request/package/timestamp binding and then evaluates the signed verdict.
+Do not decode, interpret or replace Google's verdict on the device. TeamLano's server exchanges its Google service-account assertion for an OAuth access token, calls Google's `decodeIntegrityToken` endpoint, validates the request/package/timestamp binding and then evaluates the signed verdict.
 
 The current production adapter requires at least:
 
 - request package name = configured employee Android package;
-- `requestHash` = hash of the exact B-Attend challenge;
+- `requestHash` = hash of the exact TeamLano challenge;
 - token timestamp within the configured freshness window;
 - app verdict `PLAY_RECOGNIZED`;
 - app-integrity package = configured package;

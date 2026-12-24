@@ -42,7 +42,7 @@ export type AuthErrorCode = keyof typeof AUTH_ERROR_MESSAGES_EN;
 export const AUTH_NOTICE_MESSAGES_EN = {
   RESET_LINK_SENT: "If an account exists with this email, a reset link has been sent.",
   PASSWORD_RESET_DONE: "Password reset successful. You can now sign in.",
-  INVITE_ACCEPTED: "Your B-Attend account is ready. You can sign in now.",
+  INVITE_ACCEPTED: "Your TeamLano account is ready. You can sign in now.",
 } as const;
 
 export type AuthNoticeCode = keyof typeof AUTH_NOTICE_MESSAGES_EN;

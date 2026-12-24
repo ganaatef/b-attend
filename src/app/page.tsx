@@ -1,5 +1,5 @@
 /**
- * B-Attend landing page — /
+ * TeamLano landing page — /
  *
  * Server component. Motion is layered on with CSS (entrances, scroll reveals,
  * aurora) and two small client pieces (3D tilt, count-up numbers). All text

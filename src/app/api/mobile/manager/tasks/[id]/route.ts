@@ -1,5 +1,5 @@
 /**
- * B-Attend Staff (managers): one team task.
+ * TeamLano (managers): one team task.
  * GET — the task, its report (photos/files), checklist and history.
  * POST { action: approve | request_changes | cancel, comment } — the decision;
  * { action: comment, comment }; { action: edit, title, description, priority, dueYmd, dueTime, projectId, assigneeEmployeeId }.

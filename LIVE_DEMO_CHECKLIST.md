@@ -1,4 +1,4 @@
-# B-Attend — Live Demo Checklist
+# TeamLano — Live Demo Checklist
 
 Use this checklist after deploying to Vercel (see `DEPLOYMENT.md`). All demo accounts use
 password **the demo seed password**.

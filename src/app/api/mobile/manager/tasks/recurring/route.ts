@@ -1,4 +1,4 @@
-/** B-Attend Staff (managers): repeating tasks. GET — the list. POST { id, active } — pause or resume. */
+/** TeamLano (managers): repeating tasks. GET — the list. POST { id, active } — pause or resume. */
 import { NextResponse, type NextRequest } from "next/server";
 import { hasTeamScope, loadTaskScopes } from "@/lib/tasks/access";
 import { listRecurrences, setRecurrenceActive } from "@/lib/tasks/recurrence";

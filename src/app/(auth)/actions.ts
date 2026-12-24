@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * B-Attend auth Server Actions — logout, signup request, contact, demo
+ * TeamLano auth Server Actions — logout, signup request, contact, demo
  * request, forgot/reset/change password. Sign-in lives in launch-actions.ts.
  *
  * Validation: zod. Password: bcrypt via @/lib/auth/password. Session: jose JWT

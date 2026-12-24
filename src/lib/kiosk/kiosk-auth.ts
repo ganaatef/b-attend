@@ -1,5 +1,5 @@
 /**
- * B-Attend kiosk authentication core.
+ * TeamLano kiosk authentication core.
  *
  * Server-side enforcement for kiosk mode:
  *   1. Device trust — every KIOSK request must present a registered ACTIVE

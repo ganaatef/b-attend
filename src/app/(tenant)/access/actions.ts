@@ -228,7 +228,7 @@ export async function inviteUserAction(prev: unknown, formData: FormData) {
     const delivery = await sendTransactionalEmail(invitationEmail({
       to: input.email,
       name: input.name,
-      company: company?.nameAr || company?.name || "B-Attend",
+      company: company?.nameAr || company?.name || "TeamLano",
       role: { ar: roleDisplayName(role, true), en: roleDisplayName(role, false) },
       url: invitationUrl,
       hours: 72,

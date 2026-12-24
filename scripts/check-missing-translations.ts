@@ -72,7 +72,7 @@ const rawKeyPatterns = [
   /^[a-z]+\.[a-zA-Z]+$/, // e.g. "dashboard.title"
 ];
 
-console.log("=== B-Attend i18n Parity Check ===\n");
+console.log("=== TeamLano i18n Parity Check ===\n");
 console.log(`English keys: ${enKeys.size}`);
 console.log(`Arabic keys:  ${arKeys.size}`);
 console.log(`Missing in Arabic: ${missingInAr}`);

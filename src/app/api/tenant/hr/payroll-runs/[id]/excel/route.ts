@@ -182,7 +182,7 @@ export async function GET(
       generatedAt: "وقت الإنشاء:",
       filters: "الفلاتر المطبقة",
       note: "ملاحظة",
-      privacy: "أُنشئ هذا التقرير من B-Attend. البيانات خاصة بالشركة وسرية.",
+      privacy: "أُنشئ هذا التقرير من TeamLano. البيانات خاصة بالشركة وسرية.",
     } : undefined,
     filters: {
       [label("Status", "الحالة")]: run.status,

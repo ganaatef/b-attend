@@ -1,5 +1,5 @@
 /**
- * B-Attend status badges — locale-aware.
+ * TeamLano status badges — locale-aware.
  */
 import { getLocale } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";

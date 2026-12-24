@@ -1,3 +1,4 @@
+import Link from "next/link";
 /**
  * /legal/privacy — Privacy Policy.
  */
@@ -11,7 +12,7 @@ export default function PrivacyPage() {
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Privacy Policy</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             <strong>Draft — Pending Legal Review.</strong> This policy is effective as of the date
-            displayed below and applies to all users of the B-Attend platform.
+            displayed below and applies to all users of the TeamLano platform.
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             Last updated: {new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
@@ -21,10 +22,10 @@ export default function PrivacyPage() {
             {/* 1. Overview */}
             <h2 className="text-base font-semibold text-foreground">1. Overview</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              B-Attend (&quot;we&quot;, &quot;our&quot;, &quot;the Platform&quot;) is a workforce
-              management SaaS solution provided by B-Attend. This Privacy Policy explains what
+              TeamLano (&quot;we&quot;, &quot;our&quot;, &quot;the Platform&quot;) is a workforce
+              management SaaS solution provided by TeamLano. This Privacy Policy explains what
               personal data we collect, why we collect it, who can access it, how long we retain it,
-              and the rights you have over your data. By using B-Attend you acknowledge that you have
+              and the rights you have over your data. By using TeamLano you acknowledge that you have
               read and understood this policy.
             </p>
 
@@ -93,7 +94,7 @@ export default function PrivacyPage() {
               </li>
             </ul>
             <p className="mt-2 text-sm text-muted-foreground">
-              B-Attend staff may access tenant data only when strictly necessary to provide
+              TeamLano staff may access tenant data only when strictly necessary to provide
               technical support or resolve platform issues, and only with the tenant&apos;s
               authorization or as required by law. We never sell or share tenant data with third
               parties for marketing purposes.
@@ -112,7 +113,7 @@ export default function PrivacyPage() {
             {/* 6. Your rights */}
             <h2 className="mt-8 text-base font-semibold text-foreground">6. Your Rights</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              If you are an employee whose data is processed through B-Attend, you have the
+              If you are an employee whose data is processed through TeamLano, you have the
               following rights:
             </p>
             <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-muted-foreground">
@@ -152,7 +153,7 @@ export default function PrivacyPage() {
             <h2 className="mt-8 text-base font-semibold text-foreground">8. International Data Transfers</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               Data may be processed and stored on servers located outside your country of residence.
-              By using B-Attend you consent to the transfer of your data to jurisdictions that may
+              By using TeamLano you consent to the transfer of your data to jurisdictions that may
               have different data protection rules than your own. We take reasonable steps to ensure
               that your data receives an adequate level of protection.
             </p>
@@ -162,26 +163,20 @@ export default function PrivacyPage() {
             <p className="mt-2 text-sm text-muted-foreground">
               We may update this Privacy Policy from time to time. If we make material changes, we
               will notify tenant administrators by email or through the Platform. Your continued use
-              of B-Attend after such changes constitutes acceptance of the updated policy.
+              of TeamLano after such changes constitutes acceptance of the updated policy.
             </p>
 
             {/* 10. Contact */}
             <h2 className="mt-8 text-base font-semibold text-foreground">10. Contact</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              For questions about this Privacy Policy or to exercise your data rights, contact our
+              For questions about this Privacy Policy or to exercise your data rights, write to our
               Privacy Officer:
             </p>
             <p className="mt-2 text-sm text-muted-foreground">
-              <strong>Email:</strong>{" "}
-              <a href="mailto:privacy@b-attend.app" className="font-medium text-brand-accent hover:underline">
-                privacy@b-attend.app
-              </a>
-            </p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              <strong>Support:</strong>{" "}
-              <a href="mailto:support@b-attend.app" className="font-medium text-brand-accent hover:underline">
-                support@b-attend.app
-              </a>
+              <Link href="/contact" className="font-medium text-brand-accent hover:underline">
+                Contact us
+              </Link>
+              . If you already have an account, you can also use the Privacy page inside it.
             </p>
           </div>
         </div>

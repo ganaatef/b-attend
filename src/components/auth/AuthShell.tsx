@@ -26,7 +26,7 @@ export function AuthShell({
   /** Replaces the logo above the title. */
   icon?: React.ReactNode;
   width?: "md" | "lg";
-  /** Show the B-Attend name under the logo. */
+  /** Show the TeamLano name under the logo. */
   brand?: boolean;
   as?: "div" | "main";
   dir?: "rtl" | "ltr";
@@ -37,16 +37,16 @@ export function AuthShell({
       <div className={cn("relative z-10 w-full space-y-6", width === "lg" ? "max-w-lg" : "max-w-md")}>
         <div className="ba-enter flex flex-col items-center gap-3 text-center">
           {icon ?? (
-            <Link href="/" aria-label="B-Attend" className="ba-on-dark group relative rounded-2xl">
+            <Link href="/" aria-label="TeamLano" className="ba-on-dark group relative rounded-2xl">
               <span aria-hidden="true" className="absolute -inset-3 rounded-3xl bg-[#1e88e5]/40 blur-xl transition-opacity group-hover:opacity-80" />
               <Logo className="relative h-12 w-12 rounded-xl ring-1 ring-white/20" />
             </Link>
           )}
           {brand ? (
             title ? (
-              <p className="text-lg font-bold tracking-tight text-white">B-Attend</p>
+              <p className="text-lg font-bold tracking-tight text-white">TeamLano</p>
             ) : (
-              <h1 className="text-xl font-bold tracking-tight text-white">B-Attend</h1>
+              <h1 className="text-xl font-bold tracking-tight text-white">TeamLano</h1>
             )
           ) : null}
           {title ? (

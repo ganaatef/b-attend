@@ -27,7 +27,7 @@ export type AttendanceVerificationCapability = (typeof ATTENDANCE_VERIFICATION_C
 export interface AttendanceVerificationEvidence {
   deviceIntegrityToken?: string;
   locationIntegrityToken?: string;
-  /** B-Attend local biometric verification session id; never raw camera media. */
+  /** TeamLano local biometric verification session id; never raw camera media. */
   biometricToken?: string;
 }
 

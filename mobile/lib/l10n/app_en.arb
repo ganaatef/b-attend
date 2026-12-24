@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appTitle": "B-Attend Staff",
+  "appTitle": "TeamLano",
   "switchLanguage": "العربية",
   "@switchLanguage": {
     "description": "Label of the button that switches to the other language; always the other language's own name."
@@ -14,7 +14,7 @@
   "haveWorkspaceCode": "I have a company workspace code",
   "signIn": "Sign in",
   "signOut": "Sign out",
-  "signOutConfirm": "Sign out of B-Attend Staff?",
+  "signOutConfirm": "Sign out of TeamLano?",
   "cancel": "Cancel",
   "ok": "OK",
   "retry": "Try again",
@@ -22,7 +22,7 @@
   "invalidEmail": "Enter a valid email",
   "errInvalidCredentials": "Wrong email or password.",
   "errWorkspaceRequired": "This email belongs to more than one company. Enter your company workspace code.",
-  "errSubscriptionInactive": "Your company's B-Attend subscription is not active. Please contact HR.",
+  "errSubscriptionInactive": "Your company's TeamLano subscription is not active. Please contact HR.",
   "errSessionExpired": "Your session ended. Please sign in again.",
   "errNetwork": "No connection to the server. Check your internet and try again.",
   "errUnknown": "Something went wrong ({code}). Please try again.",
@@ -78,9 +78,9 @@
   "stageVerifying": "Verifying this device…",
   "stageSending": "Recording…",
   "locServiceOff": "Location is turned off. Turn on location (GPS) and try again.",
-  "locPermissionDenied": "B-Attend needs location permission to record attendance.",
+  "locPermissionDenied": "TeamLano needs location permission to record attendance.",
   "locPermissionDeniedForever": "Location permission is blocked. Allow it from the app settings.",
-  "locReducedAccuracy": "Precise location is off. Allow precise location for B-Attend in settings.",
+  "locReducedAccuracy": "Precise location is off. Allow precise location for TeamLano in settings.",
   "locTimeout": "Couldn't get a GPS fix. Move near a window or outdoors and try again.",
   "openSettings": "Open settings",
   "mockLocationTitle": "Fake location detected",

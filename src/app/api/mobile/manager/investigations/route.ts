@@ -1,5 +1,5 @@
 /**
- * B-Attend Staff (managers): refer one of my team to an investigation.
+ * TeamLano (managers): refer one of my team to an investigation.
  * GET — my team's investigations (no statements). POST { employeeId, title, details?, date }.
  */
 import { NextResponse, type NextRequest } from "next/server";

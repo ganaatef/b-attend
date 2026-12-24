@@ -1,5 +1,5 @@
 /**
- * B-Attend Staff (managers): what the signed-in employee can manage.
+ * TeamLano (managers): what the signed-in employee can manage.
  * GET — { isManager, can: { overtime, leave, advances, swaps, employees, tasks }, pending, tasksToReview }.
  * Employees with no team scope get isManager false and the app hides the screens.
  */

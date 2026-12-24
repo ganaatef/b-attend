@@ -35,7 +35,7 @@ export function emailConfigured(): boolean {
 
 export function parseSender(from: string): { name: string; email: string } {
   const match = /^\s*(.*?)\s*<([^<>]+)>\s*$/.exec(from);
-  return match ? { name: match[1].replace(/^"|"$/g, "") || "B-Attend", email: match[2].trim() } : { name: "B-Attend", email: from.trim() };
+  return match ? { name: match[1].replace(/^"|"$/g, "") || "TeamLano", email: match[2].trim() } : { name: "TeamLano", email: from.trim() };
 }
 
 /**

@@ -1,4 +1,4 @@
-# B-Attend — Demo Flows
+# TeamLano — Demo Flows
 
 This document walks through the four main demo personas. All demo accounts use the password you set in `DEMO_SEED_PASSWORD` when seeding (or the random one the seed printed).
 
@@ -15,7 +15,7 @@ This document walks through the four main demo personas. All demo accounts use t
 ### Tenants
 1. Go to `/admin/tenants`
 2. Filter by status (PENDING_ACTIVATION, ACTIVE, SUSPENDED, etc.)
-3. Click the demo tenant `B-Attend Demo Restaurant Group`
+3. Click the demo tenant `TeamLano Demo Restaurant Group`
 4. On detail page:
    - See usage stats (3 branches, 15 employees, plan limits)
    - See recent employees, invoices, audit log

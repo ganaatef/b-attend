@@ -87,7 +87,7 @@ export async function resolveMapsLink(raw: string, fetchImpl: ResolveFetch = fet
       response = await fetchImpl(address, {
         redirect: "manual",
         signal: controller.signal,
-        headers: { "User-Agent": "Mozilla/5.0 (B-Attend branch location)", "Accept-Language": "en" },
+        headers: { "User-Agent": "Mozilla/5.0 (TeamLano branch location)", "Accept-Language": "en" },
       });
     } catch {
       clearTimeout(timer);

@@ -18,7 +18,7 @@ export function PrintShell({
             <h1 className="mt-1 text-xl font-bold text-[#0B2545]">{title}</h1>
             {subtitle && <p className="mt-0.5 text-sm text-neutral-600">{subtitle}</p>}
           </div>
-          <p className="text-sm font-bold text-[#0B2545]">B-Attend</p>
+          <p className="text-sm font-bold text-[#0B2545]">TeamLano</p>
         </header>
         {children}
       </div>

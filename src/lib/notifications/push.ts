@@ -111,7 +111,7 @@ export function pushText(locale: Locale, row?: Pick<PushRow, "eventType" | "titl
   const told = row && TOLD[row.eventType];
   if (told) return { title: pick(told), body: locale === "ar" ? "افتح التطبيق للتفاصيل" : "Open the app for details" };
   return {
-    title: "B-Attend",
+    title: "TeamLano",
     body: locale === "ar" ? "لديك تحديث جديد. افتح التطبيق للاطلاع عليه." : "Open the app to view a new update.",
   };
 }

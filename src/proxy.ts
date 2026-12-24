@@ -1,5 +1,5 @@
 /**
- * B-Attend Next.js 16 proxy — stateless route protection + distributed abuse
+ * TeamLano Next.js 16 proxy — stateless route protection + distributed abuse
  * protection. Live tenant/subscription state remains a server-side authorization
  * concern so billing suspension revokes operational access centrally.
  */
@@ -52,6 +52,7 @@ const PUBLIC_PREFIXES = [
   "/print/s/",
   "/_next/",
   "/favicon.ico",
+  "/favicon.svg",
   "/logo.svg",
   "/robots.txt",
 ];
@@ -192,5 +193,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|logo.svg|robots.txt).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|favicon.svg|logo.svg|robots.txt).*)"],
 };

@@ -45,7 +45,7 @@ export function PhasePlaceholder({
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
           The route, navigation entry, and database models are in place. The
-          full feature arrives in Phase {phase} per the B-Attend build plan.
+          full feature arrives in Phase {phase} per the TeamLano build plan.
         </p>
         {children ? <div className="mt-6 text-start">{children}</div> : null}
       </div>

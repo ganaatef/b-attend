@@ -21,7 +21,7 @@ const SERVER_ERRORS_AR: Record<string, string> = {
   "Employee not found. Check code/PIN.": "الموظف غير موجود. راجع الكود والرقم السري.",
   "This device is registered to another employee": "هذا الجهاز مسجّل باسم موظف آخر. سجّل من هاتفك.",
   "This isn't your registered phone. Your manager has to approve it first": "هذا ليس هاتفك المسجّل. يلزم أن يوافق عليه مديرك أولًا.",
-  "Clock in from your registered phone": "سجّل من هاتفك المسجّل على تطبيق B-Attend.",
+  "Clock in from your registered phone": "سجّل من هاتفك المسجّل على تطبيق TeamLano.",
   "You are suspended during the investigation, with full pay": "أنت موقوف مؤقتًا بأجر كامل حتى انتهاء التحقيق.",
   "Employee is not active": "هذا الموظف غير نشط.",
   "Employee has no assigned branch": "هذا الموظف غير مرتبط بفرع.",

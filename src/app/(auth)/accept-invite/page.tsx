@@ -8,7 +8,7 @@ import { AcceptInviteClient } from "./AcceptInviteClient";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { roleDisplayName } from "@/lib/auth/permission-labels";
 
-export const metadata: Metadata = { title: "Accept invitation | B-Attend" };
+export const metadata: Metadata = { title: "Accept invitation | TeamLano" };
 export const dynamic = "force-dynamic";
 
 export default async function AcceptInvitePage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {

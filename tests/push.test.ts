@@ -32,14 +32,14 @@ describe("push notifications", () => {
 
   it("keeps penalties, investigations and pay generic on the lock screen", () => {
     for (const eventType of ["PENALTY_APPROVED", "PENALTY_STATEMENT_ASKED", "INVESTIGATION_OPENED", "EMPLOYEE_SUSPENDED", "ADVANCE_APPROVED", "ADVANCE_REJECTED", "DEVICE_MISUSE", "GENERIC"]) {
-      expect(pushText("ar", { eventType, title: "أحمد" }).title, eventType).toBe("B-Attend");
+      expect(pushText("ar", { eventType, title: "أحمد" }).title, eventType).toBe("TeamLano");
       expect(pushText("ar", { eventType, title: "أحمد" }).body).not.toContain("أحمد");
     }
   });
 
   it("falls back to generic copy in the phone's language", () => {
-    expect(pushText("ar")).toEqual({ title: "B-Attend", body: "لديك تحديث جديد. افتح التطبيق للاطلاع عليه." });
-    expect(pushText("en")).toEqual({ title: "B-Attend", body: "Open the app to view a new update." });
+    expect(pushText("ar")).toEqual({ title: "TeamLano", body: "لديك تحديث جديد. افتح التطبيق للاطلاع عليه." });
+    expect(pushText("en")).toEqual({ title: "TeamLano", body: "Open the app to view a new update." });
   });
 
   it("only prunes on a typed UNREGISTERED error, not invalid requests or a missing project", () => {

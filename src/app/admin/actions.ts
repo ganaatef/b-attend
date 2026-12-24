@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * B-Attend Super Admin Server Actions — Phase 2.
+ * TeamLano Super Admin Server Actions — Phase 2.
  *
  * All actions enforce platform role checks and write to PlatformAuditLog.
  * Tenant-scoped actions (e.g. impersonation) also create the appropriate audit trail.

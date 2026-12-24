@@ -329,7 +329,7 @@ export async function POST(request: NextRequest) {
   const offlineReason = capturedAt
     ? `بصمة دون اتصال: سُجّلت على الهاتف ${formatTenantTime(capturedAt, clock.timeZone, "ar-EG")} وأُرسلت ${formatTenantTime(serverNow, clock.timeZone, "ar-EG")}`
     : null;
-  const userAgent = request.headers.get("user-agent")?.slice(0, 500) ?? "B-Attend Staff";
+  const userAgent = request.headers.get("user-agent")?.slice(0, 500) ?? "TeamLano";
 
   let punch;
   let approvalRequestId: string | null = null;
@@ -422,7 +422,7 @@ export async function POST(request: NextRequest) {
           action: input.type,
           entityType: "Punch",
           entityId: created.id,
-          reason: capturedAt ? "B-Attend Staff mobile app (offline punch)" : "B-Attend Staff mobile app",
+          reason: capturedAt ? "TeamLano mobile app (offline punch)" : "TeamLano mobile app",
           userAgent,
           afterData: JSON.stringify({
             insideGeofence,

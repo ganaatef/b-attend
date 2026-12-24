@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * B-Attend tenant-side Server Actions — customer settings, support utilities,
+ * TeamLano tenant-side Server Actions — customer settings, support utilities,
  * attendance maintenance, and a compatibility shim for legacy user creation.
  */
 

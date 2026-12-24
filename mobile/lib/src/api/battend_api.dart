@@ -1,7 +1,7 @@
 import 'api_client.dart';
 import 'models.dart';
 
-/// Typed access to the B-Attend `/api/mobile/**` endpoints.
+/// Typed access to the TeamLano `/api/mobile/**` endpoints.
 class BAttendApi {
   BAttendApi(this.client);
 

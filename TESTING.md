@@ -1,6 +1,6 @@
-# B-Attend — Testing Checklist
+# TeamLano — Testing Checklist
 
-Manual test checklist for B-Attend. Run through each section before releasing changes.
+Manual test checklist for TeamLano. Run through each section before releasing changes.
 
 ---
 

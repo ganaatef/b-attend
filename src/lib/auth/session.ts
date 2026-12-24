@@ -1,5 +1,5 @@
 /**
- * B-Attend session — signed HttpOnly browser cookie plus a separately-audienced
+ * TeamLano session — signed HttpOnly browser cookie plus a separately-audienced
  * native employee bearer token.
  *
  * Browser sessions are authorization hints, never the source of truth for live

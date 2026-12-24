@@ -1,4 +1,4 @@
-/** B-Attend Staff (managers): the team's recorded overtime. GET ?month=YYYY-MM */
+/** TeamLano (managers): the team's recorded overtime. GET ?month=YYYY-MM */
 import { NextResponse, type NextRequest } from "next/server";
 import { requireMobileStaff } from "@/lib/auth/mobile";
 import { managerActor } from "@/lib/mobile/manager";

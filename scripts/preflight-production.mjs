@@ -161,7 +161,7 @@ if (!Number.isInteger(poolTimeout) || poolTimeout < 1 || poolTimeout > 120) {
   failures.push("DB_POOL_TIMEOUT_SEC must be an integer between 1 and 120");
 }
 
-console.log("B-Attend production preflight");
+console.log("TeamLano production preflight");
 console.log("===============================");
 console.log(`Billing mode: ${billingMode || "<missing>"}`);
 console.log(`Payment provider: ${paymentProvider || "<missing>"}`);

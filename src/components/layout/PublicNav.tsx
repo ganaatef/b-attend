@@ -20,12 +20,12 @@ export async function PublicNav() {
   return (
     <header className="ba-ink sticky top-0 z-40 w-full border-b border-white/10 bg-[#050d20]/80 [background-image:none] backdrop-blur-xl supports-[backdrop-filter]:bg-[#050d20]/65">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="group flex items-center gap-2 rounded-lg" aria-label="B-Attend">
+        <Link href="/" className="group flex items-center gap-2 rounded-lg" aria-label="TeamLano">
           <span className="relative">
             <span aria-hidden="true" className="absolute -inset-1 rounded-xl bg-[#1e88e5]/40 opacity-0 blur-md transition-opacity group-hover:opacity-100" />
             <Logo className="relative h-8 w-8 rounded-lg ring-1 ring-white/15" />
           </span>
-          <span className="text-lg font-bold tracking-tight text-white max-[379px]:hidden">B-Attend</span>
+          <span className="text-lg font-bold tracking-tight text-white max-[379px]:hidden">TeamLano</span>
         </Link>
 
         <nav aria-label={t("menuLabel")} className="hidden items-center gap-1 md:flex">

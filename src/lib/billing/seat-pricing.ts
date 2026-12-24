@@ -1,5 +1,5 @@
 /**
- * Per-employee ("seat") pricing for B-Attend.
+ * Per-employee ("seat") pricing for TeamLano.
  *
  * This file is pure (no database, no Next.js imports) so it can be used by
  * server actions, client components and unit tests alike. All prices live in

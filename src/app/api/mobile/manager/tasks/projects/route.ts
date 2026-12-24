@@ -1,4 +1,4 @@
-/** B-Attend Staff (managers): task projects. GET — with progress. POST { name, dueOn? } or { id, closed }. */
+/** TeamLano (managers): task projects. GET — with progress. POST { name, dueOn? } or { id, closed }. */
 import { NextResponse, type NextRequest } from "next/server";
 import { createProject, listProjects, setProjectClosed } from "@/lib/tasks/projects";
 import { mobileTaskActor, readTaskBody, taskFailure, unauthorized } from "@/lib/tasks/mobile";

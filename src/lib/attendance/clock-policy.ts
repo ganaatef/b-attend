@@ -1,6 +1,6 @@
 /**
  * The work rules that decide whether and where a self-service punch is
- * recorded (shared by the web clock and the B-Attend Staff mobile API):
+ * recorded (shared by the web clock and the TeamLano mobile API):
  * - the day type (working day, weekly day off, public holiday),
  * - whether a punch on a day off or holiday is allowed (rest-day / holiday work),
  * - which branch the punch is checked against (own branch, or the nearest

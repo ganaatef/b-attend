@@ -1,5 +1,5 @@
 /**
- * B-Attend Staff: "Follow your month" (تابع شهرك) — eight counters for the
+ * TeamLano: "Follow your month" (تابع شهرك) — eight counters for the
  * employee's own month and what is behind each:
  *   attendance, absence, penalties (company rules + warnings), deductions,
  *   overtime (approved / waiting), rest days, extra days (rest day or public

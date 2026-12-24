@@ -8,7 +8,7 @@ plugins {
 }
 
 // Single source of truth for the Android package / Play Store application id.
-// Must equal GOOGLE_PLAY_INTEGRITY_PACKAGE_NAME on the B-Attend server.
+// Must equal GOOGLE_PLAY_INTEGRITY_PACKAGE_NAME on the TeamLano server.
 val battendApplicationId = "app.battend.staff"
 
 // Release signing: create android/key.properties (never commit it) with

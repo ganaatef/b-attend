@@ -1,5 +1,5 @@
 /**
- * B-Attend Staff (managers): my team's shifts for a week.
+ * TeamLano (managers): my team's shifts for a week.
  * GET ?start=YYYY-MM-DD
  * POST { action: "set", employeeId, date, policyId | null } or { action: "copy", start } (repeat last week).
  */

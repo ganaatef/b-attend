@@ -1,11 +1,11 @@
-# B-Attend Top-Tier Execution Roadmap — 2026
+# TeamLano Top-Tier Execution Roadmap — 2026
 
 **Purpose:** convert the competitive masterplan into an ordered engineering/product execution plan.  
 **Companion document:** `docs/COMPETITIVE_PRODUCT_MASTERPLAN_2026.md`
 
 ## 1. North Star
 
-B-Attend becomes a **Workforce Operating System for frontline and multi-location businesses**, not another attendance/HRMS clone.
+TeamLano becomes a **Workforce Operating System for frontline and multi-location businesses**, not another attendance/HRMS clone.
 
 The product must combine:
 
@@ -134,7 +134,7 @@ The score is not an opaque AI guess. It must be deterministic from recorded sign
 
 ### Wave 1 market-entry gate
 
-B-Attend may market itself as a top-tier frontline workforce platform only when:
+TeamLano may market itself as a top-tier frontline workforce platform only when:
 
 - clock-in reliability is measurable
 - face/liveness and mock-location risk are handled
@@ -281,7 +281,7 @@ The following are useful but should not distract from the launch wedge unless a 
 - deep performance-management suites
 - accounting/general-ledger replacement
 
-B-Attend can integrate with specialist systems instead of becoming an unfocused ERP.
+TeamLano can integrate with specialist systems instead of becoming an unfocused ERP.
 
 ## 10. Architecture boundaries
 

@@ -1,4 +1,4 @@
-# B-Attend Founding Customer Pilot — Final Release Candidate Report
+# TeamLano Founding Customer Pilot — Final Release Candidate Report
 
 ## Release: `release/sell-ready-pilot`
 

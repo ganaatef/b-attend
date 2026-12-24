@@ -7,7 +7,7 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  // B-Attend mobile/web clock-in needs first-party geolocation. Camera and
+  // TeamLano mobile/web clock-in needs first-party geolocation. Camera and
   // microphone remain disabled until a reviewed feature explicitly needs them.
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), interest-cohort=()" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },

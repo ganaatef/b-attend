@@ -1,4 +1,4 @@
-/** B-Attend Staff (managers): forget an employee's phone. POST { employeeId } */
+/** TeamLano (managers): forget an employee's phone. POST { employeeId } */
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { requireMobileStaff } from "@/lib/auth/mobile";

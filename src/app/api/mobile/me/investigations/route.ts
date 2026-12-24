@@ -1,4 +1,4 @@
-/** B-Attend Staff: investigations about me. GET — questions and my answers. POST { id, text } — my answer. */
+/** TeamLano: investigations about me. GET — questions and my answers. POST { id, text } — my answer. */
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { requireMobileEmployee } from "@/lib/auth/mobile";

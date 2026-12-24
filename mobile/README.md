@@ -1,6 +1,6 @@
-# B-Attend Staff (Android)
+# TeamLano (Android)
 
-The employee app for B-Attend: clock in / clock out with GPS and Google Play
+The employee app for TeamLano: clock in / clock out with GPS and Google Play
 Integrity, see today's shift and upcoming shifts, recent punches, leave
 balances, leave requests, missions (مأمورية, approved work away from the
 branch) and salary advances. Arabic first (right-to-left) with an English
@@ -8,16 +8,16 @@ toggle.
 
 | | |
 | --- | --- |
-| App name | B-Attend Staff |
+| App name | TeamLano |
 | Application id / package | `app.battend.staff` (one constant in `android/app/build.gradle.kts`, mirrored in `lib/src/config.dart`) |
 | Flutter | 3.50.x stable (Dart 3.14) |
-| Server API | `/api/mobile/**` of the B-Attend web app |
+| Server API | `/api/mobile/**` of the TeamLano web app |
 
 ## Build-time settings (`--dart-define`)
 
 | Name | Default | Meaning |
 | --- | --- | --- |
-| `API_BASE_URL` | `https://b-attend.vercel.app` | B-Attend server, no trailing slash. Change it when the custom domain is live. |
+| `API_BASE_URL` | `https://b-attend.vercel.app` | TeamLano server, no trailing slash. Change it when the custom domain is live. |
 | `PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER` | `0` (off) | Google Cloud **project number** (digits, not the project id) linked to the app in Play Console. With `0` the app sends punches without device proof, which only works while the company does not require device integrity. |
 
 ## Develop and verify

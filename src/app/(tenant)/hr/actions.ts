@@ -5,7 +5,7 @@ import { payrollApprovalBlockers } from "@/lib/hr/payroll-approval";
 import { eachLimit } from "@/lib/each-limit";
 import { enrollsNewEmployees } from "@/lib/hr/enrollment";
 /**
- * B-Attend HR Module Server Actions — Phase HR-5.
+ * TeamLano HR Module Server Actions — Phase HR-5.
  *
  * Department CRUD, Job Title CRUD, Contract CRUD, Document CRUD,
  * Leave Type CRUD, Leave Request approve/reject/cancel,

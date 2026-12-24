@@ -1,6 +1,6 @@
 /**
  * Page titles for the platform admin console, in the admin's language.
- * The root layout's template turns "Invoices" into "Invoices · B-Attend".
+ * The root layout's template turns "Invoices" into "Invoices · TeamLano".
  */
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";

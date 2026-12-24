@@ -17,7 +17,7 @@ import io.flutter.plugin.common.MethodChannel
  *
  * Dart computes requestHash = base64url_no_padding(SHA256(UTF8(challenge)))
  * and passes it here unchanged. The opaque token is returned to Dart and sent
- * to the B-Attend server, which decodes and evaluates it. Nothing is decided
+ * to the TeamLano server, which decodes and evaluates it. Nothing is decided
  * on the device.
  *
  * Methods:

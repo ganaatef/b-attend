@@ -1,6 +1,6 @@
-# B-Attend — Production Readiness Checklist
+# TeamLano — Production Readiness Checklist
 
-Pre-launch checklist for deploying B-Attend to production.
+Pre-launch checklist for deploying TeamLano to production.
 
 ---
 

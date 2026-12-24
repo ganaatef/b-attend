@@ -54,7 +54,7 @@ afterEach(() => {
 });
 
 describe("Google Play Integrity verification", () => {
-  it("binds the standard request hash to the one-time B-Attend challenge", () => {
+  it("binds the standard request hash to the one-time TeamLano challenge", () => {
     expect(playIntegrityRequestHash(challenge)).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(playIntegrityRequestHash(challenge)).not.toBe(playIntegrityRequestHash(`${challenge}-other`));
   });

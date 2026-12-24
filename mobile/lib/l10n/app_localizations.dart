@@ -98,7 +98,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'B-Attend Staff'**
+  /// **'TeamLano'**
   String get appTitle;
 
   /// Label of the button that switches to the other language; always the other language's own name.
@@ -164,7 +164,7 @@ abstract class AppLocalizations {
   /// No description provided for @signOutConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Sign out of B-Attend Staff?'**
+  /// **'Sign out of TeamLano?'**
   String get signOutConfirm;
 
   /// No description provided for @cancel.
@@ -212,7 +212,7 @@ abstract class AppLocalizations {
   /// No description provided for @errSubscriptionInactive.
   ///
   /// In en, this message translates to:
-  /// **'Your company\'s B-Attend subscription is not active. Please contact HR.'**
+  /// **'Your company\'s TeamLano subscription is not active. Please contact HR.'**
   String get errSubscriptionInactive;
 
   /// No description provided for @errSessionExpired.
@@ -362,7 +362,7 @@ abstract class AppLocalizations {
   /// No description provided for @locPermissionDenied.
   ///
   /// In en, this message translates to:
-  /// **'B-Attend needs location permission to record attendance.'**
+  /// **'TeamLano needs location permission to record attendance.'**
   String get locPermissionDenied;
 
   /// No description provided for @locPermissionDeniedForever.
@@ -374,7 +374,7 @@ abstract class AppLocalizations {
   /// No description provided for @locReducedAccuracy.
   ///
   /// In en, this message translates to:
-  /// **'Precise location is off. Allow precise location for B-Attend in settings.'**
+  /// **'Precise location is off. Allow precise location for TeamLano in settings.'**
   String get locReducedAccuracy;
 
   /// No description provided for @locTimeout.

@@ -62,8 +62,8 @@ describe("small rules", () => {
     expect(mail.html).not.toContain("<img");
     expect(mail.html).toContain("A &amp; B");
     expect(mail.text).toContain("https://x.co/i?a=1&b=2");
-    expect(parseSender("B-Attend <no-reply@x.co>")).toEqual({ name: "B-Attend", email: "no-reply@x.co" });
-    expect(parseSender("a@x.co")).toEqual({ name: "B-Attend", email: "a@x.co" });
+    expect(parseSender("TeamLano <no-reply@x.co>")).toEqual({ name: "TeamLano", email: "no-reply@x.co" });
+    expect(parseSender("a@x.co")).toEqual({ name: "TeamLano", email: "a@x.co" });
   });
   it("a new company's insurance follows the law month by month until HR types its own", () => {
     const figures = (y: number, m: number, followLaw = true) =>

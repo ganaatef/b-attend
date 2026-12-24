@@ -1,4 +1,4 @@
-// Plain data classes for the B-Attend mobile API responses.
+// Plain data classes for the TeamLano mobile API responses.
 import 'dart:math' as math;
 
 DateTime? _date(Object? value) =>

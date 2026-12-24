@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * B-Attend tenant entity Server Actions — Phase 3.
+ * TeamLano tenant entity Server Actions — Phase 3.
  * Branches, departments, employees, shift policies, schedules (single + bulk).
  * All actions enforce tenant session + companyId scoping.
  */

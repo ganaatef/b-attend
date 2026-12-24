@@ -1,4 +1,4 @@
-/** B-Attend Staff (managers): what the new-task form offers. People without a login are listed but cannot be picked yet. */
+/** TeamLano (managers): what the new-task form offers. People without a login are listed but cannot be picked yet. */
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { hasTeamScope, loadTaskScopes, teamEmployeeWhere } from "@/lib/tasks/access";

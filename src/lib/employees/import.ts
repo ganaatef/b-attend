@@ -154,7 +154,7 @@ async function companyLookups(companyId: string) {
 export async function buildImportTemplate(companyId: string, locale: "ar" | "en"): Promise<Buffer> {
   const { branches, departments, policies } = await companyLookups(companyId);
   const wb = new ExcelJS.Workbook();
-  wb.creator = "B-Attend";
+  wb.creator = "TeamLano";
   const ws = wb.addWorksheet(locale === "ar" ? "الموظفين" : "Employees", { views: [{ rightToLeft: locale === "ar", state: "frozen", ySplit: 1 }] });
   ws.columns = IMPORT_COLUMNS.map((c) => ({ header: locale === "ar" ? c.ar : c.en, key: c.key, width: c.width }));
   const header = ws.getRow(1);

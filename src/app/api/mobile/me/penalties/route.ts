@@ -1,5 +1,5 @@
 /**
- * B-Attend Staff: the company's penalty policy and my own cases.
+ * TeamLano: the company's penalty policy and my own cases.
  * GET — policy items, the company's signed policy file, my cases.
  * POST { id, statement } — my side of a case still waiting for a decision.
  */

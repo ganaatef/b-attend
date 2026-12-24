@@ -9,7 +9,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'B-Attend Staff';
+  String get appTitle => 'TeamLano';
 
   @override
   String get switchLanguage => 'العربية';
@@ -43,7 +43,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signOut => 'Sign out';
 
   @override
-  String get signOutConfirm => 'Sign out of B-Attend Staff?';
+  String get signOutConfirm => 'Sign out of TeamLano?';
 
   @override
   String get cancel => 'Cancel';
@@ -69,7 +69,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errSubscriptionInactive =>
-      'Your company\'s B-Attend subscription is not active. Please contact HR.';
+      'Your company\'s TeamLano subscription is not active. Please contact HR.';
 
   @override
   String get errSessionExpired => 'Your session ended. Please sign in again.';
@@ -156,7 +156,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get locPermissionDenied =>
-      'B-Attend needs location permission to record attendance.';
+      'TeamLano needs location permission to record attendance.';
 
   @override
   String get locPermissionDeniedForever =>
@@ -164,7 +164,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get locReducedAccuracy =>
-      'Precise location is off. Allow precise location for B-Attend in settings.';
+      'Precise location is off. Allow precise location for TeamLano in settings.';
 
   @override
   String get locTimeout =>

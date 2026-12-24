@@ -144,7 +144,7 @@ export function parseTime(raw: string): string | null {
 
 export async function workbook(input: { name: string; rtl: boolean; headers: Array<{ title: string; width: number; format?: string }>; rows?: string[][]; help: string[]; helpName: string }): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "B-Attend";
+  wb.creator = "TeamLano";
   const ws = wb.addWorksheet(input.name, { views: [{ rightToLeft: input.rtl, state: "frozen", ySplit: 1 }] });
   ws.columns = input.headers.map((h) => ({ header: h.title, width: h.width, style: h.format ? { numFmt: h.format } : {} }));
   const header = ws.getRow(1);

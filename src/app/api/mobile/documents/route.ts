@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
     documentNumber: parsed.data.documentNumber,
     expiryYmd: parsed.data.expiryDate,
     file: upload.file,
-    source: "B-Attend Staff",
+    source: "TeamLano",
   });
   if (!result.ok) {
     const status = result.code === "NOT_FOUND" ? 404 : result.code === "DOCUMENT_ALREADY_ACCEPTED" ? 409 : 400;

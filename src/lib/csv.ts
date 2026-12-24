@@ -1,5 +1,5 @@
 /**
- * B-Attend CSV export utility — UTF-8 BOM + proper escaping.
+ * TeamLano CSV export utility — UTF-8 BOM + proper escaping.
  * Times are written on the tenant's wall clock, never in the server zone.
  */
 

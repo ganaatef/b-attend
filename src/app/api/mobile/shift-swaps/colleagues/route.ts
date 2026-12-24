@@ -1,5 +1,5 @@
 /**
- * B-Attend Staff: who can take or exchange one of my shifts.
+ * TeamLano: who can take or exchange one of my shifts.
  * GET ?scheduleId= — active colleagues in the shift's branch, each with their
  * own shift that day (if any) and their next shifts in the coming 14 days,
  * so the app can offer "take my shift" (free that day) or "exchange".

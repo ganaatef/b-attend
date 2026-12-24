@@ -1,4 +1,4 @@
-# نشر B-Attend يدوي (من غير GitHub Actions)
+# نشر TeamLano يدوي (من غير GitHub Actions)
 
 الفحوصات الآلية على GitHub موقفة لحد ما مشكلة حساب GitHub تتحل، فالمشروع بيشتغل يدوي زي RestoHall:
 الفحوصات بتتعمل على جهازك (أو Claude بيعملها)، والنشر بيتعمل من ربط Vercel بـ GitHub مباشرة، وده شغال من غير Actions.

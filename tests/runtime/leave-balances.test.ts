@@ -1,7 +1,7 @@
 /**
  * Runtime tests — default leave types and leave balances against a real
  * database: a company created from a lead starts with the Egyptian leave
- * types; an employee asks for annual leave through the B-Attend Staff mobile
+ * types; an employee asks for annual leave through the TeamLano mobile
  * route; HR approves it on the web; the balance moves pending → used.
  *
  * Requires DATABASE_URL pointing to a throwaway test database with all

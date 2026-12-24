@@ -1,7 +1,7 @@
 import type { MockLocationRisk } from "@/lib/attendance/trust-engine";
 
 /**
- * Location signals reported by the native B-Attend Staff app alongside a punch.
+ * Location signals reported by the native TeamLano app alongside a punch.
  *
  * `isMocked` comes from the Android location stack (Location.isMock /
  * isFromMockProvider via geolocator's Position.isMocked). It is a client-side

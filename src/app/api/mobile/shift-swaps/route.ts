@@ -1,5 +1,5 @@
 /**
- * B-Attend Staff: shift swaps.
+ * TeamLano: shift swaps.
  *
  * GET  — swaps I asked for (outgoing) and swaps asked of me (incoming), newest first.
  * POST — ask a colleague: { scheduleId, targetEmployeeId, targetScheduleId?, reason? }.

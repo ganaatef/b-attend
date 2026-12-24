@@ -1,5 +1,5 @@
 /**
- * B-Attend Staff: salary advances (سلفة).
+ * TeamLano: salary advances (سلفة).
  *
  * GET  — the employee's own advances, newest first, and how much they can
  *        still ask for (null when no monthly salary is on file).
@@ -102,7 +102,7 @@ export async function POST(request: NextRequest) {
       action: "SALARY_ADVANCE_REQUESTED",
       entityType: "SalaryAdvance",
       entityId: result.advance.id,
-      reason: `${result.advance.amount} ${result.advance.currency} (B-Attend Staff)`,
+      reason: `${result.advance.amount} ${result.advance.currency} (TeamLano)`,
     },
   });
 

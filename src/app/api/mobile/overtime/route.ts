@@ -1,5 +1,5 @@
 /**
- * B-Attend Staff: overtime requests.
+ * TeamLano: overtime requests.
  *
  * GET  — the company's overtime policy for the app ({ mode, minMinutes,
  *        steps }), the employee's recent overtime requests, and the days of

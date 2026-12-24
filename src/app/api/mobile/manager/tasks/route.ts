@@ -1,5 +1,5 @@
 /**
- * B-Attend Staff (managers): the team's tasks.
+ * TeamLano (managers): the team's tasks.
  * GET ?view=review|open|overdue|done[&projectId=][&employeeId=] — review: reports waiting for a decision (default).
  * POST — give a task to one or more people, or set it to repeat. JSON, or a
  *   form with the JSON under "payload" and photos/PDFs under "documents".

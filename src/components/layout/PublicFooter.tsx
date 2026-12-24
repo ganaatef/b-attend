@@ -21,7 +21,7 @@ export async function PublicFooter() {
         <div className="md:col-span-1">
           <div className="flex items-center gap-2">
             <Logo className="h-8 w-8 rounded-lg ring-1 ring-white/15" />
-            <span className="text-lg font-bold text-white">B-Attend</span>
+            <span className="text-lg font-bold text-white">TeamLano</span>
           </div>
           <p className="mt-3 text-sm text-slate-300">{t("positioning")}</p>
           <p className="mt-2 text-sm font-semibold text-cyan-300">{t("tagline")}</p>

@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * B-Attend clock-in/out + kiosk Server Actions — Phase 4.
+ * TeamLano clock-in/out + kiosk Server Actions — Phase 4.
  */
 
 import { revalidatePath } from "next/cache";

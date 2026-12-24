@@ -1,6 +1,6 @@
-# B-Attend — Deployment Guide (Client Demo → Vercel + PostgreSQL)
+# TeamLano — Deployment Guide (Client Demo → Vercel + PostgreSQL)
 
-> **Scope:** This guide prepares B-Attend for a **live hosted client demo** on Vercel with a
+> **Scope:** This guide prepares TeamLano for a **live hosted client demo** on Vercel with a
 > PostgreSQL database. It is **not** a full production launch — no new product features are
 > added here. For production hardening, see the "Security hardening" and "Not ready for
 > production" sections at the bottom.
@@ -143,7 +143,7 @@ The seed creates:
 - Platform users: `super@`, `sales@`, `support@`, `billing@b-attend.app` (password the demo seed password)
 - Plans (Trial/Starter/Growth/Pro/Enterprise) × features
 - System settings (manual activation, mock AI)
-- Demo tenant **"B-Attend Demo Restaurant Group"** (slug `b-attend-demo`, ACTIVE, Growth plan)
+- Demo tenant **"TeamLano Demo Restaurant Group"** (slug `b-attend-demo`, ACTIVE, Growth plan)
 - Owner, HR Admin, 2 Branch Managers, Employee users (password the demo seed password)
 - Branches, departments, shift policies, 15 employees, schedules, sample attendance,
   approvals, invoices, a support ticket

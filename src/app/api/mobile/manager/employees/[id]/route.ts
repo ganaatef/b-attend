@@ -1,5 +1,5 @@
 /**
- * B-Attend Staff (managers): one employee's file.
+ * TeamLano (managers): one employee's file.
  * GET — data (basic, contact, employment; personal details only with
  * employees.sensitive.view), roles and permissions of their login, company
  * documents (numbers only with sensitive view), and salary advances

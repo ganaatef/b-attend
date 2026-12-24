@@ -1,3 +1,4 @@
+import Link from "next/link";
 /**
  * /legal/terms — Terms of Service.
  */
@@ -11,7 +12,7 @@ export default function TermsPage() {
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Terms of Service</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             <strong>Draft — Pending Legal Review.</strong> These terms govern your use of the
-            B-Attend platform. By signing up you agree to them on behalf of your organisation.
+            TeamLano platform. By signing up you agree to them on behalf of your organisation.
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             Last updated: {new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
@@ -21,16 +22,16 @@ export default function TermsPage() {
             {/* 1. Service description */}
             <h2 className="text-base font-semibold text-foreground">1. Service Description</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              B-Attend is a cloud-based workforce management SaaS platform that provides attendance
+              TeamLano is a cloud-based workforce management SaaS platform that provides attendance
               tracking, shift scheduling, HR management, payroll-ready reporting, and AI-powered
-              coaching tools for operational teams. The service is provided by B-Attend
+              coaching tools for operational teams. The service is provided by TeamLano
               (&quot;we&quot;, &quot;our&quot;, &quot;the Company&quot;).
             </p>
 
             {/* 2. Acceptance of terms */}
             <h2 className="mt-8 text-base font-semibold text-foreground">2. Acceptance of Terms</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              By creating an account or using B-Attend, you represent that you have the authority to
+              By creating an account or using TeamLano, you represent that you have the authority to
               bind your organisation to these Terms. If you do not agree, do not use the service.
             </p>
 
@@ -48,7 +49,7 @@ export default function TermsPage() {
             <p className="mt-2 text-sm text-muted-foreground">
               <strong>You own your data.</strong> All data submitted by your organisation — including
               employee records, attendance data, schedules, and reports — remains your property.
-              B-Attend acts as a data processor on your behalf. We will not use your data for any
+              TeamLano acts as a data processor on your behalf. We will not use your data for any
               purpose other than providing the contracted service, and we will delete your data upon
               request in accordance with our{" "}
               <a href="/legal/privacy" className="font-medium text-brand-accent hover:underline">
@@ -59,7 +60,7 @@ export default function TermsPage() {
             {/* 5. Acceptable use */}
             <h2 className="mt-8 text-base font-semibold text-foreground">5. Acceptable Use</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              You agree to use B-Attend only for lawful purposes and in compliance with all
+              You agree to use TeamLano only for lawful purposes and in compliance with all
               applicable laws and regulations, including but not limited to labour law and data
               protection legislation. You must:
             </p>
@@ -86,19 +87,19 @@ export default function TermsPage() {
             {/* 7. Limitation of liability */}
             <h2 className="mt-8 text-base font-semibold text-foreground">7. Limitation of Liability</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              B-Attend is provided &quot;as is&quot; and &quot;as available&quot;. To the maximum
+              TeamLano is provided &quot;as is&quot; and &quot;as available&quot;. To the maximum
               extent permitted by law, we disclaim all warranties, express or implied. We are not
               liable for any indirect, incidental, special, consequential, or punitive damages
               arising from your use of the Platform. Our total aggregate liability to you for all
               claims arising out of or relating to these Terms or the Platform shall not exceed the
-              total fees paid by you to B-Attend in the twelve (12) months immediately preceding
+              total fees paid by you to TeamLano in the twelve (12) months immediately preceding
               the event giving rise to the claim.
             </p>
 
             {/* 8. Indemnification */}
             <h2 className="mt-8 text-base font-semibold text-foreground">8. Indemnification</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              You agree to indemnify, defend, and hold harmless B-Attend and its officers, directors,
+              You agree to indemnify, defend, and hold harmless TeamLano and its officers, directors,
               employees, and agents from and against any claims, liabilities, damages, losses, and
               expenses (including reasonable legal fees) arising from your use of the Platform,
               violation of these Terms, or infringement of any applicable law or third-party right.
@@ -135,9 +136,9 @@ export default function TermsPage() {
             <h2 className="mt-8 text-base font-semibold text-foreground">12. Contact</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               Questions about these Terms:{" "}
-              <a href="mailto:support@b-attend.app" className="font-medium text-brand-accent hover:underline">
-                support@b-attend.app
-              </a>
+              <Link href="/contact" className="font-medium text-brand-accent hover:underline">
+                Contact us
+              </Link>
             </p>
           </div>
         </div>

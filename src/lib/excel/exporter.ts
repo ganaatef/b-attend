@@ -1,5 +1,5 @@
 /**
- * B-Attend Excel XLSX Export Utility
+ * TeamLano Excel XLSX Export Utility
  *
  * Uses ExcelJS to generate real .xlsx files (not renamed CSV).
  * Supports: styled headers, frozen header row, auto-width columns,
@@ -40,7 +40,7 @@ export interface ReportHeaderInfo {
  */
 export function createWorkbook(): ExcelJS.Workbook {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "B-Attend SaaS";
+  wb.creator = "TeamLano";
   wb.created = new Date();
   return wb;
 }
@@ -88,7 +88,7 @@ export function addReportHeaderSheet(wb: ExcelJS.Workbook, info: ReportHeaderInf
   }
 
   // Privacy note
-  ws.getCell(`A${row}`).value = info.labels?.privacy ?? "This report is generated from B-Attend SaaS. Data is tenant-scoped and confidential.";
+  ws.getCell(`A${row}`).value = info.labels?.privacy ?? "This report is generated from TeamLano. Data is tenant-scoped and confidential.";
   ws.getCell(`A${row}`).font = { italic: true, size: 9, color: { argb: "FF64748B" } };
 
   // Column widths

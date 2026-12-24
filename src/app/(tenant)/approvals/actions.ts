@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * B-Attend approvals Server Actions — Phase 5.
+ * TeamLano approvals Server Actions — Phase 5.
  *
  * Employee submits request → authorized manager/HR approves/rejects → side effects on AttendanceDay.
  */

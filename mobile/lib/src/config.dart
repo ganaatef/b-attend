@@ -33,7 +33,7 @@ class AppConfig {
   /// on the server.
   static const String androidApplicationId = 'app.battend.staff';
 
-  /// Base URL of the B-Attend server, without a trailing slash.
+  /// Base URL of the TeamLano server, without a trailing slash.
   final String apiBaseUrl;
 
   /// Google Cloud project number linked to the app in Play Console.

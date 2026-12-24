@@ -1,5 +1,5 @@
 /**
- * B-Attend audit log helper.
+ * TeamLano audit log helper.
  *
  * Writes to PlatformAuditLog (for super admin actions) or AuditLog (tenant-scoped).
  * All writes are best-effort — failures are logged but never block the calling operation.

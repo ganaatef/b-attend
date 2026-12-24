@@ -9,7 +9,7 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
-  String get appTitle => 'B-Attend للموظفين';
+  String get appTitle => 'TeamLano';
 
   @override
   String get switchLanguage => 'English';
@@ -43,7 +43,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signOut => 'تسجيل الخروج';
 
   @override
-  String get signOutConfirm => 'تسجيل الخروج من B-Attend؟';
+  String get signOutConfirm => 'تسجيل الخروج من TeamLano؟';
 
   @override
   String get cancel => 'إلغاء';
@@ -70,7 +70,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errSubscriptionInactive =>
-      'اشتراك شركتك في B-Attend غير مفعّل. تواصل مع الموارد البشرية.';
+      'اشتراك شركتك في TeamLano غير مفعّل. تواصل مع الموارد البشرية.';
 
   @override
   String get errSessionExpired => 'انتهت الجلسة. سجّل الدخول مرة أخرى.';
@@ -156,7 +156,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'خدمة الموقع مغلقة. شغّل الموقع (GPS) وحاول مرة أخرى.';
 
   @override
-  String get locPermissionDenied => 'يحتاج B-Attend إذن الموقع لتسجيل الحضور.';
+  String get locPermissionDenied => 'يحتاج TeamLano إذن الموقع لتسجيل الحضور.';
 
   @override
   String get locPermissionDeniedForever =>
@@ -164,7 +164,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get locReducedAccuracy =>
-      'الموقع الدقيق مغلق. اسمح لـ B-Attend بالموقع الدقيق من الإعدادات.';
+      'الموقع الدقيق مغلق. اسمح لـ TeamLano بالموقع الدقيق من الإعدادات.';
 
   @override
   String get locTimeout =>

@@ -18,7 +18,7 @@ const tests = [
 ];
 
 async function run() {
-  console.log(`\n🔥 B-Attend Load Test — ${BASE_URL}`);
+  console.log(`\n🔥 TeamLano Load Test — ${BASE_URL}`);
   console.log(`${"═".repeat(60)}\n`);
 
   const results: Array<{ name: string; rps: number; latAvg: number; latP99: number; totalReqs: number; errors: number }> = [];

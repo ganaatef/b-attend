@@ -1,5 +1,5 @@
 /**
- * B-Attend Staff: answer or cancel a shift swap.
+ * TeamLano: answer or cancel a shift swap.
  * POST with action ACCEPT or DECLINE — the asked colleague;
  * POST with action CANCEL — the employee who asked.
  */

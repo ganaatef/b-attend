@@ -23,13 +23,13 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "B-Attend — Smart attendance & shift control",
-    template: "%s · B-Attend",
+    default: "TeamLano — Attendance, shifts, tasks and payroll",
+    template: "%s · TeamLano",
   },
   description:
-    "B-Attend is a smart attendance, shift control, approvals, reporting, and payroll-ready workforce platform for operational teams everywhere.",
+    "TeamLano brings attendance, shifts, tasks, approvals and payroll together for working teams.",
   keywords: [
-    "B-Attend",
+    "TeamLano",
     "attendance",
     "shift control",
     "workforce",
@@ -44,17 +44,18 @@ export const metadata: Metadata = {
     "security companies",
     "cleaning companies",
   ],
-  authors: [{ name: "B-Attend" }],
+  icons: { icon: "/favicon.svg" },
+  authors: [{ name: "TeamLano" }],
   openGraph: {
-    title: "B-Attend — Smart attendance & shift control",
+    title: "TeamLano — Attendance, shifts, tasks and payroll",
     description: "Attendance, shifts, approvals, and payroll-ready reports for operational teams.",
-    siteName: "B-Attend",
+    siteName: "TeamLano",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "B-Attend",
-    description: "Smart attendance & shift control for operational teams.",
+    title: "TeamLano",
+    description: "Attendance, shifts, tasks and payroll for working teams.",
   },
 };
 

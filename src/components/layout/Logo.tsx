@@ -1,6 +1,7 @@
 /**
- * B-Attend logo — pure SVG, no external assets.
- * Deep navy rounded square with a "presence dot" + checkmark accent.
+ * TeamLano logo — pure SVG, no external assets.
+ * A "T" whose stem turns into an "L", with one person (the dot) in its corner.
+ * The same drawing is in public/logo.svg, public/favicon.svg and the app icon.
  */
 import type { SVGProps } from "react";
 
@@ -15,14 +16,8 @@ export function Logo({ className, ...props }: SVGProps<SVGSVGElement>) {
       {...props}
     >
       <rect width="32" height="32" rx="8" fill="#0B2545" />
-      <circle cx="11" cy="16" r="3.5" fill="#1E88E5" />
-      <path
-        d="M14.5 19.5L17 22L22 16.5"
-        stroke="#FFFFFF"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <path d="M7.5 9H20.5M14 9V20.5C14 22.4 15.1 23.5 17 23.5H24.5" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="21.6" cy="15.9" r="2.7" fill="#1E88E5" />
     </svg>
   );
 }

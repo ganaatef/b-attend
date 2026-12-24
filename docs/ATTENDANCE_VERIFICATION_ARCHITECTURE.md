@@ -1,4 +1,4 @@
-# B-Attend Attendance Verification Architecture
+# TeamLano Attendance Verification Architecture
 
 ## Purpose
 
@@ -7,9 +7,9 @@ Attendance verification is a server-side trust boundary, not a client-side check
 ## Trust pipeline
 
 1. The authenticated employee requests `POST /api/mobile/clock/challenge`.
-2. B-Attend loads the tenant attendance policy and the configured verification provider.
+2. TeamLano loads the tenant attendance policy and the configured verification provider.
 3. If the tenant requires a capability the provider does not support, the API fails closed with `VERIFICATION_PROVIDER_UNAVAILABLE`.
-4. If verification is applicable, B-Attend creates a cryptographically random one-time challenge with a five-minute TTL. Only the SHA-256 hash is stored.
+4. If verification is applicable, TeamLano creates a cryptographically random one-time challenge with a five-minute TTL. Only the SHA-256 hash is stored.
 5. The challenge is bound to tenant, employee, user and provider.
 6. The mobile client obtains opaque provider artifacts and submits them with the punch request. Raw client booleans or scores are never accepted as proof.
 7. The server adapter verifies the provider artifacts and returns normalized signals: device integrity, mock-location risk, face-match score and liveness.
@@ -23,7 +23,7 @@ Attendance verification is a server-side trust boundary, not a client-side check
 
 `AttendanceTrustAssessment` stores the normalized, explainable decision: policy version, score, risk, decision, signal list, review state and sanitized evidence metadata. It remains linked one-to-one with the punch.
 
-`CompanySettings` controls the tenant policy. The sensitive switches are `trustRequireDeviceIntegrity`, `trustRequireFace`, `trustRequireLiveness` and `trustBlockCriticalRisk`. B-Attend will not let an administrator enable a required capability that the currently configured provider cannot satisfy.
+`CompanySettings` controls the tenant policy. The sensitive switches are `trustRequireDeviceIntegrity`, `trustRequireFace`, `trustRequireLiveness` and `trustBlockCriticalRisk`. TeamLano will not let an administrator enable a required capability that the currently configured provider cannot satisfy.
 
 ## Channel rules
 
@@ -36,13 +36,13 @@ A hard-rejected punch is retained as forensic/audit evidence but does not advanc
 The provider abstraction lives in `src/lib/attendance/verification-provider.ts`. Production adapters must:
 
 - verify opaque artifacts server-side;
-- bind provider verification to the B-Attend challenge where the upstream platform supports a nonce/challenge;
+- bind provider verification to the TeamLano challenge where the upstream platform supports a nonce/challenge;
 - validate app/package/bundle identity and environment;
 - reject stale, malformed or replayed provider artifacts;
 - return only normalized signals and non-secret references;
 - never accept client-supplied `deviceTrusted`, `faceMatchScore`, `livenessPassed` or equivalent claims as authoritative.
 
-The safe default provider is `none`. As of this architecture revision, B-Attend does not claim that Google Play Integrity, Apple App Attest/DeviceCheck, or a face/liveness vendor is connected. A real adapter and its production credentials must be added and tested before any tenant can require those capabilities.
+The safe default provider is `none`. As of this architecture revision, TeamLano does not claim that Google Play Integrity, Apple App Attest/DeviceCheck, or a face/liveness vendor is connected. A real adapter and its production credentials must be added and tested before any tenant can require those capabilities.
 
 ## Privacy and retention
 

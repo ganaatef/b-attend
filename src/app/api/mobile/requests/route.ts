@@ -134,7 +134,7 @@ export async function POST(request: NextRequest) {
       action: "LEAVE_REQUEST_CREATED",
       entityType: "LeaveRequest",
       entityId: leaveRequest.id,
-      reason: `${leaveRequest.daysCount} days ${result.leaveType.name} (B-Attend Staff)`,
+      reason: `${leaveRequest.daysCount} days ${result.leaveType.name} (TeamLano)`,
     },
   });
 

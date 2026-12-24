@@ -1,5 +1,5 @@
 /**
- * B-Attend Staff (managers): employees in my scope (employees.view).
+ * TeamLano (managers): employees in my scope (employees.view).
  * GET ?q= — name, Arabic name, code or job title contains q.
  */
 import { NextResponse, type NextRequest } from "next/server";

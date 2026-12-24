@@ -1,13 +1,13 @@
-# B-Attend Competitive Product Masterplan — 2026
+# TeamLano Competitive Product Masterplan — 2026
 
 **Status:** Product source of truth for competitive direction  
 **Baseline date:** 2026-09-10  
-**B-Attend code baseline:** `integration/main-reconcile`  
+**TeamLano code baseline:** `integration/main-reconcile`  
 **Technical baseline:** the hardened integration line has passed Prisma validation/generation, TypeScript, lint, i18n, unit tests, production dependency audit, production build, and PostgreSQL runtime-security tests. This does **not** mean production is deployed.
 
 ## 1. Product decision
 
-B-Attend will not enter the market as another attendance app or a feature-for-feature HRMS clone.
+TeamLano will not enter the market as another attendance app or a feature-for-feature HRMS clone.
 
 **Category:** **Workforce Operating System for frontline and multi-location businesses.**
 
@@ -15,13 +15,13 @@ The first market wedge is:
 
 > **Trusted Attendance + Workforce Operations + Live Intelligence + Enterprise-grade Control**
 
-Then B-Attend expands into full HR/payroll depth without sacrificing the simplicity of the operational product.
+Then TeamLano expands into full HR/payroll depth without sacrificing the simplicity of the operational product.
 
 The rule for roadmap decisions is:
 
 > **Parity where customers expect it. Superiority where customers choose us.**
 
-We do not delay every release until every incumbent feature exists. We do refuse to claim leadership where B-Attend is still shallow.
+We do not delay every release until every incumbent feature exists. We do refuse to claim leadership where TeamLano is still shallow.
 
 ## 2. Competitive reference set
 
@@ -48,16 +48,16 @@ For enterprise IAM/security capabilities not explicitly documented on competitor
 
 ## 3. Legend
 
-- **✅** = implemented in current B-Attend code / publicly documented by competitor
+- **✅** = implemented in current TeamLano code / publicly documented by competitor
 - **🟡** = partial, foundation exists, or not yet at competitive depth
-- **🔴** = not found as a complete capability in current B-Attend baseline
+- **🔴** = not found as a complete capability in current TeamLano baseline
 - **?** = competitor capability not prominently documented publicly; do not infer absence
 
 ## 4. Master feature matrix
 
 ### 4.1 Attendance, verification and time
 
-| Capability | B-Attend now | Mawared HR | bluworks | B-Attend decision |
+| Capability | TeamLano now | Mawared HR | bluworks | TeamLano decision |
 |---|---:|---:|---:|---|
 | Mobile clock-in/out | ✅ | ✅ | ✅ | Keep as core |
 | GPS/geofence verification | ✅ | ✅ | ✅ | Keep; make policy/scoping stronger |
@@ -68,7 +68,7 @@ For enterprise IAM/security capabilities not explicitly documented on competitor
 | GPS accuracy/risk signal | ✅ trust-v1 | 🟡 | 🟡 | Deterministic server-side signal now active |
 | Device identity/risk | 🟡 | ? | ? | Trusted kiosk supported; mobile device integrity next |
 | Impossible-travel anomaly | 🟡 engine-ready | ? | ? | Signal contract exists; detector still required |
-| Explainable attendance trust score | 🟡 trust-v1 | ? | ? | **Signature B-Attend feature; score + risk + reasons now computed** |
+| Explainable attendance trust score | 🟡 trust-v1 | ? | ? | **Signature TeamLano feature; score + risk + reasons now computed** |
 | Attendance history | ✅ | ✅ | ✅ | Keep |
 | Late/absence/early-leave logic | ✅ | ✅ | ✅ | Keep and version policies |
 | Missing clock-out handling | ✅ | ✅ | ✅ | Keep |
@@ -104,7 +104,7 @@ For enterprise IAM/security capabilities not explicitly documented on competitor
 ### P1 — category leadership
 1. Egypt payroll depth, loans/advances, claims and immutable payroll correction history.
 2. Live Operations Intelligence: staffing coverage, cost, overtime forecast and ranked anomalies.
-3. B-Attend AI Operations Copilot: explain, simulate, confirm and safely execute through domain tools.
+3. TeamLano AI Operations Copilot: explain, simulate, confirm and safely execute through domain tools.
 
 ### P2 — enterprise moat
 1. MFA/passkeys, OIDC/SAML, SCIM, domain verification and enterprise security policies.
@@ -112,7 +112,7 @@ For enterprise IAM/security capabilities not explicitly documented on competitor
 
 ## 7. Definition of leadership
 
-B-Attend should not claim to be "the top" because a checklist is long. Leadership requires measurable evidence:
+TeamLano should not claim to be "the top" because a checklist is long. Leadership requires measurable evidence:
 
 - higher attendance submission success rate and lower p95 latency;
 - fewer ambiguous/fraudulent punches through explainable trust decisions;
@@ -124,4 +124,4 @@ B-Attend should not claim to be "the top" because a checklist is long. Leadershi
 
 The target formula is:
 
-> **Mawared breadth + bluworks simplicity + B-Attend Trust Engine + Enterprise IAM + action-capable AI.**
+> **Mawared breadth + bluworks simplicity + TeamLano Trust Engine + Enterprise IAM + action-capable AI.**

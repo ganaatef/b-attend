@@ -1,5 +1,5 @@
 /**
- * B-Attend Staff (managers): my team today.
+ * TeamLano (managers): my team today.
  * GET  — counts, absence alerts, each person's state, and the branches a punch can be recorded at.
  * POST — record an employee's punch: { employeeId, branchId, type, time?: "HH:mm" (today), reason? }.
  */

@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Network access to the B-Attend API. -->
+    <!-- Network access to the TeamLano API. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Foreground-only location, used solely at the moment an employee clocks in or out. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -23,7 +23,7 @@
         android:required="false" />
 
     <application
-        android:label="B-Attend Staff"
+        android:label="TeamLano"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"

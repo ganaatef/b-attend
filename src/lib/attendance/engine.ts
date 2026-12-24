@@ -1,5 +1,5 @@
 /**
- * B-Attend attendance engine + geofence helpers.
+ * TeamLano attendance engine + geofence helpers.
  *
  * Haversine distance: meters between two lat/long points.
  * recalculateAttendanceDay: load employee + schedule + the punches of that shift

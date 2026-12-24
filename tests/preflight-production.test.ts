@@ -14,7 +14,7 @@ function validBaseEnv() {
     UPSTASH_REDIS_REST_URL: "https://redis.example.test",
     UPSTASH_REDIS_REST_TOKEN: "redis-test-token",
     EMAIL_PROVIDER: "resend",
-    EMAIL_FROM: "B-Attend <no-reply@example.test>",
+    EMAIL_FROM: "TeamLano <no-reply@example.test>",
     RESEND_API_KEY: "re_test_key_not_real",
     DB_CONNECTION_LIMIT: "10",
     DB_POOL_TIMEOUT_SEC: "10",

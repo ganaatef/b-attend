@@ -1,4 +1,4 @@
-# B-Attend Biometric Identity & Face Liveness Architecture
+# TeamLano Biometric Identity & Face Liveness Architecture
 
 Status: design contract for implementation on the biometric integration branch.
 
@@ -9,7 +9,7 @@ Biometric attendance must prove two separate facts: the capture is live, and the
 ## Data-minimization rules
 
 - `Employee.photoUrl` is presentation data and is never used as a biometric enrollment source.
-- B-Attend does not persist selfie video, liveness audit images, reference-image bytes, or provider tokens in its operational database.
+- TeamLano does not persist selfie video, liveness audit images, reference-image bytes, or provider tokens in its operational database.
 - Enrollment stores only provider-side face/vector identifiers plus lifecycle metadata and consent/audit facts.
 - Liveness sessions store provider session identifiers, normalized result metadata, timestamps, and status; raw media remains provider-transient according to the configured provider policy.
 - Provider credentials remain deployment secrets.
@@ -24,12 +24,12 @@ Biometric attendance must prove two separate facts: the capture is live, and the
 6. Enrollment fails if liveness is below the configured threshold.
 7. The server checks the live reference face for a high-confidence duplicate against already enrolled identities before indexing it.
 8. If safe, the provider indexes a face vector and returns an opaque face identifier. Raw reference bytes are discarded after the provider call.
-9. B-Attend atomically activates the enrollment, records provider references and policy/version, and writes an audit event.
+9. TeamLano atomically activates the enrollment, records provider references and policy/version, and writes an audit event.
 10. Re-enrollment revokes/deletes the previous provider face reference before the replacement becomes active, with recovery/error handling that never silently leaves two active employee identities.
 
 ## Attendance lifecycle
 
-1. The employee requests the normal B-Attend one-time attendance verification challenge.
+1. The employee requests the normal TeamLano one-time attendance verification challenge.
 2. If policy requires face/liveness, the app requests a liveness session bound to that employee/user/challenge.
 3. The native app completes Face Liveness using the provider session id.
 4. The mobile clock request submits only the opaque biometric session reference plus any separate device-integrity token.

@@ -1,10 +1,10 @@
-# B-Attend
+# TeamLano
 
 > Smart attendance and shift control for operational teams everywhere.
 >
 > **Be present. Be verified.**
 
-B-Attend is a production-ready multi-tenant SaaS platform for attendance, shift control, approvals, reporting, and payroll-ready workforce management — built for restaurants, cafes, cloud kitchens, retail chains, gyms, clinics, warehouses, security companies, cleaning companies, and multi-branch operational teams.
+TeamLano is a production-ready multi-tenant SaaS platform for attendance, shift control, approvals, reporting, and payroll-ready workforce management — built for restaurants, cafes, cloud kitchens, retail chains, gyms, clinics, warehouses, security companies, cleaning companies, and multi-branch operational teams.
 
 This repository contains **Phase 1-8** of the build — the full product, ready to sell.
 
@@ -143,7 +143,7 @@ bun run lint
 
 All demo accounts share one password: the value of `DEMO_SEED_PASSWORD` (12+ characters), or a random one printed once by the seed script. There is no fixed default.
 
-### Platform accounts (B-Attend internal team)
+### Platform accounts (TeamLano internal team)
 
 | Email | Role | Access |
 |-------|------|--------|
@@ -152,7 +152,7 @@ All demo accounts share one password: the value of `DEMO_SEED_PASSWORD` (12+ cha
 | `support@b-attend.app` | SUPPORT_AGENT | `/admin` — support tickets, impersonation |
 | `billing@b-attend.app` | BILLING_ADMIN | `/admin` — plans, invoices, payments |
 
-### Tenant accounts (B-Attend Demo Restaurant Group)
+### Tenant accounts (TeamLano Demo Restaurant Group)
 
 | Email | Role | Access |
 |-------|------|--------|
@@ -434,7 +434,7 @@ The demo tenant has 3 branches (New Cairo, Nasr City, Maadi), 6 departments, 5 s
 
 ## Compliance notes
 
-B-Attend processes company information, employee personal data, and location data. The following applies:
+TeamLano processes company information, employee personal data, and location data. The following applies:
 
 - **Location**: Captured only at clock in/out. No continuous tracking. No background GPS.
 - **Biometrics**: Face verification remains a placeholder. No biometric templates are stored.

@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 
 import 'saved_answers.dart';
 
-/// An error answered by the B-Attend API, or a transport failure.
+/// An error answered by the TeamLano API, or a transport failure.
 ///
 /// [code] is the server's `error` field (e.g. `INVALID_CREDENTIALS`), or
 /// [ApiException.networkError] when the server could not be reached.
@@ -70,7 +70,7 @@ class ApiClient {
     final headers = <String, String>{
       'accept': 'application/json',
       'content-type': 'application/json',
-      'user-agent': 'B-Attend Staff (Flutter)',
+      'user-agent': 'TeamLano (Flutter)',
       ...deviceHeaders,
     };
     if (auth) {

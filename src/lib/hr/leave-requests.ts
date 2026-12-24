@@ -1,6 +1,6 @@
 /**
  * Creating a leave request, shared by HR on the web, employee self-service on
- * the web and the B-Attend Staff mobile API, so all three validate dates,
+ * the web and the TeamLano mobile API, so all three validate dates,
  * overlaps and balances the same way. Callers check permissions and write
  * their own audit entry.
  */

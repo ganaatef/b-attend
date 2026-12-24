@@ -19,7 +19,7 @@ class RecordedRequest {
 
 typedef Responder = FutureOr<http.Response> Function(RecordedRequest request);
 
-/// Tiny fake of the B-Attend server keyed by "METHOD /path".
+/// Tiny fake of the TeamLano server keyed by "METHOD /path".
 class FakeServer {
   FakeServer(this.routes);
 

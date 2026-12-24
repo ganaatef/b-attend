@@ -168,7 +168,7 @@ describe("self sign-up", () => {
   });
 
   it("opens a trial and emails the link; a second try says the same and only emails", async () => {
-    vi.stubEnv("EMAIL_PROVIDER", "brevo"); vi.stubEnv("BREVO_API_KEY", "test"); vi.stubEnv("EMAIL_FROM", "B-Attend <a@b.co>");
+    vi.stubEnv("EMAIL_PROVIDER", "brevo"); vi.stubEnv("BREVO_API_KEY", "test"); vi.stubEnv("EMAIL_FROM", "TeamLano <a@b.co>");
     vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => { expect(url).toBe("https://api.brevo.com/v3/smtp/email"); sent.push(JSON.parse(String(init.body))); return Response.json({ messageId: "1" }, { status: 201 }); }));
     const email = mail("self");
     expect(await signup(email)).toEqual({ ok: true, checkEmail: true });

@@ -1,6 +1,6 @@
 /**
  * "A branch morning at a glance": animated example counters plus a marquee of
- * the industries B-Attend is made for. The numbers are an illustration and
+ * the industries TeamLano is made for. The numbers are an illustration and
  * are labelled as such.
  */
 import { getTranslations } from "next-intl/server";

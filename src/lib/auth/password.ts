@@ -1,5 +1,5 @@
 /**
- * B-Attend password helpers — bcrypt wrapper.
+ * TeamLano password helpers — bcrypt wrapper.
  */
 import bcrypt from "bcryptjs";
 

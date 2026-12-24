@@ -122,7 +122,7 @@ export async function seedSystemRoles(tx: Prisma.TransactionClient, companyId: s
       where: { companyId_code: { companyId, code: definition.code } },
       update: {
         name: definition.name,
-        description: `Built-in B-Attend role: ${definition.name}`,
+        description: `Built-in TeamLano role: ${definition.name}`,
         isSystem: true,
         isEditable: false,
         deletedAt: null,
@@ -131,7 +131,7 @@ export async function seedSystemRoles(tx: Prisma.TransactionClient, companyId: s
         companyId,
         code: definition.code,
         name: definition.name,
-        description: `Built-in B-Attend role: ${definition.name}`,
+        description: `Built-in TeamLano role: ${definition.name}`,
         isSystem: true,
         isEditable: false,
       },
