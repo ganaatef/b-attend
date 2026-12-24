@@ -12,7 +12,10 @@ void main() {
         (tester) async {
       await tester.pumpWidget(MaterialApp(
         locale: locale,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: const Scaffold(body: LegalLinks()),
       ));
