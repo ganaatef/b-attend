@@ -164,6 +164,24 @@ export default async function HomePage() {
       </section>
 
       <section className="bg-background">
+        <div className="mx-auto grid max-w-7xl gap-8 border-b border-border px-4 py-16 sm:px-6 lg:grid-cols-[1fr_1.4fr] lg:gap-16 lg:px-8 lg:py-20">
+          <div>
+            <h2 className={`${heading} text-foreground`}>{t("aboutTitle")}</h2>
+            <p className="mt-4 text-pretty text-base text-slate-700 sm:text-lg">{t("aboutBody")}</p>
+            <WhatsAppButton className="mt-6" />
+          </div>
+          <dl className="space-y-6">
+            {([1, 2, 3] as const).map((n) => (
+              <div key={n}>
+                <dt className="text-lg font-bold text-foreground">{t(`aboutPoint${n}Title`)}</dt>
+                <dd className="mt-1 text-base text-slate-600">{t(`aboutPoint${n}`)}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <section className="bg-background">
         <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
           <h2 className={`${heading} text-foreground`}>{t("faqTitle")}</h2>
           <div className="mt-8 divide-y divide-border border-y border-border">

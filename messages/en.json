@@ -418,7 +418,15 @@
     "faq5Q": "What if the internet goes down?",
     "faq5A": "The punch is saved on the phone and sent when the connection returns within 24 hours. The manager then reviews it.",
     "ctaTitle": "Start with one branch",
-    "ctaSubtitle": "Send your company's details and we'll set up the account with you."
+    "ctaSubtitle": "Send your company's details and we'll set up the account with you.",
+    "aboutTitle": "Who we are",
+    "aboutBody": "We are TeamLano, a team that builds and supports the system from Egypt, for restaurants, shops and companies whose people work in more than one branch.",
+    "aboutPoint1Title": "We start with you",
+    "aboutPoint1": "We set up branches, shifts and employees with you, so you never face an empty screen.",
+    "aboutPoint2Title": "We answer you directly",
+    "aboutPoint2": "You reach the team itself on WhatsApp or with a support ticket inside the system.",
+    "aboutPoint3Title": "We state the limits",
+    "aboutPoint3": "What the system does not do today is written in the questions, before you subscribe."
   },
   "pricing": {
     "title": "Simple, transparent pricing",
@@ -5229,7 +5237,6 @@
     "empty": "No attendance days in this period."
   },
   "legalPages": {
-    "updated": "Last updated: {date}.",
-    "draft": "This is an initial version, subject to legal review."
+    "updated": "Last updated: {date}."
   }
 }
