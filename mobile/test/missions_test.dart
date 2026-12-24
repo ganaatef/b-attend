@@ -616,6 +616,11 @@ void main() {
             json(missionsJson(approvedToday: 'm2')),
       });
 
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('missionToday')),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.byKey(const Key('missionToday')), findsOneWidget);
       expect(find.text('لديك مأمورية معتمدة اليوم'), findsOneWidget);
     });
@@ -663,7 +668,7 @@ void main() {
       expect(find.text('أنت خارج نطاق العمل'), findsOneWidget);
       expect(
         find.text(
-          'لا توجد لك مأمورية معتمدة اليوم. لو كنت تعمل خارج الفرع بتكليف، '
+          'لا توجد لك مأمورية معتمدة اليوم. إذا كنت تعمل خارج الفرع بتكليف، '
           'اطلب مأمورية ليوافق عليها مديرك.',
         ),
         findsOneWidget,
@@ -739,7 +744,7 @@ void main() {
       expect(
         find.text(
           'اليوم عطلة رسمية، وتسجيل الحضور فيه غير متاح لك. '
-          'لو مطلوب منك العمل، اطلب من مديرك إضافة وردية.',
+          'إذا طُلب منك العمل، اطلب من مديرك إضافة وردية.',
         ),
         findsOneWidget,
       );

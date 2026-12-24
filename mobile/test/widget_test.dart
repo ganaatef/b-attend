@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:battend_staff/src/api/models.dart';
 import 'package:battend_staff/src/auth/auth_controller.dart';
 import 'package:battend_staff/src/auth/session_store.dart';
@@ -377,6 +379,45 @@ void main() {
       }),
       'POST /api/mobile/clock': (_) => json(acceptedPunch(), 201),
     };
+
+    testWidgets('home clock appears while optional tasks are slow and tabs are lazy', (
+      tester,
+    ) async {
+      final taskGate = Completer<void>();
+      final server = FakeServer({
+        ...routes(),
+        'GET /api/mobile/tasks': (_) async {
+          await taskGate.future;
+          return json({'open': <Object>[], 'checklists': <Object>[]});
+        },
+      });
+      final harness = Harness(server, session: validSession());
+      await harness.auth.restore();
+      await tester.pumpWidget(harness.app);
+      // Do not settle the loading indicator while the optional request waits.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+
+      expect(server.to('/api/mobile/tasks'), hasLength(1));
+      expect(find.byKey(const Key('clock.button')), findsOneWidget);
+      // The requests tab has not been opened; no requests or advances yet.
+      expect(server.to('/api/mobile/requests'), isEmpty);
+      expect(server.to('/api/mobile/advances'), isEmpty);
+      taskGate.complete();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('nav.schedule')));
+      await tester.pumpAndSettle();
+      final scheduleCount = server.to('/api/mobile/schedule').length;
+      expect(scheduleCount, greaterThan(1));
+      await tester.tap(find.byKey(const Key('nav.requests')));
+      await tester.pumpAndSettle();
+      expect(server.to('/api/mobile/requests'), isNotEmpty);
+      // Selecting Requests must not destroy and reload the Schedule too.
+      expect(server.to('/api/mobile/schedule'), hasLength(scheduleCount));
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('shows the shift and a big clock-in button', (tester) async {
       final harness = Harness(FakeServer(routes()), session: validSession());

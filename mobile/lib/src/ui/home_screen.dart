@@ -10,6 +10,7 @@ import '../clock/clock_service.dart';
 import '../clock/location_service.dart';
 import '../reminders/reminders.dart';
 import '../api/api_client.dart';
+import '../api/battend_api.dart';
 import '../api/saved_answers.dart';
 import 'app_scope.dart';
 import 'checklists.dart';
@@ -29,6 +30,7 @@ class HomeData {
     this.missions,
     this.tasks = const [],
     this.checklists = const [],
+    this.scheduleKnown = true,
   ]);
   final Dashboard dashboard;
   final List<ScheduleDay> upcoming;
@@ -42,6 +44,9 @@ class HomeData {
 
   /// Today's work checklists, ticked right here.
   final List<Map<String, dynamic>> checklists;
+
+  // False when the schedule has not been loaded or could not be fetched.
+  final bool scheduleKnown;
 }
 
 class HomeScreen extends StatefulWidget {
@@ -53,6 +58,9 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<HomeData>? _future;
+  HomeData? _details;
+  bool _detailsLoading = false;
+  int _freshCore = 0;
 
   /// A punch is being sent.
   bool _busy = false;
@@ -359,26 +367,75 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<HomeData> _load() async {
-    // Opening with what was saved: only read, the real load does the rest.
+    // Saved answers give instant, read-only content. Fresh dashboard data
+    // remains authoritative, and pending offline punches are synced first.
     final saved = savedAnswersOnly;
     final api = AppScope.of(context).api;
     final clock = AppScope.of(context).clock;
+    final generation = saved ? _loads : ++_loads;
     if (!saved) {
-      _loads++;
+      _details = null;
+      _detailsLoading = true;
       await _syncQueued();
     }
     if (!mounted) throw StateError('disposed');
+    final (dashboard, offline) = await _dashboard();
+    if (!mounted) throw StateError('disposed');
+
+    if (saved) {
+      if (_freshCore != generation && _loads < 2 && _zones.isEmpty) {
+        unawaited(_checkZone(dashboard.clockZones, quiet: true));
+      }
+      return _loadDetails(api, dashboard, offline);
+    }
+
+    // A slower background response cannot overwrite a newer refresh.
+    if (generation != _loads) {
+      return HomeData(dashboard, const [], null, const [], const [], false);
+    }
+    _freshCore = generation;
+    setState(() => _offlineMode = offline);
+    _scheduleSync();
+    unawaited(_checkZone(dashboard.clockZones, quiet: true));
+    if (!offline) {
+      unawaited(_checkMissingOut());
+      unawaited(clock.prepare());
+    }
+
+    // Only the punch dashboard controls initial rendering. Schedule, tasks
+    // and missions finish independently without holding the clock button.
+    unawaited(
+      _loadDetails(api, dashboard, offline, generation: generation).then(
+        (data) {
+          if (!mounted || generation != _loads) return;
+          setState(() {
+            _details = data;
+            _detailsLoading = false;
+          });
+        },
+        onError: (Object _) {
+          if (mounted && generation == _loads) {
+            setState(() => _detailsLoading = false);
+          }
+        },
+      ),
+    );
+    return HomeData(dashboard, const [], null, const [], const [], false);
+  }
+
+  Future<HomeData> _loadDetails(
+    BAttendApi api,
+    Dashboard dashboard,
+    bool offline, {
+    int? generation,
+  }) async {
     var scheduleKnown = true;
     final results = await Future.wait<Object?>([
-      _dashboard(),
       api.schedule().then<List<ScheduleDay>>(
         (value) => value,
-        onError: (Object error) {
-          if (error is ApiException && error.isNetworkError) {
-            scheduleKnown = false;
-            return const <ScheduleDay>[];
-          }
-          throw error;
+        onError: (Object _) {
+          scheduleKnown = false;
+          return const <ScheduleDay>[];
         },
       ),
       api.missions().then<MissionsOverview?>(
@@ -392,17 +449,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             onError: (Object _) => <String, dynamic>{},
           ),
     ]);
-    final (dashboard, offline) = results[0] as (Dashboard, bool);
-    final schedule = results[1] as List<ScheduleDay>;
-    final missions = results[2] as MissionsOverview?;
+    final schedule = results[0] as List<ScheduleDay>;
+    final missions = results[1] as MissionsOverview?;
     List<Map<String, dynamic>> work(String key) =>
-        ((results[3]! as Map<String, dynamic>)[key] as List? ?? [])
+        ((results[2]! as Map<String, dynamic>)[key] as List? ?? [])
             .whereType<Map<String, dynamic>>()
             .toList();
-    if (!saved) {
-      if (mounted) setState(() => _offlineMode = offline);
-      _scheduleSync();
-    }
     final today = DateUtils.dateOnly(DateTime.now());
     final upcoming = schedule
         // Schedule dates are UTC midnight of the company's day.
@@ -413,18 +465,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         })
         .take(7)
         .toList();
-    _missionsToday = missions?.today;
-    // The saved copy only starts the search early; the fresh one decides.
-    if (!saved || _loads < 2 && _zones.isEmpty) {
-      unawaited(_checkZone(dashboard.clockZones, quiet: true));
-    }
-    // Without internet the schedule is unknown: the reminders already set stay.
-    if (!saved && !offline && scheduleKnown && mounted) {
-      unawaited(_remind(dashboard, schedule));
-    }
-    if (!saved && !offline) {
-      unawaited(_checkMissingOut());
-      unawaited(clock.prepare());
+    if (generation != null && mounted && generation == _loads) {
+      _missionsToday = missions?.today;
+      // On network failure, keep the reminders already set.
+      if (!offline && scheduleKnown) {
+        unawaited(_remind(dashboard, schedule));
+      }
     }
     return HomeData(
       dashboard,
@@ -432,6 +478,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       missions,
       work('open'),
       work('checklists'),
+      scheduleKnown,
     );
   }
 
@@ -600,7 +647,22 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           snapshot: snapshot,
           onRetry: _refresh,
           errorText: (error) => errorMessage(l, error),
-          builder: (data) => _content(context, data),
+          builder: (data) {
+            final details = _details;
+            return _content(
+              context,
+              details == null
+                  ? data
+                  : HomeData(
+                      data.dashboard,
+                      details.upcoming,
+                      details.missions,
+                      details.tasks,
+                      details.checklists,
+                      details.scheduleKnown,
+                    ),
+            );
+          },
         ),
       ),
     );
@@ -834,7 +896,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               MonthTrackerCard(key: ValueKey('home.month.$_loads')),
               const SizedBox(height: Gap.s),
               SectionHeader(l.upcomingShifts),
-              if (data.upcoming.isEmpty)
+              if (!data.scheduleKnown)
+                if (_detailsLoading)
+                  const Padding(
+                    padding: EdgeInsets.all(Gap.m),
+                    child: LinearProgressIndicator(),
+                  )
+                else
+                  TextButton(onPressed: _refresh, child: Text(l.retry))
+              else if (data.upcoming.isEmpty)
                 EmptyState(message: l.noUpcomingShifts, compact: true)
               else
                 for (final day in data.upcoming)
