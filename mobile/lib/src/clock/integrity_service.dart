@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 
@@ -41,7 +41,9 @@ class PlayIntegrityService implements DeviceIntegrityService {
     MethodChannel? channel,
     bool? isAndroid,
   }) : _channel = channel ?? const MethodChannel(channelName),
-       _isAndroid = isAndroid ?? Platform.isAndroid;
+       _isAndroid =
+           isAndroid ??
+           (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
 
   static const String channelName = 'app.battend.staff/play_integrity';
 

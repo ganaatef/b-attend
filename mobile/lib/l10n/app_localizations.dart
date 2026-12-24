@@ -6395,6 +6395,18 @@ abstract class AppLocalizations {
   /// **'This stopped because the manager who made it is no longer in charge. Open edit and save it to continue under your name.'**
   String get checklistNeedsManager;
 
+  /// No description provided for @errUseYourPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock in from the TeamLano app on your registered phone.'**
+  String get errUseYourPhone;
+
+  /// No description provided for @notebookNoAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts are not available on iPhone yet. You can keep your notes here.'**
+  String get notebookNoAlerts;
+
   /// No description provided for @notebookTitle.
   ///
   /// In en, this message translates to:

@@ -41,7 +41,7 @@ class PushService {
   bool _started = false;
 
   Future<void> start() async {
-    if (!PushConfig.configured || _started) return;
+    if (kIsWeb || !PushConfig.configured || _started) return;
     _started = true;
     try {
       if (Firebase.apps.isEmpty) {

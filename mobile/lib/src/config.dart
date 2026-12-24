@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 /// Build-time configuration, supplied with `--dart-define`.
 ///
 /// ```sh
@@ -12,13 +14,17 @@ class AppConfig {
   });
 
   /// Reads the values compiled into this build.
+  ///
+  /// The web build (iPhone Home Screen) is served by the TeamLano site itself.
   factory AppConfig.fromEnvironment() {
     return AppConfig(
       apiBaseUrl: normalizeBaseUrl(
-        const String.fromEnvironment(
-          'API_BASE_URL',
-          defaultValue: defaultApiBaseUrl,
-        ),
+        kIsWeb
+            ? Uri.base.origin
+            : const String.fromEnvironment(
+                'API_BASE_URL',
+                defaultValue: defaultApiBaseUrl,
+              ),
       ),
       playIntegrityCloudProjectNumber: const int.fromEnvironment(
         'PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER',

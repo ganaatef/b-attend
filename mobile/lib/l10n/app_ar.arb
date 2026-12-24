@@ -1380,6 +1380,8 @@
   "checklistMissed": "لم يُنجز: {items}",
   "checklistSaved": "تم حفظ القائمة",
   "checklistNeedsManager": "توقفت القائمة لأن المدير الذي أنشأها لم يعد مسؤولًا. افتح التعديل واحفظها لتستمر باسمك.",
+  "errUseYourPhone": "سجّل حضورك من تطبيق TeamLano على هاتفك المسجّل.",
+  "notebookNoAlerts": "التنبيهات غير متاحة على آيفون حاليًا. يمكنك كتابة ملاحظاتك هنا.",
   "notebookTitle": "المفكرة والتنبيهات",
   "notebookAdd": "إضافة",
   "notebookShift": "التنبيه قبل الوردية",

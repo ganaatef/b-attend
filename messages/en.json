@@ -3907,7 +3907,7 @@
     "deviceLock_ON": "On",
     "deviceLock_ON_hint": "A new phone needs the manager's approval.",
     "deviceLock_STRICT": "New app only",
-    "deviceLock_STRICT_hint": "The website and old app versions are refused. Turn on after everyone updates.",
+    "deviceLock_STRICT_hint": "The website and old app versions are refused. Turn on after everyone updates. Not suitable for people on iPhone.",
     "deviceLock_OFF": "Off",
     "deviceLock_OFF_hint": "Any phone can clock in for any account.",
     "deviceLockSave": "Save",
@@ -5034,7 +5034,7 @@
     "colPassword": "Temporary password",
     "colMessage": "Ready message",
     "colReason": "Reason",
-    "message": "Hello {name}, this is your TeamLano account. Number: {phone}, temporary password: {password}. You will change it when you first sign in. It works for 7 days; do not share it."
+    "message": "Hello {name}, this is your TeamLano account. Number: {phone}, temporary password: {password}. You will change it when you first sign in. It works for 7 days; do not share it. On an iPhone, install the app from this link: {iphone}"
   },
   "absences": {
     "title": "Absences and missing clock-outs",

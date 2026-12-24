@@ -60,7 +60,7 @@ export function OpenAccounts({ ids, label, auto = false, outline = false }: { id
     const ws = wb.addWorksheet(t("sheet"), { views: [{ rightToLeft: document.documentElement.dir === "rtl", state: "frozen", ySplit: 1 }] });
     ws.columns = [t("colCode"), t("colName"), t("colBranch"), t("colPhone"), t("colPassword"), t("colMessage")].map((header, i) => ({ header, width: [12, 28, 20, 16, 16, 90][i], style: { numFmt: "@" } }));
     ws.getRow(1).font = { bold: true };
-    for (const r of results) if (r.ok) ws.addRow([r.code, r.name, r.branch, local(r.phone), r.password, t("message", { name: r.name, phone: local(r.phone), password: r.password })]);
+    for (const r of results) if (r.ok) ws.addRow([r.code, r.name, r.branch, local(r.phone), r.password, t("message", { name: r.name, phone: local(r.phone), password: r.password, iphone: `${window.location.origin}/app` })]);
     ws.autoFilter = "A1:F1";
     if (skipped.length) {
       const rest = wb.addWorksheet(t("sheetSkipped"), { views: [{ rightToLeft: document.documentElement.dir === "rtl" }] });

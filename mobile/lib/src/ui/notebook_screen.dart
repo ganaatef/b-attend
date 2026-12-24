@@ -192,7 +192,12 @@ class _NotebookScreenState extends State<NotebookScreen>
                 ),
               ),
             ),
-          if (!managerOnly)
+          if (!Reminders.supported)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Gap.m),
+              child: Text(l.notebookNoAlerts, style: theme.textTheme.bodyLarge),
+            ),
+          if (!managerOnly && Reminders.supported)
             SurfaceCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -237,34 +242,35 @@ class _NotebookScreenState extends State<NotebookScreen>
                 ],
               ),
             ),
-          const SizedBox(height: Gap.m),
-          SurfaceCard(
-            onTap: _reminders.openSounds,
-            child: Row(
-              children: [
-                const IconTile(Icons.volume_up_outlined),
-                const SizedBox(width: Gap.m),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l.notebookSounds,
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      Text(
-                        l.notebookSoundsHint,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+          if (Reminders.supported) const SizedBox(height: Gap.m),
+          if (Reminders.supported)
+            SurfaceCard(
+              onTap: _reminders.openSounds,
+              child: Row(
+                children: [
+                  const IconTile(Icons.volume_up_outlined),
+                  const SizedBox(width: Gap.m),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l.notebookSounds,
+                          style: theme.textTheme.titleMedium,
                         ),
-                      ),
-                    ],
+                        Text(
+                          l.notebookSoundsHint,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const Icon(Icons.chevron_right, size: 20),
-              ],
+                  const Icon(Icons.chevron_right, size: 20),
+                ],
+              ),
             ),
-          ),
           SectionHeader(l.notebookMine),
           if (items.isEmpty)
             Text(
@@ -483,13 +489,14 @@ class _NotebookItemScreenState extends State<NotebookItemScreen> {
             autofocus: widget.item == null,
             decoration: InputDecoration(labelText: l.notebookText),
           ),
-          SwitchListTile(
-            key: const Key('notebook.alert'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(l.notebookAlert),
-            value: _alert,
-            onChanged: (on) => setState(() => _alert = on),
-          ),
+          if (Reminders.supported)
+            SwitchListTile(
+              key: const Key('notebook.alert'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(l.notebookAlert),
+              value: _alert,
+              onChanged: (on) => setState(() => _alert = on),
+            ),
           if (_alert) ...[
             const SizedBox(height: Gap.s),
             SegmentedButton<bool>(

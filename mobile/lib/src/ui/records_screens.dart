@@ -435,6 +435,8 @@ class _PayslipCard extends StatelessWidget {
       final ok = await launchUrl(
         Uri.parse(url),
         mode: LaunchMode.externalApplication,
+        // On an iPhone a new window opened after a wait is blocked.
+        webOnlyWindowName: '_self',
       );
       if (!ok) throw const FormatException('launch');
     } on Object catch (error) {

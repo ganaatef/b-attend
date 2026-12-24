@@ -3665,6 +3665,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'This stopped because the manager who made it is no longer in charge. Open edit and save it to continue under your name.';
 
   @override
+  String get errUseYourPhone =>
+      'Clock in from the TeamLano app on your registered phone.';
+
+  @override
+  String get notebookNoAlerts =>
+      'Alerts are not available on iPhone yet. You can keep your notes here.';
+
+  @override
   String get notebookTitle => 'Notebook and reminders';
 
   @override

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart' show DateFormat;
@@ -229,6 +230,9 @@ class Reminders extends ChangeNotifier {
   static final Reminders instance = Reminders._();
 
   static const _channel = MethodChannel('app.battend.staff/reminders');
+
+  /// Only Android keeps alarms for the app; a browser cannot.
+  static const bool supported = !kIsWeb;
 
   String? _owner;
   Future<void> _opening = Future.value();

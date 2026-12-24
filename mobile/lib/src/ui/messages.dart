@@ -70,6 +70,8 @@ String apiErrorMessage(AppLocalizations l, ApiException error) {
       return l.errSessionExpired;
     case 'ALREADY_CLOCKED_IN':
       return l.errAlreadyClockedIn;
+    case 'USE_YOUR_PHONE':
+      return l.errUseYourPhone;
     case 'DEVICE_OF_COLLEAGUE':
       return l.errDeviceOfColleague;
     case 'DEVICE_CHANGED':

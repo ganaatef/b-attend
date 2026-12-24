@@ -44,8 +44,16 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: false,
   },
+  // The staff app for iPhone: a web build of mobile/ in public/app (mobile/tool/build_web.sh).
+  async rewrites() {
+    return [{ source: "/app", destination: "/app/index.html" }];
+  },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      // The folder name carries the engine version, so it never changes.
+      { source: "/app/canvaskit-:version/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+    ];
   },
 };
 

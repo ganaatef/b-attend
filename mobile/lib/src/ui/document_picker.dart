@@ -170,6 +170,8 @@ Future<void> showDocument(
       final opened = await launchUrl(
         Uri.parse(link['url'] as String),
         mode: LaunchMode.externalApplication,
+        // On an iPhone a new window opened after a wait is blocked.
+        webOnlyWindowName: '_self',
       );
       if (!opened) throw const FormatException('launch');
     } on Object {

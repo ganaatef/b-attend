@@ -3667,6 +3667,14 @@ class AppLocalizationsAr extends AppLocalizations {
       'توقفت القائمة لأن المدير الذي أنشأها لم يعد مسؤولًا. افتح التعديل واحفظها لتستمر باسمك.';
 
   @override
+  String get errUseYourPhone =>
+      'سجّل حضورك من تطبيق TeamLano على هاتفك المسجّل.';
+
+  @override
+  String get notebookNoAlerts =>
+      'التنبيهات غير متاحة على آيفون حاليًا. يمكنك كتابة ملاحظاتك هنا.';
+
+  @override
   String get notebookTitle => 'المفكرة والتنبيهات';
 
   @override

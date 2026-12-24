@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
 class LocationFix {
@@ -113,7 +113,7 @@ class GeolocatorLocationService implements LocationService {
     Duration timeLimit, [
     LocationAccuracy accuracy = LocationAccuracy.best,
   ]) {
-    if (Platform.isAndroid) {
+    if ((!kIsWeb && defaultTargetPlatform == TargetPlatform.android)) {
       return AndroidSettings(
         accuracy: accuracy,
         distanceFilter: 0,
@@ -234,6 +234,7 @@ class GeolocatorLocationService implements LocationService {
 
   @override
   Future<void> openSettings(LocationFailure failure) async {
+    if (kIsWeb) return; // A browser cannot open the phone's settings.
     if (failure == LocationFailure.serviceDisabled) {
       await Geolocator.openLocationSettings();
     } else {

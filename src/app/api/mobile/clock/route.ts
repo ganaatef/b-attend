@@ -189,7 +189,9 @@ export async function POST(request: NextRequest) {
   if (await suspensionOn(context.employee.companyId, context.employee.id, dayKey)) {
     return NextResponse.json({ error: "SUSPENDED" }, { status: 403 });
   }
-  const device = await checkClockDevice({ employee: { id: context.employee.id, companyId: context.employee.companyId, userId: context.user.id }, mode: deviceLockMode(settings?.deviceLockMode), device: deviceFromHeaders(request.headers), channel: "APP" });
+  // The iPhone (Home Screen) version runs in a browser and follows the website's rules.
+  const from = deviceFromHeaders(request.headers);
+  const device = await checkClockDevice({ employee: { id: context.employee.id, companyId: context.employee.companyId, userId: context.user.id }, mode: deviceLockMode(settings?.deviceLockMode), device: from, channel: from.id?.startsWith("web:") ? "WEB" : "APP" });
   if (!device.ok) return NextResponse.json({ error: device.code }, { status: 403 });
 
   const trustPolicy = attendanceTrustPolicyFromSettings(settings);

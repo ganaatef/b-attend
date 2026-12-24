@@ -1983,6 +1983,8 @@
   "@checklistMissed": {"placeholders":{"items":{"type":"String"}}},
   "checklistSaved": "Checklist saved",
   "checklistNeedsManager": "This stopped because the manager who made it is no longer in charge. Open edit and save it to continue under your name.",
+  "errUseYourPhone": "Clock in from the TeamLano app on your registered phone.",
+  "notebookNoAlerts": "Alerts are not available on iPhone yet. You can keep your notes here.",
   "notebookTitle": "Notebook and reminders",
   "notebookAdd": "Add",
   "notebookShift": "Before a shift",

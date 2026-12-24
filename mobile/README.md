@@ -177,3 +177,10 @@ request (see `docs/MOBILE_ATTENDANCE_VERIFICATION_CONTRACT.md`, section 3.1).
   clock in/out), why, who can see it (the employer's HR/managers), how long it
   is kept, and how employees can request deletion. Arabic and English
   versions are recommended for Egyptian employees.
+
+## iPhone
+
+There is no App Store build. `tool/build_web.sh` builds the same app into the
+site's `public/app`; employees open `/app` in Safari and add it to the Home
+Screen. Run it and commit `public/app` with every app release. It has no push
+notifications or reminders yet, and it follows the website's one-phone rules.
