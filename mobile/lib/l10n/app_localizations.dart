@@ -101,6 +101,24 @@ abstract class AppLocalizations {
   /// **'TeamLano'**
   String get appTitle;
 
+  /// No description provided for @legalPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get legalPrivacy;
+
+  /// No description provided for @legalDataRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal data requests'**
+  String get legalDataRequests;
+
+  /// No description provided for @legalLinkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the page. Please try again.'**
+  String get legalLinkFailed;
+
   /// Label of the button that switches to the other language; always the other language's own name.
   ///
   /// In en, this message translates to:

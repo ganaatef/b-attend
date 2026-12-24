@@ -23,6 +23,7 @@ import 'salary_screen.dart';
 import '../reminders/reminders.dart';
 import '../api/staff_extras.dart';
 import 'login_screen.dart';
+import 'legal_links.dart';
 import 'messages.dart';
 import 'profile_screen.dart';
 import 'records_screens.dart';
@@ -526,6 +527,8 @@ class MoreScreen extends StatelessWidget {
           ),
           (const Key('more.signOut'), Icons.logout, l.signOut, onSignOut),
         ]),
+        const SizedBox(height: Gap.l),
+        const LegalLinks(),
       ],
     );
   }

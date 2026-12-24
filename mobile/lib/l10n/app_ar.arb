@@ -1,6 +1,9 @@
 {
   "@@locale": "ar",
   "appTitle": "TeamLano",
+  "legalPrivacy": "سياسة الخصوصية",
+  "legalDataRequests": "طلبات البيانات الشخصية",
+  "legalLinkFailed": "تعذّر فتح الصفحة. حاول مرة أخرى.",
   "switchLanguage": "English",
   "loginTitle": "تسجيل الدخول",
   "loginSubtitle": "استخدم البريد الإلكتروني وكلمة المرور التي حصلت عليهما من شركتك.",
