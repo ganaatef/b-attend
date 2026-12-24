@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 47336)
-Total output lines: 6722
-
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -3223,7 +3220,335 @@ abstract class AppLocalizations {
 
   /// No description provided for @docPdfOpenOnWeb.
   ///
-  /// In …2336 tokens truncated…issingOut.
+  /// In en, this message translates to:
+  /// **'This is a PDF; open it on the website.'**
+  String get docPdfOpenOnWeb;
+
+  /// No description provided for @docType_NATIONAL_ID.
+  ///
+  /// In en, this message translates to:
+  /// **'National ID'**
+  String get docType_NATIONAL_ID;
+
+  /// No description provided for @docType_PASSPORT.
+  ///
+  /// In en, this message translates to:
+  /// **'Passport'**
+  String get docType_PASSPORT;
+
+  /// No description provided for @docType_WORK_PERMIT.
+  ///
+  /// In en, this message translates to:
+  /// **'Work permit'**
+  String get docType_WORK_PERMIT;
+
+  /// No description provided for @docType_HEALTH_CERTIFICATE.
+  ///
+  /// In en, this message translates to:
+  /// **'Health certificate'**
+  String get docType_HEALTH_CERTIFICATE;
+
+  /// No description provided for @docType_FOOD_SAFETY_CERTIFICATE.
+  ///
+  /// In en, this message translates to:
+  /// **'Food safety certificate'**
+  String get docType_FOOD_SAFETY_CERTIFICATE;
+
+  /// No description provided for @docType_CONTRACT.
+  ///
+  /// In en, this message translates to:
+  /// **'Contract'**
+  String get docType_CONTRACT;
+
+  /// No description provided for @docType_INSURANCE_FORM.
+  ///
+  /// In en, this message translates to:
+  /// **'Insurance form'**
+  String get docType_INSURANCE_FORM;
+
+  /// No description provided for @docType_MEDICAL_CERTIFICATE.
+  ///
+  /// In en, this message translates to:
+  /// **'Medical certificate'**
+  String get docType_MEDICAL_CERTIFICATE;
+
+  /// No description provided for @docType_OTHER.
+  ///
+  /// In en, this message translates to:
+  /// **'Other document'**
+  String get docType_OTHER;
+
+  /// No description provided for @docStatus_VALID.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get docStatus_VALID;
+
+  /// No description provided for @docStatus_EXPIRED.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get docStatus_EXPIRED;
+
+  /// No description provided for @docStatus_MISSING.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing'**
+  String get docStatus_MISSING;
+
+  /// No description provided for @docStatus_PENDING_REVIEW.
+  ///
+  /// In en, this message translates to:
+  /// **'Under review'**
+  String get docStatus_PENDING_REVIEW;
+
+  /// No description provided for @docStatus_REJECTED.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get docStatus_REJECTED;
+
+  /// No description provided for @myDocumentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My documents'**
+  String get myDocumentsTitle;
+
+  /// No description provided for @myDocumentsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No documents yet. Upload your health certificate or ID.'**
+  String get myDocumentsEmpty;
+
+  /// No description provided for @myDocumentsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload a document'**
+  String get myDocumentsAdd;
+
+  /// No description provided for @myDocumentsUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload file'**
+  String get myDocumentsUpload;
+
+  /// No description provided for @myDocumentsReupload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload again'**
+  String get myDocumentsReupload;
+
+  /// No description provided for @docTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Document type'**
+  String get docTypeLabel;
+
+  /// No description provided for @docNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Document number (optional)'**
+  String get docNumberLabel;
+
+  /// No description provided for @docExpiryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry date (optional)'**
+  String get docExpiryLabel;
+
+  /// No description provided for @docPickExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose expiry date'**
+  String get docPickExpiry;
+
+  /// No description provided for @docUploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded. HR will review it.'**
+  String get docUploaded;
+
+  /// No description provided for @docChooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the file first.'**
+  String get docChooseFile;
+
+  /// No description provided for @docFileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Document file'**
+  String get docFileTitle;
+
+  /// No description provided for @paidByCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by the company (insurance/tax)'**
+  String get paidByCompany;
+
+  /// No description provided for @forgotOutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot to clock out?'**
+  String get forgotOutTitle;
+
+  /// No description provided for @forgotOutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You clocked in on {date} at {time} with no clock-out. Pick when you actually left; your manager will review it.'**
+  String forgotOutBody(Object date, Object time);
+
+  /// No description provided for @forgotOutTimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Time you left'**
+  String get forgotOutTimeLabel;
+
+  /// No description provided for @forgotOutReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get forgotOutReasonLabel;
+
+  /// No description provided for @forgotOutDefaultReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot to clock out in the app'**
+  String get forgotOutDefaultReason;
+
+  /// No description provided for @forgotOutSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to manager'**
+  String get forgotOutSend;
+
+  /// No description provided for @forgotOutNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours count only after your manager approves.'**
+  String get forgotOutNote;
+
+  /// No description provided for @forgotOutPickTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the time first.'**
+  String get forgotOutPickTime;
+
+  /// No description provided for @forgotOutBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}: clocked in, no clock-out.'**
+  String forgotOutBanner(Object date);
+
+  /// No description provided for @forgotOutPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock-out request for {date} is waiting for your manager.'**
+  String forgotOutPending(Object date);
+
+  /// No description provided for @forgotOutButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter clock-out time'**
+  String get forgotOutButton;
+
+  /// No description provided for @forgotOutSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to your manager.'**
+  String get forgotOutSent;
+
+  /// No description provided for @forgotOutFromGate.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot to clock out before leaving?'**
+  String get forgotOutFromGate;
+
+  /// No description provided for @errNoOpenClockIn.
+  ///
+  /// In en, this message translates to:
+  /// **'No open clock-in on that day.'**
+  String get errNoOpenClockIn;
+
+  /// No description provided for @errTimeBeforeClockIn.
+  ///
+  /// In en, this message translates to:
+  /// **'That time is before your clock-in.'**
+  String get errTimeBeforeClockIn;
+
+  /// No description provided for @errTimeInFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'That time hasn\'t come yet.'**
+  String get errTimeInFuture;
+
+  /// No description provided for @errTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'That makes the shift longer than 16 hours. Check the time or talk to your manager.'**
+  String get errTooLong;
+
+  /// No description provided for @errAlreadyRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'A request for that day is already waiting.'**
+  String get errAlreadyRequested;
+
+  /// No description provided for @kind_CLOCK_FIX.
+  ///
+  /// In en, this message translates to:
+  /// **'Punch fix'**
+  String get kind_CLOCK_FIX;
+
+  /// No description provided for @teamFixIn.
+  ///
+  /// In en, this message translates to:
+  /// **'clock-in at {time}'**
+  String teamFixIn(Object time);
+
+  /// No description provided for @teamFixOut.
+  ///
+  /// In en, this message translates to:
+  /// **'clock-out at {time}'**
+  String teamFixOut(Object time);
+
+  /// No description provided for @closingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Month closing'**
+  String get closingTitle;
+
+  /// No description provided for @closingEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No issues this month. All clear.'**
+  String get closingEmpty;
+
+  /// No description provided for @closingAllBranches.
+  ///
+  /// In en, this message translates to:
+  /// **'All branches'**
+  String get closingAllBranches;
+
+  /// No description provided for @closingSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or code'**
+  String get closingSearch;
+
+  /// No description provided for @closingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} employees with open items'**
+  String closingCount(Object count);
+
+  /// No description provided for @closingAbsent.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} absent days'**
+  String closingAbsent(Object count);
+
+  /// No description provided for @closingMissingOut.
   ///
   /// In en, this message translates to:
   /// **'{count} missing clock-outs'**
