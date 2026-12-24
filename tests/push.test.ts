@@ -50,11 +50,12 @@ describe("push notifications", () => {
     expect(isUnregisteredFcmError(404, null)).toBe(false);
   });
 
-  it("schedules via the Next request lifecycle only when configured", () => {
+  it("schedules via the Next request lifecycle, also without Firebase (iPhones need none)", () => {
     const rows = [{ userId: "qa-user", eventType: "OVERTIME_APPROVED" }];
     vi.stubEnv("FIREBASE_SERVICE_ACCOUNT", "");
     pushNotificationRows("qa-company", rows);
-    expect(after).not.toHaveBeenCalled();
+    expect(after).toHaveBeenCalledOnce();
+    after.mockReset();
     vi.stubEnv("FIREBASE_SERVICE_ACCOUNT", JSON.stringify({ project_id: "p", client_email: "a@example.com", private_key: "placeholder" }));
     pushNotificationRows("qa-company", rows);
     expect(after).toHaveBeenCalledExactlyOnceWith(expect.any(Function));

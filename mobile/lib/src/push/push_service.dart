@@ -39,9 +39,16 @@ class PushService {
   static String _route(RemoteMessage message) =>
       message.data['route'] == 'inbox' ? 'inbox' : 'updates';
   bool _started = false;
+  String? _token;
 
   Future<void> start() async {
-    if (kIsWeb || !PushConfig.configured || _started) return;
+    if (kIsWeb || !PushConfig.configured) return;
+    if (_started) {
+      // Someone else may have signed in on this phone: it is theirs now.
+      final token = _token;
+      if (token != null) unawaited(register(token).catchError((Object _) {}));
+      return;
+    }
     _started = true;
     try {
       if (Firebase.apps.isEmpty) {
@@ -60,9 +67,13 @@ class PushService {
       // FID registration is off by default on Android.
       // ignore: deprecated_member_use
       final token = await messaging.getToken();
+      _token = token;
       if (token != null) await register(token);
       // ignore: deprecated_member_use
-      messaging.onTokenRefresh.listen((next) => unawaited(register(next)));
+      messaging.onTokenRefresh.listen((next) {
+        _token = next;
+        unawaited(register(next));
+      });
       FirebaseMessaging.onMessage.listen((message) {
         final note = message.notification;
         if (note == null) return;

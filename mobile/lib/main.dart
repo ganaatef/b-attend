@@ -18,6 +18,8 @@ import 'src/device_identity.dart';
 import 'src/locale_controller.dart';
 import 'src/api/staff_extras.dart';
 import 'src/push/push_service.dart';
+import 'src/push/web_notifications.dart';
+import 'src/push/web_push.dart';
 import 'src/reminders/reminders.dart';
 import 'src/ui/app.dart';
 
@@ -57,6 +59,7 @@ Future<void> main() async {
     if (auth.status == AuthStatus.signedOut) {
       unawaited(saved.clear());
       unawaited(Reminders.instance.close());
+      unawaited(WebNotifications.instance.stop());
     }
   });
 
@@ -66,11 +69,27 @@ Future<void> main() async {
         api.registerPushToken(token, locale.locale.languageCode),
   );
   void startPushWhenSignedIn() {
-    if (auth.status == AuthStatus.signedIn) unawaited(push.start());
+    if (auth.status != AuthStatus.signedIn) return;
+    unawaited(push.start());
+    unawaited(
+      WebNotifications.instance.start(
+        key: api.webPushKey,
+        register: (token) => api.registerPushToken(
+          token,
+          locale.locale.languageCode,
+          platform: 'web',
+        ),
+        sendTimes: api.sendReminderTimes,
+      ),
+    );
   }
 
   auth.addListener(startPushWhenSignedIn);
   startPushWhenSignedIn();
+  webPushOnOpen(
+    (route) =>
+        PushService.opened.value = route == 'inbox' ? 'inbox' : 'updates',
+  );
   unawaited(integrity.warmUp());
 
   runApp(BAttendApp(api: api, auth: auth, clock: clock, locale: locale));

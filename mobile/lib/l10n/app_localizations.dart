@@ -6404,8 +6404,50 @@ abstract class AppLocalizations {
   /// No description provided for @notebookNoAlerts.
   ///
   /// In en, this message translates to:
-  /// **'Alerts are not available on iPhone yet. You can keep your notes here.'**
+  /// **'To get alerts on iPhone, add TeamLano to the Home Screen and open it from its icon. iOS 16.4 or later is needed.'**
   String get notebookNoAlerts;
+
+  /// No description provided for @notebookPrivateWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'What you write stays on this phone only; your manager and company do not see it. Only the alert times are sent to TeamLano\'s server, so the alerts can reach you.'**
+  String get notebookPrivateWeb;
+
+  /// No description provided for @webPushAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on notifications to get requests, approvals and a reminder before work.'**
+  String get webPushAsk;
+
+  /// No description provided for @webPushTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on notifications'**
+  String get webPushTurnOn;
+
+  /// No description provided for @webPushLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get webPushLater;
+
+  /// No description provided for @webPushOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are on.'**
+  String get webPushOn;
+
+  /// No description provided for @webPushDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off for this app. To turn them on: phone Settings, Notifications, TeamLano.'**
+  String get webPushDenied;
+
+  /// No description provided for @webPushFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications could not be turned on. Check your internet connection and try again.'**
+  String get webPushFailed;
 
   /// No description provided for @notebookTitle.
   ///

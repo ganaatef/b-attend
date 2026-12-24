@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../push/web_notifications.dart';
 import '../reminders/reminders.dart';
 import 'app_scope.dart';
 import 'fx.dart';
@@ -56,6 +58,7 @@ class _NotebookScreenState extends State<NotebookScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _reminders.addListener(_changed);
+    WebNotifications.instance.addListener(_changed);
     unawaited(_checkExact());
   }
 
@@ -69,6 +72,7 @@ class _NotebookScreenState extends State<NotebookScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _reminders.removeListener(_changed);
+    WebNotifications.instance.removeListener(_changed);
     super.dispose();
   }
 
@@ -195,7 +199,26 @@ class _NotebookScreenState extends State<NotebookScreen>
           if (!Reminders.supported)
             Padding(
               padding: const EdgeInsets.only(bottom: Gap.m),
-              child: Text(l.notebookNoAlerts, style: theme.textTheme.bodyLarge),
+              child: switch (WebNotifications.instance.status) {
+                WebPushStatus.denied => Text(
+                  l.webPushDenied,
+                  style: theme.textTheme.bodyLarge,
+                ),
+                WebPushStatus.unsupported => Text(
+                  l.notebookNoAlerts,
+                  style: theme.textTheme.bodyLarge,
+                ),
+                _ => SurfaceCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(l.webPushAsk, style: theme.textTheme.bodyLarge),
+                      const SizedBox(height: Gap.m),
+                      const _TurnOnNotifications(),
+                    ],
+                  ),
+                ),
+              },
             ),
           if (!managerOnly && Reminders.supported)
             SurfaceCard(
@@ -242,8 +265,9 @@ class _NotebookScreenState extends State<NotebookScreen>
                 ],
               ),
             ),
-          if (Reminders.supported) const SizedBox(height: Gap.m),
-          if (Reminders.supported)
+          if (!kIsWeb) const SizedBox(height: Gap.m),
+          // On iPhone every notification has the phone's own sound.
+          if (!kIsWeb)
             SurfaceCard(
               onTap: _reminders.openSounds,
               child: Row(
@@ -326,7 +350,7 @@ class _NotebookScreenState extends State<NotebookScreen>
             ),
           const SizedBox(height: Gap.m),
           Text(
-            l.notebookPrivate,
+            kIsWeb ? l.notebookPrivateWeb : l.notebookPrivate,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -353,6 +377,81 @@ class _NotebookScreenState extends State<NotebookScreen>
         : formatDate(locale, item.date);
     return '$time · $day';
   }
+}
+
+/// On iPhone: asks once to allow notifications, above the main tabs.
+class WebNotificationsOffer extends StatelessWidget {
+  const WebNotificationsOffer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return ListenableBuilder(
+      listenable: WebNotifications.instance,
+      builder: (context, _) => !WebNotifications.instance.offer
+          ? const SizedBox.shrink()
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(Gap.l, Gap.m, Gap.l, Gap.s),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l.webPushAsk,
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                  const SizedBox(height: Gap.s),
+                  Row(
+                    children: [
+                      const Expanded(child: _TurnOnNotifications()),
+                      TextButton(
+                        onPressed: WebNotifications.instance.later,
+                        child: Text(l.webPushLater),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+}
+
+class _TurnOnNotifications extends StatefulWidget {
+  const _TurnOnNotifications();
+
+  @override
+  State<_TurnOnNotifications> createState() => _TurnOnNotificationsState();
+}
+
+class _TurnOnNotificationsState extends State<_TurnOnNotifications> {
+  bool _busy = false;
+
+  Future<void> _turnOn() async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    final on = await WebNotifications.instance.turnOn();
+    if (mounted) setState(() => _busy = false);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          on
+              ? l.webPushOn
+              : WebNotifications.instance.status == WebPushStatus.denied
+              ? l.webPushDenied
+              : l.webPushFailed,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => FilledButton.icon(
+    key: const Key('webPush.on'),
+    onPressed: _busy ? null : _turnOn,
+    icon: const Icon(Icons.notifications_active_outlined),
+    label: Text(AppLocalizations.of(context).webPushTurnOn),
+  );
 }
 
 class _LeadPicker extends StatelessWidget {

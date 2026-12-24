@@ -385,10 +385,23 @@ extension StaffExtras on BAttendApi {
     });
   }
 
-  Future<void> registerPushToken(String token, String locale) async {
+  /// What the iPhone version subscribes with.
+  Future<String?> webPushKey() async =>
+      (await client.get('/api/mobile/push'))['webKey'] as String?;
+
+  /// When to remind this phone. Never what the reminder says.
+  Future<void> sendReminderTimes(String token, List<int> at) async {
+    await client.post('/api/mobile/push/reminders', {'token': token, 'at': at});
+  }
+
+  Future<void> registerPushToken(
+    String token,
+    String locale, {
+    String platform = 'android',
+  }) async {
     await client.post('/api/mobile/push', {
       'token': token,
-      'platform': 'android',
+      'platform': platform,
       'locale': locale,
     });
   }

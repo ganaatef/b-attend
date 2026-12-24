@@ -51,6 +51,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },
+      // Installed from /app, which has no slash at the end.
+      { source: "/app/sw.js", headers: [{ key: "Service-Worker-Allowed", value: "/app" }, { key: "Cache-Control", value: "no-cache" }] },
       // The folder name carries the engine version, so it never changes.
       { source: "/app/canvaskit-:version/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     ];

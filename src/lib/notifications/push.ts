@@ -1,15 +1,16 @@
 /**
  * Push notifications through Firebase Cloud Messaging (HTTP v1).
  *
- * Off unless FIREBASE_SERVICE_ACCOUNT holds the Firebase service-account JSON
- * (raw or base64). With it unset every call is a no-op, so the rest of the app
- * behaves exactly as before. Sending never throws: a failed push must not
+ * Android is off unless FIREBASE_SERVICE_ACCOUNT holds the Firebase
+ * service-account JSON (raw or base64). The iPhone (Home Screen) version uses
+ * Web Push and needs no setup (web-push.ts). Sending never throws: a failed push must not
  * break the action that caused it. Tokens Firebase reports as gone are removed.
  */
 
 import { importPKCS8, SignJWT } from "jose";
 import { after } from "next/server";
 import { db } from "@/lib/db";
+import { sendWebPush } from "./web-push";
 
 type ServiceAccount = { project_id: string; client_email: string; private_key: string };
 
@@ -135,14 +136,23 @@ export async function sendPush(params: {
   rows: PushRow[];
 }): Promise<{ sent: number; skipped: boolean }> {
   const account = pushServiceAccount();
-  if (!account || params.rows.length === 0) return { sent: 0, skipped: true };
+  if (params.rows.length === 0) return { sent: 0, skipped: true };
   try {
-    const devices = await db.pushDevice.findMany({ where: { companyId: params.companyId, userId: { in: [...new Set(params.rows.map((row) => row.userId))] } } });
-    if (devices.length === 0) return { sent: 0, skipped: false };
-    const token = await accessToken(account);
+    const devices = await db.pushDevice.findMany({ where: { companyId: params.companyId, userId: { in: [...new Set(params.rows.map((row) => row.userId))] }, ...(account ? {} : { platform: "web" }) } });
+    if (devices.length === 0) return { sent: 0, skipped: !account };
     let sent = 0;
+    const iphones = devices.filter((d) => d.platform === "web");
+    for (const { row, device } of params.rows.flatMap((row) => iphones.filter((d) => d.userId === row.userId).map((device) => ({ row, device })))) {
+      const route = isManagerRequest(row.eventType) ? "inbox" : "updates";
+      const result = await sendWebPush(device.token, { ...pushText(device.locale === "en" ? "en" : "ar", row), route }, 86_400).catch(() => "failed" as const);
+      if (result === "sent") sent++;
+      else if (result === "gone") await db.pushDevice.deleteMany({ where: { id: device.id, token: device.token } });
+    }
+    const phones = devices.filter((d) => d.platform !== "web");
+    if (!account || phones.length === 0) return { sent, skipped: false };
+    const token = await accessToken(account);
     const gone = new Set<string>();
-    for (const { row, device } of params.rows.flatMap((row) => devices.filter((d) => d.userId === row.userId).map((device) => ({ row, device })))) {
+    for (const { row, device } of params.rows.flatMap((row) => phones.filter((d) => d.userId === row.userId).map((device) => ({ row, device })))) {
       if (gone.has(device.id)) continue;
       const text = pushText(device.locale === "en" ? "en" : "ar", row);
       const response = await fetch(`https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`, {
@@ -175,7 +185,6 @@ export async function sendPush(params: {
 
 /** Push for rows just written to Notification (same users, event and link). */
 export function pushNotificationRows(companyId: string, rows: Array<{ userId: string | null; eventType: string | null; title?: string | null; link?: string | null }>) {
-  if (!pushEnabled()) return;
   // The same news twice for one person is one notification.
   const wanted = [...new Map(rows.flatMap((row) => row.userId && row.eventType ? [{ userId: row.userId, eventType: row.eventType, title: row.title ?? null }] : []).map((row) => [`${row.userId}|${row.eventType}|${row.title}`, row])).values()];
   if (wanted.length === 0) return;

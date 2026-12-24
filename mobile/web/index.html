@@ -59,6 +59,69 @@
   <script>
     {{flutter_js}}
     {{flutter_build_config}}
+    // Notifications and alert texts, for lib/src/push/web_push_js.dart.
+    window.teamlano = (function () {
+      var ready = "serviceWorker" in navigator
+        ? navigator.serviceWorker.register("/app/sw.js", { scope: "/app" }).catch(function () { return null; }) : Promise.resolve(null);
+      window.addEventListener("flutter-first-frame", function () {
+        // Everything is loaded: a newer build can take over, for the next opening.
+        ready.then(function (reg) {
+          if (!reg) return;
+          var use = function () { if (reg.waiting) reg.waiting.postMessage("update"); };
+          use();
+          reg.addEventListener("updatefound", function () {
+            var next = reg.installing;
+            if (next) next.addEventListener("statechange", use);
+          });
+        });
+      });
+      var open = new URLSearchParams(location.search).get("open"), heard = null;
+      if (open) history.replaceState(null, "", "/app" + location.hash);
+      if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (event) {
+        if (!event.data || !event.data.open) return;
+        if (heard) heard(event.data.open); else open = event.data.open;
+      });
+      function active() { return ready.then(function (reg) { return reg ? navigator.serviceWorker.ready : null; }); }
+      return {
+        state: function () {
+          return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window ? Notification.permission : "unsupported";
+        },
+        subscribe: async function (key) {
+          // Asked first, while the tap still counts.
+          if (await Notification.requestPermission() !== "granted") return null;
+          var reg = await active();
+          if (!reg) return null;
+          var bytes = Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); });
+          var sub = await reg.pushManager.getSubscription();
+          var old = sub && sub.options.applicationServerKey && new Uint8Array(sub.options.applicationServerKey);
+          if (old && !old.every(function (b, i) { return b === bytes[i]; })) { await sub.unsubscribe(); sub = null; }
+          if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });
+          var json = sub.toJSON();
+          return JSON.stringify({ endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth });
+        },
+        unsubscribe: async function () {
+          var reg = await active(), sub = reg && await reg.pushManager.getSubscription();
+          if (sub) await sub.unsubscribe();
+        },
+        saveAlerts: function (json) {
+          return new Promise(function (resolve, reject) {
+            var db = indexedDB.open("teamlano", 1);
+            db.onupgradeneeded = function () { db.result.createObjectStore("kv"); };
+            db.onerror = function () { reject(db.error); };
+            db.onsuccess = function () {
+              var tx = db.result.transaction("kv", "readwrite");
+              tx.objectStore("kv").put(JSON.parse(json), "alerts");
+              tx.oncomplete = function () { db.result.close(); resolve(null); };
+              tx.onerror = function () { db.result.close(); reject(tx.error); };
+            };
+          });
+        },
+        onOpen: function (callback) {
+          heard = callback;
+          if (open) { callback(open); open = null; }
+        }
+      };
+    })();
     (function () {
       var splash = document.getElementById("splash"), guide = document.getElementById("guide");
       function start() {

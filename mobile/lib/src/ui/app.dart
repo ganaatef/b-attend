@@ -339,26 +339,32 @@ class _MainShellState extends State<MainShell> {
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: BrandTheme.of(context).rule)),
         ),
-        child: NavigationBar(
-          selectedIndex: index,
-          animationDuration: AppMotion.reduced(context)
-              ? Duration.zero
-              : AppMotion.emphasized,
-          onDestinationSelected: (next) => setState(() {
-            if (next != _index && next != 0) {
-              _reloadKey++;
-              unawaited(_loadManager());
-            }
-            _index = next;
-          }),
-          destinations: [
-            for (final (i, page) in pages.indexed)
-              NavigationDestination(
-                key: page.$1,
-                icon: icon(i, page.$2),
-                selectedIcon: icon(i, page.$3),
-                label: page.$4,
-              ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const WebNotificationsOffer(),
+            NavigationBar(
+              selectedIndex: index,
+              animationDuration: AppMotion.reduced(context)
+                  ? Duration.zero
+                  : AppMotion.emphasized,
+              onDestinationSelected: (next) => setState(() {
+                if (next != _index && next != 0) {
+                  _reloadKey++;
+                  unawaited(_loadManager());
+                }
+                _index = next;
+              }),
+              destinations: [
+                for (final (i, page) in pages.indexed)
+                  NavigationDestination(
+                    key: page.$1,
+                    icon: icon(i, page.$2),
+                    selectedIcon: icon(i, page.$3),
+                    label: page.$4,
+                  ),
+              ],
+            ),
           ],
         ),
       ),

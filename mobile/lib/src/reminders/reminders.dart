@@ -8,6 +8,7 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../push/web_notifications.dart';
 
 /// A shift the employee should be reminded of.
 class WorkShift {
@@ -231,8 +232,10 @@ class Reminders extends ChangeNotifier {
 
   static const _channel = MethodChannel('app.battend.staff/reminders');
 
-  /// Only Android keeps alarms for the app; a browser cannot.
-  static const bool supported = !kIsWeb;
+  /// Android keeps the alarms itself; on iPhone they come as notifications,
+  /// once those are allowed.
+  static bool get supported =>
+      !kIsWeb || WebNotifications.instance.status == WebPushStatus.on;
 
   String? _owner;
   Future<void> _opening = Future.value();
@@ -368,20 +371,19 @@ class Reminders extends ChangeNotifier {
   }
 
   Future<void> _replace(List<Alert> alerts) async {
+    final json = jsonEncode([
+      for (final a in alerts)
+        {
+          'at': a.at.millisecondsSinceEpoch,
+          'title': a.title,
+          'body': a.body,
+          'tag': a.tag,
+          'work': a.work,
+        },
+    ]);
+    if (kIsWeb) return WebNotifications.instance.replace(alerts, json);
     try {
-      await _channel.invokeMethod<void>(
-        'replace',
-        jsonEncode([
-          for (final a in alerts)
-            {
-              'at': a.at.millisecondsSinceEpoch,
-              'title': a.title,
-              'body': a.body,
-              'tag': a.tag,
-              'work': a.work,
-            },
-        ]),
-      );
+      await _channel.invokeMethod<void>('replace', json);
     } on Object {
       // Not on Android: no reminders.
     }

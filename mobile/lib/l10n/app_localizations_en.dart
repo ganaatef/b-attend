@@ -3670,7 +3670,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notebookNoAlerts =>
-      'Alerts are not available on iPhone yet. You can keep your notes here.';
+      'To get alerts on iPhone, add TeamLano to the Home Screen and open it from its icon. iOS 16.4 or later is needed.';
+
+  @override
+  String get notebookPrivateWeb =>
+      'What you write stays on this phone only; your manager and company do not see it. Only the alert times are sent to TeamLano\'s server, so the alerts can reach you.';
+
+  @override
+  String get webPushAsk =>
+      'Turn on notifications to get requests, approvals and a reminder before work.';
+
+  @override
+  String get webPushTurnOn => 'Turn on notifications';
+
+  @override
+  String get webPushLater => 'Later';
+
+  @override
+  String get webPushOn => 'Notifications are on.';
+
+  @override
+  String get webPushDenied =>
+      'Notifications are off for this app. To turn them on: phone Settings, Notifications, TeamLano.';
+
+  @override
+  String get webPushFailed =>
+      'Notifications could not be turned on. Check your internet connection and try again.';
 
   @override
   String get notebookTitle => 'Notebook and reminders';

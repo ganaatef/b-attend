@@ -182,5 +182,11 @@ request (see `docs/MOBILE_ATTENDANCE_VERIFICATION_CONTRACT.md`, section 3.1).
 
 There is no App Store build. `tool/build_web.sh` builds the same app into the
 site's `public/app`; employees open `/app` in Safari and add it to the Home
-Screen. Run it and commit `public/app` with every app release. It has no push
-notifications or reminders yet, and it follows the website's one-phone rules.
+Screen. Run it and commit `public/app` with every app release. It follows the
+website's one-phone rules.
+
+- `web/sw.js` keeps the whole build on the phone, so it opens without internet.
+- Notifications use Web Push (`src/lib/notifications/web-push.ts`), which needs
+  no Firebase or Apple account; the key comes from `SESSION_SECRET`. iOS 16.4+.
+- Reminders: the phone sends only the times; Vercel Queues wakes the server at
+  each one (`phone-reminders.ts`) and the phone shows its own text.

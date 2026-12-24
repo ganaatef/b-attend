@@ -3672,7 +3672,32 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get notebookNoAlerts =>
-      'التنبيهات غير متاحة على آيفون حاليًا. يمكنك كتابة ملاحظاتك هنا.';
+      'لتصلك التنبيهات على آيفون، أضف TeamLano إلى الشاشة الرئيسية وافتحه من أيقونته. يلزم نظام iOS 16.4 أو أحدث.';
+
+  @override
+  String get notebookPrivateWeb =>
+      'نص المفكرة محفوظ على هذا الهاتف فقط، ولا يظهر لمديرك أو لشركتك. مواعيد التنبيه وحدها تُرسل إلى خادم TeamLano ليصلك التنبيه.';
+
+  @override
+  String get webPushAsk =>
+      'فعّل الإشعارات لتصلك الطلبات والموافقات والتنبيه قبل موعد عملك.';
+
+  @override
+  String get webPushTurnOn => 'تفعيل الإشعارات';
+
+  @override
+  String get webPushLater => 'لاحقًا';
+
+  @override
+  String get webPushOn => 'تم تفعيل الإشعارات.';
+
+  @override
+  String get webPushDenied =>
+      'الإشعارات متوقفة لهذا التطبيق. لتفعيلها: إعدادات الهاتف، ثم الإشعارات، ثم TeamLano.';
+
+  @override
+  String get webPushFailed =>
+      'تعذّر تفعيل الإشعارات. تأكد من الاتصال بالإنترنت ثم حاول مرة أخرى.';
 
   @override
   String get notebookTitle => 'المفكرة والتنبيهات';

@@ -1346,8 +1346,12 @@ model PushDevice {
   tenant     Tenant   @relation(fields: [companyId], references: [id], onDelete: Cascade)
   userId     String
   token      String   @unique
+  /// android (Firebase token), or web (a Web Push subscription: the iPhone Home Screen version).
   platform   String   @default("android")
   locale     String   @default("ar")
+  /// web only: when to remind this phone, and which of them is queued.
+  reminders      DateTime[]
+  nextReminderAt DateTime?
   createdAt  DateTime @default(now())
   lastSeenAt DateTime @default(now())
 
