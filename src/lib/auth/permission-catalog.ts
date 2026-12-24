@@ -153,7 +153,7 @@ export const PERMISSION_GROUPS: ReadonlyArray<{
   {
     key: "platform",
     label: "Reporting & platform tools",
-    permissions: ["reports.view", "reports.export", "kiosk.manage", "integrations.manage", "ai.use", "support.use"],
+    permissions: ["reports.view", "reports.export", "kiosk.manage", "integrations.manage", "support.use"],
   },
 ] as const;
 

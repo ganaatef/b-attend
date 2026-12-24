@@ -222,14 +222,15 @@
     "dataImport": "Import data",
     "absences": "Absences",
     "officialHolidays": "Official holidays",
-    "orgStructure": "Company structure"
+    "orgStructure": "Company structure",
+    "weekly": "Week summary"
   },
   "navGroups": {
     "company": "Company",
     "attendance": "Attendance & shifts",
     "hr": "HR",
     "payroll": "Payroll",
-    "insights": "Reports & AI",
+    "insights": "Reports",
     "account": "Account"
   },
   "header": {
@@ -3679,6 +3680,10 @@
           "audit": {
             "title": "Change history",
             "body": "Who changed what, and when."
+          },
+          "weekly": {
+            "title": "Week summary",
+            "body": "Branches compared and repeated lateness or absence, ready to send on WhatsApp."
           }
         }
       }
@@ -5196,5 +5201,35 @@
     "visitorTitle": "If you sent us your details from this site",
     "visitorBody": "Write to us with the email or phone number you used, and say what you need: a copy, a correction or deletion.",
     "visitorAction": "Contact us"
+  },
+  "weekly": {
+    "title": "Week summary",
+    "description": "Your team's last 7 finished days, compared with the 7 days before.",
+    "range": "{from} – {to}",
+    "previous": "Previous 7 days",
+    "next": "Next 7 days",
+    "rate": "Attendance rate",
+    "late": "Late arrivals",
+    "absent": "Days absent",
+    "overtime": "Overtime",
+    "lateTime": "Time lost to lateness",
+    "before": "Week before: {value}",
+    "hours": "{value} h",
+    "branch": "Branch",
+    "branchesTitle": "Branches compared",
+    "followTitle": "Worth following up",
+    "followRule": "Late 3 times or more, absent 2 days or more, or 2 or more missing clock-outs.",
+    "followNone": "Nobody needs following up this week.",
+    "absentDays": "{count, plural, one {absent # day} other {absent # days}}",
+    "lateTimes": "{count, plural, one {late once} other {late # times}} ({minutes} min)",
+    "missingOut": "{count, plural, one {# missing clock-out} other {# missing clock-outs}}",
+    "share": "Send on WhatsApp",
+    "shareTitle": "Week attendance summary",
+    "shareBranch": "{branch}: {rate}% attendance, {late} late, {absent} absent",
+    "empty": "No attendance days in this period."
+  },
+  "legalPages": {
+    "updated": "Last updated: {date}.",
+    "draft": "This is an initial version, subject to legal review."
   }
 }

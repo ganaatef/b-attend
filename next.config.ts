@@ -48,6 +48,14 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [{ source: "/app", destination: "/app/index.html" }];
   },
+  // The coaching pages are switched off: their texts were ready-made templates.
+  async redirects() {
+    return [
+      { source: "/coach", destination: "/today", permanent: false },
+      ...["/team-coach", "/team-coach/:path*", "/coach-library", "/daily-briefing"].map((source) => ({ source, destination: "/weekly", permanent: false })),
+      ...["/admin/ai", "/admin/coach-library"].map((source) => ({ source, destination: "/admin", permanent: false })),
+    ];
+  },
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },
