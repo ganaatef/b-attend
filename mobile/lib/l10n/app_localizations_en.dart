@@ -12,6 +12,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'TeamLano';
 
   @override
+  String get legalPrivacy => 'Privacy policy';
+
+  @override
+  String get legalDataRequests => 'Personal data requests';
+
+  @override
+  String get legalLinkFailed => 'Could not open the page. Please try again.';
+
+  @override
   String get switchLanguage => 'العربية';
 
   @override

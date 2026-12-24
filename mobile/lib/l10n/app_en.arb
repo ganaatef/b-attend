@@ -1,6 +1,9 @@
 {
   "@@locale": "en",
   "appTitle": "TeamLano",
+  "legalPrivacy": "Privacy policy",
+  "legalDataRequests": "Personal data requests",
+  "legalLinkFailed": "Could not open the page. Please try again.",
   "switchLanguage": "العربية",
   "@switchLanguage": {
     "description": "Label of the button that switches to the other language; always the other language's own name."

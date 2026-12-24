@@ -23,6 +23,7 @@ import 'salary_screen.dart';
 import '../reminders/reminders.dart';
 import '../api/staff_extras.dart';
 import 'login_screen.dart';
+import 'legal_links.dart';
 import 'messages.dart';
 import 'profile_screen.dart';
 import 'records_screens.dart';
@@ -74,7 +75,10 @@ class _LocalizedApp extends StatelessWidget {
         supportedLocales: LocaleController.supported,
         // Includes the Cupertino delegate: without it Arabic has no
         // CupertinoLocalizations and Flutter reports the locale as unsupported.
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         theme: _light,
         darkTheme: _dark,
         home: switch (scope.auth.status) {
@@ -546,6 +550,8 @@ class MoreScreen extends StatelessWidget {
           ),
           (const Key('more.signOut'), Icons.logout, l.signOut, onSignOut),
         ]),
+        const SizedBox(height: Gap.l),
+        const LegalLinks(),
       ],
     );
   }

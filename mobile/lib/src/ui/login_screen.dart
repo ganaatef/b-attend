@@ -8,6 +8,7 @@ import '../api/api_client.dart';
 import '../auth/auth_controller.dart';
 import 'app_scope.dart';
 import 'messages.dart';
+import 'legal_links.dart';
 import 'phone_login_form.dart';
 import 'fx.dart';
 import 'theme.dart';
@@ -262,6 +263,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Text(l.loginUsePhone),
                       ),
                   ],
+                  const SizedBox(height: Gap.l),
+                  const LegalLinks(),
                 ],
               ),
             ),

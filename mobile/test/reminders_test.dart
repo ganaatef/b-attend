@@ -2,8 +2,10 @@ import 'package:battend_staff/l10n/app_localizations.dart';
 import 'package:battend_staff/src/reminders/reminders.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 void main() {
+  setUpAll(() => initializeDateFormatting('en'));
   final l = lookupAppLocalizations(const Locale('en'));
   final now = DateTime(2026, 12, 24, 12); // Thursday
   final tomorrow = WorkShift(
