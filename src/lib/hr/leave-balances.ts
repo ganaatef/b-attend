@@ -21,6 +21,11 @@ import {
 
 type DbClient = PrismaClient | Prisma.TransactionClient;
 
+/** Transaction-scoped employee lock shared by all leave mutations. Acquire before reading requests or balances. */
+export async function lockEmployeeLeave(tx: Prisma.TransactionClient, companyId: string, employeeId: string): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`leave:${companyId}:${employeeId}`}))`;
+}
+
 /** Creates the default leave types for a company that has none. Returns how many were created. */
 export async function ensureDefaultLeaveTypes(companyId: string, client: DbClient = db): Promise<number> {
   const existing = await client.leaveType.count({ where: { companyId } });

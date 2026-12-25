@@ -29,8 +29,8 @@ import { evaluatePermission, type AuthorizationScope } from "@/lib/auth/authoriz
 import { logTenantEvent } from "@/lib/auth/audit";
 import { HR_PERMISSION_IAM_MAP, getManagedBranchIds, type HrPermission } from "@/lib/hr/permissions";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
-import { applyLeaveBalanceChange, checkLeaveBalance, ensureLeaveBalances } from "@/lib/hr/leave-balances";
-import { leaveDayKeys, leaveYear } from "@/lib/hr/leave-rules";
+import { applyLeaveBalanceChange, ensureLeaveBalances, lockEmployeeLeave } from "@/lib/hr/leave-balances";
+import { leaveYear } from "@/lib/hr/leave-rules";
 import { ATTACHMENT_PURPOSE, isUploadedFile, prepareUpload, storeAttachment, UPLOAD_ERROR_MESSAGES } from "@/lib/files/attachments";
 import { createLeaveRequest, LEAVE_REQUEST_ERROR_MESSAGES } from "@/lib/hr/leave-requests";
 import { releaseAdvancesFromPayrollRun } from "@/lib/hr/salary-advances";
@@ -807,11 +807,15 @@ export async function cancelLeaveRequestAction(leaveRequestId: string) {
     }
 
     const balanceTarget = { companyId: s.tenantId, employeeId: lr.employeeId, leaveTypeId: lr.leaveTypeId, year: leaveYear(lr.startDate) };
-    await ensureLeaveBalances(s.tenantId, lr.employeeId, balanceTarget.year);
-    await db.$transaction(async (tx) => {
-      const cancelled = await tx.leaveRequest.updateMany({ where: { id: leaveRequestId, status: "PENDING" }, data: { status: "CANCELLED" } });
-      if (cancelled.count === 1) await applyLeaveBalanceChange(balanceTarget, "cancel", lr.daysCount, tx);
-    });
+    const cancelled = await db.$transaction(async (tx) => {
+      await lockEmployeeLeave(tx, s.tenantId, lr.employeeId);
+      await ensureLeaveBalances(s.tenantId, lr.employeeId, balanceTarget.year, tx);
+      const result = await tx.leaveRequest.updateMany({ where: { id: leaveRequestId, companyId: s.tenantId, status: "PENDING" }, data: { status: "CANCELLED" } });
+      if (result.count !== 1) return false;
+      await applyLeaveBalanceChange(balanceTarget, "cancel", lr.daysCount, tx);
+      return true;
+    }, { isolationLevel: "ReadCommitted", timeout: 30_000 });
+    if (!cancelled) return { ok: false, error: "Request is not pending" };
 
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "LEAVE_REQUEST_CANCELLED", entityType: "LeaveRequest", entityId: leaveRequestId });
     revalidatePath("/hr/leaves");
@@ -891,11 +895,15 @@ export async function cancelEmployeeLeaveRequestAction(leaveRequestId: string) {
     if (lr.status !== "PENDING") return { ok: false, error: "Only pending requests can be cancelled" };
 
     const balanceTarget = { companyId: s.tenantId, employeeId: user.employee.id, leaveTypeId: lr.leaveTypeId, year: leaveYear(lr.startDate) };
-    await ensureLeaveBalances(s.tenantId, user.employee.id, balanceTarget.year);
-    await db.$transaction(async (tx) => {
-      const cancelled = await tx.leaveRequest.updateMany({ where: { id: leaveRequestId, status: "PENDING" }, data: { status: "CANCELLED" } });
-      if (cancelled.count === 1) await applyLeaveBalanceChange(balanceTarget, "cancel", lr.daysCount, tx);
-    });
+    const cancelled = await db.$transaction(async (tx) => {
+      await lockEmployeeLeave(tx, s.tenantId, balanceTarget.employeeId);
+      await ensureLeaveBalances(s.tenantId, balanceTarget.employeeId, balanceTarget.year, tx);
+      const result = await tx.leaveRequest.updateMany({ where: { id: leaveRequestId, companyId: s.tenantId, status: "PENDING" }, data: { status: "CANCELLED" } });
+      if (result.count !== 1) return false;
+      await applyLeaveBalanceChange(balanceTarget, "cancel", lr.daysCount, tx);
+      return true;
+    }, { isolationLevel: "ReadCommitted", timeout: 30_000 });
+    if (!cancelled) return { ok: false, error: "Request is not pending" };
 
     await logTenantEvent({ companyId: s.tenantId, actorId: s.sub, actorEmail: s.email, action: "LEAVE_REQUEST_CANCELLED", entityType: "LeaveRequest", entityId: leaveRequestId, reason: "Cancelled by employee (self-service)" });
     revalidatePath("/my-leave");

@@ -7,7 +7,7 @@
 
 import { db } from "@/lib/db";
 import { dayKeyFromYmd, isYmd } from "@/lib/time/tenant-time";
-import { applyLeaveBalanceChange, checkLeaveBalance, ensureDefaultLeaveTypes } from "./leave-balances";
+import { applyLeaveBalanceChange, checkLeaveBalance, ensureDefaultLeaveTypes, lockEmployeeLeave } from "./leave-balances";
 import { leaveDaysCount, leaveYear } from "./leave-rules";
 import { countNonHolidayDays, loadHolidayYmds } from "@/lib/attendance/holidays";
 import { notifyRequestCreated } from "@/lib/notifications/request-events";
@@ -40,9 +40,10 @@ export type CreateLeaveRequestError =
   | "OVERLAPPING_LEAVE_REQUEST"
   | "INSUFFICIENT_LEAVE_BALANCE"
   | "ONLY_PUBLIC_HOLIDAYS"
-  | "DOCUMENT_REQUIRED";
+  | "DOCUMENT_REQUIRED"
+  | "ABSENCE_NOT_ELIGIBLE";
 
-export async function createLeaveRequest(input: CreateLeaveRequestInput) {
+export async function createLeaveRequest(input: CreateLeaveRequestInput, options: { settleAbsentDay?: boolean } = {}) {
   if (!isYmd(input.startYmd) || !isYmd(input.endYmd)) return { ok: false as const, code: "INVALID_DATE_RANGE" as CreateLeaveRequestError };
   const calendarDays = leaveDaysCount(input.startYmd, input.endYmd);
   if (calendarDays < 1 || calendarDays > MAX_LEAVE_REQUEST_DAYS) return { ok: false as const, code: "INVALID_DATE_RANGE" as CreateLeaveRequestError };
@@ -54,32 +55,56 @@ export async function createLeaveRequest(input: CreateLeaveRequestInput) {
   const endDate = dayKeyFromYmd(input.endYmd);
 
   await ensureDefaultLeaveTypes(input.companyId);
-  const leaveType = await db.leaveType.findFirst({
-    where: { id: input.leaveTypeId, companyId: input.companyId, active: true },
-  });
-  if (!leaveType) return { ok: false as const, code: "LEAVE_TYPE_NOT_FOUND" as CreateLeaveRequestError };
-  if (leaveType.requiresDocument && !input.document && !input.allowMissingDocument) {
-    return { ok: false as const, code: "DOCUMENT_REQUIRED" as CreateLeaveRequestError };
-  }
+  const outcome = await db.$transaction(async (tx) => {
+    // Serialize all requests and decisions for this employee (across types/years),
+    // so even uncapped overlapping requests cannot both be inserted.
+    await lockEmployeeLeave(tx, input.companyId, input.employeeId);
+    const leaveType = await tx.leaveType.findFirst({
+      where: { id: input.leaveTypeId, companyId: input.companyId, active: true },
+    });
+    if (!leaveType) return { ok: false as const, code: "LEAVE_TYPE_NOT_FOUND" as CreateLeaveRequestError };
+    if (leaveType.requiresDocument && !input.document && (options.settleAbsentDay || !input.allowMissingDocument)) {
+      return { ok: false as const, code: "DOCUMENT_REQUIRED" as CreateLeaveRequestError };
+    }
 
-  const overlap = await db.leaveRequest.findFirst({
-    where: {
-      companyId: input.companyId,
-      employeeId: input.employeeId,
-      status: { in: ["PENDING", "APPROVED"] },
-      startDate: { lte: endDate },
-      endDate: { gte: startDate },
-    },
-    select: { id: true },
-  });
-  if (overlap) return { ok: false as const, code: "OVERLAPPING_LEAVE_REQUEST" as CreateLeaveRequestError };
+    const overlap = await tx.leaveRequest.findFirst({
+      where: {
+        companyId: input.companyId,
+        employeeId: input.employeeId,
+        status: { in: ["PENDING", "APPROVED"] },
+        startDate: { lte: endDate },
+        endDate: { gte: startDate },
+      },
+      select: { id: true },
+    });
+    if (overlap) return { ok: false as const, code: "OVERLAPPING_LEAVE_REQUEST" as CreateLeaveRequestError };
 
-  const target = { companyId: input.companyId, employeeId: input.employeeId, leaveTypeId: leaveType.id, year: leaveYear(startDate) };
-  const transition = leaveType.requiresApproval ? "request" : "requestApproved";
-  const fits = await checkLeaveBalance(target, transition, daysCount);
-  if (!fits.ok) return { ok: false as const, code: "INSUFFICIENT_LEAVE_BALANCE" as CreateLeaveRequestError, available: fits.available };
+    const target = { companyId: input.companyId, employeeId: input.employeeId, leaveTypeId: leaveType.id, year: leaveYear(startDate) };
+    const pending = leaveType.requiresApproval && !options.settleAbsentDay;
+    const transition = pending ? "request" : "requestApproved";
+    const fits = await checkLeaveBalance(target, transition, daysCount, tx);
+    if (!fits.ok) return { ok: false as const, code: "INSUFFICIENT_LEAVE_BALANCE" as CreateLeaveRequestError, available: fits.available };
 
-  const request = await db.$transaction(async (tx) => {
+    // Only the scoped month-closing path uses this option. Keep it atomic:
+    // an ineligible/changed absent day never leaves a pending request behind.
+    if (options.settleAbsentDay) {
+      if (daysCount !== 1 || calendarDays !== 1 || !leaveType.paid ||
+          leaveType.annualAllowanceDays <= 0 || leaveType.requiresDocument || !input.requestedById) {
+        return { ok: false as const, code: "ABSENCE_NOT_ELIGIBLE" as CreateLeaveRequestError };
+      }
+      // Share the rest-day lock so a concurrent rest conversion cannot race.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`rest:${input.employeeId}`}))`;
+      const claimed = await tx.attendanceDay.updateMany({
+        where: { companyId: input.companyId, employeeId: input.employeeId, date: startDate, status: "ABSENT", actualClockIn: null, actualClockOut: null },
+        data: { status: "LEAVE", notes: "Leave approved", absenceKind: null, exceptionFlags: null },
+      });
+      if (claimed.count !== 1) return { ok: false as const, code: "ABSENCE_NOT_ELIGIBLE" as CreateLeaveRequestError };
+      await tx.schedule.updateMany({
+        where: { companyId: input.companyId, employeeId: input.employeeId, date: startDate },
+        data: { status: "LEAVE", notes: "Leave approved" },
+      });
+    }
+
     const attachment = input.document
       ? await tx.fileAttachment.create({
           data: {
@@ -104,16 +129,18 @@ export async function createLeaveRequest(input: CreateLeaveRequestInput) {
         endDate,
         daysCount,
         reason: input.reason?.trim() || null,
-        status: leaveType.requiresApproval ? "PENDING" : "APPROVED",
+        status: pending ? "PENDING" : "APPROVED",
         requestedById: input.requestedById,
         attachmentId: attachment?.id ?? null,
-        ...(leaveType.requiresApproval ? {} : { approvedById: input.requestedById, approvedAt: new Date() }),
+        ...(pending ? {} : { approvedById: input.requestedById, approvedAt: new Date() }),
       },
       include: { leaveType: { select: { id: true, name: true, code: true } } },
     });
     await applyLeaveBalanceChange(target, transition, daysCount, tx);
-    return created;
-  });
+    return { ok: true as const, request: created, leaveType };
+  }, { isolationLevel: "ReadCommitted", timeout: 30_000 });
+  if (!outcome.ok) return outcome;
+  const { request, leaveType } = outcome;
 
   // Only a self-service request waits for someone (HR's own entry does not).
   if (request.status === "PENDING") {
@@ -130,4 +157,5 @@ export const LEAVE_REQUEST_ERROR_MESSAGES: Record<CreateLeaveRequestError, strin
   INSUFFICIENT_LEAVE_BALANCE: "Not enough leave balance",
   ONLY_PUBLIC_HOLIDAYS: "Every day of this leave is a public holiday",
   DOCUMENT_REQUIRED: "This leave type needs a supporting document (for sick leave, the medical certificate)",
+  ABSENCE_NOT_ELIGIBLE: "This absence cannot be converted to a paid capped leave without a document",
 };
