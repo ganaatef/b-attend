@@ -6,7 +6,6 @@
  * Employee submits request → authorized manager/HR approves/rejects → side effects on AttendanceDay.
  */
 
-import { WORKED_DURING_LEAVE, legacyLeaveRange, workedLeaveDays } from "@/lib/hr/worked-leave-days";
 import { managerDecide } from "@/lib/mobile/manager";
 import { decideInboxBatch, type InboxDecision, type InboxFailure } from "@/lib/approvals/inbox-batch";
 export type { InboxDecision } from "@/lib/approvals/inbox-batch";
@@ -16,16 +15,17 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { evaluatePermission } from "@/lib/auth/authorization";
 import { logTenantEvent } from "@/lib/auth/audit";
+import { hasClosedPayrollRange } from "@/lib/hr/payroll-period";
 import { recalculateAttendanceDay } from "@/lib/attendance/engine";
 import { getManagedBranchIds } from "@/lib/hr/permissions";
 import { CLOCK_FIX_TYPES, decideClockFixRequest } from "@/lib/attendance/clock-fix-decisions";
-import { addDaysYmd, dayKeyFromYmd, isYmd, normalizeDayKey, tenantDayKey, ymdFromDayKey } from "@/lib/time/tenant-time";
+import { dayKeyFromYmd, isYmd, normalizeDayKey } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
-import { loadHolidayYmds } from "@/lib/attendance/holidays";
 import { decideOvertimeRequest } from "@/lib/attendance/overtime-decisions";
 import { submitOvertimeRequest } from "@/lib/attendance/overtime-submit";
 import {
   employeeLoginUserIds,
+  syncAutoOvertimeRequest,
   notifyApproversOfOvertime,
   overtimeDedupeKey,
   overtimeRequestPolicy,
@@ -90,6 +90,10 @@ export async function submitRequestAction(prev: any, formData: FormData) {
     });
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message };
     const d = parsed.data;
+    // The typed leave workflow is the only one which validates evidence,
+    // overlap and the employee balance. Never create an untyped leave.
+    if (d.type === "LEAVE_REQUEST") return { ok: false, error: "Use My Leave to choose the leave type and dates" };
+    if (d.type === "ATTENDANCE_ADJUSTMENT" || d.type === "OUTSIDE_GEOFENCE") return { ok: false, error: "Use a manual clock-in or clock-out request for a missing punch" };
     // Request dates are tenant calendar dates, stored as their UTC-midnight key.
     if (!isYmd(d.date) || (d.dateTo && !isYmd(d.dateTo))) return { ok: false, error: "Invalid date" };
     const hmRe = /^([01]?\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
@@ -295,84 +299,53 @@ export async function decideRequestAction(prev: any, formData: FormData) {
       }
     }
 
-    if (decision === "APPROVED" && req.type === "LEAVE_REQUEST" && formData.get("workedConfirmed") !== "true" && (await workedLeaveDays(s.tenantId, [legacyLeaveRange(req)])).size > 0) return { ok: false, error: WORKED_DURING_LEAVE };
-
-    // Only a still-pending request moves, so of two managers deciding at once one wins.
-    const decided = await db.approvalRequest.updateMany({
-      where: { id: requestId, companyId: s.tenantId, status: "PENDING" },
-      data: {
-        status: decision,
-        approvedById: decision === "APPROVED" ? s.sub : null,
-        approvedAt: decision === "APPROVED" ? new Date() : null,
-        rejectedById: decision === "REJECTED" ? s.sub : null,
-        rejectedAt: decision === "REJECTED" ? new Date() : null,
-        managerNotes: managerNotes ?? null,
-      },
-    });
-    if (decided.count !== 1) return { ok: false, error: "Request is no longer pending" };
-
-    // The request's attendance day: its stored key (UTC midnight of the tenant
-    // date; legacy local-midnight keys are normalised), else the tenant's today.
+    // Old untyped leave and unlinked punch requests must not mark attendance
+    // approved without an actionable record. Reject and refile via the real flow.
+    if (decision === "APPROVED" && req.type === "LEAVE_REQUEST") return { ok: false, errorCode: "LEGACY_LEAVE_UNTYPED", error: "LEGACY_LEAVE_UNTYPED" };
+    if (decision === "APPROVED" && ["ATTENDANCE_ADJUSTMENT", "OUTSIDE_GEOFENCE"].includes(req.type) && !req.relatedPunchId) return { ok: false, errorCode: "PUNCH_REVIEW_MISSING", error: "PUNCH_REVIEW_MISSING" };
     const timeZone = await getCompanyTimeZone(s.tenantId);
-    const dayStart = req.date ? normalizeDayKey(req.date) : tenantDayKey(new Date(), timeZone);
-    const dayYmd = ymdFromDayKey(dayStart);
-
-    // Trust/geofence reviews point to the original Punch. Resolve that Punch on
-    // both approval and rejection so it can never remain stuck in
-    // NEEDS_APPROVAL after a manager has already made a decision.
-    let relatedPunchResolved = false;
-    if (req.relatedPunchId) {
-      const relatedPunch = await db.punch.findFirst({
-        where: {
-          id: req.relatedPunchId,
-          companyId: s.tenantId,
-          employeeId: req.employeeId,
+    const result = await db.$transaction(async tx => {
+      // Validate the exact linked record before claiming the request. Neither
+      // the request nor the punch may already have been decided elsewhere.
+      const punch = req.relatedPunchId ? await tx.punch.findFirst({
+        where: { id: req.relatedPunchId, companyId: s.tenantId, employeeId: req.employeeId },
+        select: { id: true, status: true },
+      }) : null;
+      if (req.relatedPunchId && (!punch || !req.date)) {
+        return { ok: false as const, error: "PUNCH_REVIEW_MISSING" as const };
+      }
+      if (punch && req.date && await hasClosedPayrollRange(s.tenantId, normalizeDayKey(req.date), normalizeDayKey(req.date), tx)) return { ok: false as const, error: "PERIOD_CLOSED" as const };
+      if (punch && punch.status !== "NEEDS_APPROVAL") return { ok: false as const, error: "PUNCH_REVIEW_CHANGED" as const };
+      const decided = await tx.approvalRequest.updateMany({
+        where: { id: requestId, companyId: s.tenantId, status: "PENDING" },
+        data: {
+          status: decision,
+          approvedById: decision === "APPROVED" ? s.sub : null,
+          approvedAt: decision === "APPROVED" ? new Date() : null,
+          rejectedById: decision === "REJECTED" ? s.sub : null,
+          rejectedAt: decision === "REJECTED" ? new Date() : null,
+          managerNotes: managerNotes ?? null,
         },
-        select: { id: true },
       });
-      if (relatedPunch) {
-        await db.$transaction([
-          db.punch.update({
-            where: { id: relatedPunch.id },
-            data: { status: decision === "APPROVED" ? "ACCEPTED" : "REJECTED" },
-          }),
-          db.attendanceTrustAssessment.updateMany({
-            where: { companyId: s.tenantId, punchId: relatedPunch.id },
-            data: {
-              reviewStatus: decision === "APPROVED" ? "APPROVED" : "REJECTED",
-              reviewedById: s.sub,
-              reviewedAt: new Date(),
-              reviewNotes: managerNotes ?? null,
-            },
-          }),
-        ]);
-        await recalculateAttendanceDay({ employeeId: req.employeeId, date: dayStart, timeZone });
-        relatedPunchResolved = true;
-      }
-    }
-
-    if (decision === "APPROVED") {
-      if (req.type === "OUTSIDE_GEOFENCE" && !relatedPunchResolved) {
-        // Legacy requests may not have a relatedPunchId. Keep their historical
-        // behavior without allowing a cross-tenant punch lookup.
-        await recalculateAttendanceDay({ employeeId: req.employeeId, date: dayStart, timeZone });
-      } else if (req.type === "LEAVE_REQUEST") {
-        const data = req.requestedData ? JSON.parse(req.requestedData) : {};
-        const lastYmd = typeof data.dateTo === "string" && isYmd(data.dateTo) ? data.dateTo : dayYmd;
-        const capYmd = addDaysYmd(dayYmd, 365);
-        const holidayYmds = await loadHolidayYmds(s.tenantId, dayYmd, lastYmd < capYmd ? lastYmd : capYmd);
-        for (let ymd = dayYmd; ymd <= lastYmd && ymd <= capYmd; ymd = addDaysYmd(ymd, 1)) {
-          if (holidayYmds.has(ymd)) continue;
-          const date = dayKeyFromYmd(ymd);
-          await db.schedule.updateMany({ where: { companyId: s.tenantId, employeeId: req.employeeId, date }, data: { status: "LEAVE" } });
-          await db.attendanceDay.upsert({
-            where: { companyId_employeeId_date: { companyId: s.tenantId, employeeId: req.employeeId, date } },
-            update: { status: "LEAVE" },
-            create: { companyId: s.tenantId, employeeId: req.employeeId, date, status: "LEAVE" },
-          });
-        }
-      }
-    }
+      if (decided.count !== 1) return { ok: false as const, error: "NOT_PENDING" as const };
+      if (!punch || !req.date) return { ok: true as const, attendance: null };
+      const resolved = await tx.punch.updateMany({
+        where: { id: punch.id, companyId: s.tenantId, employeeId: req.employeeId, status: "NEEDS_APPROVAL" },
+        data: { status: decision === "APPROVED" ? "ACCEPTED" : "REJECTED" },
+      });
+      if (resolved.count !== 1) throw new Error("PUNCH_REVIEW_CHANGED");
+      await tx.attendanceTrustAssessment.updateMany({
+        where: { companyId: s.tenantId, punchId: punch.id },
+        data: { reviewStatus: decision === "APPROVED" ? "APPROVED" : "REJECTED", reviewedById: s.sub, reviewedAt: new Date(), reviewNotes: managerNotes ?? null },
+      });
+      const attendance = await recalculateAttendanceDay({ employeeId: req.employeeId, date: normalizeDayKey(req.date), timeZone }, tx);
+      return { ok: true as const, attendance };
+    }, { isolationLevel: "Serializable" }).catch((error: unknown) => {
+      if ((error instanceof Error && error.message === "PUNCH_REVIEW_CHANGED") || (typeof error === "object" && error !== null && "code" in error && error.code === "P2034")) return { ok: false as const, error: "PUNCH_REVIEW_CHANGED" as const };
+      throw error;
+    });
+    if (!result.ok) return { ok: false, errorCode: result.error, error: result.error };
+    if (result.attendance) await syncAutoOvertimeRequest(result.attendance).catch(error => console.error("[attendance] overtime request sync failed", error));
 
     await logTenantEvent({
       companyId: s.tenantId,

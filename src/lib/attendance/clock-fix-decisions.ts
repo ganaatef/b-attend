@@ -14,6 +14,7 @@ import { employeeLoginUserIds, syncAutoOvertimeRequest } from "./overtime-reques
 import { getManagedBranchIds } from "@/lib/hr/permissions";
 import { normalizeDayKey, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
+import { hasClosedPayrollRange } from "@/lib/hr/payroll-period";
 import { notifyUsers } from "@/lib/notifications/push";
 
 export const CLOCK_FIX_TYPES = ["MANUAL_CLOCK_IN", "MANUAL_CLOCK_OUT", "MISSING_CLOCK_OUT"] as const;
@@ -54,7 +55,7 @@ export async function resolveClockFix(params: {
   return { type, at, hm, clockIn, dayStart, scheduleId: schedule?.id ?? null, actualClockOut: day?.actualClockOut ?? null };
 }
 
-export type ClockFixDecisionError = "NOT_FOUND" | "NOT_PENDING" | "OWN_REQUEST" | "OUT_OF_SCOPE" | "CLOCK_FIX_INVALID" | "CLOCK_FIX_FUTURE" | "CLOCK_FIX_ALREADY_RECORDED" | "CLOCK_FIX_TOO_LONG" | "CLOCK_FIX_NO_IN" | "CLOCK_FIX_CHANGED";
+export type ClockFixDecisionError = "NOT_FOUND" | "NOT_PENDING" | "OWN_REQUEST" | "OUT_OF_SCOPE" | "CLOCK_FIX_INVALID" | "CLOCK_FIX_FUTURE" | "CLOCK_FIX_ALREADY_RECORDED" | "CLOCK_FIX_TOO_LONG" | "CLOCK_FIX_NO_IN" | "CLOCK_FIX_CHANGED" | "PERIOD_CLOSED";
 
 /** A manager approves or rejects a clock-fix request (staff app). */
 export async function decideClockFixRequest(params: {
@@ -94,6 +95,7 @@ export async function decideClockFixRequest(params: {
     const resolved = params.approve ? await resolveClockFix({ companyId, request: req, timeZone }, tx) : null;
     if (resolved) {
       if (!resolved.at || !resolved.dayStart) return { ok: false as const, error: "CLOCK_FIX_INVALID" as const };
+      if (await hasClosedPayrollRange(companyId, resolved.dayStart, resolved.dayStart, tx)) return { ok: false as const, error: "PERIOD_CLOSED" as const };
       if (resolved.at > new Date()) return { ok: false as const, error: "CLOCK_FIX_FUTURE" as const };
       if (resolved.type === "CLOCK_IN" ? resolved.clockIn : resolved.actualClockOut) return { ok: false as const, error: "CLOCK_FIX_ALREADY_RECORDED" as const };
       if (resolved.type === "CLOCK_OUT") {

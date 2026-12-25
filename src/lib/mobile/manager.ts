@@ -291,7 +291,7 @@ export async function managerDecide(actor: ManagerActor, input: DecideInput): Pr
       if (leave.employeeId === actor.employeeId) return { ok: false, error: "OWN_REQUEST" };
       const result = input.approve ? await approveLeaveRequest(legacy, input.id, { workedConfirmed: input.workedConfirmed }) : await rejectLeaveRequest(legacy, input.id, notes ?? undefined);
       if (result.ok) return { ok: true };
-      const map: Record<string, string> = { "Permission denied": "OUT_OF_SCOPE", "Request is not pending": "NOT_PENDING", [WORKED_DURING_LEAVE]: "WORKED_DURING_LEAVE" };
+      const map: Record<string, string> = { "Permission denied": "OUT_OF_SCOPE", "You cannot decide your own leave request": "OWN_REQUEST", "Payroll for these dates is approved or locked. Ask payroll to review it before changing attendance": "PERIOD_CLOSED", "Request is not pending": "NOT_PENDING", [WORKED_DURING_LEAVE]: "WORKED_DURING_LEAVE" };
       return { ok: false, error: map[result.error] ?? (result.error.includes("balance") ? "INSUFFICIENT_LEAVE_BALANCE" : "OUT_OF_SCOPE") };
     }
     case "ADVANCE": {

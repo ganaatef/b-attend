@@ -8,8 +8,11 @@
 import { db } from "@/lib/db";
 import { dayKeyFromYmd, isYmd } from "@/lib/time/tenant-time";
 import { applyLeaveBalanceChange, checkLeaveBalance, ensureDefaultLeaveTypes, lockEmployeeLeave } from "./leave-balances";
-import { leaveDaysCount, leaveYear } from "./leave-rules";
+import { leaveDayKeys, leaveDaysCount, leaveYear } from "./leave-rules";
 import { countNonHolidayDays, loadHolidayYmds } from "@/lib/attendance/holidays";
+import { workedLeaveDays } from "./worked-leave-days";
+import { hasClosedPayrollRange } from "./payroll-period";
+import { materializeApprovedLeave } from "./leave-attendance";
 import { notifyRequestCreated } from "@/lib/notifications/request-events";
 import { ATTACHMENT_PURPOSE, type PreparedFile } from "@/lib/files/attachments";
 
@@ -41,7 +44,8 @@ export type CreateLeaveRequestError =
   | "INSUFFICIENT_LEAVE_BALANCE"
   | "ONLY_PUBLIC_HOLIDAYS"
   | "DOCUMENT_REQUIRED"
-  | "ABSENCE_NOT_ELIGIBLE";
+  | "ABSENCE_NOT_ELIGIBLE"
+  | "PERIOD_CLOSED";
 
 export async function createLeaveRequest(input: CreateLeaveRequestInput, options: { settleAbsentDay?: boolean } = {}) {
   if (!isYmd(input.startYmd) || !isYmd(input.endYmd)) return { ok: false as const, code: "INVALID_DATE_RANGE" as CreateLeaveRequestError };
@@ -59,6 +63,7 @@ export async function createLeaveRequest(input: CreateLeaveRequestInput, options
     // Serialize all requests and decisions for this employee (across types/years),
     // so even uncapped overlapping requests cannot both be inserted.
     await lockEmployeeLeave(tx, input.companyId, input.employeeId);
+    if (await hasClosedPayrollRange(input.companyId, startDate, endDate, tx)) return { ok: false as const, code: "PERIOD_CLOSED" as CreateLeaveRequestError };
     const leaveType = await tx.leaveType.findFirst({
       where: { id: input.leaveTypeId, companyId: input.companyId, active: true },
     });
@@ -80,7 +85,10 @@ export async function createLeaveRequest(input: CreateLeaveRequestInput, options
     if (overlap) return { ok: false as const, code: "OVERLAPPING_LEAVE_REQUEST" as CreateLeaveRequestError };
 
     const target = { companyId: input.companyId, employeeId: input.employeeId, leaveTypeId: leaveType.id, year: leaveYear(startDate) };
-    const pending = leaveType.requiresApproval && !options.settleAbsentDay;
+    // Automatic approval must not overwrite a day already worked. Route it
+    // to a manager for explicit confirmation instead.
+    const worked = !options.settleAbsentDay && !leaveType.requiresApproval && (await workedLeaveDays(input.companyId, [{ id: "new", employeeId: input.employeeId, startDate, endDate }], tx)).size > 0;
+    const pending = (leaveType.requiresApproval || worked) && !options.settleAbsentDay;
     const transition = pending ? "request" : "requestApproved";
     const fits = await checkLeaveBalance(target, transition, daysCount, tx);
     if (!fits.ok) return { ok: false as const, code: "INSUFFICIENT_LEAVE_BALANCE" as CreateLeaveRequestError, available: fits.available };
@@ -137,6 +145,7 @@ export async function createLeaveRequest(input: CreateLeaveRequestInput, options
       include: { leaveType: { select: { id: true, name: true, code: true } } },
     });
     await applyLeaveBalanceChange(target, transition, daysCount, tx);
+    if (!pending && !options.settleAbsentDay) await materializeApprovedLeave(tx, input.companyId, input.employeeId, leaveDayKeys(startDate, endDate).filter(day => !holidays.has(day.toISOString().slice(0, 10))));
     return { ok: true as const, request: created, leaveType };
   }, { isolationLevel: "ReadCommitted", timeout: 30_000 });
   if (!outcome.ok) return outcome;
@@ -157,5 +166,6 @@ export const LEAVE_REQUEST_ERROR_MESSAGES: Record<CreateLeaveRequestError, strin
   INSUFFICIENT_LEAVE_BALANCE: "Not enough leave balance",
   ONLY_PUBLIC_HOLIDAYS: "Every day of this leave is a public holiday",
   DOCUMENT_REQUIRED: "This leave type needs a supporting document (for sick leave, the medical certificate)",
+  PERIOD_CLOSED: "Payroll for these dates is approved or locked. Ask payroll to review it before changing attendance",
   ABSENCE_NOT_ELIGIBLE: "This absence cannot be converted to a paid capped leave without a document",
 };

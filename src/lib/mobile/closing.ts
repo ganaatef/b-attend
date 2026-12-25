@@ -243,7 +243,7 @@ export async function settleAbsences(actor: ManagerActor, scopes: ManagerScopes,
     }
     if (how.mode === "LEAVE") {
       const created = await createLeaveRequest({ companyId, employeeId, leaveTypeId: how.leaveTypeId, startYmd: ymd, endYmd: ymd, reason: "Absence settled at month closing", requestedById: actor.userId }, { settleAbsentDay: true });
-      if (!created.ok) return created.code === "INSUFFICIENT_LEAVE_BALANCE" ? "INSUFFICIENT_LEAVE_BALANCE" : "NOT_ABSENT";
+      if (!created.ok) return created.code === "INSUFFICIENT_LEAVE_BALANCE" ? "INSUFFICIENT_LEAVE_BALANCE" : created.code === "PERIOD_CLOSED" ? "PERIOD_CLOSED" : "NOT_ABSENT";
       await logTenantEvent({ companyId, actorId: actor.userId, actorEmail: actor.email, action: "LEAVE_REQUEST_APPROVED", entityType: "LeaveRequest", entityId: created.request.id, reason: "Absence settled at month closing" });
       await notifyRequestDecided({ companyId, employeeId, kind: "LEAVE", approved: true, facts: { date: ymd, endDate: ymd, days: 1 } });
       return null;

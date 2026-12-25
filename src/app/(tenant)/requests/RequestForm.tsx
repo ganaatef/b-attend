@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,8 +14,7 @@ import { ServerError } from "@/components/forms/ServerError";
 
 /** `today` is the tenant's calendar date ("YYYY-MM-DD"), used as the default request date. */
 export function RequestForm({ employeeId, branchId, today }: { employeeId: string; branchId?: string; today: string }) {
-  const [state, formAction] = useActionState(submitRequestAction, { ok: false });
-  const { pending } = useFormStatus();
+  const [state, formAction, pending] = useActionState(submitRequestAction, { ok: false });
   const [type, setType] = useState("MANUAL_CLOCK_IN");
   const t = useTranslations("requests");
 
@@ -32,10 +30,7 @@ export function RequestForm({ employeeId, branchId, today }: { employeeId: strin
             <SelectItem value="MANUAL_CLOCK_IN">{t("forgotClockIn")}</SelectItem>
             <SelectItem value="MANUAL_CLOCK_OUT">{t("forgotClockOut")}</SelectItem>
             <SelectItem value="MISSING_CLOCK_OUT">{t("missingClockOut")}</SelectItem>
-            <SelectItem value="OUTSIDE_GEOFENCE">{t("outsideGeofence")}</SelectItem>
             <SelectItem value="OVERTIME">{t("overtimeApproval")}</SelectItem>
-            <SelectItem value="ATTENDANCE_ADJUSTMENT">{t("attendanceCorrection")}</SelectItem>
-            <SelectItem value="LEAVE_REQUEST">{t("leaveRequest")}</SelectItem>
             <SelectItem value="PERMISSION_REQUEST">{t("permissionRequest")}</SelectItem>
           </SelectContent>
         </Select>
@@ -45,19 +40,13 @@ export function RequestForm({ employeeId, branchId, today }: { employeeId: strin
           <Label htmlFor="date">{t("dateLabel")}</Label>
           <Input id="date" name="date" type="date" required defaultValue={today} />
         </div>
-        {(type === "LEAVE_REQUEST") && (
-          <div>
-            <Label htmlFor="dateTo">{t("dateToLabel")}</Label>
-            <Input id="dateTo" name="dateTo" type="date" />
-          </div>
-        )}
-        {(type === "MANUAL_CLOCK_IN" || type === "ATTENDANCE_ADJUSTMENT") && (
+        {(type === "MANUAL_CLOCK_IN") && (
           <div>
             <Label htmlFor="requestedClockIn">{t("requestedClockIn")}</Label>
             <Input id="requestedClockIn" name="requestedClockIn" type="time" required={type === "MANUAL_CLOCK_IN"} />
           </div>
         )}
-        {(type === "MANUAL_CLOCK_OUT" || type === "MISSING_CLOCK_OUT" || type === "ATTENDANCE_ADJUSTMENT") && (
+        {(type === "MANUAL_CLOCK_OUT" || type === "MISSING_CLOCK_OUT") && (
           <div>
             <Label htmlFor="requestedClockOut">{t("requestedClockOut")}</Label>
             <Input id="requestedClockOut" name="requestedClockOut" type="time" required={type === "MANUAL_CLOCK_OUT" || type === "MISSING_CLOCK_OUT"} />

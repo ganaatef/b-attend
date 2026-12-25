@@ -1,7 +1,7 @@
 /** /hr/leaves — Leave Management dashboard with tabs: Requests, Balances, Types */
 import { getStatusLabel } from "@/lib/status-labels";
 import { formatDayKey, tenantToday } from "@/lib/time/tenant-time";
-import { ensureCompanyLeaveBalances, ensureDefaultLeaveTypes } from "@/lib/hr/leave-balances";
+import { ensureLeaveBalances, ensureDefaultLeaveTypes } from "@/lib/hr/leave-balances";
 import { leaveTypeDisplayName } from "@/lib/hr/leave-rules";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import Link from "next/link";
@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
-import { hasHrPermission, getManagedBranchIds } from "@/lib/hr/permissions";
+import { hasHrPermission } from "@/lib/hr/permissions";
 import { rejectLeaveRequestAction, cancelLeaveRequestAction, createLeaveTypeAction, deleteLeaveTypeAction, updateLeaveTypeAction } from "../actions";
 import { CalendarDays, Download, Lock, Plus, CheckCircle2, XCircle, Clock, Trash2, Eye } from "lucide-react";
 import { getTranslations, getLocale } from "next-intl/server";
@@ -27,7 +27,7 @@ import { CalendarDays as PageIcon } from "lucide-react";
 import { StatCard, StatGrid } from "@/components/app/StatCard";
 import { CheckCircle2 as CheckCircle2Icon, Hourglass as HourglassIcon, Plane as PlaneIcon } from "lucide-react";
 import { NoAccess } from "@/components/ui-empty/NoAccess";
-import { teamEmployeeScopeWhere } from "@/lib/auth/employee-directory-scope";
+import { hasTeamAccess, scopeReaches, teamEmployeeScopeWhere } from "@/lib/auth/employee-directory-scope";
 import { getPermissionAccessScopes } from "@/lib/auth/authorization";
 
 export const dynamic = "force-dynamic";
@@ -37,13 +37,12 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const tid = session.tenantId;
-  // Employees see this page only as someone's manager: read-only, their team.
-  let directorateFilter: { employee: ReturnType<typeof teamEmployeeScopeWhere> } | null = null;
-  if (session.role === "EMPLOYEE") {
-    const scope = await getPermissionAccessScopes({ companyId: tid, userId: session.sub, legacyRole: session.role, permission: "leave.team.view" });
-    if (!scope.divisionIds?.length && !scope.employeeIds?.length) return <NoAccess />;
-    directorateFilter = { employee: teamEmployeeScopeWhere(scope) };
-  }
+  const viewScope = await getPermissionAccessScopes({ companyId: tid, userId: session.sub, legacyRole: session.role, permission: "leave.team.view" });
+  if (!hasTeamAccess(viewScope)) return <NoAccess />;
+  const employeeWhere = { companyId: tid, deletedAt: null, ...teamEmployeeScopeWhere(viewScope) };
+  const branchFilter = { employee: employeeWhere };
+  const approveScope = await getPermissionAccessScopes({ companyId: tid, userId: session.sub, legacyRole: session.role, permission: "leave.approve" });
+  const exportScope = await getPermissionAccessScopes({ companyId: tid, userId: session.sub, legacyRole: session.role, permission: "hr.export" });
   const { tab } = await searchParams;
   const t = await getTranslations("hrLeaves");
   const td = await getTranslations("documents");
@@ -63,19 +62,11 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
     );
   }
 
-  // A directorate manager decides for their people, never for themselves.
-  const canApprove = directorateFilter ? true : await hasHrPermission("APPROVE_LEAVE");
+  // The per-row permission is checked separately from read access.
   const self = await db.employee.findFirst({ where: { companyId: tid, userId: session.sub }, select: { id: true } });
   const canManageTypes = await hasHrPermission("MANAGE_LEAVE_TYPES");
-  const canExport = await hasHrPermission("EXPORT_HR_EXCEL");
-  const isBranchManager = session.role === "BRANCH_MANAGER";
-  const managedBranchIds = isBranchManager ? await getManagedBranchIds(session.sub, tid) : [];
-
-  const isOwnerOrHr = session.role === "COMPANY_OWNER" || session.role === "HR_ADMIN";
-
-  const branchFilter = directorateFilter ?? (isBranchManager && managedBranchIds.length > 0
-    ? { employee: { branchId: { in: managedBranchIds } } }
-    : {});
+  const canExport = hasTeamAccess(exportScope);
+  const isOwnerOrHr = viewScope.tenant && (session.role === "COMPANY_OWNER" || session.role === "HR_ADMIN");
 
   const isArabic = statusLocale.startsWith("ar");
   const timeZone = await getCompanyTimeZone(tid);
@@ -84,13 +75,14 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
   // Companies created before default leave types existed get them now; every
   // active employee gets this year's balance rows for capped leave types.
   await ensureDefaultLeaveTypes(tid);
-  await ensureCompanyLeaveBalances(tid, currentYear);
+  const visibleEmployees = await db.employee.findMany({ where: { ...employeeWhere, status: "ACTIVE" }, select: { id: true } });
+  await ensureLeaveBalances(tid, visibleEmployees.map(e => e.id), currentYear);
 
   const [leaveRequests, leaveTypes, leaveBalances] = await Promise.all([
     db.leaveRequest.findMany({
       where: { companyId: tid, ...branchFilter },
       include: {
-        employee: { select: { id: true, fullName: true, employeeCode: true, branch: { select: { name: true } } } },
+        employee: { select: { id: true, branchId: true, departmentId: true, divisionId: true, fullName: true, employeeCode: true, branch: { select: { name: true } } } },
         leaveType: { select: { name: true, code: true, paid: true, requiresDocument: true } },
       },
       orderBy: { createdAt: "desc" },
@@ -111,7 +103,7 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
   const approvedCount = leaveRequests.filter((r) => r.status === "APPROVED").length;
   // Day key of the tenant's today (AttendanceDay.date is UTC midnight of the tenant date).
   const todayStart = today.key;
-  const onLeaveToday = await db.attendanceDay.count({ where: { companyId: tid, date: todayStart, status: "LEAVE", ...(directorateFilter ?? (isBranchManager && managedBranchIds.length > 0 ? { branchId: { in: managedBranchIds } } : {})) } });
+  const onLeaveToday = await db.attendanceDay.count({ where: { companyId: tid, date: todayStart, status: "LEAVE", ...branchFilter } });
 
   const requestStatusColor = (status: string) => {
     switch (status) {
@@ -192,7 +184,7 @@ export default async function HrLeavesPage({ searchParams }: { searchParams: Pro
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge variant={lr.status === "APPROVED" ? "default" : "outline"} className={`text-xs ${requestStatusColor(lr.status)}`}>{getStatusLabel(lr.status, statusLocale)}</Badge>
-                        {canApprove && lr.status === "PENDING" && lr.employee.id !== self?.id && (
+                        {scopeReaches(approveScope, lr.employee) && lr.status === "PENDING" && lr.employee.id !== self?.id && (
                           <div className="flex gap-1">
                             <ApproveLeaveButton id={lr.id} worked={worked.get(lr.id) ?? null} />
                             <form action={async () => { "use server"; await rejectLeaveRequestAction(lr.id); }}>

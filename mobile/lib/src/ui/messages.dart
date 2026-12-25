@@ -176,6 +176,10 @@ String apiErrorMessage(AppLocalizations l, ApiException error) {
       return l.errSwapAlreadyAsked;
     case 'OTHER_BRANCH':
       return l.errSwapOtherBranch;
+    case 'PERIOD_CLOSED':
+      return l.localeName.startsWith('ar')
+          ? 'مسير الرواتب لهذه التواريخ معتمد أو مقفل. اطلب من مسؤول الرواتب مراجعته قبل تعديل الحضور.'
+          : 'Payroll for these dates is approved or locked. Ask payroll to review it before changing attendance.';
     case 'CLOCK_FIX_INVALID':
       return l.localeName.startsWith('ar')
           ? 'تاريخ البصمة أو وقتها ناقص أو غير صحيح. ارفض الطلب واطلب من الموظف إرسال الوقت الفعلي.'

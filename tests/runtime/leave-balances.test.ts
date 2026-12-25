@@ -10,6 +10,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import { SignJWT } from "jose";
+import ExcelJS from "exceljs";
 import { NextRequest } from "next/server";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -18,6 +19,8 @@ vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 
 import { cookies } from "next/headers";
 import { GET as getMobileRequests, POST as postMobileRequest } from "@/app/api/mobile/requests/route";
+import { GET as exportLeaves } from "@/app/api/tenant/hr/leaves/excel/route";
+import { GET as exportHr } from "@/app/api/tenant/hr/reports/excel/route";
 import { approveLeaveRequestAction, rejectLeaveRequestAction } from "@/app/(tenant)/hr/actions";
 import { createMobileSessionToken } from "@/lib/auth/session";
 import { createLeaveRequest } from "@/lib/hr/leave-requests";
@@ -280,5 +283,50 @@ describe("leave mutation concurrency (disposable DB only)", () => {
     expect(results.filter(r => r.ok)).toHaveLength(1);
     expect(results.filter(r => !r.ok)).toEqual([{ ok: false, error: "Not enough leave balance" }]);
     expect(await annualBalance(year)).toMatchObject({ used: 13, pending: 13, remaining: 8 });
+  });
+});
+
+describe("leave consistency and scoped HR downloads", () => {
+  it("materializes auto-approved leave and does not overwrite a worked day automatically", async () => {
+    const lt = await db.leaveType.create({ data: { companyId: tenantId, code: "QA_AUTO", name: "QA auto leave", paid: true, requiresApproval: false, annualAllowanceDays: 3 } });
+    const year = NEXT_YEAR + 4;
+    const first = await createLeaveRequest({ companyId: tenantId, employeeId, leaveTypeId: lt.id, startYmd: `${year}-02-01`, endYmd: `${year}-02-01`, requestedById: employeeUserId });
+    expect(first).toMatchObject({ ok: true, request: { status: "APPROVED" } });
+    expect(await db.attendanceDay.findFirst({ where: { companyId: tenantId, employeeId, date: new Date(`${year}-02-01T00:00Z`) } })).toMatchObject({ status: "LEAVE" });
+    expect(await db.leaveBalance.findFirst({ where: { employeeId, leaveTypeId: lt.id, year } })).toMatchObject({ used: 1, pending: 0, remaining: 2 });
+    const date = new Date("2026-02-11T00:00:00Z");
+    await db.attendanceDay.upsert({ where: { companyId_employeeId_date: { companyId: tenantId, employeeId, date } }, create: { companyId: tenantId, employeeId, date, status: "NO_SCHEDULE", actualClockIn: new Date("2026-02-11T07:00:00Z") }, update: { status: "NO_SCHEDULE", actualClockIn: new Date("2026-02-11T07:00:00Z") } });
+    const worked = await createLeaveRequest({ companyId: tenantId, employeeId, leaveTypeId: lt.id, startYmd: "2026-02-11", endYmd: "2026-02-11", requestedById: employeeUserId });
+    expect(worked).toMatchObject({ ok: true, request: { status: "PENDING" } });
+    expect(await db.attendanceDay.findFirst({ where: { companyId: tenantId, employeeId, date } })).toMatchObject({ status: "NO_SCHEDULE" });
+    if (!worked.ok) throw new Error("Fixture failed");
+    const self = { tenantId, userId: employeeUserId, role: "HR_ADMIN", email: mail("staff") };
+    expect(await approveLeaveRequest(self, worked.request.id, { workedConfirmed: true })).toEqual({ ok: false, error: "You cannot decide your own leave request" });
+    expect(await rejectLeaveRequest(self, worked.request.id)).toEqual({ ok: false, error: "You cannot decide your own leave request" });
+  });
+
+  it("scopes leave and general HR workbooks to the manager's branch, and denies an unassigned manager", async () => {
+    const manager = await db.user.create({ data: { companyId: tenantId, email: mail("scope-manager"), passwordHash: "QA", role: "BRANCH_MANAGER", name: "QA manager", status: "ACTIVE" } });
+    const branch = await db.branch.create({ data: { companyId: tenantId, code: "QA_VISIBLE", name: "QA visible branch", managerId: manager.id } });
+    const other = await db.branch.create({ data: { companyId: tenantId, code: "QA_HIDDEN", name: "QA hidden branch" } });
+    await db.employee.update({ where: { id: employeeId }, data: { branchId: branch.id } });
+    const hidden = await db.employee.create({ data: { companyId: tenantId, branchId: other.id, fullName: "QA_SECRET_OTHER_BRANCH", employeeCode: "QA-HIDDEN-EMP", status: "ACTIVE" } });
+    const type = await db.leaveType.findUniqueOrThrow({ where: { companyId_code: { companyId: tenantId, code: "ANNUAL" } } });
+    const made = await createLeaveRequest({ companyId: tenantId, employeeId: hidden.id, leaveTypeId: type.id, startYmd: `${NEXT_YEAR}-11-01`, endYmd: `${NEXT_YEAR}-11-01`, requestedById: null });
+    expect(made.ok).toBe(true);
+    await asWebUser({ kind: "tenant", role: "BRANCH_MANAGER", tenantId, sub: manager.id, name: manager.name, email: manager.email });
+    const req = (path: string) => new NextRequest("http://localhost" + path);
+    for (const response of [await exportLeaves(req("/api/tenant/hr/leaves/excel")), await exportHr(req("/api/tenant/hr/reports/excel?type=all"))]) {
+      expect(response.status).toBe(200);
+      const book = new ExcelJS.Workbook();
+      await book.xlsx.load(Buffer.from(await response.arrayBuffer()) as any);
+      const sheets = JSON.stringify(book.worksheets.map(s => s.getSheetValues()));
+      expect(sheets).toContain("Hassan Cook");
+      expect(sheets).not.toContain("QA_SECRET_OTHER_BRANCH");
+      expect(sheets).not.toContain("QA hidden branch");
+    }
+    await db.branch.update({ where: { id: branch.id }, data: { managerId: null } });
+    expect((await exportLeaves(req("/api/tenant/hr/leaves/excel"))).status).toBe(403);
+    expect((await exportHr(req("/api/tenant/hr/reports/excel?type=all"))).status).toBe(403);
   });
 });
