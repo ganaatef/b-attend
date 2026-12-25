@@ -7,6 +7,8 @@
  * so scope, self-approval and double-decision rules stay identical.
  */
 import { db } from "@/lib/db";
+import { Prisma } from "@prisma/client";
+import { inboxApprovalScope, inboxDateWhere, inboxEmployeeSearch, compareInboxRows, type InboxFilter, type InboxCursor } from "@/lib/approvals/inbox-filters";
 import { getPermissionAccessScopes, evaluatePermission, type PermissionAccessScopes } from "@/lib/auth/authorization";
 import { hasTeamAccess, scopeReaches, teamEmployeeScopeWhere } from "@/lib/auth/employee-directory-scope";
 import { logTenantEvent } from "@/lib/auth/audit";
@@ -108,6 +110,8 @@ export type InboxItem = {
   id: string;
   employee: { id: string; name: string; arabicName: string | null; jobTitle: string | null };
   createdAt: string;
+  /** Request branch at submission, which can differ from the employee\u0027s current branch. */
+  branchId?: string | null;
   date: string | null;
   endDate?: string | null;
   minutes?: number | null;
@@ -137,11 +141,26 @@ export async function managerInbox(actor: ManagerActor, scopes: ManagerScopes): 
   return (await managerInboxPage(actor, scopes)).items;
 }
 
-/** The oldest requests of each kind; `more` when some newer ones wait behind them. */
-export async function managerInboxPage(actor: ManagerActor, scopes: ManagerScopes): Promise<{ items: InboxItem[]; more: boolean }> {
+/** Optional globally sorted cursor page for web, preserving the existing mobile response shape. */
+export async function managerInboxPage(actor: ManagerActor, scopes: ManagerScopes, filter: InboxFilter = {}): Promise<{ items: InboxItem[]; more: boolean; next?: InboxCursor }> {
   let more = false;
-  const oldest = <T>(rows: T[], limit: number): T[] => { if (rows.length >= limit) more = true; return rows; };
+  const limit = filter.limit === undefined ? undefined : Math.min(100, Math.max(1, Math.floor(filter.limit) || 1));
+  const take = (fallback: number) => (limit ?? fallback) + 1;
+  const oldest = <T>(rows: T[], fallback: number): T[] => {
+    if (rows.length > (limit ?? fallback)) more = true;
+    return rows.slice(0, limit ?? fallback);
+  };
   const companyId = actor.companyId;
+  const [linkedUser, linkedEmployees] = await Promise.all([
+    db.user.findFirst({ where: { companyId, id: actor.userId }, select: { employeeId: true } }),
+    db.employee.findMany({ where: { companyId, userId: actor.userId }, select: { id: true } }),
+  ]);
+  const ownIds = [...new Set([actor.employeeId, linkedUser?.employeeId, ...linkedEmployees.map(e => e.id)].filter((id): id is string => Boolean(id)))];
+  const baseEmployee: Prisma.EmployeeWhereInput = { companyId, deletedAt: null, id: { notIn: ownIds }, ...inboxEmployeeSearch(filter.query) };
+  const requestByOthers = { OR: [{ requestedById: null }, { requestedById: { not: actor.userId } }] };
+  const show = (kind: InboxItem["kind"]) => !filter.kind || filter.kind === kind;
+  const whereDate = (kind: InboxItem["kind"]) => inboxDateWhere(filter, kind);
+  const orderBy = [{ createdAt: "asc" as const }, { id: "asc" as const }];
   const people = new Map<string, { id: string; fullName: string; arabicName: string | null; jobTitle: string | null; branchId: string | null; departmentId: string | null; divisionId: string | null }>();
   const loadPeople = async (ids: string[]) => {
     const missing = ids.filter((id) => !people.has(id));
@@ -157,33 +176,34 @@ export async function managerInboxPage(actor: ManagerActor, scopes: ManagerScope
     return { id, name: p?.fullName ?? "", arabicName: p?.arabicName ?? null, jobTitle: p?.jobTitle ?? null };
   };
   // Filtered in the query too, so a busy company's other branches never crowd out this manager's requests.
-  const mine = (scope: PermissionAccessScopes) => (scope.tenant ? {} : { employee: scopeWhere(scope) });
-  const notMine = (id: string) => id !== actor.employeeId;
+  const mine = (scope: PermissionAccessScopes) => ({ employee: { AND: [baseEmployee, scopeWhere(scope)] } });
+  const notMine = (id: string) => !ownIds.includes(id);
   const items: InboxItem[] = [];
 
-  if (hasTeam(scopes.overtime)) {
-    const rows = oldest(await db.approvalRequest.findMany({ where: { companyId, type: "OVERTIME", status: "PENDING", ...(scopes.overtime.tenant ? {} : { OR: [mine(scopes.overtime), { branchId: { in: scopes.overtime.branchIds } }] }) }, orderBy: { createdAt: "asc" }, take: 300 }), 300);
+  if (show("OVERTIME") && hasTeam(scopes.overtime)) {
+    const settings = await db.companySettings.findUnique({ where: { companyId }, select: { overtimeApprovalSteps: true, overtimeApproverLevel: true } });
+    const policy = overtimeRequestPolicy(settings);
+    const rows = oldest(await db.approvalRequest.findMany({ where: { companyId, type: "OVERTIME", status: "PENDING", AND: [{ employee: baseEmployee }, requestByOthers, inboxApprovalScope(scopes.overtime, policy.level), whereDate("OVERTIME"), ...(!scopes.overtime.tenant && policy.steps === 2 ? [{ approvalStep: { lt: 2 } }] : [])] }, orderBy, take: take(300) }), 300);
     await loadPeople(rows.map((r) => r.employeeId));
-    const [settings, otDays, approvers] = await Promise.all([
-      db.companySettings.findUnique({ where: { companyId }, select: { overtimeApprovalSteps: true, overtimeApproverLevel: true } }),
+    const [otDays, approvers] = await Promise.all([
       rows.length ? db.attendanceDay.findMany({ where: { companyId, OR: rows.filter((r) => r.date).map((r) => ({ employeeId: r.employeeId, date: r.date! })) }, select: { employeeId: true, date: true, actualClockIn: true, actualClockOut: true, scheduledStart: true, scheduledEnd: true } }) : [],
       db.user.findMany({ where: { companyId, id: { in: rows.flatMap((r) => r.firstApprovedById ?? []) } }, select: { id: true, name: true } }),
     ]);
-    const steps = overtimeRequestPolicy(settings).steps;
+    const steps = policy.steps;
     for (const r of rows) {
       const p = people.get(r.employeeId);
       const d = otDays.find((x) => x.employeeId === r.employeeId && r.date && x.date.getTime() === r.date.getTime());
       if (!p || !notMine(r.employeeId) || !inScope(scopes.overtime, { id: p.id, branchId: r.branchId ?? p.branchId, departmentId: p.departmentId, divisionId: p.divisionId })) continue;
       // Step 2 waits for HR (tenant scope) only.
-      if (r.approvalStep >= 2 && !scopes.overtime.tenant) continue;
-      items.push({ kind: "OVERTIME", id: r.id, employee: person(r.employeeId), createdAt: r.createdAt.toISOString(), date: r.date ? ymdFromDayKey(r.date) : null, minutes: r.firstApprovedMinutes ?? r.proposedMinutes, step: r.approvalStep, steps, reason: r.reason,
+      if (steps === 2 && r.approvalStep >= 2 && !scopes.overtime.tenant) continue;
+      items.push({ kind: "OVERTIME", id: r.id, branchId: r.branchId ?? p.branchId, employee: person(r.employeeId), createdAt: r.createdAt.toISOString(), date: r.date ? ymdFromDayKey(r.date) : null, minutes: r.firstApprovedMinutes ?? r.proposedMinutes, step: r.approvalStep, steps, reason: r.reason,
         firstApprover: approvers.find((u) => u.id === r.firstApprovedById)?.name ?? null,
         day: { clockIn: d?.actualClockIn?.toISOString() ?? null, clockOut: d?.actualClockOut?.toISOString() ?? null, shiftStart: d?.scheduledStart?.toISOString() ?? null, shiftEnd: d?.scheduledEnd?.toISOString() ?? null },
       });
     }
   }
-  if (hasTeam(scopes.overtime)) {
-    const rows = oldest(await db.approvalRequest.findMany({ where: { companyId, type: { in: [...CLOCK_FIX_TYPES] }, status: "PENDING", ...mine(scopes.overtime) }, orderBy: { createdAt: "asc" }, take: 100 }), 100);
+  if (show("CLOCK_FIX") && hasTeam(scopes.overtime)) {
+    const rows = oldest(await db.approvalRequest.findMany({ where: { companyId, type: { in: [...CLOCK_FIX_TYPES] }, status: "PENDING", AND: [{ employee: baseEmployee }, requestByOthers, inboxApprovalScope(scopes.overtime), whereDate("CLOCK_FIX")] }, orderBy, take: take(100) }), 100);
     await loadPeople(rows.map((r) => r.employeeId));
     const fixTimeZone = await getCompanyTimeZone(companyId);
     const days = rows.length
@@ -191,18 +211,18 @@ export async function managerInboxPage(actor: ManagerActor, scopes: ManagerScope
       : [];
     for (const r of rows) {
       const p = people.get(r.employeeId);
-      if (!p || !notMine(r.employeeId) || r.requestedById === actor.userId || !inScope(scopes.overtime, p)) continue;
+      if (!p || !notMine(r.employeeId) || r.requestedById === actor.userId || !inScope(scopes.overtime, { ...p, branchId: r.branchId ?? p.branchId })) continue;
       const resolved = await resolveClockFix({ companyId, request: r, timeZone: fixTimeZone });
       const day = days.find((d) => d.employeeId === r.employeeId && r.date && d.date.getTime() === r.date.getTime());
       items.push({
-        kind: "CLOCK_FIX", id: r.id, employee: person(r.employeeId), createdAt: r.createdAt.toISOString(), date: r.date ? ymdFromDayKey(r.date) : null, reason: r.reason,
+        kind: "CLOCK_FIX", id: r.id, branchId: r.branchId ?? p.branchId, employee: person(r.employeeId), createdAt: r.createdAt.toISOString(), date: r.date ? ymdFromDayKey(r.date) : null, reason: r.reason,
         fix: { type: r.type, time: resolved.hm, at: resolved.at?.toISOString() ?? null, clockIn: day?.actualClockIn?.toISOString() ?? null },
       });
     }
   }
 
-  if (hasTeam(scopes.overtime)) {
-    const rows = oldest(await db.employeeDevice.findMany({ where: { companyId, status: "PENDING", ...mine(scopes.overtime) }, orderBy: { createdAt: "asc" }, take: 300 }), 300);
+  if (show("DEVICE") && hasTeam(scopes.overtime)) {
+    const rows = oldest(await db.employeeDevice.findMany({ where: { companyId, status: "PENDING", ...mine(scopes.overtime), AND: [whereDate("DEVICE")] }, orderBy, take: take(300) }), 300);
     await loadPeople(rows.map((r) => r.employeeId));
     const current = rows.length ? await db.employeeDevice.findMany({ where: { companyId, activeEmployee: { in: rows.map((r) => r.employeeId) } }, select: { employeeId: true, label: true } }) : [];
     for (const r of rows) {
@@ -212,8 +232,8 @@ export async function managerInboxPage(actor: ManagerActor, scopes: ManagerScope
     }
   }
 
-  if (hasTeam(scopes.overtime)) {
-    const rows = oldest(await db.missionRequest.findMany({ where: { companyId, status: "PENDING", ...mine(scopes.overtime) }, orderBy: { createdAt: "asc" }, take: 300 }), 300);
+  if (show("MISSION") && hasTeam(scopes.overtime)) {
+    const rows = oldest(await db.missionRequest.findMany({ where: { companyId, status: "PENDING", ...mine(scopes.overtime), AND: [requestByOthers, whereDate("MISSION")] }, orderBy, take: take(300) }), 300);
     await loadPeople(rows.map((r) => r.employeeId));
     for (const r of rows) {
       const p = people.get(r.employeeId);
@@ -222,8 +242,8 @@ export async function managerInboxPage(actor: ManagerActor, scopes: ManagerScope
     }
   }
 
-  if (hasTeam(scopes.leave)) {
-    const rows = oldest(await db.leaveRequest.findMany({ where: { companyId, status: "PENDING", ...mine(scopes.leave) }, include: { leaveType: { select: { name: true, code: true } }, attachment: { select: { id: true, mimeType: true } } }, orderBy: { createdAt: "asc" }, take: 300 }), 300);
+  if (show("LEAVE") && hasTeam(scopes.leave)) {
+    const rows = oldest(await db.leaveRequest.findMany({ where: { companyId, status: "PENDING", ...mine(scopes.leave), AND: [whereDate("LEAVE")] }, include: { leaveType: { select: { name: true, code: true } }, attachment: { select: { id: true, mimeType: true } } }, orderBy, take: take(300) }), 300);
     await loadPeople(rows.map((r) => r.employeeId));
     const worked = await workedLeaveDays(companyId, rows);
     for (const r of rows) {
@@ -232,8 +252,8 @@ export async function managerInboxPage(actor: ManagerActor, scopes: ManagerScope
       items.push({ kind: "LEAVE", id: r.id, workedDays: worked.get(r.id), employee: person(r.employeeId), createdAt: r.createdAt.toISOString(), date: ymdFromDayKey(r.startDate), endDate: ymdFromDayKey(r.endDate), days: r.daysCount, leaveType: r.leaveType.name, leaveTypeAr: leaveTypeArabicName(r.leaveType), document: r.attachment, reason: r.reason });
     }
   }
-  if (hasTeam(scopes.advances) && (await canUseHrFeature(companyId, "hr_advances")).allowed) {
-    const rows = oldest(await db.salaryAdvance.findMany({ where: { companyId, status: "PENDING", ...mine(scopes.advances) }, orderBy: { createdAt: "asc" }, take: 300 }), 300);
+  if (show("ADVANCE") && hasTeam(scopes.advances) && (await canUseHrFeature(companyId, "hr_advances")).allowed) {
+    const rows = oldest(await db.salaryAdvance.findMany({ where: { companyId, status: "PENDING", ...mine(scopes.advances), AND: [whereDate("ADVANCE")] }, orderBy, take: take(300) }), 300);
     await loadPeople(rows.map((r) => r.employeeId));
     for (const r of rows) {
       const p = people.get(r.employeeId);
@@ -241,21 +261,52 @@ export async function managerInboxPage(actor: ManagerActor, scopes: ManagerScope
       items.push({ kind: "ADVANCE", id: r.id, employee: person(r.employeeId), createdAt: r.createdAt.toISOString(), date: null, amount: r.amount, currency: r.currency, reason: r.reason });
     }
   }
-  if (hasTeam(scopes.swaps)) {
-    const rows = oldest(await db.shiftSwapRequest.findMany({ where: { companyId, status: "PENDING_MANAGER" }, orderBy: { createdAt: "asc" }, take: 1000 }), 1000);
+  if (show("SWAP") && hasTeam(scopes.swaps)) {
+    // No Prisma relation for requesterScheduleId; authorize via an explicit tenant join
+    // before LIMIT, so requests from other branches cannot hide this manager's queue.
+    const scoped = scopes.swaps;
+    const conditions: Prisma.Sql[] = [Prisma.sql`r."companyId" = ${companyId}`, Prisma.sql`r.status = 'PENDING_MANAGER'`, Prisma.sql`e."deletedAt" IS NULL`];
+    if (ownIds.length) conditions.push(Prisma.sql`r."requesterEmployeeId" NOT IN (${Prisma.join(ownIds)}) AND r."targetEmployeeId" NOT IN (${Prisma.join(ownIds)})`);
+    if (!scoped.tenant) {
+      const reach: Prisma.Sql[] = [];
+      if (scoped.branchIds.length) reach.push(Prisma.sql`s."branchId" IN (${Prisma.join(scoped.branchIds)})`);
+      if (scoped.employeeIds?.length) reach.push(Prisma.sql`r."requesterEmployeeId" IN (${Prisma.join(scoped.employeeIds)})`);
+      conditions.push(reach.length ? Prisma.sql`(${Prisma.join(reach, " OR ")})` : Prisma.sql`FALSE`);
+      if (scoped.superiorIds?.length) conditions.push(Prisma.sql`r."requesterEmployeeId" NOT IN (${Prisma.join(scoped.superiorIds)})`);
+    }
+    if (filter.from) conditions.push(Prisma.sql`r."createdAt" >= ${filter.from.toISOString().slice(0, -1)}::timestamp`);
+    if (filter.until) conditions.push(Prisma.sql`r."createdAt" < ${filter.until.toISOString().slice(0, -1)}::timestamp`);
+    if (filter.after) {
+      const a = filter.after, instant = a.createdAt.slice(0, -1);
+      conditions.push(Prisma.sql`(r."createdAt" > ${instant}::timestamp OR (r."createdAt" = ${instant}::timestamp AND ${"SWAP".localeCompare(a.kind) > 0 ? Prisma.sql`r.id >= ${a.id}` : Prisma.sql`r.id > ${a.id}`}))`);
+    }
+    const q = filter.query?.trim().slice(0, 80);
+    if (q) {
+      const pattern = "%" + q.replace(/[\\%_]/g, ch => "\\" + ch) + "%";
+      conditions.push(Prisma.sql`(e."fullName" ILIKE ${pattern} OR e."arabicName" ILIKE ${pattern} OR e."employeeCode" ILIKE ${pattern})`);
+    }
+    const candidates = await db.$queryRaw<{ id: string }[]>(Prisma.sql`SELECT r.id FROM "ShiftSwapRequest" r
+      JOIN "Schedule" s ON s.id = r."requesterScheduleId" AND s."companyId" = r."companyId"
+      JOIN "Employee" e ON e.id = r."requesterEmployeeId" AND e."companyId" = r."companyId"
+      WHERE ${Prisma.join(conditions, " AND ")} ORDER BY r."createdAt", r.id LIMIT ${take(1000)}`);
+    const rows = oldest(await db.shiftSwapRequest.findMany({ where: { companyId, status: "PENDING_MANAGER", id: { in: candidates.map(r => r.id) } }, orderBy }), 1000);
     const schedules = await db.schedule.findMany({ where: { companyId, id: { in: rows.map((r) => r.requesterScheduleId) } }, select: { id: true, branchId: true, date: true } });
     await loadPeople(rows.flatMap((r) => [r.requesterEmployeeId, r.targetEmployeeId]));
     for (const r of rows) {
       const shift = schedules.find((s) => s.id === r.requesterScheduleId);
-      if (!shift || r.requesterEmployeeId === actor.employeeId || r.targetEmployeeId === actor.employeeId) continue;
+      if (!shift || !notMine(r.requesterEmployeeId) || !notMine(r.targetEmployeeId)) continue;
       if (!swapInScope(scopes.swaps, shift.branchId, r.requesterEmployeeId)) continue;
       items.push({
-        kind: "SWAP", id: r.id, employee: person(r.requesterEmployeeId), createdAt: r.createdAt.toISOString(), date: ymdFromDayKey(shift.date), reason: r.reason,
+        kind: "SWAP", id: r.id, branchId: shift.branchId, employee: person(r.requesterEmployeeId), createdAt: r.createdAt.toISOString(), date: ymdFromDayKey(shift.date), reason: r.reason,
         swap: { colleague: people.get(r.targetEmployeeId)?.fullName ?? null, exchange: Boolean(r.targetScheduleId) },
       });
     }
   }
-  return { items: items.sort((a, b) => a.createdAt.localeCompare(b.createdAt)), more };
+  items.sort(compareInboxRows);
+  if (limit !== undefined && items.length > limit) more = true;
+  const page = limit === undefined ? items : items.slice(0, limit);
+  const last = page.at(-1);
+  return { items: page, more, ...(more && last && limit !== undefined ? { next: { createdAt: last.createdAt, id: last.id, kind: last.kind } } : {}) };
 }
 
 export type DecideInput = { kind: InboxItem["kind"]; id: string; approve: boolean; notes?: string | null; minutes?: number | null; /** LEAVE: the manager saw that they clocked in on some of its days. */ workedConfirmed?: boolean };

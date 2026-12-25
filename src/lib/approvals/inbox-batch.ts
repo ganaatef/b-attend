@@ -12,6 +12,9 @@ export async function decideInboxBatch(
   if (items.length > INBOX_BATCH_LIMIT) {
     return { ok: 0, failed: items.map(item => ({ ...item, error: "BATCH_LIMIT" })) };
   }
+  if (new Set(items.map(item => item.kind)).size > 1) {
+    return { ok: 0, failed: items.map(item => ({ ...item, error: "MIXED_KIND" })) };
+  }
   let ok = 0;
   const failed: InboxFailure[] = [];
   const seen = new Set<string>();
