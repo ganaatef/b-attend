@@ -55,7 +55,9 @@ describe("requests", () => {
   it("leave: the directorate manager is told, sees it, approves it; the employee is told", async () => {
     const type = async () => (await db.leaveType.findFirstOrThrow({ where: { companyId: id.t, requiresDocument: false, requiresApproval: true } })).id;
     await import("@/lib/hr/leave-balances").then((m) => m.ensureDefaultLeaveTypes(id.t));
-    const start = addDaysYmd(today, 10);
+    // Keep this unrelated leave outside both weeks used by the roster tests.
+    // +10 lands in the copy target some weekdays (e.g. Friday → next Monday).
+    const start = addDaysYmd(today, 28);
     const lt = await type();
     await db.leaveType.update({ where: { id: lt }, data: { } });
     const { ensureLeaveBalances } = await import("@/lib/hr/leave-balances");
@@ -118,11 +120,25 @@ describe("the week", () => {
   });
   it("copies last week without touching days already planned", async () => {
     const next = addDaysYmd(start, 7);
-    await setTeamShift(actor.mgr, { employeeId: id.workerE, ymd: addDaysYmd(start, 1), policyId: id.policy });
-    await setTeamShift(actor.mgr, { employeeId: id.workerE, ymd: next, policyId: id.policy });
+    expect(await setTeamShift(actor.mgr, { employeeId: id.workerE, ymd: addDaysYmd(start, 1), policyId: id.policy })).toEqual({ ok: true });
+    expect(await setTeamShift(actor.mgr, { employeeId: id.workerE, ymd: next, policyId: id.policy })).toEqual({ ok: true });
     expect(await copyPreviousWeek(actor.mgr, next)).toEqual({ created: 2, skipped: 1 });
     expect(await copyPreviousWeek(actor.mgr, next)).toEqual({ created: 0, skipped: 3 });
     expect(await setTeamShift(actor.mgr, { employeeId: id.workerE, ymd: next, policyId: null })).toEqual({ ok: true });
+  });
+  it("approved leave with no schedule blocks direct planning and copy", async () => {
+    const sourceDay = addDaysYmd(start, 42);
+    const targetDay = addDaysYmd(sourceDay, 7);
+    expect(await setTeamShift(actor.mgr, { employeeId: id.workerE, ymd: sourceDay, policyId: id.policy })).toEqual({ ok: true });
+    const annual = await db.leaveType.findUniqueOrThrow({ where: { companyId_code: { companyId: id.t, code: "ANNUAL" } } });
+    const leave = await createLeaveRequest({ companyId: id.t, employeeId: id.workerE, leaveTypeId: annual.id, startYmd: targetDay, endYmd: targetDay, requestedById: id.worker });
+    if (!leave.ok) throw new Error(leave.code);
+    expect(await managerDecide(actor.mgr, { kind: "LEAVE", id: leave.request.id, approve: true })).toEqual({ ok: true });
+    const key = { companyId_employeeId_date: { companyId: id.t, employeeId: id.workerE, date: dayKeyFromYmd(targetDay) } };
+    expect(await db.schedule.findUnique({ where: key })).toBeNull();
+    expect(await setTeamShift(actor.mgr, { employeeId: id.workerE, ymd: targetDay, policyId: id.policy })).toEqual({ ok: false, error: "ON_LEAVE" });
+    expect(await copyPreviousWeek(actor.mgr, targetDay)).toEqual({ created: 0, skipped: 1 });
+    expect(await db.schedule.findUnique({ where: key })).toBeNull();
   });
 });
 

@@ -72,7 +72,10 @@ export async function GET(req: NextRequest) {
     const companyId = session.tenantId;
     const scope = await getPermissionAccessScopes({ companyId, userId: session.sub, legacyRole: session.role, permission: "reports.export" });
     const url = new URL(req.url);
-    const type = url.searchParams.get("type") ?? "daily";
+    const requestedType = url.searchParams.get("type") ?? "daily";
+    // Preserve the original attendance-export URL as an explicit alias. It
+    // uses the daily report and goes through the exact same scope/row checks.
+    const type = requestedType === "attendance" ? "daily" : requestedType;
     const from = url.searchParams.get("from");
     const to = url.searchParams.get("to");
     const branchId = url.searchParams.get("branchId") || null;

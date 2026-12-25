@@ -70,11 +70,13 @@ export async function setTeamShift(actor: Actor, input: { employeeId: string; ym
   if (!e.branchId) return { ok: false, error: "NO_BRANCH" };
 
   const date = dayKeyFromYmd(input.ymd);
-  const [existing, worked] = await Promise.all([
+  const [existing, worked, approvedLeave] = await Promise.all([
     db.schedule.findUnique({ where: { companyId_employeeId_date: { companyId, employeeId: e.id, date } } }),
     db.attendanceDay.findFirst({ where: { companyId, employeeId: e.id, date, actualClockIn: { not: null } }, select: { id: true } }),
+    // Approval can set attendance to LEAVE even when no schedule exists.
+    db.leaveRequest.findFirst({ where: { companyId, employeeId: e.id, status: "APPROVED", startDate: { lte: date }, endDate: { gte: date } }, select: { id: true } }),
   ]);
-  if (existing?.status === "LEAVE") return { ok: false, error: "ON_LEAVE" };
+  if (existing?.status === "LEAVE" || approvedLeave) return { ok: false, error: "ON_LEAVE" };
   if (worked) return { ok: false, error: "ALREADY_WORKED" };
   if (!input.policyId) {
     if (existing) await db.schedule.delete({ where: { id: existing.id } });

@@ -125,6 +125,19 @@ describe("a new company", () => {
   it("can export during the trial", async () => {
     const res = await reportsCsv(new NextRequest("http://localhost/api/tenant/reports/csv?type=attendance"));
     expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toContain("text/csv");
+    expect(await res.text()).toContain("Employee Code");
+  });
+  it("legacy attendance is the daily export, with the same dates and validation", async () => {
+    const params = "&from=2026-11-01&to=2026-11-02";
+    const alias = await reportsCsv(new NextRequest(`http://localhost/api/tenant/reports/csv?type=attendance${params}`));
+    const daily = await reportsCsv(new NextRequest(`http://localhost/api/tenant/reports/csv?type=daily${params}`));
+    expect(alias.status).toBe(200);
+    expect(daily.status).toBe(200);
+    const body = await alias.text();
+    expect(body).toContain("E007");
+    expect(body).toBe(await daily.text());
+    expect((await reportsCsv(new NextRequest("http://localhost/api/tenant/reports/csv?type=unknown"))).status).toBe(400);
   });
   it("cannot make a payroll run while someone has no payroll profile", async () => {
     const fd = new FormData();
