@@ -10,6 +10,7 @@ import { logTenantEvent } from "@/lib/auth/audit";
 import { notifyRequestDecided } from "@/lib/notifications/request-events";
 import { recordAbsences } from "@/lib/attendance/record-absences";
 import { loadRestAllowance, type RestAllowance } from "@/lib/attendance/rest-days";
+import { employeeLoginUserIds } from "@/lib/attendance/overtime-requests";
 import { manualPunchInstant } from "@/lib/attendance/clock-rules";
 import { recalculateAttendanceDay } from "@/lib/attendance/engine";
 import { createLeaveRequest } from "@/lib/hr/leave-requests";
@@ -49,10 +50,12 @@ export async function closingList(actor: ManagerActor, scopes: ManagerScopes, ye
   await recordAbsences(companyId);
   const { start, end } = await payrollPeriod(companyId, year, month);
   const todayKey = dayKeyFromYmd(tenantToday(await getCompanyTimeZone(companyId)).ymd);
+  const [linkedUser, linkedEmployees] = await Promise.all([db.user.findFirst({ where: { companyId, id: actor.userId }, select: { employeeId: true } }), db.employee.findMany({ where: { companyId, userId: actor.userId }, select: { id: true } })]);
+  const ownIds = [...new Set([actor.employeeId, linkedUser?.employeeId, ...linkedEmployees.map(e=>e.id)].filter((id):id is string=>Boolean(id)))];
   const employees = await db.employee.findMany({
     // Exactly the employees payroll would pay, including workers who left during
     // the period. Intersect the payroll predicate, manager scope and optional branch.
-    where: { AND: [payableEmployeesWhere(companyId, { start, end }), { id: { not: actor.employeeId } }, scopeWhere(scope), ...(branchId ? [{ branchId }] : [])] },
+    where: { AND: [payableEmployeesWhere(companyId, { start, end }), ...(ownIds.length ? [{ id: { notIn: ownIds } }] : []), scopeWhere(scope), ...(branchId ? [{ branchId }] : [])] },
     select: { id: true, fullName: true, arabicName: true, employeeCode: true, jobTitle: true, branchId: true, departmentId: true, divisionId: true, branch: { select: { name: true } } },
     take: 5000,
   });
@@ -121,7 +124,7 @@ export async function closingDetail(actor: ManagerActor, scopes: ManagerScopes, 
     where: { AND: [payableEmployeesWhere(companyId, { start, end }), { id: employeeId }] },
     select: { id: true, userId: true, fullName: true, arabicName: true, employeeCode: true, jobTitle: true, branchId: true, departmentId: true, divisionId: true, branch: { select: { name: true } } },
   });
-  if (!e || e.id === actor.employeeId || e.userId === actor.userId || !inScope(scopes.overtime, e)) return null;
+  if (!e || e.id === actor.employeeId || e.userId === actor.userId || !inScope(scopes.overtime, e) || (await employeeLoginUserIds(companyId, e.id, e.userId)).includes(actor.userId)) return null;
   const todayKey = dayKeyFromYmd(tenantToday(await getCompanyTimeZone(companyId)).ymd);
   const [rest, restDays, absent, missing, pendingFixes, leaveTypes, inbox] = await Promise.all([
     loadRestAllowance(companyId, employeeId, { start, end }),
@@ -198,11 +201,12 @@ async function periodsOf(companyId: string, ymds: string[], timeZone: string) {
 export async function settleAbsences(actor: ManagerActor, scopes: ManagerScopes, employeeId: string, dates: string[], how: AbsenceAction) {
   const { companyId } = actor;
   const e = await db.employee.findFirst({ where: { id: employeeId, companyId, deletedAt: null }, select: { id: true, branchId: true, departmentId: true, divisionId: true, userId: true } });
-  if (!e || e.id === actor.employeeId || e.userId === actor.userId || !inScope(scopes.overtime, e)) return { ok: false as const, error: "OUT_OF_SCOPE" };
+  if (!e || e.id === actor.employeeId || e.userId === actor.userId || !inScope(scopes.overtime, e) || (await employeeLoginUserIds(companyId, e.id, e.userId)).includes(actor.userId)) return { ok: false as const, error: "OUT_OF_SCOPE" };
   if (how.mode === "LEAVE" && (!hasTeam(scopes.leave) || !inScope(scopes.leave, e))) return { ok: false as const, error: "OUT_OF_SCOPE" };
   if (how.mode === "PRESENT" && (!HHMM.test(how.clockIn) || !HHMM.test(how.clockOut) || how.clockIn === how.clockOut || how.reason.trim().length < 3)) return { ok: false as const, error: "INVALID_REQUEST" };
   if (how.mode === "CLOCK_OUT" && (!HHMM.test(how.clockOut) || how.reason.trim().length < 3)) return { ok: false as const, error: "INVALID_REQUEST" };
-  const unique = [...new Set(dates)].filter(isYmd).sort().slice(0, 62);
+  if (dates.length < 1 || dates.length > 62 || dates.some(date => !isYmd(date))) return { ok: false as const, error: "INVALID_REQUEST" };
+  const unique = [...new Set(dates)].sort();
   const timeZone = await getCompanyTimeZone(companyId);
   const periods = await periodsOf(companyId, unique, timeZone);
   const results: Array<{ date: string; ok: boolean; error?: AbsenceError }> = [];

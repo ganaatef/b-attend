@@ -108,6 +108,14 @@ describe("month closing", () => {
     }
   });
 
+  it("blocks own-day correction even when the web actor has no direct Employee.userId link", async () => {
+    const web = { ...actor, employeeId: "" };
+    const scopes = await managerScopes(web);
+    expect(await closingDetail(web, scopes, actor.employeeId, 2026, 12)).toBeNull();
+    expect(await settleAbsences(web, scopes, actor.employeeId, ["2026-12-02"], {mode:"DAY_OFF"})).toEqual({ok:false,error:"OUT_OF_SCOPE"});
+    expect(await settleAbsences(web, scopes, cookId, ["not-a-date"], {mode:"DAY_OFF"})).toEqual({ok:false,error:"INVALID_REQUEST"});
+  });
+
   it("turns an absent day into a day off", async () => {
     const scopes = await managerScopes(actor);
     const res = await settleAbsences(actor, scopes, cookId, ["2026-12-02", "2026-12-04"], { mode: "DAY_OFF" });
