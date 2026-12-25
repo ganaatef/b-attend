@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 
 const ym = (year: number, month: number) => `${year}-${String(month).padStart(2, "0")}`;
 
-export default async function AbsencesPage({ searchParams }: { searchParams: Promise<{ month?: string; employee?: string }> }) {
+export default async function AbsencesPage({ searchParams }: { searchParams: Promise<{ month?: string; employee?: string; date?: string }> }) {
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const companyId = session.tenantId;
@@ -46,7 +46,8 @@ export default async function AbsencesPage({ searchParams }: { searchParams: Pro
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       <PageHeader title={t("title")} description={t("description")} icon={UserX} />
-      <nav className="flex items-center gap-3">
+      <nav className="flex flex-wrap items-center gap-3">
+        <Link href={`/attendance/team-month?month=${ym(year, month)}`} className="text-sm font-semibold underline">{t("teamMonthLink")}</Link>
         <Link href={`?month=${shift(-1)}`} aria-label={t("previous")} className="rounded-md border border-border p-2"><ChevronLeft className="h-4 w-4 rtl:rotate-180" /></Link>
         <p className="text-sm font-semibold text-foreground">{formatDayKey(dayKeyFromYmd(`${ym(year, month)}-01`), dt, { month: "long", year: "numeric" })} <span className="font-normal text-muted-foreground">({day(period.start)} – {day(period.end)})</span></p>
         {!isCurrent && <Link href={`?month=${shift(1)}`} aria-label={t("next")} className="rounded-md border border-border p-2"><ChevronRight className="h-4 w-4 rtl:rotate-180" /></Link>}
@@ -76,6 +77,9 @@ export default async function AbsencesPage({ searchParams }: { searchParams: Pro
               restDays={detail.restDays.map((d) => ({ date: d, label: formatDayKey(dayKeyFromYmd(d), dt, { weekday: "long", day: "numeric", month: "long" }) }))}
               openDays={detail.missingOut.map((d) => ({ date: d.date, label: formatDayKey(dayKeyFromYmd(d.date), dt, { weekday: "long", day: "numeric", month: "long" }), clockIn: d.clockIn ? formatTenantTime(new Date(d.clockIn), timeZone, dt) : null, waiting: d.pendingFix }))}
               rest={detail.rest}
+              initialDate={params.date}
+              canConvertToLeave={detail.canConvertToLeave}
+              leaveTypes={detail.leaveTypes.map(type=>({id:type.id,name:locale==="ar"&&type.nameAr||type.name}))}
             />
           </Card>
         )}

@@ -17,7 +17,7 @@ const Input = z.discriminatedUnion("mode", [
 export type AbsenceInput = z.infer<typeof Input>;
 
 /** Same function, scope and limits as the staff app's closing screen. */
-export async function settleAbsencesAction(employeeId: string, dates: string[], input: AbsenceInput): Promise<{ ok: true; done: number; failed: AbsenceError[] } | { ok: false }> {
+export async function settleAbsencesAction(employeeId: string, dates: string[], input: AbsenceInput): Promise<{ ok: true; done: number; failed: AbsenceError[]; results: Array<{date: string; ok: boolean; error?: AbsenceError}> } | { ok: false }> {
   const session = await getSession();
   const how = Input.safeParse(input), days = Dates.safeParse(dates);
   if (!session?.tenantId || session.kind !== "tenant" || !how.success || !days.success) return { ok: false };
@@ -27,5 +27,6 @@ export async function settleAbsencesAction(employeeId: string, dates: string[], 
   const result = await settleAbsences(actor, await managerScopes(actor), String(employeeId), days.data, how.data);
   if (!result.ok) return { ok: false };
   revalidatePath("/attendance/absences");
-  return { ok: true, done: result.results.filter((r) => r.ok).length, failed: [...new Set(result.results.flatMap((r) => r.error ?? []))] };
+  revalidatePath("/attendance/team-month");
+  return { ok: true, done: result.results.filter((r) => r.ok).length, failed: [...new Set(result.results.flatMap((r) => r.error ?? []))], results: result.results };
 }

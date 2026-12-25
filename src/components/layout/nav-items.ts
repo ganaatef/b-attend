@@ -124,6 +124,7 @@ export const tenantManagementNavKeys: NavItem[] = [
   { href: "/policies", hiddenForRoles: ["EMPLOYEE"], labelKey: "shiftPolicies", icon: Clock, permission: "schedules.manage", group: "attendance" },
   { href: "/schedules", labelKey: "schedules", icon: CalendarDays, permission: "schedules.team.view", group: "attendance" },
   { href: "/approvals", labelKey: "approvals", icon: CheckSquare, anyPermission: ["attendance.approve", "leave.approve", "payroll.manage", "schedules.manage"], group: "attendance" },
+  { href: "/attendance/team-month", labelKey: "teamMonth", icon: CalendarRange, permission: "attendance.team.view", group: "attendance" },
   { href: "/attendance/absences", labelKey: "absences", icon: UserX, permission: "attendance.approve", group: "attendance" },
   { href: "/missions", labelKey: "missions", icon: Plane, permission: "attendance.approve", group: "attendance" },
   { href: "/overtime", labelKey: "overtimeLog", icon: Timer, permission: "attendance.team.view", group: "attendance" },

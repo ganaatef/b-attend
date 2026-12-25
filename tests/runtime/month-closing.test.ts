@@ -1,6 +1,7 @@
 /** Manager month closing in the staff app: list, detail, settling absences, approving a forgotten clock-out. */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
+import { loadTeamMonth } from "@/lib/attendance/team-month";
 import { closingDetail, closingList, settleAbsences } from "@/lib/mobile/closing";
 import { managerDecide, managerScopes, type ManagerActor } from "@/lib/mobile/manager";
 import { createLeaveRequest } from "@/lib/hr/leave-requests";
@@ -66,6 +67,45 @@ describe("month closing", () => {
     const rows = await closingList(actor, await managerScopes(actor), 2026, 12);
     expect(rows.map((r) => r.id)).toEqual([cookId]);
     expect(rows[0]).toMatchObject({ absent: 2, missingOut: 1, pending: 0 });
+  });
+
+  it("loads a bounded scoped monthly matrix: actual dates, no fabricated absence, no foreign branch", async () => {
+    const unlinked = await db.employee.create({ data: { companyId, employeeCode: `UNLINKED-${suffix}`, fullName: "Unlinked QA employee", branchId, status: "ACTIVE" } });
+    const other = await db.branch.create({ data: { companyId, name: "Matrix Other", code: `MATRIX-${suffix}` } });
+    const hidden = await db.employee.create({ data: { companyId, employeeCode: `HIDDEN-${suffix}`, fullName: "Matrix hidden QA", branchId: other.id, status: "ACTIVE" } });
+    await db.attendanceDay.create({ data: { companyId, employeeId: hidden.id, date: dayKeyFromYmd("2026-12-02"), status: "ABSENT" } });
+    let closedRun: string | null = null;
+    try {
+      const all = await loadTeamMonth(actor,{year:2026,month:12});
+      if (!all || all.invalidPeriod) throw new Error("matrix missing");
+      expect(all.dates).toHaveLength(31);
+      expect(all.rows.map(r=>r.id).sort()).toEqual([cookId,unlinked.id].sort());
+      const cells = all.rows.find(r=>r.id===cookId)!.cells;
+      expect(cells.find(c=>c.date==="2026-12-02")).toMatchObject({state:"ABSENT",actionable:true});
+      expect(cells.find(c=>c.date==="2026-12-05")).toMatchObject({state:"MISSING",actionable:true});
+      expect(cells.find(c=>c.date==="2026-12-04")).toMatchObject({state:"NO_RECORD",actionable:false});
+      expect(all.branches.map(b=>b.id)).toEqual([branchId]);
+      const filtered=await loadTeamMonth(actor,{year:2026,month:12,filter:"issues"});
+      expect(filtered && !filtered.invalidPeriod && filtered.rows.map(r=>r.id)).toEqual([cookId]);
+      const forged=await loadTeamMonth(actor,{year:2026,month:12,branch:other.id});
+      expect(forged && !forged.invalidPeriod && forged.total).toBe(0);
+      await db.companySettings.update({where:{companyId},data:{payrollCloseDay:25}});
+      const cutoff=await loadTeamMonth(actor,{year:2026,month:12});
+      expect(cutoff && !cutoff.invalidPeriod && [cutoff.start,cutoff.end]).toEqual(["2026-11-26","2026-12-25"]);
+      closedRun=(await db.payrollRun.create({data:{companyId,year:2026,month:12,status:"APPROVED",periodStart:dayKeyFromYmd("2026-11-26"),periodEnd:dayKeyFromYmd("2026-12-25")}})).id;
+      const closed=await loadTeamMonth(actor,{year:2026,month:12});
+      expect(closed && !closed.invalidPeriod && closed.closed).toBe(true);
+      expect(closed && !closed.invalidPeriod && closed.rows.find(r=>r.id===cookId)?.cells.find(c=>c.date==="2026-12-02")).toMatchObject({state:"ABSENT",actionable:false});
+      await db.branch.update({where:{id:branchId},data:{managerId:null}});
+      expect(await loadTeamMonth(actor,{year:2026,month:12})).toBeNull();
+    } finally {
+      await db.branch.update({where:{id:branchId},data:{managerId:actor.userId}});
+      if(closedRun) await db.payrollRun.delete({where:{id:closedRun}});
+      await db.companySettings.update({where:{companyId},data:{payrollCloseDay:0}});
+      await db.attendanceDay.deleteMany({where:{companyId,employeeId:hidden.id}});
+      await db.employee.deleteMany({where:{id:{in:[unlinked.id,hidden.id]}}});
+      await db.branch.delete({where:{id:other.id}});
+    }
   });
 
   it("turns an absent day into a day off", async () => {

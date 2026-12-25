@@ -133,7 +133,7 @@ export async function closingDetail(actor: ManagerActor, scopes: ManagerScopes, 
       orderBy: { date: "asc" },
     }),
     db.approvalRequest.findMany({ where: { companyId, employeeId, status: "PENDING", type: { in: ["MANUAL_CLOCK_OUT", "MISSING_CLOCK_OUT"] } }, select: { date: true } }),
-    db.leaveType.findMany({ where: { companyId, active: true }, select: { id: true, name: true, code: true }, orderBy: { name: "asc" } }),
+    db.leaveType.findMany({ where: { companyId, active: true, paid: true, annualAllowanceDays: { gt: 0 }, requiresDocument: false }, select: { id: true, name: true, code: true }, orderBy: { name: "asc" } }),
     managerInbox(actor, scopes),
   ]);
   const fixDays = new Set(pendingFixes.map((p) => p.date?.getTime()));
