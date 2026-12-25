@@ -98,9 +98,9 @@ export const platformNavKeys: NavItem[] = [
   { href: "/admin/leads", labelKey: "leads", icon: Users },
   { href: "/admin/support", labelKey: "support", icon: LifeBuoy },
   { href: "/admin/users", labelKey: "platformUsers", icon: UserCog, roles: PLATFORM_PAGE_ROLES.users },
-  { href: "/admin/audit", labelKey: "platformAudit", icon: ScrollText },
+  { href: "/admin/audit", labelKey: "platformAudit", icon: ScrollText, roles: PLATFORM_PAGE_ROLES.audit },
   { href: "/admin/system", labelKey: "system", icon: Server, roles: PLATFORM_PAGE_ROLES.system },
-  { href: "/admin/settings", labelKey: "adminSettings", icon: Settings },
+  { href: "/admin/settings", labelKey: "adminSettings", icon: Settings, roles: PLATFORM_PAGE_ROLES.settings },
 ];
 
 /**

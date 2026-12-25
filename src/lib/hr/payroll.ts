@@ -14,6 +14,7 @@ import { MAX_PENALTY_DAYS, capRulePenalties } from "./penalty-policy";
 import { employeeRuleOutcome, loadActiveAttendanceRules } from "./attendance-rules-db";
 import { db } from "@/lib/db";
 import { payrollPeriod, type PayrollPeriod } from "./payroll-period";
+import { payableEmployeesWhere } from "./payable-employees";
 import { resolveTimeZone } from "@/lib/time/tenant-time";
 import type { PayrollRunStatus, Prisma } from "@prisma/client";
 import { loadRuleForMonth } from "./payroll-rules";
@@ -706,18 +707,6 @@ export interface GenerateRunResult {
   missingProfileEmployeeIds: string[];
   warnings: string[];
 }
-
-/** Everyone this month's run would pay: active, or left during the period. */
-const payableEmployeesWhere = (companyId: string, period: { start: Date; end: Date }): Prisma.EmployeeWhereInput => ({
-  companyId,
-  deletedAt: null,
-  AND: [
-    // Whoever left during the month is paid for the days they were here.
-    { OR: [{ status: "ACTIVE" }, { status: "LEFT", endDate: { gte: period.start } }] },
-    // Whoever starts after the closing day belongs to the next run.
-    { NOT: { startDateConfirmed: true, startDate: { gt: period.end } } },
-  ],
-});
 
 /** Employees a run for this month would pay zero because their salary was never entered. */
 export async function employeesMissingPayrollProfile(companyId: string, year: number, month: number) {

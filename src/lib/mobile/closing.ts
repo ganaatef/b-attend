@@ -16,6 +16,7 @@ import { approveLeaveRequest } from "@/lib/hr/leave-decisions";
 import { leaveTypeArabicName } from "@/lib/hr/leave-rules";
 import { addDaysYmd, dayKeyFromYmd, isYmd, tenantToday, ymdFromDayKey, zonedDateTime } from "@/lib/time/tenant-time";
 import { payrollMonthOf, payrollPeriod, type PayrollPeriod } from "@/lib/hr/payroll-period";
+import { payableEmployeesWhere } from "@/lib/hr/payable-employees";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { hasTeam, inScope, managerInbox, scopeWhere, type InboxItem, type ManagerActor, type ManagerScopes } from "./manager";
 
@@ -49,7 +50,9 @@ export async function closingList(actor: ManagerActor, scopes: ManagerScopes, ye
   const { start, end } = await payrollPeriod(companyId, year, month);
   const todayKey = dayKeyFromYmd(tenantToday(await getCompanyTimeZone(companyId)).ymd);
   const employees = await db.employee.findMany({
-    where: { companyId, deletedAt: null, status: "ACTIVE", id: { not: actor.employeeId }, ...scopeWhere(scope), ...(branchId ? { branchId } : {}) },
+    // Exactly the employees payroll would pay, including workers who left during
+    // the period. Intersect the payroll predicate, manager scope and optional branch.
+    where: { AND: [payableEmployeesWhere(companyId, { start, end }), { id: { not: actor.employeeId } }, scopeWhere(scope), ...(branchId ? [{ branchId }] : [])] },
     select: { id: true, fullName: true, arabicName: true, employeeCode: true, jobTitle: true, branchId: true, departmentId: true, divisionId: true, branch: { select: { name: true } } },
     take: 5000,
   });

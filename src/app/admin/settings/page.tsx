@@ -1,5 +1,6 @@
 /** /admin/settings */
 import { db } from "@/lib/db";
+import { requirePlatformPage } from "@/lib/auth/platform-page-guard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { emailConfigured } from "@/lib/email/transactional";
 import { EmailTest } from "./EmailTest";
@@ -16,6 +17,7 @@ export async function generateMetadata() {
 export const dynamic = "force-dynamic";
 
 export default async function AdminSettingsPage() {
+  await requirePlatformPage("settings");
   const t = await getTranslations("adminSettings");
   const [settings, plans, companies] = await Promise.all([
     db.systemSetting.findFirst({ where: { isMain: true }, include: { defaultPlan: true } }),

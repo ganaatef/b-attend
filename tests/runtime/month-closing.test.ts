@@ -85,4 +85,22 @@ describe("month closing", () => {
     const day = await db.attendanceDay.findFirstOrThrow({ where: { companyId, employeeId: cookId, date: dayKeyFromYmd("2026-12-05") } });
     expect(day.actualClockOut?.toISOString()).toBe(zonedDateTime("2026-12-05", "17:15", TZ).toISOString());
   });
+
+  it("includes unresolved days for a worker who left during the period, but not before it or outside the manager's branch", async () => {
+    const otherBranch = await db.branch.create({ data: { companyId, name: "B", code: `MC-B-${suffix}`, status: "ACTIVE" } });
+    const makeLeft = async (code: string, atBranch: string, end: string) => {
+      const employee = await db.employee.create({ data: { companyId, employeeCode: `${code}-${suffix}`, fullName: code, branchId: atBranch, status: "LEFT", endDate: dayKeyFromYmd(end) } });
+      await db.attendanceDay.create({ data: { companyId, employeeId: employee.id, branchId: atBranch, date: dayKeyFromYmd("2026-12-02"), status: "ABSENT" } });
+      return employee.id;
+    };
+    const inPeriod = await makeLeft("LEFT-THIS-MONTH", branchId, "2026-12-10");
+    const beforePeriod = await makeLeft("LEFT-EARLIER", branchId, "2026-11-29");
+    const outOfScope = await makeLeft("LEFT-OTHER-BRANCH", otherBranch.id, "2026-12-10");
+    const scopes = await managerScopes(actor);
+    const rows = await closingList(actor, scopes, 2026, 12);
+    expect(rows.find((row) => row.id === inPeriod)).toMatchObject({ absent: 1 });
+    expect(rows.map((row) => row.id)).not.toContain(beforePeriod);
+    expect(rows.map((row) => row.id)).not.toContain(outOfScope);
+    expect((await closingList(actor, scopes, 2026, 12, otherBranch.id)).map((row) => row.id)).not.toContain(inPeriod);
+  });
 });
