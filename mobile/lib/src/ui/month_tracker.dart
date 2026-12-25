@@ -136,7 +136,7 @@ class _Grid extends StatelessWidget {
           : h.toStringAsFixed(1);
     }
 
-    final penaltyLines = data.penalties.map((p) {
+    String penaltyLine(PenaltyItem p) {
       final what = p.source == 'WARNING'
           ? l.trigger_WARNING
           : switch (p.trigger) {
@@ -157,7 +157,9 @@ class _Grid extends StatelessWidget {
         if (p.reason != null) p.reason!,
       ];
       return parts.join(l.comma);
-    }).toList();
+    }
+
+    final penaltyLines = data.penalties.map(penaltyLine).toList();
 
     final tiles = [
       _Tile(
@@ -183,12 +185,22 @@ class _Grid extends StatelessWidget {
       ),
       _Tile(
         'deductions',
-        l.monthDeductions,
+        data.deductionAmount == null
+            ? l.monthPotentialDeductions
+            : l.monthEstimatedDeductions,
         data.deductionAmount != null
             ? formatMoney(l, data.deductionAmount!, data.currency)
             : l.monthTimes(data.deductionCount),
         scheme.error,
-        [if (!data.showMoney) l.monthMoneyHidden],
+        [
+          l.monthDeductionEstimateHint,
+          for (final date in data.absenceDates)
+            '${l.monthAbsence}: ${formatDate(locale, date)}',
+          for (final penalty in data.penalties)
+            if (penalty.source == 'RULE' && !penalty.warningOnly)
+              penaltyLine(penalty),
+          if (!data.showMoney) l.monthMoneyHidden,
+        ],
       ),
       if (data.overtimeTracked)
         _Tile(
