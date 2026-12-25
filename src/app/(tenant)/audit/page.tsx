@@ -1,6 +1,7 @@
 /** /audit — tenant-scoped audit log */
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
+import { getPermissionAccessScopes } from "@/lib/auth/authorization";
 import { getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -19,7 +20,10 @@ export const dynamic = "force-dynamic";
 export default async function AuditPage({ searchParams }: { searchParams: Promise<{ action?: string }> }) {
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
-  if (session.role !== "COMPANY_OWNER" && session.role !== "HR_ADMIN") return <NoAccess />;
+  // Audit events are not consistently tagged with an employee/branch scope.
+  // Only a company-wide audit.view grant may see the full company audit log.
+  const scope = await getPermissionAccessScopes({ companyId: session.tenantId, userId: session.sub, legacyRole: session.role, permission: "audit.view" });
+  if (!scope.tenant) return <NoAccess />;
   const t = await getTranslations("audit");
   const locale = await getLocaleCode();
   const params = await searchParams;

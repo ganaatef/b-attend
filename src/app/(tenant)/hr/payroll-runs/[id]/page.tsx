@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PayrollActionForm } from "./PayrollActionForm";
 import { payrollApprovalBlockers } from "@/lib/hr/payroll-approval";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
@@ -180,11 +181,14 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
     : 0;
 
   const periodLocale = locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB";
-  const blockers = run.status === "REVIEW" || run.status === "DRAFT" ? await payrollApprovalBlockers(run) : { missingClockOut: [], outdated: [] };
+  const blockers = ["REVIEW", "DRAFT", "APPROVED"].includes(run.status) ? await payrollApprovalBlockers(run) : { missingClockOut: [], outdated: [] };
   const canApproveNow = pendingAdjustments.length === 0 && blockers.missingClockOut.length === 0 && blockers.outdated.length === 0;
+  const hasAttendanceBlockers = blockers.missingClockOut.length > 0 || blockers.outdated.length > 0;
   const lockReadiness = run.status === "APPROVED"
     ? await checkPayrollLockReadiness(run.id, tid)
     : null;
+
+  const canLockNow = lockReadiness?.ready === true && !hasAttendanceBlockers;
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
@@ -250,7 +254,7 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
         <Card className="border-amber-300/70">
           <CardHeader className="pb-2">
             <CardTitle className="text-base">{t("openShiftsTitle", { count: blockers.missingClockOut.length })}</CardTitle>
-            <p className="text-sm text-muted-foreground">{t("openShiftsHint")}</p>
+            <p className="text-sm text-muted-foreground">{t(run.status === "APPROVED" ? "openShiftsApprovedHint" : "openShiftsHint")}</p>
           </CardHeader>
           <CardContent>
             <ul className="divide-y divide-border/70">
@@ -275,93 +279,94 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             {run.status === "DRAFT" && run.lines.length === 0 && (
-              <form action={async () => { "use server"; await generatePayrollLinesAction(run.id); }}>
+              <PayrollActionForm action={generatePayrollLinesAction.bind(null, run.id)}>
                 <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-brand-success px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-success/90">
                   <CreditCard className="h-3.5 w-3.5" /> {t("generateLines")}
                 </button>
-              </form>
+              </PayrollActionForm>
             )}
             {run.status === "DRAFT" && run.lines.length > 0 && (
               <>
-                <form action={async () => { "use server"; await recalculatePayrollRunAction(run.id); }}>
+                <PayrollActionForm action={recalculatePayrollRunAction.bind(null, run.id)}>
                   <button type="submit" className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
                     <CreditCard className="h-3.5 w-3.5" /> {t("recalculate")}
                   </button>
-                </form>
-                <form action={async () => { "use server"; await movePayrollRunToReviewAction(run.id); }}>
+                </PayrollActionForm>
+                <PayrollActionForm action={movePayrollRunToReviewAction.bind(null, run.id)}>
                   <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-brand-success px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-success/90">
                     <Eye className="h-3.5 w-3.5" /> {t("moveToReview")}
                   </button>
-                </form>
+                </PayrollActionForm>
               </>
             )}
             {run.status === "REVIEW" && pendingAdjustments.length > 0 && <p className="w-full text-sm text-amber-800 dark:text-amber-200">{t("approveBlocked")}</p>}
-            {run.status === "REVIEW" && blockers.outdated.length > 0 && blockers.missingClockOut.length === 0 && (
+            {(run.status === "REVIEW" || run.status === "APPROVED") && blockers.outdated.length > 0 && (
               <>
-                <p className="w-full text-sm text-amber-800 dark:text-amber-200">{t("approveOutdated", { count: blockers.outdated.length })}</p>
-                <form action={async () => { "use server"; await recalculatePayrollRunAction(run.id); }}>
+                <p className="w-full text-sm text-amber-800 dark:text-amber-200">{t(run.status === "APPROVED" ? "lockOutdated" : "approveOutdated", { count: blockers.outdated.length })}</p>
+                <ul className="w-full text-sm text-muted-foreground list-disc ps-6">{blockers.outdated.slice(0, 50).map(id => <li key={id}>{run.lines.find(line => line.employeeId === id)?.employee.fullName}</li>)}</ul>
+                {run.status === "REVIEW" && <PayrollActionForm action={recalculatePayrollRunAction.bind(null, run.id)}>
                   <button type="submit" className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
                     <CreditCard className="h-3.5 w-3.5" /> {t("recalculate")}
                   </button>
-                </form>
+                </PayrollActionForm>}
               </>
             )}
             {(run.status === "REVIEW" || run.status === "APPROVED") && (
-              <form action={async () => { "use server"; await reopenPayrollRunAction(run.id); }}>
+              <PayrollActionForm action={reopenPayrollRunAction.bind(null, run.id)}>
                 <button type="submit" className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">
                   <Clock className="h-3.5 w-3.5" /> {t("reopenRun")}
                 </button>
-              </form>
+              </PayrollActionForm>
             )}
             {run.status === "REVIEW" && canApproveNow && (
-              <form action={async () => { "use server"; await approvePayrollRunAction(run.id); }}>
+              <PayrollActionForm action={approvePayrollRunAction.bind(null, run.id)}>
                 <button type="submit" className="inline-flex items-center gap-1.5 rounded-md bg-brand-success px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-success/90">
                   <CheckCircle className="h-3.5 w-3.5" /> {t("approveRun")}
                 </button>
-              </form>
+              </PayrollActionForm>
             )}
             {run.status === "APPROVED" && (
-              <form action={async () => { "use server"; await lockPayrollRunAction(run.id); }}>
+              <PayrollActionForm action={lockPayrollRunAction.bind(null, run.id)}>
                 <button
                   type="submit"
-                  disabled={lockReadiness !== null && !lockReadiness.ready}
+                  disabled={!canLockNow}
                   className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-white ${
-                    lockReadiness !== null && !lockReadiness.ready
+                    !canLockNow
                       ? "bg-muted text-muted-foreground cursor-not-allowed"
                       : "bg-brand-success hover:bg-brand-success/90"
                   }`}
                 >
                   <Lock className="h-3.5 w-3.5" /> {t("lockRun")}
                 </button>
-              </form>
+              </PayrollActionForm>
             )}
             {run.status !== "LOCKED" && run.status !== "CANCELLED" && (
-              <form action={async () => { "use server"; await cancelPayrollRunAction(run.id); }}>
+              <PayrollActionForm action={cancelPayrollRunAction.bind(null, run.id)}>
                 <button type="submit" className="inline-flex items-center gap-1.5 rounded-md border border-destructive/30 px-3 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/5">
                   <XCircle className="h-3.5 w-3.5" /> {t("cancelRun")}
                 </button>
-              </form>
+              </PayrollActionForm>
             )}
           </CardContent>
         </Card>
       )}
 
       {lockReadiness && (
-        <Card className={`border ${lockReadiness.ready ? "border-emerald-200 bg-emerald-50/30" : "border-amber-200 bg-amber-50/30"}`}>
+        <Card className={`border ${canLockNow ? "border-emerald-200 bg-emerald-50/30" : "border-amber-200 bg-amber-50/30"}`}>
           <CardContent className="pt-3 pb-3">
             <div className="flex items-start gap-2">
-              {lockReadiness.ready ? (
+              {canLockNow ? (
                 <CheckCircle className="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" />
               ) : (
                 <Info className="h-4 w-4 text-amber-500 mt-0.5 shrink-0" />
               )}
               <div className="flex-1">
-                <p className={`text-xs font-semibold ${lockReadiness.ready ? "text-emerald-700" : "text-amber-700"}`}>
-                  {lockReadiness.ready
+                <p className={`text-xs font-semibold ${canLockNow ? "text-emerald-700" : "text-amber-700"}`}>
+                  {canLockNow
                     ? t("lockReady")
                     : t("resolveItems")}
                 </p>
-                {!lockReadiness.ready && (
+                {!canLockNow && (
                   <div className="mt-1.5 grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1 text-xs">
                     {lockReadiness.pendingAdjustments > 0 && (
                       <p className="text-amber-700">{t("pendingAdjustments")} {lockReadiness.pendingAdjustments}</p>

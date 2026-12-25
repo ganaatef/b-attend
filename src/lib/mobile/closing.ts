@@ -57,6 +57,8 @@ export async function closingList(actor: ManagerActor, scopes: ManagerScopes, ye
     take: 5000,
   });
   const ids = employees.map((e) => e.id);
+  // Attendance permission is not an entitlement to know another department's leave requests.
+  const leaveIds = hasTeam(scopes.leave) ? employees.filter(e => inScope(scopes.leave, e)).map(e => e.id) : [];
   if (ids.length === 0) return [];
   const [absent, missing, requests, leaves] = await Promise.all([
     db.attendanceDay.groupBy({ by: ["employeeId"], where: { companyId, employeeId: { in: ids }, date: { gte: start, lte: end }, status: "ABSENT" }, _count: true }),
@@ -66,8 +68,8 @@ export async function closingList(actor: ManagerActor, scopes: ManagerScopes, ye
       _count: true,
     }),
     db.approvalRequest.groupBy({ by: ["employeeId"], where: { companyId, employeeId: { in: ids }, status: "PENDING", type: { in: [...ISSUE_TYPES] }, date: { gte: start, lte: end } }, _count: true }),
-    hasTeam(scopes.leave)
-      ? db.leaveRequest.groupBy({ by: ["employeeId"], where: { companyId, employeeId: { in: ids }, status: "PENDING", startDate: { lte: end }, endDate: { gte: start } }, _count: true })
+    leaveIds.length
+      ? db.leaveRequest.groupBy({ by: ["employeeId"], where: { companyId, employeeId: { in: leaveIds }, status: "PENDING", startDate: { lte: end }, endDate: { gte: start } }, _count: true })
       : Promise.resolve([] as Array<{ employeeId: string; _count: number }>),
   ]);
   const count = (rows: Array<{ employeeId: string; _count: number }>) => new Map(rows.map((r) => [r.employeeId, r._count]));
@@ -91,6 +93,12 @@ export async function closingList(actor: ManagerActor, scopes: ManagerScopes, ye
     .sort((x, y) => (y.absent + y.missingOut + y.pending) - (x.absent + x.missingOut + x.pending));
 }
 
+/** Month closing is not the general manager inbox. Leave may span the period boundary. */
+export function closingRequestInPeriod(item: Pick<InboxItem, "kind" | "date" | "endDate">, start: Date, end: Date): boolean {
+  if (!["OVERTIME", "CLOCK_FIX", "LEAVE"].includes(item.kind) || !item.date) return false;
+  return item.date <= ymdFromDayKey(end) && (item.endDate ?? item.date) >= ymdFromDayKey(start);
+}
+
 export interface ClosingDetail {
   employee: { id: string; name: string; arabicName: string | null; code: string; jobTitle: string | null; branch: string | null };
   absentDays: string[];
@@ -108,12 +116,12 @@ export interface ClosingDetail {
 
 export async function closingDetail(actor: ManagerActor, scopes: ManagerScopes, employeeId: string, year: number, month: number): Promise<ClosingDetail | null> {
   const { companyId } = actor;
-  const e = await db.employee.findFirst({
-    where: { id: employeeId, companyId, deletedAt: null },
-    select: { id: true, fullName: true, arabicName: true, employeeCode: true, jobTitle: true, branchId: true, departmentId: true, divisionId: true, branch: { select: { name: true } } },
-  });
-  if (!e || e.id === actor.employeeId || !inScope(scopes.overtime, e)) return null;
   const { start, end } = await payrollPeriod(companyId, year, month);
+  const e = await db.employee.findFirst({
+    where: { AND: [payableEmployeesWhere(companyId, { start, end }), { id: employeeId }] },
+    select: { id: true, userId: true, fullName: true, arabicName: true, employeeCode: true, jobTitle: true, branchId: true, departmentId: true, divisionId: true, branch: { select: { name: true } } },
+  });
+  if (!e || e.id === actor.employeeId || e.userId === actor.userId || !inScope(scopes.overtime, e)) return null;
   const todayKey = dayKeyFromYmd(tenantToday(await getCompanyTimeZone(companyId)).ymd);
   const [rest, restDays, absent, missing, pendingFixes, leaveTypes, inbox] = await Promise.all([
     loadRestAllowance(companyId, employeeId, { start, end }),
@@ -136,7 +144,9 @@ export async function closingDetail(actor: ManagerActor, scopes: ManagerScopes, 
     rest,
     restDays: restDays.map((d) => ymdFromDayKey(d.date)),
     missingOut: missing.map((d) => ({ date: ymdFromDayKey(d.date), clockIn: d.actualClockIn?.toISOString() ?? null, pendingFix: fixDays.has(d.date.getTime()) })),
-    requests: inbox.filter((item) => item.employee.id === employeeId),
+    // Only date-bearing attendance/leave decisions overlapping this payroll period.
+    // Other requests remain available from the normal manager inbox.
+    requests: inbox.filter((item) => item.employee.id === employeeId && closingRequestInPeriod(item, start, end)),
     leaveTypes: leaveTypes.map((t) => ({ id: t.id, name: t.name, nameAr: leaveTypeArabicName(t) })),
     canConvertToLeave: inScope(scopes.leave, e),
     canMarkDayOff: true,

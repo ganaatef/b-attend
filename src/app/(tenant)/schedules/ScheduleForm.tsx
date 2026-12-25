@@ -12,7 +12,7 @@ import type { Branch, Employee, ShiftPolicy } from "@prisma/client";
 import { Loader2, Moon, Sun } from "lucide-react";
 import { ServerError } from "@/components/forms/ServerError";
 
-export function ScheduleForm({ branches, employees, policies }: { branches: Branch[]; employees: Employee[]; policies: ShiftPolicy[] }) {
+export function ScheduleForm({ branches, employees, policies }: { branches: Pick<Branch, "id" | "name">[]; employees: Pick<Employee, "id" | "fullName" | "employeeCode" | "branchId">[]; policies: Pick<ShiftPolicy, "id" | "name" | "startTime" | "endTime" | "weekendDays">[] }) {
   const [state, formAction] = useActionState(createScheduleAction, { ok: false });
   const { pending } = useFormStatus();
   const t = useTranslations("schedules");
