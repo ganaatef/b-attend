@@ -5,6 +5,8 @@
  */
 const SERVER_ERRORS_AR: Record<string, string> = {
   "An unexpected error occurred. Please try again.": "حدث خطأ غير متوقع. حاول مرة أخرى.",
+  "Payroll is being reviewed or attendance is being saved. Refresh and try again.": "تجري الآن مراجعة الرواتب أو حفظ الحضور. حدّث الصفحة وحاول مرة أخرى.",
+  "Overtime request has no work date. Reject and ask the employee to submit the actual date.": "طلب العمل الإضافي بلا تاريخ عمل. ارفض الطلب واطلب من الموظف تقديم التاريخ الفعلي.",
   "Approved payroll runs cannot change. Reopen the run first.": "المسير معتمد وأرقامه ثابتة. أعده إلى مسودة أولًا لتعديله.",
   "Decide the pending adjustments before approving": "توجد تعديلات في انتظار القرار. وافق عليها أو ارفضها قبل اعتماد المسير.",
   "Set the missing clock-outs of daily and hourly staff before approving": "يوجد موظفون بأجر يومي أو بالساعة دون تسجيل انصراف. حدّد وقت انصرافهم قبل اعتماد المسير.",

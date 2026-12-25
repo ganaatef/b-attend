@@ -244,6 +244,9 @@ export async function decideRequestAction(prev: any, formData: FormData) {
           OUT_OF_SCOPE: "This request is outside the scope you can approve",
           WAITING_FOR_HR: "This request is waiting for HR's final approval",
           REASON_REQUIRED: "Write the reason for rejecting",
+          PAYROLL_BUSY: "Payroll is being reviewed or attendance is being saved. Refresh and try again.",
+          PERIOD_CLOSED: "Payroll for these dates is approved or locked. Ask payroll to review it before changing attendance",
+          OVERTIME_DATE_INVALID: "Overtime request has no work date. Reject and ask the employee to submit the actual date.",
           MINUTES_INVALID: "Approved minutes must be between 1 and the recorded overtime",
         };
         return { ok: false, errorCode: result.error, error: messages[result.error] };

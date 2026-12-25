@@ -4,9 +4,9 @@
  * lines whose attendance changed after they were calculated.
  */
 import { db } from "@/lib/db";
+import type { Prisma } from "@prisma/client";
 import { eachLimit } from "@/lib/each-limit";
-import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
-import { tenantDayKey, ymdFromDayKey } from "@/lib/time/tenant-time";
+import { resolveTimeZone, tenantDayKey, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { runPeriod } from "./payroll-period";
 import { summarizeAttendanceForPayroll, type AttendanceSummary } from "./payroll";
 import { companyPayRulesFrom, eligibleOvertimeDays, type CompanyPayRules } from "./work-pay-rules";
@@ -28,30 +28,31 @@ export function payrollAttendanceChanged(line: AttendanceFigures, summary: Atten
     line.lateMinutes !== summary.lateMinutes || line.earlyLeaveMinutes !== summary.earlyLeaveMinutes;
 }
 
-export async function payrollApprovalBlockers(run: { id: string; companyId: string; year: number; month: number; periodStart: Date | null; periodEnd: Date | null }): Promise<ApprovalBlockers> {
+export async function payrollApprovalBlockers(run: { id: string; companyId: string; year: number; month: number; periodStart: Date | null; periodEnd: Date | null }, client: Prisma.TransactionClient = db): Promise<ApprovalBlockers> {
   const { companyId } = run;
-  const lines = await db.payrollRunLine.findMany({
+  const lines = await client.payrollRunLine.findMany({
     where: { payrollRunId: run.id, companyId, employee: { payrollProfile: { is: { active: true } } } },
     select: { employeeId: true, scheduledDays: true, presentDays: true, absentDays: true, leaveDays: true, offDays: true, workedHours: true, overtimeHours: true, lateMinutes: true, earlyLeaveMinutes: true, employee: { select: { payrollProfile: { select: { salaryType: true } } } } },
   });
   if (lines.length === 0) return { missingClockOut: [], outdated: [] };
   const period = runPeriod(run);
-  const today = tenantDayKey(new Date(), await getCompanyTimeZone(companyId));
+  const companySettings = await client.companySettings.findUnique({ where: { companyId } });
+  const today = tenantDayKey(new Date(), resolveTimeZone(companySettings?.timezone));
   const dailyHourly = lines.filter(l => ["DAILY", "HOURLY"].includes(l.employee.payrollProfile?.salaryType ?? "")).map(l => l.employeeId);
-  const [open, companySettings] = await Promise.all([db.attendanceDay.findMany({
+  const open = await client.attendanceDay.findMany({
     where: {
       companyId, employeeId: { in: dailyHourly }, date: { gte: period.start, lte: period.end, lt: today },
       actualClockIn: { not: null }, actualClockOut: null, status: { notIn: ["LEAVE", "OFF", "HOLIDAY", "ABSENT"] },
     },
     select: { employeeId: true, date: true }, orderBy: { date: "asc" },
-  }), db.companySettings.findUnique({ where: { companyId } })]);
+  });
   const company = companyPayRulesFrom(companySettings);
   const byEmployee = new Map<string, string[]>();
   for (const day of open) byEmployee.set(day.employeeId, [...(byEmployee.get(day.employeeId) ?? []), ymdFromDayKey(day.date)]);
 
   const outdated: string[] = [];
   await eachLimit(lines, 6, async (line) => {
-    const now = await summarizeAttendanceForPayroll(line.employeeId, companyId, run.year, run.month, db, period);
+    const now = await summarizeAttendanceForPayroll(line.employeeId, companyId, run.year, run.month, client, period);
     if (payrollAttendanceChanged(line, now, company)) outdated.push(line.employeeId);
   });
   return { missingClockOut: [...byEmployee].map(([employeeId, days]) => ({ employeeId, days })), outdated: outdated.sort() };

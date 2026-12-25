@@ -11,7 +11,7 @@ import { applyLeaveBalanceChange, checkLeaveBalance, ensureDefaultLeaveTypes, lo
 import { leaveDayKeys, leaveDaysCount, leaveYear } from "./leave-rules";
 import { countNonHolidayDays, loadHolidayYmds } from "@/lib/attendance/holidays";
 import { workedLeaveDays } from "./worked-leave-days";
-import { hasClosedPayrollRange } from "./payroll-period";
+import { guardPayrollWrite, PAYROLL_BUSY_MESSAGE } from "./payroll-guard";
 import { materializeApprovedLeave } from "./leave-attendance";
 import { notifyRequestCreated } from "@/lib/notifications/request-events";
 import { ATTACHMENT_PURPOSE, type PreparedFile } from "@/lib/files/attachments";
@@ -45,7 +45,7 @@ export type CreateLeaveRequestError =
   | "ONLY_PUBLIC_HOLIDAYS"
   | "DOCUMENT_REQUIRED"
   | "ABSENCE_NOT_ELIGIBLE"
-  | "PERIOD_CLOSED";
+  | "PERIOD_CLOSED" | "PAYROLL_BUSY";
 
 export async function createLeaveRequest(input: CreateLeaveRequestInput, options: { settleAbsentDay?: boolean } = {}) {
   if (!isYmd(input.startYmd) || !isYmd(input.endYmd)) return { ok: false as const, code: "INVALID_DATE_RANGE" as CreateLeaveRequestError };
@@ -62,8 +62,9 @@ export async function createLeaveRequest(input: CreateLeaveRequestInput, options
   const outcome = await db.$transaction(async (tx) => {
     // Serialize all requests and decisions for this employee (across types/years),
     // so even uncapped overlapping requests cannot both be inserted.
+    const payroll = await guardPayrollWrite(tx, input.companyId, startDate, endDate);
+    if (payroll) return { ok: false as const, code: payroll as CreateLeaveRequestError };
     await lockEmployeeLeave(tx, input.companyId, input.employeeId);
-    if (await hasClosedPayrollRange(input.companyId, startDate, endDate, tx)) return { ok: false as const, code: "PERIOD_CLOSED" as CreateLeaveRequestError };
     const leaveType = await tx.leaveType.findFirst({
       where: { id: input.leaveTypeId, companyId: input.companyId, active: true },
     });
@@ -166,6 +167,7 @@ export const LEAVE_REQUEST_ERROR_MESSAGES: Record<CreateLeaveRequestError, strin
   INSUFFICIENT_LEAVE_BALANCE: "Not enough leave balance",
   ONLY_PUBLIC_HOLIDAYS: "Every day of this leave is a public holiday",
   DOCUMENT_REQUIRED: "This leave type needs a supporting document (for sick leave, the medical certificate)",
+  PAYROLL_BUSY: PAYROLL_BUSY_MESSAGE,
   PERIOD_CLOSED: "Payroll for these dates is approved or locked. Ask payroll to review it before changing attendance",
   ABSENCE_NOT_ELIGIBLE: "This absence cannot be converted to a paid capped leave without a document",
 };

@@ -2,6 +2,8 @@
 
 import { recordAbsences } from "@/lib/attendance/record-absences";
 import { payrollApprovalBlockers } from "@/lib/hr/payroll-approval";
+import { PAYROLL_BUSY_MESSAGE, tryPayrollTransitionLock } from "@/lib/hr/payroll-guard";
+import type { Prisma as PayrollPrisma } from "@prisma/client";
 import { eachLimit } from "@/lib/each-limit";
 import { enrollsNewEmployees } from "@/lib/hr/enrollment";
 /**
@@ -1950,14 +1952,18 @@ export async function recalculatePayrollRunAction(runId: string) {
     const { recalculateSingleLine } = await import("@/lib/hr/payroll");
 
     let recalculated = 0;
+    const failures: string[] = [];
     const shared = { period: runPeriod(run), rules: new Map<string, Promise<unknown>>() };
     await eachLimit(lines, 6, async (line) => {
-      if ((await recalculateSingleLine(line.id, s.tenantId, shared)).ok) recalculated++;
+      const result = await recalculateSingleLine(line.id, s.tenantId, shared);
+      if (result.ok) recalculated++;
+      else failures.push(result.error ?? "An unexpected error occurred. Please try again.");
     });
 
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "PAYROLL_RUN_RECALCULATED", entityType: "PayrollRun", entityId: runId, reason: `${recalculated} lines recalculated` });
     revalidatePath("/hr/payroll-runs");
     revalidatePath(`/hr/payroll-runs/${runId}`);
+    if (failures.length) return { ok: false, error: failures.includes(PAYROLL_BUSY_MESSAGE) ? PAYROLL_BUSY_MESSAGE : failures[0], recalculated };
     return { ok: true, recalculated };
   } catch (e: any) {
     console.error("[actions] recalculatePayrollRunAction failed:", e);
@@ -1979,7 +1985,8 @@ export async function movePayrollRunToReviewAction(runId: string) {
     const unpaid = await db.payrollRunLine.count({ where: { payrollRunId: runId, notes: { contains: "WARNING: No active payroll profile" } } });
     if (unpaid > 0) return { ok: false, error: `${unpaid} employee(s) have no payroll profile` };
 
-    await db.payrollRun.update({ where: { id: runId }, data: { status: "REVIEW" } });
+    const moved = await db.payrollRun.updateMany({ where: { id: runId, companyId: s.tenantId, status: "DRAFT" }, data: { status: "REVIEW" } });
+    if (moved.count !== 1) return { ok: false, error: "Only DRAFT runs can be moved to REVIEW" };
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "PAYROLL_RUN_MOVED_TO_REVIEW", entityType: "PayrollRun", entityId: runId });
     revalidatePath("/hr/payroll-runs");
     revalidatePath(`/hr/payroll-runs/${runId}`);
@@ -1995,17 +2002,22 @@ export async function approvePayrollRunAction(runId: string) {
     const s = await requireHrSession();
     if (!await hasPermission(s, "MANAGE_PAYROLL")) return { ok: false, error: "Permission denied" };
 
-    const run = await db.payrollRun.findFirst({ where: { id: runId, companyId: s.tenantId } });
-    if (!run) return { ok: false, error: "Payroll run not found" };
-    if (run.status !== "REVIEW") return { ok: false, error: "Only REVIEW runs can be approved" };
+    const decision = await db.$transaction(async tx => {
+      if (!await tryPayrollTransitionLock(tx, s.tenantId)) return { ok: false as const, error: PAYROLL_BUSY_MESSAGE };
+      const run = await tx.payrollRun.findFirst({ where: { id: runId, companyId: s.tenantId } });
+      if (!run) return { ok: false, error: "Payroll run not found" };
+      if (run.status !== "REVIEW") return { ok: false, error: "Only REVIEW runs can be approved" };
 
-    // Approved figures are final, so nothing may still be waiting on them.
-    if (await db.payrollAdjustment.count({ where: { payrollRunId: runId, companyId: s.tenantId, status: "PENDING" } })) return { ok: false, error: "Decide the pending adjustments before approving" };
-    const blockers = await payrollApprovalBlockers(run);
-    if (blockers.missingClockOut.length) return { ok: false, error: "Set the missing clock-outs of daily and hourly staff before approving" };
-    if (blockers.outdated.length) return { ok: false, error: "Attendance changed after the calculation. Recalculate before approving" };
-    const approved = await db.payrollRun.updateMany({ where: { id: runId, status: "REVIEW" }, data: { status: "APPROVED", approvedById: s.userId, approvedAt: new Date() } });
-    if (approved.count !== 1) return { ok: false, error: "Only REVIEW runs can be approved" };
+      // Approved figures are final, so nothing may still be waiting on them.
+      if (await tx.payrollAdjustment.count({ where: { payrollRunId: runId, companyId: s.tenantId, status: "PENDING" } })) return { ok: false, error: "Decide the pending adjustments before approving" };
+      const blockers = await payrollApprovalBlockers(run, tx);
+      if (blockers.missingClockOut.length) return { ok: false, error: "Set the missing clock-outs of daily and hourly staff before approving" };
+      if (blockers.outdated.length) return { ok: false, error: "Attendance changed after the calculation. Recalculate before approving" };
+      const approved = await tx.payrollRun.updateMany({ where: { id: runId, companyId: s.tenantId, status: "REVIEW" }, data: { status: "APPROVED", approvedById: s.userId, approvedAt: new Date() } });
+      if (approved.count !== 1) return { ok: false, error: "Only REVIEW runs can be approved" };
+      return { ok: true as const };
+    }, { isolationLevel: "ReadCommitted", timeout: 60_000 });
+    if (!decision.ok) return decision;
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "PAYROLL_RUN_APPROVED", entityType: "PayrollRun", entityId: runId });
     revalidatePath("/hr/payroll-runs");
     revalidatePath(`/hr/payroll-runs/${runId}`);
@@ -2020,19 +2032,25 @@ export async function approvePayrollRunAction(runId: string) {
 export async function reopenPayrollRunAction(runId: string) {
   try {
     const s = await requireHrSession();
-    if (!await hasPermission(s, "MANAGE_PAYROLL")) return { ok: false, error: "Permission denied" };
-    const run = await db.payrollRun.findFirst({ where: { id: runId, companyId: s.tenantId } });
-    if (!run) return { ok: false, error: "Payroll run not found" };
-    const net = await db.payrollRunLine.aggregate({ where: { payrollRunId: runId }, _sum: { netAmount: true } });
-    const reopened = await db.payrollRun.updateMany({ where: { id: runId, companyId: s.tenantId, status: { in: ["REVIEW", "APPROVED"] } }, data: { status: "DRAFT", approvedById: null, approvedAt: null } });
-    if (reopened.count !== 1) return { ok: false, error: "Only runs in review or approved can be reopened" };
+    if (!await hasPermission(s, "MANAGE_PAYROLL")) return { ok: false as const, error: "Permission denied" };
+    const decision = await db.$transaction(async tx => {
+      if (!await tryPayrollTransitionLock(tx, s.tenantId)) return { ok: false as const, error: PAYROLL_BUSY_MESSAGE };
+      const run = await tx.payrollRun.findFirst({ where: { id: runId, companyId: s.tenantId } });
+      if (!run) return { ok: false as const, error: "Payroll run not found" };
+      const net = await tx.payrollRunLine.aggregate({ where: { payrollRunId: runId }, _sum: { netAmount: true } });
+      const reopened = await tx.payrollRun.updateMany({ where: { id: runId, companyId: s.tenantId, status: { in: ["REVIEW", "APPROVED"] } }, data: { status: "DRAFT", approvedById: null, approvedAt: null } });
+      if (reopened.count !== 1) return { ok: false as const, error: "Only runs in review or approved can be reopened" };
+      return { ok: true as const, run, net };
+    }, { isolationLevel: "ReadCommitted", timeout: 30_000 });
+    if (!decision.ok) return decision;
+    const { run, net } = decision;
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "PAYROLL_RUN_REOPENED", entityType: "PayrollRun", entityId: runId, beforeData: { status: run.status, approvedById: run.approvedById, approvedAt: run.approvedAt, net: net._sum.netAmount ?? 0 } });
     revalidatePath("/hr/payroll-runs");
     revalidatePath(`/hr/payroll-runs/${runId}`);
     return { ok: true };
   } catch (e: any) {
     console.error("[actions] reopenPayrollRunAction failed:", e);
-    return { ok: false, error: "An unexpected error occurred. Please try again." };
+    return { ok: false as const, error: "An unexpected error occurred. Please try again." };
   }
 }
 
@@ -2046,12 +2064,12 @@ export interface PayrollLockReadiness {
   missingPayrollProfiles: number;
 }
 
-export async function checkPayrollLockReadiness(
+async function readPayrollLockReadiness(
   runId: string,
-  companyId: string
+  companyId: string,
+  client: PayrollPrisma.TransactionClient
 ): Promise<PayrollLockReadiness> {
-  try {
-    const run = await db.payrollRun.findFirst({ where: { id: runId, companyId } });
+    const run = await client.payrollRun.findFirst({ where: { id: runId, companyId } });
     if (!run) {
       return {
         ready: false, pendingAdjustments: 0, pendingApprovalRequests: 0,
@@ -2062,7 +2080,7 @@ export async function checkPayrollLockReadiness(
 
     const { start: monthStart, end: monthEnd } = runPeriod(run);
 
-    const lines = await db.payrollRunLine.findMany({
+    const lines = await client.payrollRunLine.findMany({
       where: { payrollRunId: runId },
       select: { employeeId: true, notes: true },
     });
@@ -2089,10 +2107,10 @@ export async function checkPayrollLockReadiness(
       pendingAttendanceStatuses,
       pendingLeaveRequests,
     ] = await Promise.all([
-      db.payrollAdjustment.count({
+      client.payrollAdjustment.count({
         where: { payrollRunId: runId, companyId, status: "PENDING" },
       }),
-      db.approvalRequest.count({
+      client.approvalRequest.count({
         where: {
           companyId,
           employeeId: { in: employeeIds },
@@ -2100,7 +2118,7 @@ export async function checkPayrollLockReadiness(
           status: "PENDING",
         },
       }),
-      db.attendanceDay.count({
+      client.attendanceDay.count({
         where: {
           companyId,
           employeeId: { in: employeeIds },
@@ -2109,7 +2127,7 @@ export async function checkPayrollLockReadiness(
           ...unfinishedDay,
         },
       }),
-      db.attendanceDay.count({
+      client.attendanceDay.count({
         where: {
           companyId,
           employeeId: { in: employeeIds },
@@ -2118,7 +2136,7 @@ export async function checkPayrollLockReadiness(
           ...unfinishedDay,
         },
       }),
-      db.leaveRequest.count({
+      client.leaveRequest.count({
         where: {
           companyId,
           employeeId: { in: employeeIds },
@@ -2147,7 +2165,12 @@ export async function checkPayrollLockReadiness(
       pendingLeaveRequests,
       missingPayrollProfiles,
     };
-  } catch (e: any) {
+}
+
+export async function checkPayrollLockReadiness(runId: string, companyId: string): Promise<PayrollLockReadiness> {
+  try {
+    return await readPayrollLockReadiness(runId, companyId, db);
+  } catch (e) {
     console.error("[actions] checkPayrollLockReadiness failed:", e);
     return { ready: false, pendingAdjustments: 0, pendingApprovalRequests: 0, attendanceRequiresApproval: 0, pendingAttendanceStatuses: 0, pendingLeaveRequests: 0, missingPayrollProfiles: 0 };
   }
@@ -2158,31 +2181,36 @@ export async function lockPayrollRunAction(runId: string) {
     const s = await requireHrSession();
     if (!await hasPermission(s, "MANAGE_PAYROLL")) return { ok: false, error: "Permission denied" };
 
-    const run = await db.payrollRun.findFirst({ where: { id: runId, companyId: s.tenantId } });
-    if (!run) return { ok: false, error: "Payroll run not found" };
-    if (run.status !== "APPROVED") return { ok: false, error: "Only APPROVED runs can be locked" };
+    const decision = await db.$transaction(async tx => {
+      if (!await tryPayrollTransitionLock(tx, s.tenantId)) return { ok: false as const, error: PAYROLL_BUSY_MESSAGE };
+      const run = await tx.payrollRun.findFirst({ where: { id: runId, companyId: s.tenantId } });
+      if (!run) return { ok: false, error: "Payroll run not found" };
+      if (run.status !== "APPROVED") return { ok: false, error: "Only APPROVED runs can be locked" };
 
-    const readiness = await checkPayrollLockReadiness(runId, s.tenantId);
-    if (!readiness.ready) {
-      const parts: string[] = [];
-      if (readiness.pendingAdjustments > 0) parts.push(`${readiness.pendingAdjustments} pending adjustment(s)`);
-      if (readiness.pendingApprovalRequests > 0) parts.push(`${readiness.pendingApprovalRequests} pending approval request(s)`);
-      if (readiness.attendanceRequiresApproval > 0) parts.push(`${readiness.attendanceRequiresApproval} attendance record(s) requiring approval`);
-      if (readiness.pendingAttendanceStatuses > 0) parts.push(`${readiness.pendingAttendanceStatuses} missing clock-out / no-schedule record(s)`);
-      if (readiness.pendingLeaveRequests > 0) parts.push(`${readiness.pendingLeaveRequests} pending leave request(s)`);
-      if (readiness.missingPayrollProfiles > 0) parts.push(`${readiness.missingPayrollProfiles} missing payroll profile(s)`);
-      return {
-        ok: false,
-        error: `Cannot lock payroll run. Please resolve: ${parts.join("; ")}.`,
-      };
-    }
+      const readiness = await readPayrollLockReadiness(runId, s.tenantId, tx);
+      if (!readiness.ready) {
+        const parts: string[] = [];
+        if (readiness.pendingAdjustments > 0) parts.push(`${readiness.pendingAdjustments} pending adjustment(s)`);
+        if (readiness.pendingApprovalRequests > 0) parts.push(`${readiness.pendingApprovalRequests} pending approval request(s)`);
+        if (readiness.attendanceRequiresApproval > 0) parts.push(`${readiness.attendanceRequiresApproval} attendance record(s) requiring approval`);
+        if (readiness.pendingAttendanceStatuses > 0) parts.push(`${readiness.pendingAttendanceStatuses} missing clock-out / no-schedule record(s)`);
+        if (readiness.pendingLeaveRequests > 0) parts.push(`${readiness.pendingLeaveRequests} pending leave request(s)`);
+        if (readiness.missingPayrollProfiles > 0) parts.push(`${readiness.missingPayrollProfiles} missing payroll profile(s)`);
+        return {
+          ok: false,
+          error: `Cannot lock payroll run. Please resolve: ${parts.join("; ")}.`,
+        };
+      }
 
-    // Catch attendance changes after approval too; never lock stale figures.
-    const blockers = await payrollApprovalBlockers(run);
-    if (blockers.missingClockOut.length) return { ok: false, error: "Set the missing clock-outs of daily and hourly staff before approving" };
-    if (blockers.outdated.length) return { ok: false, error: "Attendance changed after the calculation. Recalculate before approving" };
-    const locked = await db.payrollRun.updateMany({ where: { id: runId, companyId: s.tenantId, status: "APPROVED" }, data: { status: "LOCKED", lockedAt: new Date() } });
-    if (locked.count !== 1) return { ok: false, error: "Only APPROVED runs can be locked" };
+      // Catch attendance changes after approval too; never lock stale figures.
+      const blockers = await payrollApprovalBlockers(run, tx);
+      if (blockers.missingClockOut.length) return { ok: false, error: "Set the missing clock-outs of daily and hourly staff before approving" };
+      if (blockers.outdated.length) return { ok: false, error: "Attendance changed after the calculation. Recalculate before approving" };
+      const locked = await tx.payrollRun.updateMany({ where: { id: runId, companyId: s.tenantId, status: "APPROVED" }, data: { status: "LOCKED", lockedAt: new Date() } });
+      if (locked.count !== 1) return { ok: false, error: "Only APPROVED runs can be locked" };
+      return { ok: true as const };
+    }, { isolationLevel: "ReadCommitted", timeout: 60_000 });
+    if (!decision.ok) return decision;
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "PAYROLL_RUN_LOCKED", entityType: "PayrollRun", entityId: runId });
     revalidatePath("/hr/payroll-runs");
     revalidatePath(`/hr/payroll-runs/${runId}`);
@@ -2198,16 +2226,20 @@ export async function cancelPayrollRunAction(runId: string) {
     const s = await requireHrSession();
     if (!await hasPermission(s, "MANAGE_PAYROLL")) return { ok: false, error: "Permission denied" };
 
-    const run = await db.payrollRun.findFirst({ where: { id: runId, companyId: s.tenantId } });
-    if (!run) return { ok: false, error: "Payroll run not found" };
-    if (run.status === "LOCKED") return { ok: false, error: "Cannot cancel a locked payroll run" };
-    if (run.status === "CANCELLED") return { ok: false, error: "Run already cancelled" };
-
-    // Advances this run would have deducted go back to approved for the next run.
-    const released = await db.$transaction(async (tx) => {
-      await tx.payrollRun.update({ where: { id: runId }, data: { status: "CANCELLED" } });
-      return releaseAdvancesFromPayrollRun(s.tenantId, runId, tx);
-    });
+    // A previously-read APPROVED status must not overwrite a concurrently LOCKED run.
+    const decision = await db.$transaction(async tx => {
+      if (!await tryPayrollTransitionLock(tx, s.tenantId)) return { ok: false as const, error: PAYROLL_BUSY_MESSAGE };
+      const run = await tx.payrollRun.findFirst({ where: { id: runId, companyId: s.tenantId } });
+      if (!run) return { ok: false as const, error: "Payroll run not found" };
+      if (run.status === "LOCKED") return { ok: false as const, error: "Cannot cancel a locked payroll run" };
+      if (run.status === "CANCELLED") return { ok: false as const, error: "Run already cancelled" };
+      const changed = await tx.payrollRun.updateMany({ where: { id: runId, companyId: s.tenantId, status: { notIn: ["LOCKED", "CANCELLED"] } }, data: { status: "CANCELLED" } });
+      if (changed.count !== 1) return { ok: false as const, error: "Cannot cancel a locked payroll run" };
+      const released = await releaseAdvancesFromPayrollRun(s.tenantId, runId, tx);
+      return { ok: true as const, released };
+    }, { isolationLevel: "ReadCommitted", timeout: 30_000 });
+    if (!decision.ok) return decision;
+    const { released } = decision;
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "PAYROLL_RUN_CANCELLED", entityType: "PayrollRun", entityId: runId, ...(released > 0 ? { reason: `${released} salary advance(s) returned to approved` } : {}) });
     revalidatePath("/hr/payroll-runs");
     revalidatePath(`/hr/payroll-runs/${runId}`);

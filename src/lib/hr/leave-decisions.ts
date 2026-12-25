@@ -14,7 +14,7 @@ import { LEAVE_REQUEST_ERROR_MESSAGES } from "@/lib/hr/leave-requests";
 import { ymdFromDayKey } from "@/lib/time/tenant-time";
 import { WORKED_DURING_LEAVE, workedLeaveDays } from "@/lib/hr/worked-leave-days";
 import { employeeLoginUserIds } from "@/lib/attendance/overtime-requests";
-import { hasClosedPayrollRange } from "./payroll-period";
+import { guardPayrollWrite, PAYROLL_BUSY_MESSAGE } from "./payroll-guard";
 import { materializeApprovedLeave } from "./leave-attendance";
 import { notifyRequestDecided } from "@/lib/notifications/request-events";
 
@@ -61,10 +61,11 @@ export async function approveLeaveRequest(s: Actor, leaveRequestId: string, opti
   const balanceTarget = { companyId: s.tenantId, employeeId: lr.employeeId, leaveTypeId: lr.leaveTypeId, year: leaveYear(lr.startDate) };
 
   const approved = await db.$transaction(async (tx) => {
+    const payroll = await guardPayrollWrite(tx, s.tenantId, lr.startDate, lr.endDate);
+    if (payroll) return payroll === "PERIOD_CLOSED" ? "CLOSED" as const : "BUSY" as const;
     await lockEmployeeLeave(tx, s.tenantId, lr.employeeId);
     const current = await tx.leaveRequest.findFirst({ where: { id: leaveRequestId, companyId: s.tenantId, status: "PENDING" }, select: { id: true } });
     if (!current) return "NOT_PENDING" as const;
-    if (await hasClosedPayrollRange(s.tenantId, lr.startDate, lr.endDate, tx)) return "CLOSED" as const;
     if (!options.workedConfirmed && (await workedLeaveDays(s.tenantId, [lr], tx)).size > 0) return "WORKED" as const;
     const fits = await checkLeaveBalance(balanceTarget, "approve", lr.daysCount, tx);
     if (!fits.ok) return "BALANCE" as const;
@@ -78,6 +79,7 @@ export async function approveLeaveRequest(s: Actor, leaveRequestId: string, opti
     await materializeApprovedLeave(tx, s.tenantId, lr.employeeId, days);
     return "APPROVED" as const;
   }, { isolationLevel: "ReadCommitted", timeout: 30_000 });
+  if (approved === "BUSY") return { ok: false, error: PAYROLL_BUSY_MESSAGE };
   if (approved === "CLOSED") return { ok: false, error: "Payroll for these dates is approved or locked. Ask payroll to review it before changing attendance" };
   if (approved === "WORKED") return { ok: false, error: WORKED_DURING_LEAVE };
   if (approved === "BALANCE") return { ok: false, error: LEAVE_REQUEST_ERROR_MESSAGES.INSUFFICIENT_LEAVE_BALANCE };

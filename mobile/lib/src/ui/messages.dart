@@ -176,6 +176,14 @@ String apiErrorMessage(AppLocalizations l, ApiException error) {
       return l.errSwapAlreadyAsked;
     case 'OTHER_BRANCH':
       return l.errSwapOtherBranch;
+    case 'PAYROLL_BUSY':
+      return l.localeName.startsWith('ar')
+          ? 'تجري الآن مراجعة الرواتب أو حفظ الحضور. حدّث الصفحة وحاول مرة أخرى.'
+          : 'Payroll is being reviewed or attendance is being saved. Refresh and try again.';
+    case 'OVERTIME_DATE_INVALID':
+      return l.localeName.startsWith('ar')
+          ? 'طلب العمل الإضافي بلا تاريخ عمل. ارفض الطلب واطلب التاريخ الفعلي.'
+          : 'The overtime request has no work date. Reject it and ask for the actual date.';
     case 'PERIOD_CLOSED':
       return l.localeName.startsWith('ar')
           ? 'مسير الرواتب لهذه التواريخ معتمد أو مقفل. اطلب من مسؤول الرواتب مراجعته قبل تعديل الحضور.'

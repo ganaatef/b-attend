@@ -10,7 +10,8 @@ import { logTenantEvent } from "@/lib/auth/audit";
 import { notifyRequestDecided } from "@/lib/notifications/request-events";
 import { recordAbsences } from "@/lib/attendance/record-absences";
 import { loadRestAllowance, type RestAllowance } from "@/lib/attendance/rest-days";
-import { employeeLoginUserIds } from "@/lib/attendance/overtime-requests";
+import { employeeLoginUserIds, syncAutoOvertimeRequest } from "@/lib/attendance/overtime-requests";
+import { guardPayrollWrite } from "@/lib/hr/payroll-guard";
 import { manualPunchInstant } from "@/lib/attendance/clock-rules";
 import { recalculateAttendanceDay } from "@/lib/attendance/engine";
 import { createLeaveRequest } from "@/lib/hr/leave-requests";
@@ -170,7 +171,7 @@ export type AbsenceAction =
   /** A rest day given by mistake goes back to an absence. */
   | { mode: "UNDO_DAY_OFF" };
 
-export type AbsenceError = "NOT_ABSENT" | "PERIOD_CLOSED" | "NO_REST_LEFT" | "INSUFFICIENT_LEAVE_BALANCE" | "TIME_IN_FUTURE" | "TOO_LONG" | "HAS_PUNCHES" | "REQUEST_WAITING" | "OUT_OF_SCOPE";
+export type AbsenceError = "NOT_ABSENT" | "PAYROLL_BUSY" | "PERIOD_CLOSED" | "NO_REST_LEFT" | "INSUFFICIENT_LEAVE_BALANCE" | "TIME_IN_FUTURE" | "TOO_LONG" | "HAS_PUNCHES" | "REQUEST_WAITING" | "OUT_OF_SCOPE";
 
 /** On the schedule row that holds a rest day given here. */
 const REST_NOTE = "Day off (month closing)";
@@ -212,42 +213,55 @@ export async function settleAbsences(actor: ManagerActor, scopes: ManagerScopes,
   const results: Array<{ date: string; ok: boolean; error?: AbsenceError }> = [];
 
   for (const ymd of unique) {
-    const error = periods.get(ymd)!.closed ? "PERIOD_CLOSED" as const : await settleDay(ymd);
+    const error = await settleDay(ymd);
     results.push(error ? { date: ymd, ok: false, error } : { date: ymd, ok: true });
   }
 
   async function settleDay(ymd: string): Promise<AbsenceError | null> {
     const date = dayKeyFromYmd(ymd);
     const day = { companyId_employeeId_date: { companyId, employeeId, date } };
-    const absent = { companyId, employeeId, date, status: "ABSENT" as const };
+    const absent = { companyId, employeeId, date, status: "ABSENT" as const, actualClockIn: null, actualClockOut: null };
 
     if (how.mode === "UNDO_DAY_OFF") {
-      const back = await db.schedule.findFirst({ where: { companyId, employeeId, date, status: "OFF", notes: REST_NOTE }, select: { id: true, shiftPolicyId: true } });
-      if (!back) return "NOT_ABSENT";
-      if (back.shiftPolicyId) await db.schedule.update({ where: { id: back.id }, data: { status: "ABSENT", notes: null } });
-      else await db.schedule.delete({ where: { id: back.id } });
-      await db.attendanceDay.updateMany({ where: { companyId, employeeId, date, status: "OFF" }, data: { status: "ABSENT", exceptionFlags: JSON.stringify(["ABSENT"]) } });
-      return null;
+      return db.$transaction(async tx => {
+        const payroll = await guardPayrollWrite(tx, companyId, date, date);
+        if (payroll) return payroll;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`rest:${employeeId}`}))`;
+        const back = await tx.schedule.findFirst({ where: { companyId, employeeId, date, status: "OFF", notes: REST_NOTE }, select: { id: true, shiftPolicyId: true } });
+        if (!back) return "NOT_ABSENT" as const;
+        if (back.shiftPolicyId) await tx.schedule.update({ where: { id: back.id }, data: { status: "ABSENT", notes: null } });
+        else await tx.schedule.delete({ where: { id: back.id } });
+        await tx.attendanceDay.updateMany({ where: { companyId, employeeId, date, status: "OFF" }, data: { status: "ABSENT", exceptionFlags: JSON.stringify(["ABSENT"]) } });
+        return null;
+      }, { isolationLevel: "ReadCommitted", timeout: 15_000 });
     }
     if (how.mode === "EXCUSED" || how.mode === "UNEXCUSED") {
-      const { count } = await db.attendanceDay.updateMany({ where: absent, data: { absenceKind: how.mode } });
-      return count === 1 ? null : "NOT_ABSENT";
+      return db.$transaction(async tx => {
+        const payroll = await guardPayrollWrite(tx, companyId, date, date);
+        if (payroll) return payroll;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`rest:${employeeId}`}))`;
+        const { count } = await tx.attendanceDay.updateMany({ where: absent, data: { absenceKind: how.mode as "EXCUSED" | "UNEXCUSED" } });
+        return count === 1 ? null : "NOT_ABSENT" as const;
+      }, { isolationLevel: "ReadCommitted", timeout: 15_000 });
     }
     if (how.mode === "CLOCK_OUT") return closeOpenDay(ymd, how.clockOut, how.reason.trim().slice(0, 300));
     if (how.mode === "DAY_OFF") {
       return db.$transaction(async (tx) => {
+        const payroll = await guardPayrollWrite(tx, companyId, date, date);
+        if (payroll) return payroll;
         // One at a time per employee, so two managers cannot both take the last rest day.
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`rest:${employeeId}`}))`;
         if (!(await tx.attendanceDay.findFirst({ where: absent, select: { id: true } }))) return "NOT_ABSENT" as const;
         if ((await loadRestAllowance(companyId, employeeId, periods.get(ymd)!, tx)).left < 1) return "NO_REST_LEFT" as const;
+        const claimed = await tx.attendanceDay.updateMany({ where: absent, data: { status: "OFF", exceptionFlags: null, absenceKind: null } });
+        if (claimed.count !== 1) return "NOT_ABSENT" as const;
         await tx.schedule.upsert({ where: day, update: { status: "OFF", notes: REST_NOTE }, create: { companyId, employeeId, branchId: e!.branchId, date, status: "OFF", notes: REST_NOTE } });
-        await tx.attendanceDay.updateMany({ where: absent, data: { status: "OFF", exceptionFlags: null, absenceKind: null } });
         return null;
-      }, { timeout: 15_000 });
+      }, { isolationLevel: "ReadCommitted", timeout: 15_000 });
     }
     if (how.mode === "LEAVE") {
       const created = await createLeaveRequest({ companyId, employeeId, leaveTypeId: how.leaveTypeId, startYmd: ymd, endYmd: ymd, reason: "Absence settled at month closing", requestedById: actor.userId }, { settleAbsentDay: true });
-      if (!created.ok) return created.code === "INSUFFICIENT_LEAVE_BALANCE" ? "INSUFFICIENT_LEAVE_BALANCE" : created.code === "PERIOD_CLOSED" ? "PERIOD_CLOSED" : "NOT_ABSENT";
+      if (!created.ok) return created.code === "INSUFFICIENT_LEAVE_BALANCE" ? "INSUFFICIENT_LEAVE_BALANCE" : created.code === "PERIOD_CLOSED" ? "PERIOD_CLOSED" : created.code === "PAYROLL_BUSY" ? "PAYROLL_BUSY" : "NOT_ABSENT";
       await logTenantEvent({ companyId, actorId: actor.userId, actorEmail: actor.email, action: "LEAVE_REQUEST_APPROVED", entityType: "LeaveRequest", entityId: created.request.id, reason: "Absence settled at month closing" });
       await notifyRequestDecided({ companyId, employeeId, kind: "LEAVE", approved: true, facts: { date: ymd, endDate: ymd, days: 1 } });
       return null;
@@ -260,7 +274,10 @@ export async function settleAbsences(actor: ManagerActor, scopes: ManagerScopes,
     const settings = await db.companySettings.findUnique({ where: { companyId }, select: { maxShiftMinutes: true } });
     if (clockOut.getTime() - clockIn.getTime() > (settings?.maxShiftMinutes ?? 960) * 60_000) return "TOO_LONG";
     const reason = how.reason.trim().slice(0, 300);
-    const error = await db.$transaction(async (tx) => {
+    const outcome = await db.$transaction(async (tx) => {
+      const payroll = await guardPayrollWrite(tx, companyId, date, date);
+      if (payroll) return payroll;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`rest:${employeeId}`}))`;
       // The absence is claimed first, so two managers cannot both record the day.
       const claimed = await tx.attendanceDay.updateMany({ where: absent, data: { status: "PENDING_APPROVAL" } });
       if (claimed.count !== 1) return "NOT_ABSENT" as const;
@@ -276,20 +293,24 @@ export async function settleAbsences(actor: ManagerActor, scopes: ManagerScopes,
         companyId, employeeId, branchId: schedule?.branchId ?? e!.branchId, scheduleId: schedule?.id ?? null, type, timestamp, insideGeofence: true, source: "MANAGER" as const, status: "ACCEPTED" as const,
         missionId, recordedById: actor.userId, deviceInfo: JSON.stringify({ platform: "MANAGER", recordedById: actor.userId, reason }), userAgent: "closing",
       })) });
-      return null;
-    }).catch((failure: Error) => { if (failure.message === "HAS_PUNCHES") return "HAS_PUNCHES" as const; throw failure; });
-    if (!error) await recalculateAttendanceDay({ employeeId, date, timeZone });
-    return error;
+      return await recalculateAttendanceDay({ employeeId, date, timeZone }, tx);
+    }, { isolationLevel: "ReadCommitted", timeout: 30_000 }).catch((failure: Error) => { if (failure.message === "HAS_PUNCHES") return "HAS_PUNCHES" as const; throw failure; });
+    if (typeof outcome === "string") return outcome;
+    await syncAutoOvertimeRequest(outcome).catch(error => console.error("[attendance] overtime request sync failed", error));
+    return null;
   }
 
   /** Same instant and limits as the employee's own "I forgot to clock out". */
   async function closeOpenDay(ymd: string, hm: string, reason: string): Promise<AbsenceError | null> {
     const date = dayKeyFromYmd(ymd);
-    if (await db.approvalRequest.findFirst({ where: { companyId, employeeId, date, type: { in: ["MANUAL_CLOCK_OUT", "MISSING_CLOCK_OUT"] }, status: "PENDING" }, select: { id: true } })) return "REQUEST_WAITING";
     const settings = await db.companySettings.findUnique({ where: { companyId }, select: { maxShiftMinutes: true } });
-    const error = await db.$transaction(async (tx) => {
+    const outcome = await db.$transaction(async (tx) => {
+      const payroll = await guardPayrollWrite(tx, companyId, date, date);
+      if (payroll) return payroll;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`rest:${employeeId}`}))`;
       // One at a time per employee, so two managers cannot both add the clock-out.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`clock-out:${employeeId}`}))`;
+      if (await tx.approvalRequest.findFirst({ where: { companyId, employeeId, date, type: { in: ["MANUAL_CLOCK_OUT", "MISSING_CLOCK_OUT"] }, status: "PENDING" }, select: { id: true } })) return "REQUEST_WAITING" as const;
       const open = await tx.attendanceDay.findFirst({ where: { companyId, employeeId, date, actualClockIn: { not: null }, actualClockOut: null }, select: { actualClockIn: true } });
       if (!open?.actualClockIn) return "NOT_ABSENT" as const;
       const at = manualPunchInstant({ type: "CLOCK_OUT", ymd, hm, timeZone, reference: open.actualClockIn });
@@ -307,10 +328,11 @@ export async function settleAbsences(actor: ManagerActor, scopes: ManagerScopes,
         companyId, employeeId, branchId: schedule?.branchId ?? e!.branchId, scheduleId: schedule?.id ?? null, type, timestamp, insideGeofence: true, source: "MANAGER" as const, status: "ACCEPTED" as const,
         recordedById: actor.userId, deviceInfo: JSON.stringify({ platform: "MANAGER", recordedById: actor.userId, reason }), userAgent: "closing",
       })) });
-      return null;
-    }, { timeout: 15_000 });
-    if (!error) await recalculateAttendanceDay({ employeeId, date, timeZone });
-    return error;
+      return await recalculateAttendanceDay({ employeeId, date, timeZone }, tx);
+    }, { isolationLevel: "ReadCommitted", timeout: 30_000 });
+    if (typeof outcome === "string") return outcome;
+    await syncAutoOvertimeRequest(outcome).catch(error => console.error("[attendance] overtime request sync failed", error));
+    return null;
   }
 
   const done = results.filter((r) => r.ok).map((r) => r.date);
