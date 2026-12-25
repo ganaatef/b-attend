@@ -669,7 +669,7 @@ class _WorkedHoursSheetState extends State<WorkedHoursSheet> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           Gap.m,
           Gap.m,

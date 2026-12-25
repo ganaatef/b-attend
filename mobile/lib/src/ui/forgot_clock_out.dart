@@ -132,7 +132,9 @@ class _ForgotClockOutSheetState extends State<_ForgotClockOutSheet> {
     final l = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
     final clockIn = TimeOfDay.fromDateTime(widget.day.clockIn);
-    return Padding(
+    // Keep the submit button reachable when the keyboard or a short viewport
+    // leaves less room than the form needs.
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         Gap.l,
         Gap.l,

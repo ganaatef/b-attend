@@ -90,6 +90,17 @@ export function MobileBottomNav({ user, onLogout }: { user: MobileNavUser; onLog
 
   useEffect(() => {
     if (!open) return;
+    // On rotation/resizing to desktop the panel becomes CSS-hidden. Close it
+    // explicitly too, otherwise the body remains locked with no visible way out.
+    const desktop = window.matchMedia("(min-width: 768px)");
+    if (desktop.matches) {
+      const frame = window.requestAnimationFrame(() => setOpen(false));
+      return () => window.cancelAnimationFrame(frame);
+    }
+    const onDesktop = (event: MediaQueryListEvent) => {
+      if (event.matches) setOpen(false);
+    };
+    desktop.addEventListener("change", onDesktop);
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (event: KeyboardEvent) => {
@@ -99,6 +110,7 @@ export function MobileBottomNav({ user, onLogout }: { user: MobileNavUser; onLog
     return () => {
       document.body.style.overflow = previous;
       document.removeEventListener("keydown", onKey);
+      desktop.removeEventListener("change", onDesktop);
     };
   }, [open]);
 
@@ -141,9 +153,9 @@ export function MobileBottomNav({ user, onLogout }: { user: MobileNavUser; onLog
             className="absolute inset-0 bg-[#050d20]/55 backdrop-blur-[2px]"
             onClick={() => setOpen(false)}
           />
-          <div className="ba-fade-up absolute inset-x-0 bottom-0 flex max-h-[88dvh] flex-col rounded-t-3xl bg-background shadow-[0_-24px_60px_-20px_rgba(5,13,32,0.6)]">
-            <div className="mx-auto mt-2.5 h-1.5 w-12 rounded-full bg-border" aria-hidden="true" />
-            <div className="flex items-center gap-3 px-5 pb-3 pt-3">
+          <div className="ba-fade-up absolute inset-x-0 bottom-0 flex max-h-[88dvh] min-h-0 flex-col rounded-t-3xl bg-background shadow-[0_-24px_60px_-20px_rgba(5,13,32,0.6)]">
+            <div className="mx-auto mt-2.5 h-1.5 w-12 shrink-0 rounded-full bg-border" aria-hidden="true" />
+            <div className="flex shrink-0 items-center gap-3 px-5 pb-3 pt-3">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1e88e5] to-[#0b2545] text-base font-bold text-white">
                 {user.name.charAt(0).toUpperCase()}
               </span>
@@ -160,7 +172,7 @@ export function MobileBottomNav({ user, onLogout }: { user: MobileNavUser; onLog
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="battend-scroll flex-1 overflow-y-auto px-4 pb-4">
+            <div className="battend-scroll min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 pb-4">
               {ungrouped.length > 0 ? (
                 <div className="grid grid-cols-3 gap-2">{ungrouped.map(menuLink)}</div>
               ) : null}
@@ -171,7 +183,7 @@ export function MobileBottomNav({ user, onLogout }: { user: MobileNavUser; onLog
                 </section>
               ))}
             </div>
-            <div className="flex items-center gap-3 border-t border-border/70 px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <div className="flex shrink-0 items-center gap-3 border-t border-border/70 px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <LanguageSwitcher />
               <button
                 type="button"
@@ -186,7 +198,7 @@ export function MobileBottomNav({ user, onLogout }: { user: MobileNavUser; onLog
         </div>
       ) : null}
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex h-[68px] items-stretch justify-around border-t border-border/60 bg-background/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_30px_-20px_rgba(11,37,69,0.35)] backdrop-blur-xl md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(68px_+_env(safe-area-inset-bottom))] items-stretch justify-around border-t border-border/60 bg-background/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_30px_-20px_rgba(11,37,69,0.35)] backdrop-blur-xl md:hidden">
         {tabs.map((tab) => {
           const item = items.find((candidate) => candidate.href === tab.href);
           if (!item) return null;

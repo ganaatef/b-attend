@@ -76,19 +76,19 @@ export function Sidebar({ user }: { user: SidebarUser }) {
   }
 
   return (
-    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-e border-sidebar-border bg-sidebar bg-[linear-gradient(180deg,#0b2545_0%,#081d3b_45%,#06122a_100%)] text-sidebar-foreground md:flex">
+    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-e border-sidebar-border bg-sidebar bg-[linear-gradient(180deg,#0b2545_0%,#081d3b_45%,#06122a_100%)] text-sidebar-foreground md:flex">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(80%_100%_at_50%_0%,rgba(30,136,229,0.28),transparent)]"
       />
-      <div className="relative flex h-16 items-center gap-2.5 border-b border-sidebar-border px-5">
+      <div className="relative flex h-16 shrink-0 items-center gap-2.5 border-b border-sidebar-border px-5">
         <span className="relative">
           <span aria-hidden="true" className="absolute -inset-1.5 rounded-xl bg-[#1e88e5]/35 blur-md" />
           <Logo className="relative h-8 w-8 rounded-lg ring-1 ring-white/15" />
         </span>
         <span className="text-base font-bold tracking-tight text-white">TeamLano</span>
       </div>
-      <nav className="battend-scroll relative flex-1 overflow-y-auto px-3 py-4">
+      <nav className="battend-scroll relative min-h-0 flex-1 overflow-y-auto px-3 py-4">
         <ul className="space-y-1">
           {ungrouped.map((item) => (
             <li key={item.href}>{renderLink(item)}</li>
@@ -118,7 +118,7 @@ export function Sidebar({ user }: { user: SidebarUser }) {
           );
         })}
       </nav>
-      <div className="relative border-t border-sidebar-border px-4 py-3">
+      <div className="relative shrink-0 border-t border-sidebar-border px-4 py-3">
         <div className="flex items-center gap-3 rounded-xl bg-white/[0.04] p-2 ring-1 ring-white/[0.06]">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1e88e5] to-[#2dd4bf] text-xs font-bold text-white shadow-md shadow-sky-500/30">
             {user.name.charAt(0).toUpperCase()}

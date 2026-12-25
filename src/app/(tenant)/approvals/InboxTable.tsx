@@ -133,7 +133,7 @@ export function InboxTable({ rows }: { rows: InboxRow[] }) {
       </div>
       {confirming && createPortal(
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label={t("workedTitle")}>
-          <div className="w-full max-w-md space-y-3 rounded-2xl bg-card p-5 shadow-xl">
+          <div className="max-h-[calc(100dvh_-_2rem)] w-full max-w-md space-y-3 overflow-y-auto overscroll-contain rounded-2xl bg-card p-5 shadow-xl">
             <p className="text-lg font-bold text-foreground">{t("workedTitle")}</p>
             <ul className="space-y-1 text-sm text-foreground">{confirming.filter((r) => r.worked).map((r) => <li key={r.id}><span className="font-semibold">{r.name}</span>: {r.worked}</li>)}</ul>
             <p className="text-sm text-muted-foreground">{t("workedBody")}</p>
@@ -147,7 +147,7 @@ export function InboxTable({ rows }: { rows: InboxRow[] }) {
       )}
       {rejecting && createPortal(
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label={t("rejectTitle", { count: rejecting.length })}>
-          <div className="w-full max-w-md space-y-3 rounded-2xl bg-card p-5 shadow-xl">
+          <div className="max-h-[calc(100dvh_-_2rem)] w-full max-w-md space-y-3 overflow-y-auto overscroll-contain rounded-2xl bg-card p-5 shadow-xl">
             <p className="text-lg font-bold text-foreground">{t("rejectTitle", { count: rejecting.length })}</p>
             <Textarea autoFocus value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={500} placeholder={t("rejectReasonHint")} aria-label={t("rejectReasonHint")} />
             <div className="flex justify-end gap-2">

@@ -39,7 +39,7 @@ export function AppShell({ session, children }: { session: AppShellSession; chil
     // MotionConfig: every framer-motion animation in the shell (sidebar and
     // bottom-nav indicators) stands still for reduced-motion visitors.
     <MotionConfig reducedMotion="user">
-      <div className="flex min-h-screen bg-background">
+      <div className="flex min-h-dvh bg-background">
         <div className="contents print:hidden"><Sidebar user={session} /></div>
         {/* Platform admin pages get the teal accent (.ba-admin) so they feel
             distinct from a company's own app. */}
@@ -59,7 +59,7 @@ export function AppShell({ session, children }: { session: AppShellSession; chil
             {session.demo ? <DemoGuard /> : null}
             {SHOW_DEMO_BANNER ? <DemoBanner /> : null}
           </div>
-          <main className="flex-1 px-4 py-6 pb-28 sm:px-6 md:pb-6 print:p-0">{children}</main>
+          <main className="min-w-0 flex-1 px-4 py-6 pb-[calc(7rem_+_env(safe-area-inset-bottom))] sm:px-6 md:pb-6 print:p-0">{children}</main>
           <PhoneTableCards />
           <div className="print:hidden"><MobileBottomNav user={session} onLogout={handleLogout} /></div>
         </div>
