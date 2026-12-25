@@ -24,7 +24,7 @@ export async function recordAbsences(companyId: string, options: { now?: boolean
     const usual = addDaysYmd(today, -DAYS_BACK);
     const from = options.from && ymdFromDayKey(options.from) < usual ? ymdFromDayKey(options.from) : usual;
     const daysBack = Math.min(120, Math.round((dayKeyFromYmd(today).getTime() - dayKeyFromYmd(from).getTime()) / 86_400_000));
-  
+
     const planned = await markAbsentForPastScheduledDays({ companyId, daysBack, after: tenantYmd(settings.autoAbsenceFrom!, timeZone) });
     const days = await unscheduledAbsences(companyId, from, addDaysYmd(today, -1));
     const created = days.length
