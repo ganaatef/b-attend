@@ -10,6 +10,7 @@ const SERVER_ERRORS_AR: Record<string, string> = {
   "Set the missing clock-outs of daily and hourly staff before approving": "يوجد موظفون بأجر يومي أو بالساعة دون تسجيل انصراف. حدّد وقت انصرافهم قبل اعتماد المسير.",
   "Attendance changed after the calculation. Recalculate before approving": "تغيّر الحضور بعد آخر حساب. أعد حساب المسير قبل الاعتماد.",
   "The employee clocked in during this leave": "سجّل الموظف حضورًا في أيام من هذه الإجازة. راجع الأيام وأكّد أولًا.",
+  "Enter the actual punch time": "اختر وقت البصمة الفعلي أولًا.",
   "Request is no longer pending": "سبق اتخاذ قرار في هذا الطلب.",
   "Permission denied": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
   "Employee not found": "الموظف غير موجود.",

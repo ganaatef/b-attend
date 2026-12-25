@@ -192,12 +192,11 @@ export async function managerInboxPage(actor: ManagerActor, scopes: ManagerScope
     for (const r of rows) {
       const p = people.get(r.employeeId);
       if (!p || !notMine(r.employeeId) || r.requestedById === actor.userId || !inScope(scopes.overtime, p)) continue;
-      const data = r.requestedData ? JSON.parse(r.requestedData) : {};
       const resolved = await resolveClockFix({ companyId, request: r, timeZone: fixTimeZone });
       const day = days.find((d) => d.employeeId === r.employeeId && r.date && d.date.getTime() === r.date.getTime());
       items.push({
         kind: "CLOCK_FIX", id: r.id, employee: person(r.employeeId), createdAt: r.createdAt.toISOString(), date: r.date ? ymdFromDayKey(r.date) : null, reason: r.reason,
-        fix: { type: r.type, time: (r.type === "MANUAL_CLOCK_IN" ? data.clockIn : data.clockOut) ?? null, at: resolved.at?.toISOString() ?? null, clockIn: day?.actualClockIn?.toISOString() ?? null },
+        fix: { type: r.type, time: resolved.hm, at: resolved.at?.toISOString() ?? null, clockIn: day?.actualClockIn?.toISOString() ?? null },
       });
     }
   }

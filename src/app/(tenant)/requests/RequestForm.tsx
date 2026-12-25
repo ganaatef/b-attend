@@ -54,13 +54,13 @@ export function RequestForm({ employeeId, branchId, today }: { employeeId: strin
         {(type === "MANUAL_CLOCK_IN" || type === "ATTENDANCE_ADJUSTMENT") && (
           <div>
             <Label htmlFor="requestedClockIn">{t("requestedClockIn")}</Label>
-            <Input id="requestedClockIn" name="requestedClockIn" type="time" />
+            <Input id="requestedClockIn" name="requestedClockIn" type="time" required={type === "MANUAL_CLOCK_IN"} />
           </div>
         )}
         {(type === "MANUAL_CLOCK_OUT" || type === "MISSING_CLOCK_OUT" || type === "ATTENDANCE_ADJUSTMENT") && (
           <div>
             <Label htmlFor="requestedClockOut">{t("requestedClockOut")}</Label>
-            <Input id="requestedClockOut" name="requestedClockOut" type="time" />
+            <Input id="requestedClockOut" name="requestedClockOut" type="time" required={type === "MANUAL_CLOCK_OUT" || type === "MISSING_CLOCK_OUT"} />
           </div>
         )}
         {type === "PERMISSION_REQUEST" && (

@@ -20,6 +20,7 @@ export type InboxRow = {
   step: number | null; firstApprover: string | null; href: string | null;
   /** LEAVE: days inside it on which they clocked in. */
   worked: string | null;
+  invalidClockFix?: boolean;
 };
 
 const KINDS = ["OVERTIME", "CLOCK_FIX", "LEAVE", "MISSION", "ADVANCE", "SWAP", "DEVICE"] as const;
@@ -135,6 +136,7 @@ export function InboxTable({ rows }: { rows: InboxRow[] }) {
                         <div><p className="text-xs text-muted-foreground">{t("clockOutLabel")}</p><p className={`font-semibold tabular-nums ${r.kind === "CLOCK_FIX" ? "text-amber-700" : "text-emerald-700"}`}>{r.clockOut ?? "—"}</p></div>
                       </div>
                     ) : r.other ? <p className="text-sm text-foreground">{r.other}</p> : null}
+                    {r.invalidClockFix && <p role="alert" className="text-xs font-semibold text-amber-800">{t("fail_CLOCK_FIX_INVALID")}</p>}
                     {r.reason && <p className="truncate text-xs text-muted-foreground" title={r.reason}>{r.reason}</p>}
                     {r.worked && <p className="text-xs font-semibold text-amber-800 dark:text-amber-200">{t("workedDays", { days: r.worked })}</p>}
                     {r.step === 2 && <p className="text-xs font-semibold text-amber-700">{t("stepTwo", { name: r.firstApprover ?? "—" })}</p>}
@@ -142,7 +144,7 @@ export function InboxTable({ rows }: { rows: InboxRow[] }) {
                   </div>
                   <div className="flex items-center gap-1.5 justify-self-end">
                     {r.href && <Link href={r.href} className="hidden px-2 text-sm font-semibold text-[#1565c0] hover:underline sm:block">{t("open")}</Link>}
-                    <button type="button" disabled={pending} onClick={() => approve([r])} aria-label={`${t("approve")} ${r.name}`} title={t("approve")} className="flex h-10 w-10 items-center justify-center rounded-lg text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"><Check className="h-5 w-5" /></button>
+                    <button type="button" disabled={pending || r.invalidClockFix} onClick={() => approve([r])} aria-label={`${t("approve")} ${r.name}`} title={t("approve")} className="flex h-10 w-10 items-center justify-center rounded-lg text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"><Check className="h-5 w-5" /></button>
                     <button type="button" disabled={pending} onClick={() => setRejecting([r])} aria-label={`${t("reject")} ${r.name}`} title={t("reject")} className="flex h-10 w-10 items-center justify-center rounded-lg text-red-600 hover:bg-red-50 disabled:opacity-50"><X className="h-5 w-5" /></button>
                   </div>
                 </li>

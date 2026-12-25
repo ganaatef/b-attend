@@ -18,7 +18,7 @@ import { evaluatePermission } from "@/lib/auth/authorization";
 import { logTenantEvent } from "@/lib/auth/audit";
 import { recalculateAttendanceDay } from "@/lib/attendance/engine";
 import { getManagedBranchIds } from "@/lib/hr/permissions";
-import { applyApprovedClockFix } from "@/lib/attendance/clock-fix-decisions";
+import { CLOCK_FIX_TYPES, decideClockFixRequest } from "@/lib/attendance/clock-fix-decisions";
 import { addDaysYmd, dayKeyFromYmd, isYmd, normalizeDayKey, tenantDayKey, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { loadHolidayYmds } from "@/lib/attendance/holidays";
@@ -95,6 +95,10 @@ export async function submitRequestAction(prev: any, formData: FormData) {
     const hmRe = /^([01]?\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
     if ([d.requestedClockIn, d.requestedClockOut, d.fromTime, d.toTime].some((v) => v && !hmRe.test(v))) {
       return { ok: false, error: "Invalid time" };
+    }
+
+    if ((d.type === "MANUAL_CLOCK_IN" && !d.requestedClockIn) || ((d.type === "MANUAL_CLOCK_OUT" || d.type === "MISSING_CLOCK_OUT") && !d.requestedClockOut)) {
+      return { ok: false, error: "Enter the actual punch time" };
     }
 
     const employee = await db.employee.findFirst({
@@ -247,6 +251,13 @@ export async function decideRequestAction(prev: any, formData: FormData) {
       return { ok: true };
     }
 
+    if ((CLOCK_FIX_TYPES as readonly string[]).includes(req.type)) {
+      const result = await decideClockFixRequest({ companyId: s.tenantId, actor: { userId: s.sub, role: s.role, email: s.email }, requestId, approve: decision === "APPROVED", notes: managerNotes ?? null });
+      if (!result.ok) return { ok: false, error: result.error, errorCode: result.error };
+      for (const path of ["/approvals", `/approvals/${requestId}`, "/requests", "/live", "/dashboard", "/notifications"]) revalidatePath(path);
+      return { ok: true };
+    }
+
     const employee = await db.employee.findFirst({
       where: { id: req.employeeId, companyId: s.tenantId, deletedAt: null },
       select: { id: true, branchId: true, departmentId: true, divisionId: true, userId: true },
@@ -341,9 +352,7 @@ export async function decideRequestAction(prev: any, formData: FormData) {
     }
 
     if (decision === "APPROVED") {
-      if (req.type === "MANUAL_CLOCK_IN" || req.type === "MANUAL_CLOCK_OUT" || req.type === "MISSING_CLOCK_OUT") {
-        await applyApprovedClockFix({ companyId: s.tenantId, request: req, timeZone });
-      } else if (req.type === "OUTSIDE_GEOFENCE" && !relatedPunchResolved) {
+      if (req.type === "OUTSIDE_GEOFENCE" && !relatedPunchResolved) {
         // Legacy requests may not have a relatedPunchId. Keep their historical
         // behavior without allowing a cross-tenant punch lookup.
         await recalculateAttendanceDay({ employeeId: req.employeeId, date: dayStart, timeZone });

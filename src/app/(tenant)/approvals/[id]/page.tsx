@@ -103,7 +103,8 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
   }
   const timeOf = (iso: string | null) => (iso ? formatTenantTime(new Date(iso), timeZone, locale === "ar" ? "ar-EG" : "en-GB") : "—");
   // What approving would record: the full date and time, and the hours since clock-in.
-  const clockFix = (CLOCK_FIX_TYPES as readonly string[]).includes(req.type)
+  const isClockFix = (CLOCK_FIX_TYPES as readonly string[]).includes(req.type);
+  const clockFix = isClockFix
     ? await resolveClockFix({ companyId: session.tenantId, request: req, timeZone }).catch(() => null)
     : null;
   const claimedMinutes = clockFix?.type === "CLOCK_OUT" && clockFix.at && clockFix.clockIn
@@ -172,6 +173,7 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
               {claimedMinutes !== null && claimedMinutes > 0 ? <p className="text-xs text-muted-foreground">{t("fixDuration", { hours: Math.floor(claimedMinutes / 60), minutes: claimedMinutes % 60 })}</p> : null}
             </div>
           ) : null}
+          {isClockFix && !clockFix?.at && req.status === "PENDING" && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-amber-900">{t("fail_CLOCK_FIX_INVALID")}</p>}
           {requestedLines.length > 0 ? <div><span className="text-muted-foreground">{t("requestedLabel")}</span> <span className="text-foreground">{requestedLines.join(" · ")}</span></div> : null}
           <div><span className="text-muted-foreground">{t("requestedByLabel")}</span> <span className="text-foreground">{requester?.name ?? (isOvertime && overtime.source === "AUTO" ? t("otAutoSource") : "—")}</span></div>
           <div><span className="text-muted-foreground">{t("createdLabel")}</span> <span className="text-foreground">{formatDateTime(req.createdAt, locale === "ar" ? "ar-EG" : "en-GB", timeZone)}</span></div>
@@ -234,6 +236,7 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
             <DecideForm
               worked={worked}
               requestId={req.id}
+              invalidClockFix={isClockFix && !clockFix?.at}
               requireRejectReason={isOvertime}
               overtime={isOvertime ? {
                 maxMinutes: req.proposedMinutes ?? 0,

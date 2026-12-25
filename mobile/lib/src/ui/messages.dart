@@ -176,6 +176,30 @@ String apiErrorMessage(AppLocalizations l, ApiException error) {
       return l.errSwapAlreadyAsked;
     case 'OTHER_BRANCH':
       return l.errSwapOtherBranch;
+    case 'CLOCK_FIX_INVALID':
+      return l.localeName.startsWith('ar')
+          ? 'تاريخ البصمة أو وقتها ناقص أو غير صحيح. ارفض الطلب واطلب من الموظف إرسال الوقت الفعلي.'
+          : 'The punch date or time is missing or invalid. Reject the request and ask the employee to submit the actual time.';
+    case 'CLOCK_FIX_FUTURE':
+      return l.localeName.startsWith('ar')
+          ? 'وقت البصمة المطلوب في المستقبل. راجع الوقت واطلب تصحيح الطلب.'
+          : 'The requested punch is in the future. Check the time and ask for a corrected request.';
+    case 'CLOCK_FIX_ALREADY_RECORDED':
+      return l.localeName.startsWith('ar')
+          ? 'البصمة المطلوبة مسجلة بالفعل. راجع الحضور وارفض الطلب المكرر.'
+          : 'The requested punch is already recorded. Review attendance and reject the duplicate request.';
+    case 'CLOCK_FIX_TOO_LONG':
+      return l.localeName.startsWith('ar')
+          ? 'الوقت المطلوب يتجاوز أقصى مدة وردية للشركة. راجع وقت الحضور والانصراف.'
+          : 'The requested time exceeds the company\'s maximum shift length. Review the clock-in/out times.';
+    case 'CLOCK_FIX_NO_IN':
+      return l.localeName.startsWith('ar')
+          ? 'لا توجد بصمة حضور سابقة صالحة. صحح الحضور أولًا.'
+          : 'No valid preceding clock-in is recorded. Correct the clock-in first.';
+    case 'CLOCK_FIX_CHANGED':
+      return l.localeName.startsWith('ar')
+          ? 'تغيّر الحضور أثناء الحفظ. حدّث الصفحة وراجع الطلب مرة أخرى.'
+          : 'Attendance changed while saving. Refresh and review the request again.';
     case 'NOT_PENDING':
       return l.errSwapNotPending;
     default:

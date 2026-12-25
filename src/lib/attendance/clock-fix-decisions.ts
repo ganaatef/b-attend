@@ -4,14 +4,15 @@
  * recalculates the day. Shared by the website's approvals and the manager
  * screens of the staff app, so both apply the same rules.
  */
+import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { evaluatePermission } from "@/lib/auth/authorization";
 import { logTenantEvent } from "@/lib/auth/audit";
 import { recalculateAttendanceDay } from "./engine";
 import { manualPunchInstant } from "./clock-rules";
-import { employeeLoginUserIds } from "./overtime-requests";
+import { employeeLoginUserIds, syncAutoOvertimeRequest } from "./overtime-requests";
 import { getManagedBranchIds } from "@/lib/hr/permissions";
-import { normalizeDayKey, tenantDayKey, ymdFromDayKey } from "@/lib/time/tenant-time";
+import { normalizeDayKey, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { notifyUsers } from "@/lib/notifications/push";
 
@@ -26,46 +27,34 @@ export async function resolveClockFix(params: {
   companyId: string;
   request: { type: string; employeeId: string; date: Date | null; requestedData: string | null };
   timeZone: string;
-}) {
+}, client: Prisma.TransactionClient | typeof db = db) {
   const { companyId, request: req, timeZone } = params;
-  const dayStart = req.date ? normalizeDayKey(req.date) : tenantDayKey(new Date(), timeZone);
   const type = req.type === "MANUAL_CLOCK_IN" ? "CLOCK_IN" as const : "CLOCK_OUT" as const;
-  const data = req.requestedData ? JSON.parse(req.requestedData) : {};
-  const hm: unknown = type === "CLOCK_IN" ? data.clockIn : data.clockOut;
-  // The punch is stamped with that day's schedule so the recalc finds it even
-  // outside the shift window; an overnight clock-out goes on the next morning.
+  const dayStart = req.date && Number.isFinite(req.date.getTime()) ? normalizeDayKey(req.date) : null;
+  let raw: unknown = null;
+  try { raw = JSON.parse(req.requestedData ?? "null"); } catch { /* malformed legacy request */ }
+  const data = raw !== null && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
+  const candidate = type === "CLOCK_IN" ? data.clockIn : data.clockOut;
+  const hm = typeof candidate === "string" && /^([01]?\d|2[0-3]):[0-5]\d$/.test(candidate) ? candidate : null;
+  if (!dayStart) return { type, at: null, hm, clockIn: null, dayStart, scheduleId: null, actualClockOut: null };
   const where = { companyId_employeeId_date: { companyId, employeeId: req.employeeId, date: dayStart } };
   const [schedule, day] = await Promise.all([
-    db.schedule.findUnique({ where, select: { id: true, expectedStart: true } }),
-    db.attendanceDay.findUnique({ where, select: { actualClockIn: true } }),
+    client.schedule.findUnique({ where, select: { id: true, expectedStart: true } }),
+    client.attendanceDay.findUnique({ where, select: { actualClockIn: true, actualClockOut: true } }),
   ]);
   const clockIn = day?.actualClockIn ?? null;
-  const reference = schedule?.expectedStart ?? (type === "CLOCK_OUT" ? clockIn : null);
+  // Match the employee submission path for overnight clock-outs: actual
+  // clock-in takes precedence over a planned start.
+  const reference = type === "CLOCK_OUT" ? clockIn ?? schedule?.expectedStart : null;
   let at: Date | null = null;
-  if (typeof hm === "string" && hm) {
-    try {
-      at = manualPunchInstant({ type, ymd: ymdFromDayKey(dayStart), hm, timeZone, reference });
-    } catch {
-      // A malformed legacy time: the approval instant is used instead.
-    }
+  if (hm) {
+    try { at = manualPunchInstant({ type, ymd: ymdFromDayKey(dayStart), hm, timeZone, reference }); }
+    catch { /* Never substitute the time of approval for an invalid time. */ }
   }
-  return { type, at, clockIn, dayStart, scheduleId: schedule?.id ?? null };
+  return { type, at, hm, clockIn, dayStart, scheduleId: schedule?.id ?? null, actualClockOut: day?.actualClockOut ?? null };
 }
 
-/** Adds the punch an approved clock-fix request asks for and recalculates the day. */
-export async function applyApprovedClockFix(params: {
-  companyId: string;
-  request: { type: string; employeeId: string; branchId: string | null; date: Date | null; requestedData: string | null };
-  timeZone: string;
-}) {
-  const { companyId, request: req, timeZone } = params;
-  const { type, at, dayStart, scheduleId } = await resolveClockFix({ companyId, request: req, timeZone });
-  const ts = at ?? new Date();
-  await db.punch.create({ data: { companyId, employeeId: req.employeeId, branchId: req.branchId, scheduleId, type, timestamp: ts, source: "MANUAL_ADJUSTMENT", status: "ACCEPTED", insideGeofence: true, distanceMeters: 0 } });
-  await recalculateAttendanceDay({ employeeId: req.employeeId, date: dayStart, timeZone });
-}
-
-export type ClockFixDecisionError = "NOT_FOUND" | "NOT_PENDING" | "OWN_REQUEST" | "OUT_OF_SCOPE";
+export type ClockFixDecisionError = "NOT_FOUND" | "NOT_PENDING" | "OWN_REQUEST" | "OUT_OF_SCOPE" | "CLOCK_FIX_INVALID" | "CLOCK_FIX_FUTURE" | "CLOCK_FIX_ALREADY_RECORDED" | "CLOCK_FIX_TOO_LONG" | "CLOCK_FIX_NO_IN" | "CLOCK_FIX_CHANGED";
 
 /** A manager approves or rejects a clock-fix request (staff app). */
 export async function decideClockFixRequest(params: {
@@ -98,20 +87,44 @@ export async function decideClockFixRequest(params: {
   }
 
   const decision = params.approve ? "APPROVED" as const : "REJECTED" as const;
-  // Only one decision wins, even if two managers tap at once.
-  const updated = await db.approvalRequest.updateMany({
-    where: { id: req.id, companyId, status: "PENDING" },
-    data: {
-      status: decision,
-      approvedById: params.approve ? actor.userId : null,
-      approvedAt: params.approve ? new Date() : null,
-      rejectedById: params.approve ? null : actor.userId,
-      rejectedAt: params.approve ? null : new Date(),
-      managerNotes: params.notes,
-    },
+  const timeZone = await getCompanyTimeZone(companyId);
+  // Request, punch and derived attendance are one commit. If the recalculation
+  // fails, the manager can retry the still-pending request, not a partial approval.
+  const result = await db.$transaction(async (tx) => {
+    const resolved = params.approve ? await resolveClockFix({ companyId, request: req, timeZone }, tx) : null;
+    if (resolved) {
+      if (!resolved.at || !resolved.dayStart) return { ok: false as const, error: "CLOCK_FIX_INVALID" as const };
+      if (resolved.at > new Date()) return { ok: false as const, error: "CLOCK_FIX_FUTURE" as const };
+      if (resolved.type === "CLOCK_IN" ? resolved.clockIn : resolved.actualClockOut) return { ok: false as const, error: "CLOCK_FIX_ALREADY_RECORDED" as const };
+      if (resolved.type === "CLOCK_OUT") {
+        if (!resolved.clockIn || resolved.at <= resolved.clockIn) return { ok: false as const, error: "CLOCK_FIX_NO_IN" as const };
+        const settings = await tx.companySettings.findUnique({ where: { companyId }, select: { maxShiftMinutes: true } });
+        if (resolved.at.getTime() - resolved.clockIn.getTime() > (settings?.maxShiftMinutes ?? 16 * 60) * 60_000)
+          return { ok: false as const, error: "CLOCK_FIX_TOO_LONG" as const };
+      }
+    }
+    const updated = await tx.approvalRequest.updateMany({
+      where: { id: req.id, companyId, status: "PENDING" },
+      data: {
+        status: decision,
+        approvedById: params.approve ? actor.userId : null,
+        approvedAt: params.approve ? new Date() : null,
+        rejectedById: params.approve ? null : actor.userId,
+        rejectedAt: params.approve ? null : new Date(),
+        managerNotes: params.notes,
+      },
+    });
+    if (updated.count !== 1) return { ok: false as const, error: "NOT_PENDING" as const };
+    if (!resolved?.at || !resolved.dayStart) return { ok: true as const, attendance: null };
+    await tx.punch.create({ data: { companyId, employeeId: req.employeeId, branchId: req.branchId, scheduleId: resolved.scheduleId, type: resolved.type, timestamp: resolved.at, source: "MANUAL_ADJUSTMENT", status: "ACCEPTED", recordedById: actor.userId, insideGeofence: true } });
+    const attendance = await recalculateAttendanceDay({ employeeId: req.employeeId, date: resolved.dayStart, timeZone }, tx);
+    return { ok: true as const, attendance };
+  }, { isolationLevel: "Serializable" }).catch((error: unknown) => {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2034") return { ok: false as const, error: "CLOCK_FIX_CHANGED" as const };
+    throw error;
   });
-  if (updated.count === 0) return { ok: false, error: "NOT_PENDING" };
-  if (params.approve) await applyApprovedClockFix({ companyId, request: req, timeZone: await getCompanyTimeZone(companyId) });
+  if (!result.ok) return result;
+  if (result.attendance) await syncAutoOvertimeRequest(result.attendance).catch(error => console.error("[attendance] overtime request sync failed", error));
 
   await logTenantEvent({ companyId, actorId: actor.userId, actorEmail: actor.email, action: params.approve ? "APPROVAL_APPROVED" : "APPROVAL_REJECTED", entityType: "ApprovalRequest", entityId: req.id, reason: params.notes ?? `${req.type} (staff app)` });
   if (employee.userId) {
