@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import { closingDetail, closingList, settleAbsences } from "@/lib/mobile/closing";
 import { managerDecide, managerScopes, type ManagerActor } from "@/lib/mobile/manager";
+import { createLeaveRequest } from "@/lib/hr/leave-requests";
 import { ensureDefaultLeaveTypes } from "@/lib/hr/leave-balances";
 import { submitForgotClockOut } from "@/lib/attendance/forgot-clock-out";
 import { dayKeyFromYmd, shiftInstants, zonedDateTime } from "@/lib/time/tenant-time";
@@ -105,6 +106,21 @@ describe("month closing", () => {
     expect(await managerDecide(actor, { kind: "CLOCK_FIX", id: fix.id, approve: true })).toEqual({ ok: false, error: "NOT_PENDING" });
     const day = await db.attendanceDay.findFirstOrThrow({ where: { companyId, employeeId: cookId, date: dayKeyFromYmd("2026-12-05") } });
     expect(day.actualClockOut?.toISOString()).toBe(zonedDateTime("2026-12-05", "17:15", TZ).toISOString());
+  });
+
+  it("does not disclose pending leave outside the leave scope or another payroll period", async () => {
+    const annual = await db.leaveType.findUniqueOrThrow({ where: { companyId_code: { companyId, code: "ANNUAL" } } });
+    const make = (ymd: string) => createLeaveRequest({ companyId, employeeId: cookId, leaveTypeId: annual.id, startYmd: ymd, endYmd: ymd, requestedById: cookUserId });
+    const current = await make("2026-12-12");
+    const other = await make("2027-02-12");
+    if (!current.ok || !other.ok) throw new Error("test leave not created");
+    const scopes = await managerScopes(actor);
+    const denied = { ...scopes, leave: { tenant: false, branchIds: ["other-branch-fixture"], departmentIds: [], self: false } };
+    expect((await closingList(actor, denied, 2026, 12)).find(r => r.id === cookId)?.pending ?? 0).toBe(0);
+    expect((await closingList(actor, scopes, 2026, 12)).find(r => r.id === cookId)?.pending).toBe(1);
+    const detail = await closingDetail(actor, scopes, cookId, 2026, 12);
+    expect(detail?.requests.filter(r => r.kind === "LEAVE").map(r => r.id)).toEqual([current.request.id]);
+    expect((await closingDetail(actor, denied, cookId, 2026, 12))?.requests.filter(r => r.kind === "LEAVE")).toEqual([]);
   });
 
   it("includes unresolved days for a worker who left during the period, but not before it or outside the manager's branch", async () => {
