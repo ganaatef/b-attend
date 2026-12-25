@@ -175,6 +175,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// How long a location taken on this screen can be used for a punch.
   static const _fixLife = Duration(minutes: 2);
+  static const _zoneTimeout = Duration(seconds: 18);
 
   static ClockZone? _zoneAt(List<ClockZone> zones, LocationFix fix) => zones
       .where(
@@ -186,6 +187,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// Clearly in one of the areas: no need to wait for a finer fix.
   static bool _clearlyInside(List<ClockZone> zones, LocationFix fix) =>
+      !fix.isMocked &&
       fix.accuracyMeters <= 100 &&
       (zones.isEmpty || _zoneAt(zones, fix) != null);
 
@@ -260,28 +262,42 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _zoneError = null;
       });
     }
+    var finished = false;
     try {
-      final fix = await AppScope.of(context).clock.location.currentFix(
-        onFix: (fix) {
-          // Early and rough: enough to say inside, not to say outside.
-          if (mounted && run == _zoneRun && _clearlyInside(_zones, fix)) {
-            _place(fix);
-          }
-        },
-        enough: quiet ? (fix) => _clearlyInside(_zones, fix) : null,
-      );
+      final fix = await AppScope.of(context).clock.location
+          .currentFix(
+            onFix: (fix) {
+              // Early and rough: enough to say inside, not to say outside.
+              if (!finished &&
+                  mounted &&
+                  run == _zoneRun &&
+                  _clearlyInside(_zones, fix)) {
+                _place(fix);
+              }
+            },
+            enough: (fix) => _clearlyInside(_zones, fix),
+          )
+          .timeout(
+            _zoneTimeout,
+            onTimeout: () =>
+                throw const LocationException(LocationFailure.timeout),
+          );
       if (!mounted || run != _zoneRun) return;
+      if (fix.isMocked) throw const MockLocationException();
       _place(fix);
     } on Object catch (error) {
       if (!mounted || run != _zoneRun) return;
       // Already placed: one missed reading does not take the button away.
-      if (_zone == _ZoneState.checking) {
+      if (_zone == _ZoneState.checking || error is MockLocationException) {
         setState(() {
           _zone = _ZoneState.failed;
           _zoneError = error;
+          _fix = null;
+          _fixAt = null;
         });
       }
     } finally {
+      finished = true;
       if (run == _zoneRun) _locating = false;
     }
   }
