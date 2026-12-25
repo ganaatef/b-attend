@@ -1,7 +1,6 @@
 /** /approvals — list of approval requests for managers/HR. */
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { getPermissionAccessScopes } from "@/lib/auth/authorization";
 import { getSession } from "@/lib/auth/session";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +19,7 @@ import { hasTeamAccess } from "@/lib/auth/employee-directory-scope";
 import { CLOCK_FIX_TYPES } from "@/lib/attendance/clock-fix-decisions";
 import { managerInboxPage, managerScopes } from "@/lib/mobile/manager";
 import { InboxTable, type InboxRow } from "./InboxTable";
+import { legacyApprovalWhere } from "@/lib/approvals/legacy-scope";
 
 export const dynamic = "force-dynamic";
 
@@ -33,38 +33,21 @@ const statusBadge = (s: string, locale: string) => {
 export default async function ApprovalsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
-  // Approvers see the requests inside their attendance.approve scope: the
-  // whole company, their branches, or their departments.
-  const scopes = await getPermissionAccessScopes({
-    companyId: session.tenantId,
-    userId: session.sub,
-    legacyRole: session.role,
-    permission: "attendance.approve",
-  });
-  if (!hasTeamAccess(scopes)) return <NoAccess />;
+  const self = await db.employee.findFirst({ where: { companyId: session.tenantId, userId: session.sub, deletedAt: null }, select: { id: true } });
+  const actor = { companyId: session.tenantId, userId: session.sub, role: session.role, email: session.email, employeeId: self?.id ?? "" };
+  const manager = await managerScopes(actor);
+  if (![manager.overtime, manager.leave, manager.advances, manager.swaps].some(hasTeamAccess)) return <NoAccess />;
   const t = await getTranslations("approvals");
   const locale = await getLocaleCode();
   const params = await searchParams;
   const timeZone = await getCompanyTimeZone(session.tenantId);
-  const where: any = { companyId: session.tenantId };
+  const where = legacyApprovalWhere(session.tenantId, manager.overtime, manager.leave);
   const statuses = ["PENDING", "APPROVED", "REJECTED", "CANCELLED"] as const;
   const status = statuses.find((x) => x === params.status) ?? "PENDING";
   where.status = status;
 
-  if (!scopes.tenant) {
-    where.OR = [
-      ...(scopes.branchIds.length ? [{ branchId: { in: scopes.branchIds } }] : []),
-      ...(scopes.departmentIds.length ? [{ employee: { departmentId: { in: scopes.departmentIds } } }] : []),
-      ...(scopes.divisionIds?.length ? [{ employee: { divisionId: { in: scopes.divisionIds } } }] : []),
-      ...(scopes.employeeIds?.length ? [{ employeeId: { in: scopes.employeeIds } }] : []),
-    ];
-    if (scopes.superiorIds?.length) where.NOT = { employeeId: { in: scopes.superiorIds } };
-  }
-
-  // Waiting: every kind of request in one list (the same list the staff app shows).
-  const self = await db.employee.findFirst({ where: { companyId: session.tenantId, userId: session.sub, deletedAt: null }, select: { id: true } });
-  const actor = { companyId: session.tenantId, userId: session.sub, role: session.role, email: session.email, employeeId: self?.id ?? "" };
-  const { items: inbox, more } = status === "PENDING" ? await managerInboxPage(actor, await managerScopes(actor)) : { items: [], more: false };
+  // Each legacy request kind is filtered by its own appropriate permission.
+  const { items: inbox, more } = status === "PENDING" ? await managerInboxPage(actor, manager) : { items: [], more: false };
   if (status === "PENDING") where.type = { notIn: ["OVERTIME", ...CLOCK_FIX_TYPES] };
   const requests = await db.approvalRequest.findMany({
     where,

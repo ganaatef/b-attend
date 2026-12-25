@@ -18,7 +18,10 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { CLOCK_FIX_TYPES, resolveClockFix } from "@/lib/attendance/clock-fix-decisions";
 import { overtimeDeciderRole, overtimeRequestPolicy } from "@/lib/attendance/overtime-requests";
 import { CheckSquare as PageIcon } from "lucide-react";
-import { canApproveAttendanceFor } from "@/lib/attendance/attendance-authz";
+import { evaluatePermission } from "@/lib/auth/authorization";
+import { getManagedBranchIds } from "@/lib/hr/permissions";
+import { employeeLoginUserIds } from "@/lib/attendance/overtime-requests";
+import { legacyApprovalPermission } from "@/lib/approvals/legacy-scope";
 import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +30,7 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
   const t = await getTranslations("approvals");
   const locale = await getLocale();
   const session = await getSession();
-  if (!session?.tenantId) return <NoAccess />;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const timeZone = await getTenantTimeZone(session.tenantId);
   const { id } = await params;
   const req = await db.approvalRequest.findFirst({
@@ -35,9 +38,18 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
     include: { employee: { include: { branch: true } }, branch: true },
   });
   if (!req) notFound();
-  // Only the person it is about and those who may decide it can open it.
-  const inScope = req.employee ? await canApproveAttendanceFor({ companyId: session.tenantId, userId: session.sub, legacyRole: session.role, employee: req.employee }) : false;
-  if (!inScope && req.requestedById !== session.sub && req.employee?.userId !== session.sub) notFound();
+  // The historical request's branch and its specific permission must match
+  // the server decision, not just the employee's present attendance scope.
+  const branchId = req.branchId ?? req.employee?.branchId ?? null;
+  const authorization = req.employee ? await evaluatePermission({
+    companyId: session.tenantId, userId: session.sub, legacyRole: session.role,
+    permission: legacyApprovalPermission(req.type),
+    scope: { branchId, departmentId: req.employee.departmentId, divisionId: req.employee.divisionId, targetEmployeeId: req.employee.id, targetUserId: req.employee.userId },
+  }) : null;
+  const inScope = authorization?.allowed === true && (authorization.source !== "legacy" || session.role !== "BRANCH_MANAGER" || (branchId !== null && (await getManagedBranchIds(session.sub, session.tenantId)).includes(branchId)));
+  const isSubject = req.employee ? (await employeeLoginUserIds(session.tenantId, req.employeeId, req.employee.userId)).includes(session.sub) : false;
+  const isOwn = req.requestedById === session.sub || isSubject;
+  if (!inScope && !isOwn) notFound();
 
   const isOvertime = req.type === "OVERTIME";
   const overtimeSettings = isOvertime
@@ -60,7 +72,7 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
   const twoStep = isOvertime && overtimePolicy.steps === 2;
   const canDecide = isOvertime
     ? overtimeDecider?.ok === true
-    : inScope && req.employee?.userId !== session.sub;
+    : inScope && !isOwn;
   const deciderId = req.approvedById ?? req.rejectedById;
   const [requester, decider, firstApprover] = await Promise.all([
     req.requestedById ? db.user.findFirst({ where: { id: req.requestedById, companyId: session.tenantId }, select: { name: true } }) : null,

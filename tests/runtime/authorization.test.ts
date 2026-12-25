@@ -243,3 +243,26 @@ describe("Self-approval is prevented", () => {
     await db.approvalRequest.delete({ where: { id: req.id } });
   });
 });
+
+describe("Scoped approval inbox queries", () => {
+  it("separates legacy leave from attendance and preserves the recorded branch", async () => {
+    const { legacyApprovalWhere } = await import("@/lib/approvals/legacy-scope");
+    const empty = { tenant: false, branchIds: [], departmentIds: [], self: false };
+    const scope = { ...empty, branchIds: [branchA] };
+    const base = { companyId: tenantId, status: "PENDING" as const, reason: "QA scope", date: new Date("2026-08-14") };
+    const [leave, attendance, outside] = await Promise.all([
+      db.approvalRequest.create({ data: { ...base, employeeId: employeeB, branchId: branchA, type: "LEAVE_REQUEST" } }),
+      db.approvalRequest.create({ data: { ...base, employeeId: employeeA, branchId: branchA, type: "MANUAL_CLOCK_IN" } }),
+      db.approvalRequest.create({ data: { ...base, employeeId: employeeB, branchId: branchB, type: "LEAVE_REQUEST" } }),
+    ]);
+    const ids = [leave.id, attendance.id, outside.id];
+    try {
+      const find = async (att: typeof scope, l: typeof scope) => (await db.approvalRequest.findMany({ where: { AND: [legacyApprovalWhere(tenantId, att, l), { id: { in: ids } }] }, select: { id: true } })).map(x => x.id);
+      expect(await find(scope, empty)).toEqual([attendance.id]);
+      expect(await find(empty, scope)).toEqual([leave.id]);
+      expect(await find(empty, empty)).toEqual([]);
+    } finally {
+      await db.approvalRequest.deleteMany({ where: { companyId: tenantId, id: { in: ids } } });
+    }
+  });
+});

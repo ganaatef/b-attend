@@ -8,6 +8,8 @@
 
 import { WORKED_DURING_LEAVE, legacyLeaveRange, workedLeaveDays } from "@/lib/hr/worked-leave-days";
 import { managerDecide } from "@/lib/mobile/manager";
+import { decideInboxBatch, type InboxDecision, type InboxFailure } from "@/lib/approvals/inbox-batch";
+export type { InboxDecision } from "@/lib/approvals/inbox-batch";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -247,7 +249,7 @@ export async function decideRequestAction(prev: any, formData: FormData) {
 
     const employee = await db.employee.findFirst({
       where: { id: req.employeeId, companyId: s.tenantId, deletedAt: null },
-      select: { id: true, branchId: true, departmentId: true, userId: true },
+      select: { id: true, branchId: true, departmentId: true, divisionId: true, userId: true },
     });
     if (!employee) return { ok: false, error: "Employee not found" };
     if ((await employeeLoginUserIds(s.tenantId, employee.id, employee.userId)).includes(s.sub)) {
@@ -262,6 +264,7 @@ export async function decideRequestAction(prev: any, formData: FormData) {
       scope: {
         branchId: req.branchId ?? employee.branchId,
         departmentId: employee.departmentId,
+        divisionId: employee.divisionId,
         targetEmployeeId: employee.id,
         targetUserId: employee.userId,
       },
@@ -425,20 +428,12 @@ export async function cancelRequestAction(requestId: string) {
   }
 }
 
-export type InboxDecision = { kind: "OVERTIME" | "LEAVE" | "ADVANCE" | "SWAP" | "CLOCK_FIX" | "MISSION" | "DEVICE"; id: string };
-
 /** Decides one or several waiting requests; each goes through its own rules. */
-export async function decideInboxAction(items: InboxDecision[], approve: boolean, notes?: string, workedConfirmed = false): Promise<{ ok: number; failed: Array<{ id: string; error: string }> }> {
+export async function decideInboxAction(items: InboxDecision[], approve: boolean, notes?: string, workedConfirmed = false): Promise<{ ok: number; failed: InboxFailure[] }> {
   const s = await requireTenant();
   const self = await db.employee.findFirst({ where: { companyId: s.tenantId, userId: s.sub, deletedAt: null }, select: { id: true } });
   const actor = { companyId: s.tenantId!, userId: s.sub, role: s.role!, email: s.email, employeeId: self?.id ?? "" };
-  let ok = 0;
-  const failed: Array<{ id: string; error: string }> = [];
-  for (const item of items.slice(0, 100)) {
-    const result = await managerDecide(actor, { kind: item.kind, id: item.id, approve, notes, workedConfirmed }).catch(() => ({ ok: false as const, error: "UNEXPECTED" }));
-    if (result.ok) ok++;
-    else failed.push({ id: item.id, error: result.error });
-  }
+  const result = await decideInboxBatch(items, item => managerDecide(actor, { ...item, approve, notes, workedConfirmed }));
   for (const path of ["/approvals", "/hr/leaves", "/hr/advances", "/missions", "/schedules/swaps", "/dashboard"]) revalidatePath(path);
-  return { ok, failed };
+  return result;
 }
