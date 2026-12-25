@@ -6,6 +6,8 @@ import { hashPassword } from "@/lib/auth/password";
 import { hashInvitationToken } from "@/lib/auth/invitation-token";
 import { isTenantOperationalState } from "@/lib/auth/subscription-state";
 import { newPasswordSchema } from "@/lib/auth/password-policy";
+import { loadDelegationGrants } from "@/lib/auth/delegation";
+import { mayDelegatePermissions, normalizeRoleGrant, TENANT_GRANT_SCOPE } from "@/lib/auth/delegation-policy";
 import {
   AUTH_NOTICE_MESSAGES_EN,
   authFailure,
@@ -124,7 +126,7 @@ export async function acceptInviteAction(
     await db.$transaction(async (tx) => {
       const freshInvite = await tx.userInvitation.findUnique({
         where: { id: invitation.id },
-        include: { roles: true },
+        include: { roles: { include: { role: { include: { permissions: true } } } } },
       });
       if (!freshInvite || freshInvite.status !== "PENDING" || freshInvite.revokedAt || freshInvite.expiresAt <= new Date()) {
         throw new Error("INVITATION_CLOSED");
@@ -135,6 +137,22 @@ export async function acceptInviteAction(
           select: { id: true },
         });
         if (ownerNow) throw new Error("INVITATION_CLOSED");
+      }
+
+      // A pending link may outlive the inviter's role assignment or a role
+      // definition may change. Recheck the live delegator and all grants in
+      // the same transaction; owner onboarding remains its dedicated flow.
+      let assignments = freshInvite.roles.map((assignment) => ({ roleId: assignment.roleId, scopeType: assignment.scopeType, scopeId: assignment.scopeId, scopeKey: assignment.scopeKey }));
+      if (!isOwnerInvite) {
+        const grants = await loadDelegationGrants(invitation.companyId, invitation.invitedByUserId, tx);
+        if (!mayDelegatePermissions(grants, ["users.invite"], TENANT_GRANT_SCOPE) || !freshInvite.roles.length) throw new Error("INVITATION_CLOSED");
+        assignments = freshInvite.roles.map((assignment) => {
+          const role = assignment.role;
+          const normalized = normalizeRoleGrant(role.code, { scopeType: assignment.scopeType, scopeId: assignment.scopeId });
+          if (!normalized || role.companyId !== invitation.companyId || role.deletedAt || assignment.companyId !== invitation.companyId
+            || !mayDelegatePermissions(grants, role.permissions.map((permission) => permission.permissionKey), normalized)) throw new Error("INVITATION_CLOSED");
+          return { roleId: role.id, scopeType: normalized.scopeType, scopeId: normalized.scopeId, scopeKey: normalized.scopeId ?? "*" };
+        });
       }
 
       const user = await tx.user.create({
@@ -152,7 +170,7 @@ export async function acceptInviteAction(
       });
 
       await tx.userRoleAssignment.createMany({
-        data: freshInvite.roles.map((assignment) => ({
+        data: assignments.map((assignment) => ({
           companyId: invitation.companyId,
           userId: user.id,
           roleId: assignment.roleId,
