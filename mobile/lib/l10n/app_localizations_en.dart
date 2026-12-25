@@ -1207,6 +1207,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get monthPenalties => 'Penalties';
 
   @override
+  String get monthEstimatedDeductions => 'Estimated deductions';
+
+  @override
+  String get monthPotentialDeductions => 'Potential deductions';
+
+  @override
+  String get monthDeductionEstimateHint =>
+      'Absences and penalties below are calculation indicators, not approved financial deductions. The approved payslip is the final record.';
+
+  @override
   String get monthDeductions => 'Deductions';
 
   @override
