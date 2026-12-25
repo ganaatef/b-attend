@@ -8,7 +8,8 @@ import { eachLimit } from "@/lib/each-limit";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { tenantDayKey, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { runPeriod } from "./payroll-period";
-import { summarizeAttendanceForPayroll } from "./payroll";
+import { summarizeAttendanceForPayroll, type AttendanceSummary } from "./payroll";
+import { companyPayRulesFrom, eligibleOvertimeDays, type CompanyPayRules } from "./work-pay-rules";
 
 export interface ApprovalBlockers {
   missingClockOut: Array<{ employeeId: string; days: string[] }>;
@@ -16,29 +17,42 @@ export interface ApprovalBlockers {
   outdated: string[];
 }
 
+type AttendanceFigures = Pick<AttendanceSummary, "scheduledDays" | "presentDays" | "absentDays" | "leaveDays" | "offDays" | "workedHours" | "overtimeHours" | "lateMinutes" | "earlyLeaveMinutes">;
+
+/** Compare exactly the attendance counters saved on a calculated payroll line. */
+export function payrollAttendanceChanged(line: AttendanceFigures, summary: AttendanceSummary, company: CompanyPayRules): boolean {
+  const eligibleHours = Math.round((eligibleOvertimeDays(summary.overtimeDays ?? [], company).reduce((minutes, day) => minutes + day.overtimeMinutes, 0) / 60) * 100) / 100;
+  return line.scheduledDays !== summary.scheduledDays || line.presentDays !== summary.presentDays ||
+    line.absentDays !== summary.absentDays || line.leaveDays !== summary.leaveDays || line.offDays !== summary.offDays ||
+    Math.abs(line.workedHours - summary.workedHours) > 0.01 || Math.abs(line.overtimeHours - eligibleHours) > 0.01 ||
+    line.lateMinutes !== summary.lateMinutes || line.earlyLeaveMinutes !== summary.earlyLeaveMinutes;
+}
+
 export async function payrollApprovalBlockers(run: { id: string; companyId: string; year: number; month: number; periodStart: Date | null; periodEnd: Date | null }): Promise<ApprovalBlockers> {
   const { companyId } = run;
   const lines = await db.payrollRunLine.findMany({
-    where: { payrollRunId: run.id, companyId, employee: { payrollProfile: { is: { active: true, salaryType: { in: ["DAILY", "HOURLY"] } } } } },
-    select: { employeeId: true, presentDays: true, workedHours: true },
+    where: { payrollRunId: run.id, companyId, employee: { payrollProfile: { is: { active: true } } } },
+    select: { employeeId: true, scheduledDays: true, presentDays: true, absentDays: true, leaveDays: true, offDays: true, workedHours: true, overtimeHours: true, lateMinutes: true, earlyLeaveMinutes: true, employee: { select: { payrollProfile: { select: { salaryType: true } } } } },
   });
   if (lines.length === 0) return { missingClockOut: [], outdated: [] };
   const period = runPeriod(run);
   const today = tenantDayKey(new Date(), await getCompanyTimeZone(companyId));
-  const open = await db.attendanceDay.findMany({
+  const dailyHourly = lines.filter(l => ["DAILY", "HOURLY"].includes(l.employee.payrollProfile?.salaryType ?? "")).map(l => l.employeeId);
+  const [open, companySettings] = await Promise.all([db.attendanceDay.findMany({
     where: {
-      companyId, employeeId: { in: lines.map((l) => l.employeeId) }, date: { gte: period.start, lte: period.end, lt: today },
+      companyId, employeeId: { in: dailyHourly }, date: { gte: period.start, lte: period.end, lt: today },
       actualClockIn: { not: null }, actualClockOut: null, status: { notIn: ["LEAVE", "OFF", "HOLIDAY", "ABSENT"] },
     },
     select: { employeeId: true, date: true }, orderBy: { date: "asc" },
-  });
+  }), db.companySettings.findUnique({ where: { companyId } })]);
+  const company = companyPayRulesFrom(companySettings);
   const byEmployee = new Map<string, string[]>();
   for (const day of open) byEmployee.set(day.employeeId, [...(byEmployee.get(day.employeeId) ?? []), ymdFromDayKey(day.date)]);
 
   const outdated: string[] = [];
   await eachLimit(lines, 6, async (line) => {
     const now = await summarizeAttendanceForPayroll(line.employeeId, companyId, run.year, run.month, db, period);
-    if (now.presentDays !== line.presentDays || Math.abs(now.workedHours - line.workedHours) > 0.01) outdated.push(line.employeeId);
+    if (payrollAttendanceChanged(line, now, company)) outdated.push(line.employeeId);
   });
-  return { missingClockOut: [...byEmployee].map(([employeeId, days]) => ({ employeeId, days })), outdated };
+  return { missingClockOut: [...byEmployee].map(([employeeId, days]) => ({ employeeId, days })), outdated: outdated.sort() };
 }

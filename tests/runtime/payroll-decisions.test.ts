@@ -81,7 +81,10 @@ describe("payroll of daily and hourly staff", () => {
     expect(both.map((r) => (r.ok ? r.done : -1)).sort()).toEqual([0, 1]);
     expect(await db.punch.count({ where: { employeeId: dailyId, type: "CLOCK_OUT", recordedById: ownerId } })).toBe(1);
 
-    expect(await payrollApprovalBlockers(run)).toEqual({ missingClockOut: [], outdated: [dailyId] });
+    // Monthly salary may still change through absence/late/OT, even though
+    // a missing clock-out alone only blocks daily/hourly pay.
+    await db.attendanceDay.create({ data: { companyId, employeeId: monthlyId, date: dayKeyFromYmd("2026-03-05"), status: "ABSENT" } });
+    expect(await payrollApprovalBlockers(run)).toEqual({ missingClockOut: [], outdated: [dailyId, monthlyId].sort() });
     expect(await approvePayrollRunAction(runId)).toMatchObject({ ok: false });
     expect(await recalculatePayrollRunAction(runId)).toMatchObject({ ok: true });
     expect(await line(dailyId)).toMatchObject({ presentDays: 3, baseSalary: 900 });

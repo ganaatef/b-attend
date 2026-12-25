@@ -2177,7 +2177,10 @@ export async function lockPayrollRunAction(runId: string) {
       };
     }
 
-    const locked = await db.payrollRun.updateMany({ where: { id: runId, status: "APPROVED" }, data: { status: "LOCKED", lockedAt: new Date() } });
+    // Catch attendance changes after approval too; never lock stale figures.
+    const blockers = await payrollApprovalBlockers(run);
+    if (blockers.missingClockOut.length || blockers.outdated.length) return { ok: false, error: "Attendance changed after the calculation. Recalculate before approving" };
+    const locked = await db.payrollRun.updateMany({ where: { id: runId, companyId: s.tenantId, status: "APPROVED" }, data: { status: "LOCKED", lockedAt: new Date() } });
     if (locked.count !== 1) return { ok: false, error: "Only APPROVED runs can be locked" };
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "PAYROLL_RUN_LOCKED", entityType: "PayrollRun", entityId: runId });
     revalidatePath("/hr/payroll-runs");
