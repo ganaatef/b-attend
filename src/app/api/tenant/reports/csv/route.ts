@@ -1,314 +1,245 @@
 /**
- * GET /api/tenant/reports/csv?type=...&from=...&to=...&branchId=...
+ * GET /api/tenant/reports/csv?type=...&from=...&to=...&branchId=...&departmentId=...
  *
- * Returns a CSV file with UTF-8 BOM.
- * Reports: daily, monthly, exceptions, overtime, branch, payroll
+ * Attendance reports, not final salary or payment files. Includes only rows
+ * covered by the caller's live reports.export permission.
  */
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { exportAccess } from "@/lib/export-access";
+import { getSession } from "@/lib/auth/session";
+import { getPermissionAccessScopes } from "@/lib/auth/authorization";
+import { exportError } from "@/lib/export-access";
 import { logTenantEvent } from "@/lib/auth/audit";
 import { toCsv, csvFilename, formatDate, formatTime, type CsvColumn, type CsvRow } from "@/lib/csv";
-import { tenantDateRange } from "@/lib/time/tenant-time";
+import { isYmd, tenantDateRange } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
+import { applyOvertimeApprovals, overtimeRequestPolicy, shiftUsesRequests } from "@/lib/attendance/overtime-requests";
+import { companyPayRulesFrom, eligibleOvertimeDays } from "@/lib/hr/work-pay-rules";
+import {
+  ATTENDANCE_CSV_ROW_LIMIT, attendanceCsvExceedsLimit, attendanceCsvWhere, overtimeCsvFacts,
+  accumulateAttendanceCsv, emptyAttendanceCsvSummary, type CsvOvertimeRequest,
+} from "@/lib/reports/attendance-csv";
+
+const REPORT_TYPES = new Set(["daily", "monthly", "exceptions", "overtime", "branch", "payroll"]);
+
+const personColumns: CsvColumn[] = [
+  { key: "employeeCode", label: "Employee Code" },
+  { key: "employeeName", label: "Employee Name" },
+];
+
+const overtimeColumns: CsvColumn[] = [
+  { key: "recordedMinutes", label: "Recorded overtime (min)" },
+  { key: "proposedMinutes", label: "Requested overtime (min)" },
+  { key: "managerApprovedMinutes", label: "First-step approved overtime (min)" },
+  { key: "approvedMinutes", label: "Final approved overtime (min)" },
+  { key: "approvalStatus", label: "Overtime request status" },
+  { key: "approvalStep", label: "Pending approval step" },
+  { key: "approvalRequired", label: "Overtime approval required under current rule" },
+  { key: "eligibleMinutes", label: "Eligible overtime under current rules (min, before statutory caps)" },
+];
+
+const totalColumns: CsvColumn[] = [
+  { key: "attendanceDays", label: "Attendance records" },
+  { key: "scheduledDays", label: "Planned shift records" },
+  { key: "presentDays", label: "Present days (incl. rest/holiday work)" },
+  { key: "absentDays", label: "Absent days" },
+  { key: "leaveDays", label: "Leave days" },
+  { key: "offDays", label: "Off/public holiday days (no work)" },
+  { key: "holidayDays", label: "Public holiday days (no work)" },
+  { key: "restWorkDays", label: "Rest-day work days" },
+  { key: "restWorkMinutes", label: "Rest-day work (min)" },
+  { key: "holidayWorkDays", label: "Public holiday work days" },
+  { key: "holidayWorkMinutes", label: "Public holiday work (min)" },
+  { key: "lateDays", label: "Late days" },
+  { key: "lateMinutes", label: "Total late (min)" },
+  { key: "earlyLeaveMinutes", label: "Total early leave (min)" },
+  { key: "workedHours", label: "Total worked (hours)" },
+  { key: "recordedMinutes", label: "Total recorded overtime (min)" },
+  { key: "approvedMinutes", label: "Total final approved overtime (min)" },
+  { key: "eligibleMinutes", label: "Total eligible overtime under current rules (min, before statutory caps)" },
+  { key: "overtimePendingDays", label: "Overtime requests pending (days)" },
+  { key: "overtimeMissingRequestDays", label: "Overtime approval required but no effective request (days)" },
+  { key: "missingClockOutCount", label: "Missing clock-out count" },
+  { key: "outsideGeofenceCount", label: "Outside geofence count" },
+  { key: "attendanceReviewDays", label: "Attendance records flagged for review" },
+  { key: "attendanceNoReviewFlagDays", label: "Attendance records without review flag (not approval count)" },
+];
 
 export async function GET(req: NextRequest) {
   try {
-  const access = await exportAccess(req, { anyOf: ["reports.export"], branchManagers: true });
-  if (!access.ok) return access.response;
-  const { session } = access;
-  const url = new URL(req.url);
-  const type = url.searchParams.get("type") ?? "daily";
-  const from = url.searchParams.get("from");
-  const to = url.searchParams.get("to");
-  const branchId = url.searchParams.get("branchId");
-  const departmentId = url.searchParams.get("departmentId");
+    const session = await getSession();
+    if (!session?.tenantId || session.kind !== "tenant") return exportError(req, "UNAUTHORIZED");
+    const companyId = session.tenantId;
+    const scope = await getPermissionAccessScopes({ companyId, userId: session.sub, legacyRole: session.role, permission: "reports.export" });
+    const url = new URL(req.url);
+    const type = url.searchParams.get("type") ?? "daily";
+    const from = url.searchParams.get("from");
+    const to = url.searchParams.get("to");
+    const branchId = url.searchParams.get("branchId") || null;
+    const departmentId = url.searchParams.get("departmentId") || null;
+    if (!REPORT_TYPES.has(type)) return exportError(req, "INVALID_REPORT");
+    if ((from && !isYmd(from)) || (to && !isYmd(to))) return exportError(req, "INVALID_DATE_RANGE");
 
-  // Tenant calendar dates (default: 1st of the tenant's month → tenant today);
-  // AttendanceDay.date keys are UTC midnight of those dates.
-  const timeZone = await getCompanyTimeZone(session.tenantId);
-  const { fromYmd: fromStr, toYmd: toStr, fromKey, toKeyExclusive } = tenantDateRange(from, to, timeZone);
+    const timeZone = await getCompanyTimeZone(companyId);
+    const { fromYmd: fromStr, toYmd: toStr, fromKey, toKeyExclusive } = tenantDateRange(from, to, timeZone);
+    if (fromKey >= toKeyExclusive) return exportError(req, "INVALID_DATE_RANGE");
 
-  const where: any = {
-    companyId: session.tenantId,
-    date: { gte: fromKey, lt: toKeyExclusive },
-  };
-  if (branchId) where.branchId = branchId;
+    const where = attendanceCsvWhere(companyId, scope, { fromKey, toKeyExclusive, branchId, departmentId });
+    if (!where) return exportError(req, "FORBIDDEN");
 
-  // Branch managers see only their branch
-  if (session.role === "BRANCH_MANAGER") {
-    const user = await db.user.findUnique({ where: { id: session.sub } });
-    const managed = await db.branch.findMany({ where: { companyId: session.tenantId, managerId: user?.id } });
-    where.branchId = { in: managed.map((b) => b.id) };
-  }
+    const attendance = await db.attendanceDay.findMany({
+      where,
+      select: {
+        id: true, date: true, employeeId: true, branchId: true,
+        status: true, exceptionFlags: true, requiresApproval: true,
+        scheduledStart: true, scheduledEnd: true, actualClockIn: true, actualClockOut: true,
+        lateMinutes: true, earlyLeaveMinutes: true, workedMinutes: true, overtimeMinutes: true,
+        employee: { select: { employeeCode: true, fullName: true, department: { select: { name: true } } } },
+        branch: { select: { name: true } },
+        schedule: { select: { shiftPolicyId: true, expectedStart: true, expectedEnd: true, shiftPolicy: { select: { name: true } } } },
+      },
+      orderBy: [{ date: "asc" }, { employee: { employeeCode: "asc" } }, { id: "asc" }],
+      take: ATTENDANCE_CSV_ROW_LIMIT + 1,
+    });
+    // Exports must never claim to be complete after selecting only 5,000
+    // records. Refuse the whole CSV so a user can safely narrow the filters.
+    if (attendanceCsvExceedsLimit(attendance.length)) return exportError(req, "TOO_MANY_ROWS");
 
-  const attendance = await db.attendanceDay.findMany({
-    where,
-    include: { employee: { include: { branch: true, department: true } }, branch: true, schedule: { include: { shiftPolicy: true } } },
-    orderBy: [{ date: "asc" }, { employee: { employeeCode: "asc" } }],
-    take: 5000,
-  });
-
-  let columns: CsvColumn[] = [];
-  let rows: CsvRow[] = [];
-  let prefix = "report";
-
-  if (type === "daily") {
-    prefix = "daily-attendance";
-    columns = [
-      { key: "date", label: "Date" },
-      { key: "employeeCode", label: "Employee Code" },
-      { key: "employeeName", label: "Employee Name" },
-      { key: "branch", label: "Branch" },
-      { key: "department", label: "Department" },
-      { key: "shift", label: "Shift" },
-      { key: "scheduledStart", label: "Scheduled Start" },
-      { key: "scheduledEnd", label: "Scheduled End" },
-      { key: "clockIn", label: "Clock In" },
-      { key: "clockOut", label: "Clock Out" },
-      { key: "lateMinutes", label: "Late (min)" },
-      { key: "earlyLeaveMinutes", label: "Early Leave (min)" },
-      { key: "workedMinutes", label: "Worked (min)" },
-      { key: "overtimeMinutes", label: "Overtime (min)" },
-      { key: "status", label: "Status" },
-      { key: "exceptionFlags", label: "Exceptions" },
-      { key: "requiresApproval", label: "Requires Approval" },
-    ];
-    rows = attendance.map((a) => ({
-      date: formatDate(a.date),
-      employeeCode: a.employee?.employeeCode ?? "",
-      employeeName: a.employee?.fullName ?? "",
-      branch: a.branch?.name ?? "",
-      department: a.employee?.department?.name ?? "",
-      shift: a.schedule?.shiftPolicy?.name ?? "",
-      scheduledStart: formatTime(a.scheduledStart, timeZone),
-      scheduledEnd: formatTime(a.scheduledEnd, timeZone),
-      clockIn: formatTime(a.actualClockIn, timeZone),
-      clockOut: formatTime(a.actualClockOut, timeZone),
-      lateMinutes: a.lateMinutes,
-      earlyLeaveMinutes: a.earlyLeaveMinutes,
-      workedMinutes: a.workedMinutes,
-      overtimeMinutes: a.overtimeMinutes,
-      status: a.status,
-      exceptionFlags: a.exceptionFlags ?? "",
-      requiresApproval: a.requiresApproval ? "YES" : "NO",
-    }));
-  } else if (type === "monthly") {
-    prefix = "monthly-summary";
-    // Group by employee
-    const byEmployee = new Map<string, any>();
-    for (const a of attendance) {
-      const key = a.employeeId;
-      if (!byEmployee.has(key)) {
-        byEmployee.set(key, {
-          employeeCode: a.employee?.employeeCode ?? "",
-          employeeName: a.employee?.fullName ?? "",
-          branch: a.employee?.branch?.name ?? "",
-          department: a.employee?.department?.name ?? "",
-          scheduledDays: 0, presentDays: 0, absentDays: 0, leaveDays: 0, offDays: 0, lateDays: 0,
-          totalLateMinutes: 0, totalEarlyLeaveMinutes: 0, totalWorkedMinutes: 0, totalOvertimeMinutes: 0,
-          missingClockOutCount: 0, outsideGeofenceCount: 0, pendingApprovalCount: 0,
-        });
-      }
-      const r = byEmployee.get(key);
-      r.scheduledDays++;
-      if (["ON_TIME", "LATE", "OVERTIME", "EARLY_LEAVE", "LATE_AND_EARLY_LEAVE", "NO_SCHEDULE"].includes(a.status)) r.presentDays++;
-      if (a.status === "ABSENT") r.absentDays++;
-      if (a.status === "LEAVE") r.leaveDays++;
-      if (a.status === "OFF") r.offDays++;
-      if (a.status === "LATE" || a.status === "LATE_AND_EARLY_LEAVE") r.lateDays++;
-      r.totalLateMinutes += a.lateMinutes;
-      r.totalEarlyLeaveMinutes += a.earlyLeaveMinutes;
-      r.totalWorkedMinutes += a.workedMinutes;
-      r.totalOvertimeMinutes += a.overtimeMinutes;
-      if (a.status === "MISSING_CLOCK_OUT") r.missingClockOutCount++;
-      if (a.status === "OUTSIDE_GEOFENCE" || (a.exceptionFlags?.includes("OUTSIDE_GEOFENCE"))) r.outsideGeofenceCount++;
-      if (a.requiresApproval) r.pendingApprovalCount++;
+    const employeeIds = [...new Set(attendance.map((a) => a.employeeId))];
+    const [settings, requests] = await Promise.all([
+      db.companySettings.findUnique({
+        where: { companyId },
+        select: { overtimeEnabled: true, requireApprovalOvertime: true, overtimeMinMinutes: true, overtimeRequestMode: true, overtimeApproverLevel: true, overtimeRequestsFrom: true, overtimeApprovalSteps: true },
+      }),
+      employeeIds.length
+        ? db.approvalRequest.findMany({
+            where: { companyId, employeeId: { in: employeeIds }, type: "OVERTIME", date: { gte: fromKey, lt: toKeyExclusive } },
+            select: { employeeId: true, date: true, status: true, proposedMinutes: true, approvedMinutes: true, firstApprovedMinutes: true, approvalStep: true },
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          })
+        : Promise.resolve([]),
+    ]);
+    const policy = overtimeRequestPolicy(settings);
+    const company = companyPayRulesFrom(settings);
+    const requestKey = (employeeId: string, date: Date) => `${employeeId}:${formatDate(date)}`;
+    const byDay = new Map<string, CsvOvertimeRequest & { date: Date }>();
+    for (const request of requests) {
+      if (!request.date) continue;
+      const key = requestKey(request.employeeId, request.date);
+      const prior = byDay.get(key);
+      // Prefer the latest non-cancelled request; preserve a cancelled request
+      // only when no active/decided replacement exists.
+      if (!prior || (prior.status === "CANCELLED" && request.status !== "CANCELLED")) byDay.set(key, { ...request, date: request.date });
     }
-    columns = [
-      { key: "employeeCode", label: "Employee Code" },
-      { key: "employeeName", label: "Employee Name" },
-      { key: "branch", label: "Branch" },
-      { key: "department", label: "Department" },
-      { key: "scheduledDays", label: "Scheduled Days" },
-      { key: "presentDays", label: "Present Days" },
-      { key: "absentDays", label: "Absent Days" },
-      { key: "leaveDays", label: "Leave Days" },
-      { key: "offDays", label: "Off Days" },
-      { key: "lateDays", label: "Late Days" },
-      { key: "totalLateMinutes", label: "Total Late (min)" },
-      { key: "totalEarlyLeaveMinutes", label: "Total Early Leave (min)" },
-      { key: "totalWorkedHours", label: "Total Worked (hours)" },
-      { key: "totalOvertimeMinutes", label: "Total Overtime (min)" },
-      { key: "missingClockOutCount", label: "Missing Clock-Out Count" },
-      { key: "outsideGeofenceCount", label: "Outside Geofence Count" },
-      { key: "pendingApprovalCount", label: "Pending Approval Count" },
-    ];
-    rows = Array.from(byEmployee.values()).map((r) => ({ ...r, totalWorkedHours: (r.totalWorkedMinutes / 60).toFixed(2) }));
-  } else if (type === "exceptions") {
-    prefix = "exceptions";
-    const filtered = attendance.filter((a) => a.requiresApproval || a.exceptionFlags || ["LATE", "EARLY_LEAVE", "MISSING_CLOCK_OUT", "OUTSIDE_GEOFENCE", "NO_SCHEDULE", "ABSENT", "PENDING_APPROVAL"].includes(a.status));
-    columns = [
-      { key: "date", label: "Date" },
-      { key: "employeeCode", label: "Employee Code" },
-      { key: "employeeName", label: "Employee Name" },
-      { key: "branch", label: "Branch" },
-      { key: "status", label: "Status" },
-      { key: "exceptionFlags", label: "Exceptions" },
-      { key: "lateMinutes", label: "Late (min)" },
-      { key: "earlyLeaveMinutes", label: "Early Leave (min)" },
-      { key: "overtimeMinutes", label: "Overtime (min)" },
-      { key: "requiresApproval", label: "Requires Approval" },
-    ];
-    rows = filtered.map((a) => ({
-      date: formatDate(a.date),
-      employeeCode: a.employee?.employeeCode ?? "",
-      employeeName: a.employee?.fullName ?? "",
-      branch: a.branch?.name ?? "",
-      status: a.status,
-      exceptionFlags: a.exceptionFlags ?? "",
-      lateMinutes: a.lateMinutes,
-      earlyLeaveMinutes: a.earlyLeaveMinutes,
-      overtimeMinutes: a.overtimeMinutes,
-      requiresApproval: a.requiresApproval ? "YES" : "NO",
+
+    // The same approval and company minimum rules payroll uses. This is
+    // eligible time, not a claim about salary, a statutory daily cap, or a
+    // past locked payroll run.
+    const overtime = new Map(attendance.map((day) => {
+      const request = byDay.get(requestKey(day.employeeId, day.date));
+      const adjusted = applyOvertimeApprovals([day], request ? [request] : [], policy).days;
+      const eligible = eligibleOvertimeDays(adjusted, company).reduce((sum, item) => sum + item.overtimeMinutes, 0);
+      return [day.id, overtimeCsvFacts(day.overtimeMinutes, request, shiftUsesRequests(policy, day), eligible)] as const;
     }));
-  } else if (type === "overtime") {
-    prefix = "overtime";
-    const filtered = attendance.filter((a) => a.overtimeMinutes > 0);
-    columns = [
-      { key: "date", label: "Date" },
-      { key: "employeeCode", label: "Employee Code" },
-      { key: "employeeName", label: "Employee Name" },
-      { key: "branch", label: "Branch" },
-      { key: "overtimeMinutes", label: "Overtime (min)" },
-      { key: "workedMinutes", label: "Worked (min)" },
-      { key: "requiresApproval", label: "Overtime Approved" },
-    ];
-    rows = filtered.map((a) => ({
-      date: formatDate(a.date),
-      employeeCode: a.employee?.employeeCode ?? "",
-      employeeName: a.employee?.fullName ?? "",
-      branch: a.branch?.name ?? "",
-      overtimeMinutes: a.overtimeMinutes,
-      workedMinutes: a.workedMinutes,
-      requiresApproval: a.requiresApproval ? "PENDING" : "APPROVED",
-    }));
-  } else if (type === "branch") {
-    prefix = "branch-attendance";
-    const byBranch = new Map<string, any>();
-    for (const a of attendance) {
-      const key = a.branchId ?? "none";
-      if (!byBranch.has(key)) {
-        byBranch.set(key, { branch: a.branch?.name ?? "—", scheduledDays: 0, presentDays: 0, absentDays: 0, lateDays: 0, workedMinutes: 0, overtimeMinutes: 0, pendingApprovals: 0, outsideGeofence: 0, missingClockOut: 0 });
+
+    let columns: CsvColumn[] = [];
+    let rows: CsvRow[] = [];
+    let prefix = "report";
+    const dailyBase = (a: (typeof attendance)[number]) => ({
+      date: formatDate(a.date), employeeCode: a.employee.employeeCode,
+      employeeName: a.employee.fullName, branch: a.branch?.name ?? "",
+      department: a.employee.department?.name ?? "",
+      status: a.status, exceptionFlags: a.exceptionFlags ?? "",
+      lateMinutes: a.lateMinutes, earlyLeaveMinutes: a.earlyLeaveMinutes,
+      workedMinutes: a.workedMinutes, requiresApproval: a.requiresApproval ? "YES" : "NO",
+      ...overtime.get(a.id)!,
+    });
+
+    if (type === "daily") {
+      prefix = "daily-attendance";
+      columns = [
+        { key: "date", label: "Date" }, ...personColumns,
+        { key: "branch", label: "Recorded branch" }, { key: "department", label: "Current department" },
+        { key: "shift", label: "Shift" }, { key: "scheduledStart", label: "Scheduled start" },
+        { key: "scheduledEnd", label: "Scheduled end" }, { key: "clockIn", label: "Clock in" },
+        { key: "clockOut", label: "Clock out" }, { key: "lateMinutes", label: "Late (min)" },
+        { key: "earlyLeaveMinutes", label: "Early leave (min)" }, { key: "workedMinutes", label: "Worked (min)" },
+        ...overtimeColumns, { key: "status", label: "Status" }, { key: "exceptionFlags", label: "Exceptions" },
+        { key: "requiresApproval", label: "Attendance needs review" },
+      ];
+      rows = attendance.map((a) => ({
+        ...dailyBase(a), shift: a.schedule?.shiftPolicy?.name ?? "", scheduledStart: formatTime(a.scheduledStart, timeZone),
+        scheduledEnd: formatTime(a.scheduledEnd, timeZone), clockIn: formatTime(a.actualClockIn, timeZone),
+        clockOut: formatTime(a.actualClockOut, timeZone),
+      }));
+    } else if (type === "exceptions") {
+      prefix = "exceptions";
+      columns = [
+        { key: "date", label: "Date" }, ...personColumns, { key: "branch", label: "Recorded branch" },
+        { key: "status", label: "Status" }, { key: "exceptionFlags", label: "Exceptions" },
+        { key: "lateMinutes", label: "Late (min)" }, { key: "earlyLeaveMinutes", label: "Early leave (min)" },
+        ...overtimeColumns, { key: "requiresApproval", label: "Attendance needs review" },
+      ];
+      rows = attendance.filter((a) => a.requiresApproval || a.exceptionFlags || ["LATE", "LATE_AND_EARLY_LEAVE", "EARLY_LEAVE", "MISSING_CLOCK_OUT", "OUTSIDE_GEOFENCE", "NO_SCHEDULE", "ABSENT", "PENDING_APPROVAL"].includes(a.status)).map(dailyBase);
+    } else if (type === "overtime") {
+      prefix = "overtime";
+      columns = [
+        { key: "date", label: "Date" }, ...personColumns,
+        { key: "branch", label: "Recorded branch" }, { key: "department", label: "Current department" },
+        { key: "status", label: "Attendance status" }, { key: "workedMinutes", label: "Worked (min)" },
+        { key: "restWorkMinutes", label: "Rest-day work (min)" },
+        { key: "holidayWorkMinutes", label: "Public holiday work (min)" },
+        ...overtimeColumns, { key: "requiresApproval", label: "Attendance needs review (separate)" },
+      ];
+      rows = attendance.filter((a) => a.overtimeMinutes > 0 || byDay.has(requestKey(a.employeeId, a.date)) || a.status === "REST_DAY_WORK" || a.status === "HOLIDAY_WORK").map((a) => ({
+        ...dailyBase(a),
+        restWorkMinutes: a.status === "REST_DAY_WORK" ? a.workedMinutes : 0,
+        holidayWorkMinutes: a.status === "HOLIDAY_WORK" ? a.workedMinutes : 0,
+      }));
+    } else {
+      const byBranch = type === "branch";
+      prefix = byBranch ? "branch-attendance" : type === "payroll" ? "payroll-attendance-inputs" : "monthly-summary";
+      const totals = new Map<string, {
+        employeeCode: string; employeeName: string; department: string; branches: Set<string>;
+        summary: ReturnType<typeof emptyAttendanceCsvSummary>;
+      }>();
+      for (const a of attendance) {
+        const key = byBranch ? a.branchId ?? "none" : a.employeeId;
+        const group = totals.get(key) ?? {
+          employeeCode: a.employee.employeeCode, employeeName: a.employee.fullName,
+          department: a.employee.department?.name ?? "", branches: new Set<string>(),
+          summary: emptyAttendanceCsvSummary(),
+        };
+        group.branches.add(a.branch?.name ?? "—");
+        accumulateAttendanceCsv(group.summary, a, overtime.get(a.id)!);
+        totals.set(key, group);
       }
-      const r = byBranch.get(key);
-      r.scheduledDays++;
-      if (["ON_TIME", "LATE", "OVERTIME", "EARLY_LEAVE", "LATE_AND_EARLY_LEAVE", "NO_SCHEDULE"].includes(a.status)) r.presentDays++;
-      if (a.status === "ABSENT") r.absentDays++;
-      if (a.status === "LATE" || a.status === "LATE_AND_EARLY_LEAVE") r.lateDays++;
-      r.workedMinutes += a.workedMinutes;
-      r.overtimeMinutes += a.overtimeMinutes;
-      if (a.requiresApproval) r.pendingApprovals++;
-      if (a.exceptionFlags?.includes("OUTSIDE_GEOFENCE")) r.outsideGeofence++;
-      if (a.status === "MISSING_CLOCK_OUT") r.missingClockOut++;
+      columns = [
+        ...(byBranch ? [] : personColumns), { key: "branch", label: byBranch ? "Recorded branch" : "Recorded branches in this report" },
+        ...(byBranch ? [] : [{ key: "department", label: "Current department" }]), ...totalColumns,
+      ];
+      rows = [...totals.values()].map((group) => ({
+        employeeCode: group.employeeCode, employeeName: group.employeeName, department: group.department,
+        branch: [...group.branches].join("; "), ...group.summary, workedHours: (group.summary.workedMinutes / 60).toFixed(2),
+      }));
     }
-    columns = [
-      { key: "branch", label: "Branch" },
-      { key: "scheduledDays", label: "Scheduled Days" },
-      { key: "presentDays", label: "Present Days" },
-      { key: "absentDays", label: "Absent Days" },
-      { key: "lateDays", label: "Late Days" },
-      { key: "workedHours", label: "Worked Hours" },
-      { key: "overtimeHours", label: "Overtime Hours" },
-      { key: "pendingApprovals", label: "Pending Approvals" },
-      { key: "outsideGeofence", label: "Outside Geofence" },
-      { key: "missingClockOut", label: "Missing Clock-Out" },
-    ];
-    rows = Array.from(byBranch.values()).map((r) => ({ ...r, workedHours: (r.workedMinutes / 60).toFixed(2), overtimeHours: (r.overtimeMinutes / 60).toFixed(2) }));
-  } else if (type === "payroll") {
-    prefix = "payroll-export";
-    // Group by employee for the period
-    const byEmployee = new Map<string, any>();
-    for (const a of attendance) {
-      const key = a.employeeId;
-      if (!byEmployee.has(key)) {
-        byEmployee.set(key, {
-          employeeCode: a.employee?.employeeCode ?? "",
-          name: a.employee?.fullName ?? "",
-          branch: a.employee?.branch?.name ?? "",
-          department: a.employee?.department?.name ?? "",
-          scheduledDays: 0, present: 0, absent: 0, leave: 0, off: 0,
-          lateMinutes: 0, earlyLeaveMinutes: 0, workedMinutes: 0, overtimeMinutes: 0,
-          missingClockOutCount: 0, outsideGeofenceCount: 0, approvedAdjustments: 0, pendingApprovals: 0,
-        });
-      }
-      const r = byEmployee.get(key);
-      r.scheduledDays++;
-      if (["ON_TIME", "LATE", "OVERTIME", "EARLY_LEAVE", "LATE_AND_EARLY_LEAVE", "NO_SCHEDULE"].includes(a.status)) r.present++;
-      if (a.status === "ABSENT") r.absent++;
-      if (a.status === "LEAVE") r.leave++;
-      if (a.status === "OFF") r.off++;
-      r.lateMinutes += a.lateMinutes;
-      r.earlyLeaveMinutes += a.earlyLeaveMinutes;
-      r.workedMinutes += a.workedMinutes;
-      r.overtimeMinutes += a.overtimeMinutes;
-      if (a.status === "MISSING_CLOCK_OUT") r.missingClockOutCount++;
-      if (a.exceptionFlags?.includes("OUTSIDE_GEOFENCE")) r.outsideGeofenceCount++;
-      if (a.requiresApproval) r.pendingApprovals++; else r.approvedAdjustments++;
-    }
-    columns = [
-      { key: "employeeCode", label: "Employee Code" },
-      { key: "name", label: "Name" },
-      { key: "branch", label: "Branch" },
-      { key: "department", label: "Department" },
-      { key: "scheduledDays", label: "Scheduled Days" },
-      { key: "present", label: "Present" },
-      { key: "absent", label: "Absent" },
-      { key: "leave", label: "Leave" },
-      { key: "off", label: "Off" },
-      { key: "lateMinutes", label: "Late (min)" },
-      { key: "earlyLeaveMinutes", label: "Early Leave (min)" },
-      { key: "workedHours", label: "Worked Hours" },
-      { key: "overtimeMinutes", label: "Overtime (min)" },
-      { key: "missingClockOutCount", label: "Missing Clock-Out Count" },
-      { key: "outsideGeofenceCount", label: "Outside Geofence Count" },
-      { key: "approvedAdjustments", label: "Approved Adjustments" },
-      { key: "pendingApprovals", label: "Pending Approvals" },
-    ];
-    rows = Array.from(byEmployee.values()).map((r) => ({ ...r, workedHours: (r.workedMinutes / 60).toFixed(2) }));
-  }
 
-  const csv = toCsv(rows, columns);
-  const filename = csvFilename(prefix, { from: fromStr, to: toStr });
-
-  // Log the export
-  await logTenantEvent({
-    companyId: session.tenantId,
-    actorId: session.sub,
-    actorEmail: session.email,
-    action: "CSV_EXPORTED",
-    entityType: "Report",
-    entityId: type,
-    reason: `${type} report ${fromStr} to ${toStr}${branchId ? ` branch=${branchId}` : ""}`,
-  });
-  await db.reportExportLog.create({
-    data: {
-      companyId: session.tenantId,
-      reportType: type,
-      filters: JSON.stringify({ from: fromStr, to: toStr, branchId, departmentId }),
-      rowCount: rows.length,
-      fileName: filename,
-      exportedById: session.sub,
-      exportedByEmail: session.email,
-    },
-  });
-
-  return new NextResponse(csv, {
-    headers: {
-      "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${filename}"`,
-    },
-  });
+    const csv = toCsv(rows, columns);
+    const filename = csvFilename(prefix, { from: fromStr, to: toStr });
+    await logTenantEvent({
+      companyId, actorId: session.sub, actorEmail: session.email,
+      action: "CSV_EXPORTED", entityType: "Report", entityId: type,
+      reason: `${type} report ${fromStr} to ${toStr}${branchId ? ` branch=${branchId}` : ""}${departmentId ? ` department=${departmentId}` : ""}`,
+    });
+    await db.reportExportLog.create({
+      data: {
+        companyId, reportType: type, filters: JSON.stringify({ from: fromStr, to: toStr, branchId, departmentId }),
+        rowCount: rows.length, fileName: filename, exportedById: session.sub, exportedByEmail: session.email,
+      },
+    });
+    return new NextResponse(csv, {
+      headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${filename}"`, "Cache-Control": "no-store" },
+    });
   } catch (error) {
     console.error(error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

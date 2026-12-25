@@ -38,16 +38,19 @@ export function AccessClient({
   canManageRoles: boolean;
   isArabic: boolean;
 }) {
+  const [roleId, setRoleId] = useState("");
   const [scopeType, setScopeType] = useState("TENANT");
+  const employeeRole = roles.some((role) => role.id === roleId && role.code === "EMPLOYEE");
+  const effectiveScope = employeeRole ? "SELF" : scopeType;
   const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
   const [inviteState, inviteFormAction, invitePending] = useActionState<InviteState, FormData>(inviteUserAction, { ok: false });
   const [roleState, roleFormAction, rolePending] = useActionState<RoleState, FormData>(createCustomRoleAction, { ok: false });
 
   const scopeOptions = useMemo(() => {
-    if (scopeType === "BRANCH") return branches;
-    if (scopeType === "DEPARTMENT") return departments;
+    if (effectiveScope === "BRANCH") return branches;
+    if (effectiveScope === "DEPARTMENT") return departments;
     return [];
-  }, [scopeType, branches, departments]);
+  }, [effectiveScope, branches, departments]);
 
   function togglePermission(permission: string, checked: boolean) {
     setSelectedPermissions((current) => checked
@@ -101,7 +104,7 @@ export function AccessClient({
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="roleId">{isArabic ? "الدور" : "Role"}</Label>
-                <select id="roleId" name="roleId" className={selectClass} required defaultValue="">
+                <select id="roleId" name="roleId" className={selectClass} required value={roleId} onChange={(event) => setRoleId(event.target.value)}>
                   <option value="" disabled>{isArabic ? "اختر الدور" : "Select role"}</option>
                   {roles.filter((role) => role.code !== "OWNER").map((role) => (
                     <option key={role.id} value={role.id}>{role.name}{role.isSystem ? (isArabic ? " · أساسي" : " · System") : ""}</option>
@@ -114,7 +117,8 @@ export function AccessClient({
                   id="scopeType"
                   name="scopeType"
                   className={selectClass}
-                  value={scopeType}
+                  value={effectiveScope}
+                  disabled={employeeRole}
                   onChange={(event) => setScopeType(event.target.value)}
                 >
                   <option value="TENANT">{isArabic ? "الشركة بالكامل" : "Entire company"}</option>
@@ -122,12 +126,13 @@ export function AccessClient({
                   <option value="DEPARTMENT">{isArabic ? "قسم محدد" : "Specific department"}</option>
                   <option value="SELF">{isArabic ? "نفسه فقط" : "Self only"}</option>
                 </select>
+                {employeeRole && <input type="hidden" name="scopeType" value="SELF" />}
               </div>
             </div>
 
             {scopeOptions.length > 0 ? (
               <div className="space-y-2">
-                <Label htmlFor="scopeId">{scopeType === "BRANCH" ? (isArabic ? "الفرع" : "Branch") : (isArabic ? "القسم" : "Department")}</Label>
+                <Label htmlFor="scopeId">{effectiveScope === "BRANCH" ? (isArabic ? "الفرع" : "Branch") : (isArabic ? "القسم" : "Department")}</Label>
                 <select id="scopeId" name="scopeId" className={selectClass} required defaultValue="">
                   <option value="" disabled>{isArabic ? "اختر النطاق" : "Select scope"}</option>
                   {scopeOptions.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}

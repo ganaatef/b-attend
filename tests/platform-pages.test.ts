@@ -13,6 +13,13 @@ describe("restricted admin pages", () => {
     expect(canViewPlatformPage("system", null)).toBe(false);
   });
 
+  it("limits global settings and audit details to the super admin", () => {
+    for (const role of ["BILLING_ADMIN", "SALES_ADMIN", "SUPPORT_AGENT", "EMPLOYEE", null]) {
+      expect(canViewPlatformPage("audit", role)).toBe(false);
+      expect(canViewPlatformPage("settings", role)).toBe(false);
+    }
+  });
+
   it("always lets the super admin in", () => {
     for (const page of Object.keys(PLATFORM_PAGE_ROLES) as Array<keyof typeof PLATFORM_PAGE_ROLES>) {
       expect(canViewPlatformPage(page, "SUPER_ADMIN")).toBe(true);

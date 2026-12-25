@@ -64,6 +64,7 @@ class FakeLocationService implements LocationService {
 
   LocationFix? fix;
   LocationException? error;
+  Future<LocationFix>? pendingFix;
   int calls = 0;
 
   @override
@@ -73,6 +74,8 @@ class FakeLocationService implements LocationService {
   }) async {
     calls++;
     if (error != null) throw error!;
+    final pending = pendingFix;
+    if (pending != null) return pending;
     return fix!;
   }
 

@@ -14,7 +14,7 @@ const activeGrant = {
   expiresAt: null,
   scopeType: "TENANT",
   scopeId: null,
-  role: { code: "TEST_ORG_ROLE", deletedAt: null, permissions: [{ permissionKey: request.permission }] },
+  role: { code: "TEST_ORG_ROLE", companyId: actor.companyId, deletedAt: null, permissions: [{ permissionKey: request.permission }] },
 };
 
 describe("IAM assignment lifecycle", () => {
@@ -31,6 +31,7 @@ describe("IAM assignment lifecycle", () => {
     ["revoked", { ...activeGrant, revokedAt: new Date(0) }],
     ["expired", { ...activeGrant, expiresAt: new Date(0) }],
     ["deleted role", { ...activeGrant, role: { ...activeGrant.role, deletedAt: new Date(0) } }],
+    ["foreign company role", { ...activeGrant, role: { ...activeGrant.role, companyId: "other-qa-company" } }],
   ])("does not use inactive IAM history (%s) as a live grant", async (_state, historicalGrant) => {
     findMany.mockResolvedValue([historicalGrant]);
     expect(await evaluatePermission(request)).toMatchObject({ allowed: false, source: "none" });

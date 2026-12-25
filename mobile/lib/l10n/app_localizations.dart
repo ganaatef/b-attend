@@ -2228,6 +2228,24 @@ abstract class AppLocalizations {
   /// **'Penalties'**
   String get monthPenalties;
 
+  /// No description provided for @monthEstimatedDeductions.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated deductions'**
+  String get monthEstimatedDeductions;
+
+  /// No description provided for @monthPotentialDeductions.
+  ///
+  /// In en, this message translates to:
+  /// **'Potential deductions'**
+  String get monthPotentialDeductions;
+
+  /// No description provided for @monthDeductionEstimateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Absences and penalties below are calculation indicators, not approved financial deductions. The approved payslip is the final record.'**
+  String get monthDeductionEstimateHint;
+
   /// No description provided for @monthDeductions.
   ///
   /// In en, this message translates to:

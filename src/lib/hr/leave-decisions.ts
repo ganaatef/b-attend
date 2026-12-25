@@ -8,7 +8,7 @@ import { evaluatePermission } from "@/lib/auth/authorization";
 import { logTenantEvent } from "@/lib/auth/audit";
 import { loadHolidayYmds } from "@/lib/attendance/holidays";
 import { HR_PERMISSION_IAM_MAP, getManagedBranchIds } from "@/lib/hr/permissions";
-import { applyLeaveBalanceChange, checkLeaveBalance, ensureLeaveBalances } from "@/lib/hr/leave-balances";
+import { applyLeaveBalanceChange, checkLeaveBalance, ensureLeaveBalances, lockEmployeeLeave } from "@/lib/hr/leave-balances";
 import { leaveDayKeys, leaveYear } from "@/lib/hr/leave-rules";
 import { LEAVE_REQUEST_ERROR_MESSAGES } from "@/lib/hr/leave-requests";
 import { ymdFromDayKey } from "@/lib/time/tenant-time";
@@ -55,17 +55,20 @@ export async function approveLeaveRequest(s: Actor, leaveRequestId: string, opti
   const holidayYmds = await loadHolidayYmds(s.tenantId, ymdFromDayKey(lr.startDate), ymdFromDayKey(lr.endDate));
   const days = leaveDayKeys(lr.startDate, lr.endDate).filter((day) => !holidayYmds.has(ymdFromDayKey(day)));
   const balanceTarget = { companyId: s.tenantId, employeeId: lr.employeeId, leaveTypeId: lr.leaveTypeId, year: leaveYear(lr.startDate) };
-  const fits = await checkLeaveBalance(balanceTarget, "approve", lr.daysCount);
-  if (!fits.ok) return { ok: false, error: LEAVE_REQUEST_ERROR_MESSAGES.INSUFFICIENT_LEAVE_BALANCE };
   if (!options.workedConfirmed && (await workedLeaveDays(s.tenantId, [lr])).size > 0) return { ok: false, error: WORKED_DURING_LEAVE };
 
   const approved = await db.$transaction(async (tx) => {
+    await lockEmployeeLeave(tx, s.tenantId, lr.employeeId);
+    const current = await tx.leaveRequest.findFirst({ where: { id: leaveRequestId, companyId: s.tenantId, status: "PENDING" }, select: { id: true } });
+    if (!current) return "NOT_PENDING" as const;
+    const fits = await checkLeaveBalance(balanceTarget, "approve", lr.daysCount, tx);
+    if (!fits.ok) return "BALANCE" as const;
     // Only a still-pending request moves, so a double click cannot count the days twice.
     const decided = await tx.leaveRequest.updateMany({
-      where: { id: leaveRequestId, status: "PENDING" },
+      where: { id: leaveRequestId, companyId: s.tenantId, status: "PENDING" },
       data: { status: "APPROVED", approvedById: s.userId, approvedAt: new Date() },
     });
-    if (decided.count !== 1) return false;
+    if (decided.count !== 1) return "NOT_PENDING" as const;
     await applyLeaveBalanceChange(balanceTarget, "approve", lr.daysCount, tx);
     for (const day of days) {
       const dayStart = day;
@@ -84,9 +87,10 @@ export async function approveLeaveRequest(s: Actor, leaveRequestId: string, opti
         });
       }
     }
-    return true;
-  });
-  if (!approved) return { ok: false, error: "Request is not pending" };
+    return "APPROVED" as const;
+  }, { isolationLevel: "ReadCommitted", timeout: 30_000 });
+  if (approved === "BALANCE") return { ok: false, error: LEAVE_REQUEST_ERROR_MESSAGES.INSUFFICIENT_LEAVE_BALANCE };
+  if (approved !== "APPROVED") return { ok: false, error: "Request is not pending" };
 
   await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "LEAVE_REQUEST_APPROVED", entityType: "LeaveRequest", entityId: leaveRequestId, reason: `${lr.daysCount} days approved` });
   await notifyRequestDecided({ companyId: s.tenantId, employeeId: lr.employeeId, kind: "LEAVE", approved: true, facts: { date: ymdFromDayKey(lr.startDate), endDate: ymdFromDayKey(lr.endDate), days: lr.daysCount } });
@@ -126,14 +130,18 @@ export async function rejectLeaveRequest(s: Actor, leaveRequestId: string, manag
   }
 
   const balanceTarget = { companyId: s.tenantId, employeeId: lr.employeeId, leaveTypeId: lr.leaveTypeId, year: leaveYear(lr.startDate) };
-  await ensureLeaveBalances(s.tenantId, lr.employeeId, balanceTarget.year);
-  await db.$transaction(async (tx) => {
+  const rejected = await db.$transaction(async (tx) => {
+    await lockEmployeeLeave(tx, s.tenantId, lr.employeeId);
+    await ensureLeaveBalances(s.tenantId, lr.employeeId, balanceTarget.year, tx);
     const decided = await tx.leaveRequest.updateMany({
       where: { id: leaveRequestId, status: "PENDING" },
       data: { status: "REJECTED", rejectedById: s.userId, rejectedAt: new Date(), managerNotes: managerNotes || null },
     });
-    if (decided.count === 1) await applyLeaveBalanceChange(balanceTarget, "reject", lr.daysCount, tx);
-  });
+    if (decided.count !== 1) return false;
+    await applyLeaveBalanceChange(balanceTarget, "reject", lr.daysCount, tx);
+    return true;
+  }, { isolationLevel: "ReadCommitted", timeout: 30_000 });
+  if (!rejected) return { ok: false, error: "Request is not pending" };
 
   await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "LEAVE_REQUEST_REJECTED", entityType: "LeaveRequest", entityId: leaveRequestId, reason: managerNotes || "Rejected" });
   await notifyRequestDecided({ companyId: s.tenantId, employeeId: lr.employeeId, kind: "LEAVE", approved: false, facts: { date: ymdFromDayKey(lr.startDate), endDate: ymdFromDayKey(lr.endDate), days: lr.daysCount, notes: managerNotes || null } });

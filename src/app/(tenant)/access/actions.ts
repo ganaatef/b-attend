@@ -10,6 +10,10 @@ import { buildInvitationUrl, generateInvitationToken } from "@/lib/auth/invitati
 import { sendTransactionalEmail } from "@/lib/email/transactional";
 import { invitationEmail } from "@/lib/email/templates";
 import { roleDisplayName } from "@/lib/auth/permission-labels";
+import { loadDelegationGrants } from "@/lib/auth/delegation";
+import { mayDelegatePermissions, normalizeRoleGrant, TENANT_GRANT_SCOPE } from "@/lib/auth/delegation-policy";
+
+const DELEGATION_DENIED = "You cannot grant permissions outside your own access.";
 
 const ScopeTypeSchema = z.enum(["TENANT", "BRANCH", "DEPARTMENT", "SELF"]);
 
@@ -78,6 +82,8 @@ export async function createCustomRoleAction(prev: unknown, formData: FormData) 
     if (permissions.length === 0) return { ok: false, error: "Select at least one permission." };
 
     const role = await db.$transaction(async (tx) => {
+      const grants = await loadDelegationGrants(session.tenantId!, session.sub, tx);
+      if (!mayDelegatePermissions(grants, ["users.roles.manage", ...permissions], TENANT_GRANT_SCOPE)) throw new Error(DELEGATION_DENIED);
       const created = await tx.tenantRole.create({
         data: {
           companyId: session.tenantId!,
@@ -106,6 +112,7 @@ export async function createCustomRoleAction(prev: unknown, formData: FormData) 
     revalidatePath("/access");
     return { ok: true };
   } catch (error) {
+    if (error instanceof Error && error.message === DELEGATION_DENIED) return { ok: false, error: DELEGATION_DENIED };
     if (String(error).includes("Unique constraint")) return { ok: false, error: "Role code already exists." };
     console.error("[access] createCustomRoleAction failed", error);
     return { ok: false, error: "Could not create the role." };
@@ -124,12 +131,20 @@ export async function updateRolePermissionsAction(roleId: string, permissionKeys
   const permissions = [...new Set(permissionKeys.filter(isPermissionKey))];
   if (permissions.length === 0) return { ok: false, error: "A role must have at least one permission." };
 
-  await db.$transaction(async (tx) => {
+  const changed = await db.$transaction(async (tx) => {
+    const liveRole = await tx.tenantRole.findFirst({ where: { id: roleId, companyId: session.tenantId!, deletedAt: null, isSystem: false, isEditable: true }, include: { permissions: true } });
+    if (!liveRole) return false;
+    const grants = await loadDelegationGrants(session.tenantId!, session.sub, tx);
+    // A role definition may affect all its existing assignments, so require
+    // tenant-wide authority over both its old and its proposed permissions.
+    if (!mayDelegatePermissions(grants, ["users.roles.manage", ...liveRole.permissions.map((p) => p.permissionKey), ...permissions], TENANT_GRANT_SCOPE)) return false;
     await tx.tenantRolePermission.deleteMany({ where: { companyId: session.tenantId!, roleId } });
     await tx.tenantRolePermission.createMany({
       data: permissions.map((permissionKey) => ({ companyId: session.tenantId!, roleId, permissionKey })),
     });
+    return true;
   });
+  if (!changed) return { ok: false, error: DELEGATION_DENIED };
   await logTenantEvent({
     companyId: session.tenantId!,
     actorId: session.sub,
@@ -189,11 +204,17 @@ export async function inviteUserAction(prev: unknown, formData: FormData) {
       if (employee.user) return { ok: false, error: "This employee already has an app account." };
     }
 
-    const scope = await validateScope(session.tenantId!, input.scopeType, input.scopeId);
+    const normalized = normalizeRoleGrant(role.code, { scopeType: input.scopeType, scopeId: input.scopeId ?? null });
+    if (!normalized) return { ok: false, error: "A scope is required for this role assignment." };
+    const scope = await validateScope(session.tenantId!, normalized.scopeType, normalized.scopeId);
     if (!scope.ok) return { ok: false, error: scope.error };
 
     const { token, tokenHash, expiresAt } = generateInvitationToken();
     const invitation = await db.$transaction(async (tx) => {
+      const liveRole = await tx.tenantRole.findFirst({ where: { id: role.id, code: role.code, companyId: session.tenantId!, deletedAt: null }, include: { permissions: true } });
+      const grants = await loadDelegationGrants(session.tenantId!, session.sub, tx);
+      if (!liveRole || !mayDelegatePermissions(grants, ["users.invite"], TENANT_GRANT_SCOPE)
+        || !mayDelegatePermissions(grants, liveRole.permissions.map((p) => p.permissionKey), normalized)) throw new Error(DELEGATION_DENIED);
       await tx.userInvitation.updateMany({
         where: { companyId: session.tenantId!, email: input.email, status: "PENDING" },
         data: { status: "REVOKED", revokedAt: new Date() },
@@ -215,7 +236,7 @@ export async function inviteUserAction(prev: unknown, formData: FormData) {
           companyId: session.tenantId!,
           invitationId: created.id,
           roleId: role.id,
-          scopeType: input.scopeType,
+          scopeType: normalized.scopeType,
           scopeId: scope.scopeId,
           scopeKey: scope.scopeKey,
         },
@@ -241,11 +262,12 @@ export async function inviteUserAction(prev: unknown, formData: FormData) {
       action: "USER_INVITED",
       entityType: "UserInvitation",
       entityId: invitation.id,
-      afterData: { email: input.email, roleCode: role.code, scopeType: input.scopeType, scopeId: scope.scopeId, emailSent: delivery.sent },
+      afterData: { email: input.email, roleCode: role.code, scopeType: normalized.scopeType, scopeId: scope.scopeId, emailSent: delivery.sent },
     });
     revalidatePath("/access");
     return { ok: true, emailSent: delivery.sent, invitationUrl: delivery.sent ? undefined : invitationUrl };
   } catch (error) {
+    if (error instanceof Error && error.message === DELEGATION_DENIED) return { ok: false, error: DELEGATION_DENIED };
     console.error("[access] inviteUserAction failed", error);
     return { ok: false, error: "Could not create the invitation." };
   }
@@ -337,31 +359,43 @@ export async function assignRoleAction(input: {
     db.tenantRole.findFirst({ where: { id: input.roleId, companyId: session.tenantId!, deletedAt: null } }),
   ]);
   if (!user || !role) return { ok: false, error: "User or role not found." };
-  if (user.role === "COMPANY_OWNER" && role.code !== "OWNER") return { ok: false, error: "Primary owner access is protected." };
-
-  const scope = await validateScope(session.tenantId!, input.scopeType, input.scopeId);
+  if (user.role === "COMPANY_OWNER") return { ok: false, error: "Primary owner access is protected." };
+  if (role.code === "OWNER") return { ok: false, error: "Use the ownership-transfer flow to change the primary owner." };
+  const scopeType = ScopeTypeSchema.safeParse(input.scopeType);
+  if (!scopeType.success) return { ok: false, error: "A scope is required for this role assignment." };
+  const normalized = normalizeRoleGrant(role.code, { scopeType: scopeType.data, scopeId: input.scopeId ?? null });
+  if (!normalized) return { ok: false, error: "A scope is required for this role assignment." };
+  const scope = await validateScope(session.tenantId!, normalized.scopeType, normalized.scopeId);
   if (!scope.ok) return { ok: false, error: scope.error };
 
-  await db.userRoleAssignment.upsert({
-    where: {
-      userId_roleId_scopeType_scopeKey: {
+  const assigned = await db.$transaction(async (tx) => {
+    const liveRole = await tx.tenantRole.findFirst({ where: { id: role.id, code: role.code, companyId: session.tenantId!, deletedAt: null }, include: { permissions: true } });
+    const grants = await loadDelegationGrants(session.tenantId!, session.sub, tx);
+    if (!liveRole || !mayDelegatePermissions(grants, ["users.roles.manage"], TENANT_GRANT_SCOPE)
+      || !mayDelegatePermissions(grants, liveRole.permissions.map((p) => p.permissionKey), normalized)) return false;
+    await tx.userRoleAssignment.upsert({
+      where: {
+        userId_roleId_scopeType_scopeKey: {
+          userId: user.id,
+          roleId: role.id,
+          scopeType: normalized.scopeType,
+          scopeKey: scope.scopeKey,
+        },
+      },
+      update: { revokedAt: null, expiresAt: null, scopeId: scope.scopeId, grantedByUserId: session.sub },
+      create: {
+        companyId: session.tenantId!,
         userId: user.id,
         roleId: role.id,
-        scopeType: input.scopeType,
+        scopeType: normalized.scopeType,
+        scopeId: scope.scopeId,
         scopeKey: scope.scopeKey,
+        grantedByUserId: session.sub,
       },
-    },
-    update: { revokedAt: null, expiresAt: null, scopeId: scope.scopeId, grantedByUserId: session.sub },
-    create: {
-      companyId: session.tenantId!,
-      userId: user.id,
-      roleId: role.id,
-      scopeType: input.scopeType,
-      scopeId: scope.scopeId,
-      scopeKey: scope.scopeKey,
-      grantedByUserId: session.sub,
-    },
+    });
+    return true;
   });
+  if (!assigned) return { ok: false, error: DELEGATION_DENIED };
   await logTenantEvent({
     companyId: session.tenantId!,
     actorId: session.sub,
@@ -369,7 +403,7 @@ export async function assignRoleAction(input: {
     action: "ROLE_ASSIGNED",
     entityType: "User",
     entityId: user.id,
-    afterData: { roleCode: role.code, scopeType: input.scopeType, scopeId: scope.scopeId },
+    afterData: { roleCode: role.code, scopeType: normalized.scopeType, scopeId: scope.scopeId },
   });
   revalidatePath("/access");
   return { ok: true };

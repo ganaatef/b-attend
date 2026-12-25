@@ -64,8 +64,8 @@ abstract class LocationService {
 class GeolocatorLocationService implements LocationService {
   GeolocatorLocationService({
     this.goodEnoughMeters = 20,
-    this.window = const Duration(seconds: 12),
-    this.hardTimeout = const Duration(seconds: 30),
+    this.window = const Duration(seconds: 4),
+    this.hardTimeout = const Duration(seconds: 12),
   });
 
   final double goodEnoughMeters;
@@ -77,13 +77,22 @@ class GeolocatorLocationService implements LocationService {
     void Function(LocationFix fix)? onFix,
     bool Function(LocationFix fix)? enough,
   }) async {
-    if (!await Geolocator.isLocationServiceEnabled()) {
+    if (!await Geolocator.isLocationServiceEnabled().timeout(
+      const Duration(seconds: 3),
+      onTimeout: () => throw const LocationException(LocationFailure.timeout),
+    )) {
       throw const LocationException(LocationFailure.serviceDisabled);
     }
 
-    var permission = await Geolocator.checkPermission();
+    var permission = await Geolocator.checkPermission().timeout(
+      const Duration(seconds: 3),
+      onTimeout: () => throw const LocationException(LocationFailure.timeout),
+    );
     if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
+      permission = await Geolocator.requestPermission().timeout(
+        const Duration(seconds: 15),
+        onTimeout: () => throw const LocationException(LocationFailure.timeout),
+      );
     }
     if (permission == LocationPermission.deniedForever) {
       throw const LocationException(LocationFailure.permissionDeniedForever);
@@ -96,7 +105,11 @@ class GeolocatorLocationService implements LocationService {
     // Android 12+ lets users grant only "approximate" location (~2 km),
     // which is useless for a branch geofence.
     try {
-      if (await Geolocator.getLocationAccuracy() ==
+      if (await Geolocator.getLocationAccuracy().timeout(
+            const Duration(seconds: 2),
+            onTimeout: () =>
+                throw const LocationException(LocationFailure.timeout),
+          ) ==
           LocationAccuracyStatus.reduced) {
         throw const LocationException(LocationFailure.reducedAccuracy);
       }
@@ -180,7 +193,10 @@ class GeolocatorLocationService implements LocationService {
     }
 
     try {
-      final last = await Geolocator.getLastKnownPosition();
+      final last = await Geolocator.getLastKnownPosition().timeout(
+        const Duration(seconds: 1),
+        onTimeout: () => null,
+      );
       if (last != null &&
           !last.isMocked &&
           DateTime.now().difference(last.timestamp).abs() <=
@@ -192,7 +208,7 @@ class GeolocatorLocationService implements LocationService {
     }
 
     if (!done.isCompleted) {
-      const quick = Duration(seconds: 10);
+      const quick = Duration(seconds: 6);
       unawaited(
         Geolocator.getCurrentPosition(
           locationSettings: _settings(quick, LocationAccuracy.medium),

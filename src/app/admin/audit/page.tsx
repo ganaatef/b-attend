@@ -1,5 +1,6 @@
 /** /admin/audit */
 import { db } from "@/lib/db";
+import { requirePlatformPage } from "@/lib/auth/platform-page-guard";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
@@ -18,6 +19,7 @@ export async function generateMetadata() {
 export const dynamic = "force-dynamic";
 
 export default async function AdminAuditPage({ searchParams }: { searchParams: Promise<{ action?: string }> }) {
+  await requirePlatformPage("audit");
   const t = await getTranslations("adminAudit");
   const locale = await getLocale();
   const params = await searchParams;

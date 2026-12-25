@@ -215,7 +215,9 @@ async function loadAssignments(companyId: string, userId: string) {
   // in IAM. Never restore its legacy permissions just because no grant is active.
   return {
     provisioned: assignments.length > 0,
-    active: assignments.filter((assignment) => assignmentIsActive(assignment, now) && !assignment.role.deletedAt),
+    // Primary owner is checked directly via the live user role. A stray OWNER
+    // assignment on a non-primary account must not confer those permissions.
+    active: assignments.filter((assignment) => assignmentIsActive(assignment, now) && !assignment.role.deletedAt && assignment.role.companyId === companyId && assignment.role.code !== SYSTEM_ROLE_CODES.OWNER),
   };
 }
 
@@ -277,7 +279,9 @@ async function baseAccessScopes(input: {
 
   for (const assignment of assignments) {
     if (assignment.role.deletedAt || !assignment.role.permissions.some((item) => item.permissionKey === input.permission)) continue;
-    const scopeType = assignment.scopeType as AccessScopeType;
+    // Old Employee grants may have been saved at TENANT scope by the invite
+    // form. The built-in Employee role is always self-only, not a team grant.
+    const scopeType = assignment.role.code === SYSTEM_ROLE_CODES.EMPLOYEE ? "SELF" : assignment.scopeType as AccessScopeType;
     if (scopeType === "TENANT") return { ...empty, tenant: true };
     if (scopeType === "BRANCH" && assignment.scopeId) branchIds.add(assignment.scopeId);
     if (scopeType === "DEPARTMENT" && assignment.scopeId) departmentIds.add(assignment.scopeId);
@@ -348,14 +352,16 @@ async function baseEvaluatePermission(input: {
 
   for (const assignment of assignments) {
     if (assignment.role.deletedAt || !assignment.role.permissions.some((item) => item.permissionKey === input.permission)) continue;
-    if (!scopeMatches(assignment.scopeType as AccessScopeType, assignment.scopeId, input.userId, input.scope)) continue;
+    const scopeType = assignment.role.code === SYSTEM_ROLE_CODES.EMPLOYEE ? "SELF" : assignment.scopeType as AccessScopeType;
+    const scopeId = scopeType === "SELF" ? null : assignment.scopeId;
+    if (!scopeMatches(scopeType, scopeId, input.userId, input.scope)) continue;
     return {
       allowed: true,
       permission: input.permission,
       source: "assignment",
       matchedRoleCode: assignment.role.code,
-      matchedScopeType: assignment.scopeType as AccessScopeType,
-      matchedScopeId: assignment.scopeId,
+      matchedScopeType: scopeType,
+      matchedScopeId: scopeId,
     };
   }
 

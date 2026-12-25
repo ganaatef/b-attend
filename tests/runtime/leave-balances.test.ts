@@ -20,6 +20,8 @@ import { cookies } from "next/headers";
 import { GET as getMobileRequests, POST as postMobileRequest } from "@/app/api/mobile/requests/route";
 import { approveLeaveRequestAction, rejectLeaveRequestAction } from "@/app/(tenant)/hr/actions";
 import { createMobileSessionToken } from "@/lib/auth/session";
+import { createLeaveRequest } from "@/lib/hr/leave-requests";
+import { approveLeaveRequest, rejectLeaveRequest } from "@/lib/hr/leave-decisions";
 import { ensureDefaultLeaveTypes } from "@/lib/hr/leave-balances";
 import { provisionCompanyFromLead } from "@/lib/onboarding/provision-company";
 
@@ -231,5 +233,52 @@ describe("annual leave from the mobile app, approved on the web", () => {
     expect(response.status).toBe(201);
     expect((await response.json()).status).toBe("PENDING");
     expect(await db.leaveBalance.count({ where: { companyId: tenantId, leaveTypeId: sick.id } })).toBe(0);
+  });
+});
+
+describe("leave mutation concurrency (disposable DB only)", () => {
+  const year = NEXT_YEAR + 2;
+  const actor = () => ({ tenantId, userId: ownerUserId, role: "COMPANY_OWNER", email: mail("owner") });
+  const make = (leaveTypeId: string, startYmd: string, endYmd: string) => createLeaveRequest({
+    companyId: tenantId, employeeId, leaveTypeId, startYmd, endYmd, requestedById: employeeUserId,
+  });
+
+  it("serializes overlapping requests across different leave types", async () => {
+    const types = await db.leaveType.findMany({ where: { companyId: tenantId, code: { in: ["ANNUAL", "UNPAID"] } } });
+    const result = await Promise.all(types.map(t => make(t.id, `${year}-02-01`, `${year}-02-02`)));
+    expect(result.filter(r => r.ok)).toHaveLength(1);
+    expect(result.filter(r => !r.ok).map(r => !r.ok && r.code)).toEqual(["OVERLAPPING_LEAVE_REQUEST"]);
+    const winner = result.find(r => r.ok);
+    if (!winner?.ok) throw new Error("expected one leave to succeed");
+    expect((await rejectLeaveRequest(actor(), winner.request.id)).ok).toBe(true);
+  });
+
+  it("cannot reserve more days than the remaining allowance concurrently", async () => {
+    const annual = await db.leaveType.findUniqueOrThrow({ where: { companyId_code: { companyId: tenantId, code: "ANNUAL" } } });
+    const result = await Promise.all([
+      make(annual.id, `${year}-03-01`, `${year}-03-13`),
+      make(annual.id, `${year}-06-01`, `${year}-06-13`),
+    ]);
+    expect(result.filter(r => r.ok)).toHaveLength(1);
+    expect(result.filter(r => !r.ok).map(r => !r.ok && r.code)).toEqual(["INSUFFICIENT_LEAVE_BALANCE"]);
+    expect(await annualBalance(year)).toMatchObject({ used: 0, pending: 13, remaining: 21 });
+    const winner = result.find(r => r.ok);
+    if (!winner?.ok) throw new Error("expected one leave to succeed");
+    const rejected = await Promise.all([rejectLeaveRequest(actor(), winner.request.id), rejectLeaveRequest(actor(), winner.request.id)]);
+    expect(rejected.filter(r => r.ok)).toHaveLength(1);
+    expect(await annualBalance(year)).toMatchObject({ used: 0, pending: 0, remaining: 21 });
+  });
+
+  it("does not overdraw on concurrent approvals of historically over-reserved requests", async () => {
+    const annual = await db.leaveType.findUniqueOrThrow({ where: { companyId_code: { companyId: tenantId, code: "ANNUAL" } } });
+    const fixtures = await Promise.all(["07", "08"].map(month => db.leaveRequest.create({ data: {
+      companyId: tenantId, employeeId, leaveTypeId: annual.id, startDate: new Date(`${year}-${month}-01T00:00:00Z`),
+      endDate: new Date(`${year}-${month}-13T00:00:00Z`), daysCount: 13, status: "PENDING", requestedById: employeeUserId,
+    } })));
+    await db.leaveBalance.update({ where: { companyId_employeeId_leaveTypeId_year: { companyId: tenantId, employeeId, leaveTypeId: annual.id, year } }, data: { pending: 26 } });
+    const results = await Promise.all(fixtures.map(r => approveLeaveRequest(actor(), r.id)));
+    expect(results.filter(r => r.ok)).toHaveLength(1);
+    expect(results.filter(r => !r.ok)).toEqual([{ ok: false, error: "Not enough leave balance" }]);
+    expect(await annualBalance(year)).toMatchObject({ used: 13, pending: 13, remaining: 8 });
   });
 });

@@ -152,7 +152,7 @@ export function CreateCompanyDialog({ lead, converted, trialDays }: { lead: Lead
         </Button>
       ) : null}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{t("createCompanyTitle")}</DialogTitle>
             <DialogDescription>{t("createCompanyDesc")}</DialogDescription>

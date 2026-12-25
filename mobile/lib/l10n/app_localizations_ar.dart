@@ -1197,6 +1197,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get monthPenalties => 'جزاءات';
 
   @override
+  String get monthEstimatedDeductions => 'خصومات تقديرية';
+
+  @override
+  String get monthPotentialDeductions => 'حالات خصم محتملة';
+
+  @override
+  String get monthDeductionEstimateHint =>
+      'الغياب والجزاءات أدناه مؤشرات للحساب، وليست خصومات مالية معتمدة. المرجع النهائي هو قسيمة المرتب المعتمدة.';
+
+  @override
   String get monthDeductions => 'خصومات';
 
   @override

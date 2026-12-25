@@ -3,6 +3,18 @@ import { navItemsFor } from "@/components/layout/nav-items";
 
 const hrefs = (role: string, permissions: string[]) => navItemsFor({ role, kind: "tenant", permissions }).map((i) => i.href);
 
+describe("platform navigation", () => {
+  it("matches super-admin-only audit and settings page guards", () => {
+    for (const role of ["BILLING_ADMIN", "SALES_ADMIN", "SUPPORT_AGENT"]) {
+      const links = navItemsFor({ kind: "platform", role }).map((item) => item.href);
+      expect(links).not.toContain("/admin/audit");
+      expect(links).not.toContain("/admin/settings");
+    }
+    const links = navItemsFor({ kind: "platform", role: "SUPER_ADMIN" }).map((item) => item.href);
+    expect(links).toEqual(expect.arrayContaining(["/admin/audit", "/admin/settings"]));
+  });
+});
+
 describe("tenant navigation", () => {
   it("hides links whose page still refuses the user's role", () => {
     const lead = hrefs("EMPLOYEE", ["employees.view", "schedules.manage", "attendance.approve"]);

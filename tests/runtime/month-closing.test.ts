@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import { closingDetail, closingList, settleAbsences } from "@/lib/mobile/closing";
 import { managerDecide, managerScopes, type ManagerActor } from "@/lib/mobile/manager";
+import { ensureDefaultLeaveTypes } from "@/lib/hr/leave-balances";
 import { submitForgotClockOut } from "@/lib/attendance/forgot-clock-out";
 import { dayKeyFromYmd, shiftInstants, zonedDateTime } from "@/lib/time/tenant-time";
 
@@ -47,6 +48,9 @@ afterAll(async () => {
     await db.schedule.deleteMany({ where: { companyId } });
     await db.shiftPolicy.deleteMany({ where: { companyId } });
     await db.branch.updateMany({ where: { companyId }, data: { managerId: null } });
+    await db.leaveRequest.deleteMany({ where: { companyId } });
+    await db.leaveBalance.deleteMany({ where: { companyId } });
+    await db.leaveType.deleteMany({ where: { companyId } });
     await db.user.deleteMany({ where: { companyId } });
     await db.employee.deleteMany({ where: { companyId } });
     await db.branch.deleteMany({ where: { companyId } });
@@ -71,6 +75,23 @@ describe("month closing", () => {
     expect(day.status).toBe("OFF");
   });
 
+  it("requires explicit leave scope and never creates an orphan or document-free sick leave", async () => {
+    await ensureDefaultLeaveTypes(companyId);
+    const annual = await db.leaveType.findUniqueOrThrow({ where: { companyId_code: { companyId, code: "ANNUAL" } } });
+    const sick = await db.leaveType.findUniqueOrThrow({ where: { companyId_code: { companyId, code: "SICK" } } });
+    const scopes = await managerScopes(actor);
+    const blocked = await settleAbsences(actor, { ...scopes, leave: { tenant: false, branchIds: [], departmentIds: [], self: false } }, cookId, ["2026-12-03"], { mode: "LEAVE", leaveTypeId: annual.id });
+    expect(blocked).toEqual({ ok: false, error: "OUT_OF_SCOPE" });
+    const sickResult = await settleAbsences(actor, scopes, cookId, ["2026-12-03"], { mode: "LEAVE", leaveTypeId: sick.id });
+    expect(sickResult.ok && sickResult.results[0].ok).toBe(false);
+    expect(await db.leaveRequest.count({ where: { companyId } })).toBe(0);
+    const requests = await Promise.all([1, 2].map(() => settleAbsences(actor, scopes, cookId, ["2026-12-03"], { mode: "LEAVE", leaveTypeId: annual.id })));
+    expect(requests.filter(r => r.ok && r.results[0].ok)).toHaveLength(1);
+    expect(await db.leaveRequest.count({ where: { companyId, status: "APPROVED" } })).toBe(1);
+    expect(await db.leaveBalance.findFirst({ where: { companyId, employeeId: cookId, leaveTypeId: annual.id } })).toMatchObject({ used: 1, pending: 0, remaining: 20 });
+    expect(await db.attendanceDay.findFirst({ where: { companyId, employeeId: cookId, date: dayKeyFromYmd("2026-12-03") } })).toMatchObject({ status: "LEAVE" });
+  });
+
   it("approves a forgotten clock-out from the app and closes the day", async () => {
     const emp = { id: cookId, userId: cookUserId, branchId, departmentId: null, fullName: "Cook", arabicName: null };
     const filed = await submitForgotClockOut({ companyId, employee: emp, requestedById: cookUserId, actorEmail: "c@test", ymd: "2026-12-05", hm: "17:15", reason: "forgot" });
@@ -84,5 +105,23 @@ describe("month closing", () => {
     expect(await managerDecide(actor, { kind: "CLOCK_FIX", id: fix.id, approve: true })).toEqual({ ok: false, error: "NOT_PENDING" });
     const day = await db.attendanceDay.findFirstOrThrow({ where: { companyId, employeeId: cookId, date: dayKeyFromYmd("2026-12-05") } });
     expect(day.actualClockOut?.toISOString()).toBe(zonedDateTime("2026-12-05", "17:15", TZ).toISOString());
+  });
+
+  it("includes unresolved days for a worker who left during the period, but not before it or outside the manager's branch", async () => {
+    const otherBranch = await db.branch.create({ data: { companyId, name: "B", code: `MC-B-${suffix}`, status: "ACTIVE" } });
+    const makeLeft = async (code: string, atBranch: string, end: string) => {
+      const employee = await db.employee.create({ data: { companyId, employeeCode: `${code}-${suffix}`, fullName: code, branchId: atBranch, status: "LEFT", endDate: dayKeyFromYmd(end) } });
+      await db.attendanceDay.create({ data: { companyId, employeeId: employee.id, branchId: atBranch, date: dayKeyFromYmd("2026-12-02"), status: "ABSENT" } });
+      return employee.id;
+    };
+    const inPeriod = await makeLeft("LEFT-THIS-MONTH", branchId, "2026-12-10");
+    const beforePeriod = await makeLeft("LEFT-EARLIER", branchId, "2026-11-29");
+    const outOfScope = await makeLeft("LEFT-OTHER-BRANCH", otherBranch.id, "2026-12-10");
+    const scopes = await managerScopes(actor);
+    const rows = await closingList(actor, scopes, 2026, 12);
+    expect(rows.find((row) => row.id === inPeriod)).toMatchObject({ absent: 1 });
+    expect(rows.map((row) => row.id)).not.toContain(beforePeriod);
+    expect(rows.map((row) => row.id)).not.toContain(outOfScope);
+    expect((await closingList(actor, scopes, 2026, 12, otherBranch.id)).map((row) => row.id)).not.toContain(inPeriod);
   });
 });

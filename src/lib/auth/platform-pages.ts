@@ -12,6 +12,10 @@ export const PLATFORM_PAGE_ROLES = {
   users: ["SUPER_ADMIN"],
   /** Changes attendance and pay in every company. */
   holidays: ["SUPER_ADMIN"],
+  /** Full platform-wide audit log: contains administrator identities and action details. */
+  audit: ["SUPER_ADMIN"],
+  /** System settings and test email are controlled by the super admin. */
+  settings: ["SUPER_ADMIN"],
   /** Server, database and migration health. */
   system: ["SUPER_ADMIN"],
 } as const satisfies Record<string, readonly string[]>;

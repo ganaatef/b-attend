@@ -34,6 +34,7 @@ const ACCESS_ERRORS_AR: Record<string, string> = {
   "Too many ownership-transfer attempts. Try again later.": "محاولات كثيرة لنقل الملكية. حاول مرة أخرى لاحقًا.",
   "Use the ownership-transfer flow to change the primary owner.": "استخدم نقل الملكية لتغيير المالك الأساسي.",
   "User not found.": "المستخدم غير موجود.",
+  "You cannot grant permissions outside your own access.": "لا يمكنك منح صلاحيات لا تملكها أو توسيع نطاق وصولك.",
   "User or role not found.": "المستخدم أو الدور غير موجود.",
   "You cannot suspend your own account.": "لا يمكنك إيقاف حسابك.",
 };
