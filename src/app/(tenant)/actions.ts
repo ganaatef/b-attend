@@ -13,7 +13,8 @@ import { db } from "@/lib/db";
 import { divisionForEmployee } from "@/lib/org/divisions";
 import { getSession } from "@/lib/auth/session";
 import { setDirectManager } from "@/lib/org/reporting";
-import { evaluatePermission, requirePermission } from "@/lib/auth/authorization";
+import { evaluatePermission, requirePermission, getPermissionAccessScopes } from "@/lib/auth/authorization";
+import { scopeReaches } from "@/lib/auth/employee-directory-scope";
 import { logTenantEvent } from "@/lib/auth/audit";
 import { hashPassword } from "@/lib/auth/password";
 import {
@@ -921,24 +922,14 @@ export async function bulkScheduleAction(prev: any, formData: FormData) {
 
     // Always bind selected employees to the target branch; this is a data-
     // integrity rule, not merely a branch-manager role rule.
-    const branchEmps = await db.employee.findMany({ where: { companyId: s.tenantId, branchId: d.branchId, deletedAt: null }, select: { id: true, weeklyDaysOff: true } });
+    const branchEmps = await db.employee.findMany({ where: { companyId: s.tenantId, branchId: d.branchId, deletedAt: null }, select: { id: true, branchId: true, departmentId: true, divisionId: true, userId: true, weeklyDaysOff: true } });
     const allowedIds = new Set(branchEmps.map((e) => e.id));
     const invalid = employeeIds.filter((id) => !allowedIds.has(id));
     if (invalid.length > 0) return { ok: false, error: "Some employees do not belong to the selected branch" };
 
-    const authorization = await evaluatePermission({
-      companyId: s.tenantId,
-      userId: s.sub,
-      legacyRole: s.role,
-      permission: "schedules.manage",
-      scope: { branchId: d.branchId },
-    });
-    if (!authorization.allowed) return { ok: false, error: "Permission denied" };
-
-    if (authorization.source === "legacy" && isManager(s.role!)) {
-      const managedBranches = await getManagedBranchIds(s.sub, s.tenantId);
-      if (!managedBranches.includes(d.branchId)) return { ok: false, error: "Cannot schedule for branches you don't manage" };
-    }
+    const scope = await getPermissionAccessScopes({ companyId: s.tenantId, userId: s.sub, legacyRole: s.role, permission: "schedules.manage" });
+    const chosen = new Set(employeeIds);
+    if (branchEmps.some(e => chosen.has(e.id) && !scopeReaches(scope, e))) return { ok: false, error: "Permission denied" };
 
     const weekendNums = new Set(parseWeekendDays(d.weekendDays).map((day) => WEEKDAY_NUMBERS[day]));
     if (!isYmd(d.dateFrom) || !isYmd(d.dateTo)) return { ok: false, error: "Invalid date" };

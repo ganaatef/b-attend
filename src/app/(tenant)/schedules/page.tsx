@@ -13,7 +13,7 @@ import { ScheduleForm } from "./ScheduleForm";
 import { DeleteScheduleButton } from "./DeleteScheduleButton";
 import { DateNavigator } from "./DateNavigator";
 import { getTranslations, getLocale } from "next-intl/server";
-import { getManagedBranchIds } from "@/lib/hr/permissions";
+import { scheduleScopeWhere, scheduleInScope, scheduleEmployeeSelect, scheduleBranchSelect, schedulePolicySelect } from "@/lib/schedules/web-scope";
 import { TimeRange } from "@/components/LtrValue";
 import { addDaysYmd, dayKeyFromYmd, formatDayKey, formatTenantTime, isYmd, tenantYmd } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
@@ -29,45 +29,34 @@ export default async function SchedulesPage({ searchParams }: { searchParams: Pr
   const tSwaps = await getTranslations("shiftSwaps");
   const session = await getSession();
   if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
-  // Plain employees get here only as a directorate manager, for their own people.
-  const teamScope = session.role === "EMPLOYEE"
-    ? await getPermissionAccessScopes({ companyId: session.tenantId, userId: session.sub, legacyRole: session.role, permission: "schedules.manage" })
-    : null;
-  if (teamScope && !hasTeamAccess(teamScope)) return <NoAccess />;
+  const [viewScope, manageScope] = await Promise.all([
+    getPermissionAccessScopes({ companyId: session.tenantId, userId: session.sub, legacyRole: session.role, permission: "schedules.team.view" }),
+    getPermissionAccessScopes({ companyId: session.tenantId, userId: session.sub, legacyRole: session.role, permission: "schedules.manage" }),
+  ]);
+  if (!hasTeamAccess(viewScope)) return <NoAccess />;
+  const canManage = hasTeamAccess(manageScope);
   const params = await searchParams;
   const timeZone = await getCompanyTimeZone(session.tenantId);
   const dayStr = params.date && isYmd(params.date) ? params.date : tenantYmd(new Date(), timeZone);
   const date = dayKeyFromYmd(dayStr);
-  const pendingSwaps = await db.shiftSwapRequest.count({ where: { companyId: session.tenantId, status: "PENDING_MANAGER" } });
+  // Avoid disclosing company-wide pending counts to scoped managers.
+  const pendingSwaps = manageScope.tenant ? await db.shiftSwapRequest.count({ where: { companyId: session.tenantId, status: "PENDING_MANAGER" } }) : 0;
   const next = dayKeyFromYmd(addDaysYmd(dayStr, 1));
-
-  const isBranchManager = session.role === "BRANCH_MANAGER";
-  const canManage = !isBranchManager || session.role === "BRANCH_MANAGER";
-  const managedBranchIds = isBranchManager ? await getManagedBranchIds(session.sub, session.tenantId) : [];
-
-  const scheduleWhere: any = { companyId: session.tenantId, date: { gte: date, lt: next } };
-  if (isBranchManager) scheduleWhere.branchId = { in: managedBranchIds };
-  if (teamScope) scheduleWhere.employee = teamEmployeeScopeWhere(teamScope);
-
-  const branchWhere: any = { companyId: session.tenantId, deletedAt: null };
-  if (isBranchManager) branchWhere.id = { in: managedBranchIds };
-
-  const empWhere: any = { companyId: session.tenantId, deletedAt: null };
-  if (isBranchManager) empWhere.branchId = { in: managedBranchIds };
-  if (teamScope) Object.assign(empWhere, teamEmployeeScopeWhere(teamScope));
-
-  const [schedules, branches, employees, policies, holiday] = await Promise.all([
+  const companyId = session.tenantId;
+  const [schedules, employees, policies, holiday] = await Promise.all([
     db.schedule.findMany({
-      where: scheduleWhere,
-      include: { employee: true, branch: true, shiftPolicy: true },
+      where: { AND: [scheduleScopeWhere(companyId, viewScope), { date: { gte: date, lt: next } }] },
+      select: { id: true, employeeId: true, branchId: true, expectedStart: true, expectedEnd: true, status: true,
+        employee: { select: { id: true, fullName: true, employeeCode: true, branchId: true, departmentId: true, divisionId: true } },
+        branch: { select: { name: true } }, shiftPolicy: { select: { name: true } } },
       orderBy: { expectedStart: "asc" },
     }),
-    db.branch.findMany({ where: branchWhere }),
-    db.employee.findMany({ where: empWhere, orderBy: { fullName: "asc" } }),
-    db.shiftPolicy.findMany({ where: { companyId: session.tenantId } }),
-    db.publicHoliday.findFirst({ where: { companyId: session.tenantId, date } }),
+    canManage ? db.employee.findMany({ where: { AND: [{ companyId, deletedAt: null }, teamEmployeeScopeWhere(viewScope), teamEmployeeScopeWhere(manageScope)] }, select: scheduleEmployeeSelect, orderBy: { fullName: "asc" } }) : Promise.resolve([]),
+    canManage ? db.shiftPolicy.findMany({ where: { companyId }, select: schedulePolicySelect }) : Promise.resolve([]),
+    db.publicHoliday.findFirst({ where: { companyId, date } }),
   ]);
-
+  const branchIds = [...new Set(employees.flatMap(e => e.branchId ? [e.branchId] : []))];
+  const branches = canManage ? await db.branch.findMany({ where: { companyId, deletedAt: null, id: { in: branchIds } }, select: scheduleBranchSelect }) : [];
   const prevDay = addDaysYmd(dayStr, -1);
   const nextDay = addDaysYmd(dayStr, 1);
 
@@ -84,8 +73,8 @@ export default async function SchedulesPage({ searchParams }: { searchParams: Pr
         icon={PageIcon}
         actions={
           <>
-            <Link href="/schedules/swaps" className="ba-action"><Repeat className="h-3.5 w-3.5" /> {tSwaps("linkLabel")}{pendingSwaps > 0 ? <span className="ms-1 rounded-full bg-amber-500 px-1.5 text-[11px] font-bold text-white">{pendingSwaps}</span> : null}</Link>
-            {!isBranchManager && !teamScope && <Link href="/schedules/bulk" className="ba-action"><Plus className="h-3.5 w-3.5" /> {t("bulkGenerate")}</Link>}
+            {canManage && <Link href="/schedules/swaps" className="ba-action"><Repeat className="h-3.5 w-3.5" /> {tSwaps("linkLabel")}{pendingSwaps > 0 ? <span className="ms-1 rounded-full bg-amber-500 px-1.5 text-[11px] font-bold text-white">{pendingSwaps}</span> : null}</Link>}
+            {canManage && <Link href="/schedules/bulk" className="ba-action"><Plus className="h-3.5 w-3.5" /> {t("bulkGenerate")}</Link>}
           </>
         }
       />
@@ -103,10 +92,10 @@ export default async function SchedulesPage({ searchParams }: { searchParams: Pr
           </div>
         </div>
       )}
-      <Card className="border-border p-4">
+      {canManage && <Card className="border-border p-4">
         <h2 className="mb-3 text-sm font-semibold text-foreground">{t("addSingleSchedule")}</h2>
         <ScheduleForm branches={branches} employees={employees} policies={policies} />
-      </Card>
+      </Card>}
       <Card className="border-border">
         {schedules.length === 0 ? <EmptyState title={t("noSchedulesForDay")} icon={CalendarClock} /> : (
           <div className="ba-table-wrap">
@@ -131,7 +120,7 @@ export default async function SchedulesPage({ searchParams }: { searchParams: Pr
                     <td className="px-4 py-3"><Badge variant="outline" className="text-xs">{getStatusLabel(s.status, statusLocale)}</Badge></td>
                     {canManage && (
                       <td className="px-4 py-3">
-                        <DeleteScheduleButton scheduleId={s.id} />
+                        {s.employee && scheduleInScope(manageScope, s.employee, s.branchId) && <DeleteScheduleButton scheduleId={s.id} />}
                       </td>
                     )}
                   </tr>

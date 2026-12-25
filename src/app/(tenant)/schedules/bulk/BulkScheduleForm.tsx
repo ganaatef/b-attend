@@ -14,7 +14,7 @@ import { WeekdayPicker } from "@/components/forms/WeekdayPicker";
 import { DEFAULT_WEEKEND_DAYS } from "@/lib/weekdays";
 import { ServerError } from "@/components/forms/ServerError";
 
-export function BulkScheduleForm({ branches, employees, policies }: { branches: Branch[]; employees: Employee[]; policies: ShiftPolicy[] }) {
+export function BulkScheduleForm({ branches, employees, policies }: { branches: Pick<Branch, "id" | "name">[]; employees: Pick<Employee, "id" | "fullName" | "employeeCode" | "branchId">[]; policies: Pick<ShiftPolicy, "id" | "name" | "startTime" | "endTime" | "weekendDays">[] }) {
   const [state, formAction] = useActionState(bulkScheduleAction, { ok: false } as { ok: boolean; error?: string; created?: number; skipped?: number; conflicts?: number; daysOffSkipped?: number; holidaysSkipped?: number });
   const { pending } = useFormStatus();
   const t = useTranslations("schedules");
