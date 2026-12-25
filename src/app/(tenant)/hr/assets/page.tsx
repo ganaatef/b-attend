@@ -100,7 +100,7 @@ export default async function HrAssetsPage({ searchParams }: { searchParams: Pro
         icon={PageIcon}
         actions={
           <>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {canManage && (
                 <>
                   <Link href="/hr/assets/assignments/new" className="ba-action ba-action--ghost">

@@ -65,7 +65,7 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
           </>
         }
       />
-      <nav className="flex gap-6 border-b border-border">
+      <nav className="flex flex-wrap gap-x-6 gap-y-2 border-b border-border">
         {[false, true].map((x) => (
           <Link key={String(x)} href={x ? "/employees?view=archive" : "/employees"} aria-current={archive === x ? "page" : undefined} className={`-mb-px border-b-2 px-1 pb-3 pt-1 text-[15px] font-semibold ${archive === x ? "border-[#1565c0] text-[#1565c0]" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{t(x ? "archiveTab" : "currentTab")} ({x ? archiveCount : currentCount})</Link>
         ))}
@@ -76,9 +76,9 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
         <EmployeeForm {...formData} />
       </Card>}
       {(q || (archive ? archiveCount : currentCount) > 20) && (
-        <form className="flex gap-2" role="search">
+        <form className="flex flex-wrap gap-2" role="search">
           {archive && <input type="hidden" name="view" value="archive" />}
-          <Input name="q" type="search" defaultValue={q} aria-label={t("search")} placeholder={t("search")} className="max-w-md" />
+          <Input name="q" type="search" defaultValue={q} aria-label={t("search")} placeholder={t("search")} className="min-w-0 flex-1 max-w-md" />
           <Button type="submit" variant="outline">{t("searchButton")}</Button>
         </form>
       )}

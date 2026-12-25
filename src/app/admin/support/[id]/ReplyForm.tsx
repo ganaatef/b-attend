@@ -21,7 +21,7 @@ export function ReplyForm({ ticketId }: { ticketId: string }) {
         <Label htmlFor="body">Reply</Label>
         <Textarea id="body" name="body" rows={4} placeholder="Type your reply to the customer..." required />
       </div>
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         <div>
           <Label htmlFor="status">Set status</Label>
           <Select name="status" defaultValue="WAITING_CUSTOMER">
@@ -34,7 +34,7 @@ export function ReplyForm({ ticketId }: { ticketId: string }) {
             </SelectContent>
           </Select>
         </div>
-        <div className="flex items-center gap-2 pt-5">
+        <div className="flex items-center gap-2 sm:pt-5">
           <Checkbox id="isInternal" name="isInternal" value="true" />
           <Label htmlFor="isInternal" className="text-xs text-muted-foreground">Internal note (not visible to customer)</Label>
         </div>

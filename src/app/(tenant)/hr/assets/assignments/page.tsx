@@ -98,12 +98,12 @@ export default async function AssetAssignmentsPage({ searchParams }: { searchPar
         <StatCard label={t("damagedSummary")} value={damagedCount} icon={AlertOctagonIcon} />
       </StatGrid>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {statusFilters.map((sf) => (
           <Link
             key={sf.value}
             href={sf.value ? `/hr/assets/assignments?status=${sf.value}` : "/hr/assets/assignments"}
-            className={`inline-flex items-center rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`inline-flex items-center whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
               (status || "") === sf.value
                 ? "bg-brand-accent text-white"
                 : "border border-border bg-card text-foreground hover:bg-muted/40"

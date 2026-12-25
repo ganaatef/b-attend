@@ -55,7 +55,7 @@ export function PolicyForm() {
         <Label className="text-sm">{t("weekendDaysLabel")}</Label>
         <WeekdayPicker name="weekendDays" value={weekendDays} onChange={setWeekendDays} />
       </div>
-      <div className="flex items-center gap-4 pt-5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 pt-5 sm:col-span-3">
         <div className="flex items-center gap-2">
           <Checkbox id="requiresOvertimeApproval" name="requiresOvertimeApproval" value="true" defaultChecked />
           <Label htmlFor="requiresOvertimeApproval" className="text-sm font-normal">{t("otApproval")}</Label>

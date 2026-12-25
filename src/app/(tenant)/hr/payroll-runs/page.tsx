@@ -118,11 +118,11 @@ export default async function PayrollRunsPage({
         <StatCard label={t("cancelled")} value={statusCounts.CANCELLED} icon={XCircleIcon} tone="danger" />
       </StatGrid>
 
-      <div className="flex items-center gap-2 text-xs">
+      <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="text-muted-foreground">{t("filterLabel")}</span>
         <Link
           href="/hr/payroll-runs"
-          className={`rounded-md px-2 py-1 ${!statusFilter ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
+          className={`whitespace-nowrap rounded-md px-2 py-1 ${!statusFilter ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
         >
           {t("all")}
         </Link>
@@ -130,7 +130,7 @@ export default async function PayrollRunsPage({
           <Link
             key={key}
             href={`/hr/payroll-runs?status=${key}${yearFilter ? `&year=${yearFilter}` : ""}`}
-            className={`rounded-md px-2 py-1 ${statusFilter === key ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
+            className={`whitespace-nowrap rounded-md px-2 py-1 ${statusFilter === key ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
           >
             {cfg.label}
           </Link>
@@ -140,7 +140,7 @@ export default async function PayrollRunsPage({
             <span className="text-muted-foreground ms-2">{t("yearLabel")}</span>
             <Link
               href={`/hr/payroll-runs${statusFilter ? `?status=${statusFilter}` : ""}`}
-              className={`rounded-md px-2 py-1 ${!yearFilter ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
+              className={`whitespace-nowrap rounded-md px-2 py-1 ${!yearFilter ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
             >
               {t("all")}
             </Link>
@@ -148,7 +148,7 @@ export default async function PayrollRunsPage({
               <Link
                 key={y}
                 href={`/hr/payroll-runs?${statusFilter ? `status=${statusFilter}&` : ""}year=${y}`}
-                className={`rounded-md px-2 py-1 ${yearFilter === String(y) ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
+                className={`whitespace-nowrap rounded-md px-2 py-1 ${yearFilter === String(y) ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}
               >
                 {y}
               </Link>
@@ -175,13 +175,13 @@ export default async function PayrollRunsPage({
                 <Link
                   key={run.id}
                   href={`/hr/payroll-runs/${run.id}`}
-                  className="flex items-center justify-between px-4 py-3 hover:bg-muted/30 transition-colors"
+                  className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-muted/30 transition-colors"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
                       <Icon className="h-4 w-4 text-muted-foreground" />
                     </div>
-                    <div>
+                    <div className="min-w-0 break-words">
                       <p className="font-medium text-foreground">
                         {t(monthKeys[run.month])} {run.year}
                         {run.id === latestRun?.id && (
@@ -195,7 +195,7 @@ export default async function PayrollRunsPage({
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex shrink-0 items-center gap-3">
                     {run.approvedAt && (
                       <p className="text-xs text-muted-foreground hidden sm:block">
                         {t("approvedPrefix")} {new Date(run.approvedAt).toLocaleDateString(dateLocale(locale))}

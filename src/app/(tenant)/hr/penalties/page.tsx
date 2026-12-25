@@ -44,7 +44,7 @@ export default async function PenaltiesPage({ searchParams }: { searchParams: Pr
   return (
     <div className="mx-auto max-w-5xl space-y-4">
       <PageHeader title={t("title")} description={t("subtitle")} icon={Gavel} />
-      <nav className="flex gap-6 border-b border-border">
+      <nav className="flex flex-wrap gap-x-6 gap-y-2 border-b border-border">
         {(["cases", "policy"] as const).map((x) => (
           <Link key={x} href={x === "cases" ? "/hr/penalties" : "/hr/penalties?tab=policy"} aria-current={tab === x ? "page" : undefined} className={`-mb-px border-b-2 px-1 pb-3 pt-1 text-[15px] font-semibold ${tab === x ? "border-[#1565c0] text-[#1565c0]" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
             {t(x === "cases" ? "tabCases" : "tabPolicy")}{x === "cases" && waiting.length > 0 ? ` (${waiting.length})` : ""}

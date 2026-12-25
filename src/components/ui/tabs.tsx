@@ -55,7 +55,7 @@ function TabsList({
     <TabsPrimitive.List
       data-slot="tabs-list"
       className={cn(
-        "text-muted-foreground inline-flex h-10 w-fit max-w-full items-center justify-center rounded-xl border border-border/70 bg-muted/70 p-1 shadow-[inset_0_1px_2px_rgba(11,37,69,0.06)]",
+        "text-muted-foreground inline-flex min-h-10 w-fit max-w-full flex-wrap items-center justify-start gap-1 rounded-xl border border-border/70 bg-muted/70 p-1 shadow-[inset_0_1px_2px_rgba(11,37,69,0.06)]",
         className
       )}
       {...props}
@@ -77,7 +77,7 @@ function TabsTrigger({
       data-slot="tabs-trigger"
       value={value}
       className={cn(
-        "relative isolate inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "relative isolate inline-flex min-h-8 max-w-full flex-[1_0_auto] items-center justify-center gap-1.5 rounded-lg px-3 py-1 text-center text-sm font-medium whitespace-normal break-words text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         // Plain highlight when the selection is not known (fully controlled
         // from outside without a value, which Radix allows).
         current === undefined && "data-[state=active]:bg-card data-[state=active]:shadow-sm",

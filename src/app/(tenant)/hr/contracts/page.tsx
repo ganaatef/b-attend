@@ -85,7 +85,7 @@ export default async function HrContractsPage() {
         icon={PageIcon}
         actions={
           <>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {canExport && (
                 <Link href="/api/tenant/hr/contracts/excel" className="ba-action ba-action--ghost">
                   <Download className="h-3.5 w-3.5" /> {t("exportExcel")}

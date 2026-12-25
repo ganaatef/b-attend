@@ -41,7 +41,7 @@ export function DecideForm({ requestId, requireRejectReason = false, overtime, w
       {overtime ? (
         <div>
           <Label htmlFor="approvedMinutes">{t("otEditMinutes")}</Label>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="outline" size="icon" aria-label="-15" onClick={() => setMinutes(String(Math.max(1, (Number(minutes) || 0) - 15)))}>−</Button>
             <Input
               id="approvedMinutes"
@@ -75,7 +75,7 @@ export function DecideForm({ requestId, requireRejectReason = false, overtime, w
       </div>
       {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
       {state.ok && <p className="text-xs text-brand-success">{t("decisionRecorded")}</p>}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button type="submit" name="decision" value="APPROVED" disabled={pending} className="bg-brand-success hover:bg-brand-success/90">
           {pending ? <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> : <Check className="me-1.5 h-3.5 w-3.5" />} {overtime?.sendsToHr ? t("otApproveAndSend") : worked ? t("workedConfirm") : t("approve")}
         </Button>

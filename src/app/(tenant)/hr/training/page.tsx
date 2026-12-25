@@ -94,7 +94,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
         actions={
           <>
             {canManage && (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Link href="/hr/training/courses/new" className="ba-action ba-action--ghost">
                   <Plus className="h-3.5 w-3.5" /> {t("newCourse")}
                 </Link>
