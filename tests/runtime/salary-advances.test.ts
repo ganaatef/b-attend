@@ -18,8 +18,10 @@ vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 
 import { cookies } from "next/headers";
 import { GET as getMobileAdvances, POST as postMobileAdvance } from "@/app/api/mobile/advances/route";
-import { approveSalaryAdvanceAction, recordSalaryAdvanceAction } from "@/app/(tenant)/hr/advances/actions";
+import { approveSalaryAdvanceAction, recordSalaryAdvanceAction, cancelSalaryAdvanceAction } from "@/app/(tenant)/hr/advances/actions";
 import { cancelPayrollRunAction, createPayrollRunAction } from "@/app/(tenant)/hr/actions";
+import { createSalaryAdvance } from "@/lib/hr/salary-advances";
+import { PAYROLL_BUSY_MESSAGE, tryPayrollTransitionLock, tryPayrollMutationLock } from "@/lib/hr/payroll-guard";
 import { createMobileSessionToken } from "@/lib/auth/session";
 import { SEAT_PLAN_SLUG } from "@/lib/billing/seat-pricing";
 import { DEFAULT_TENANT_TIME_ZONE, tenantToday } from "@/lib/time/tenant-time";
@@ -124,6 +126,39 @@ afterAll(async () => {
 describe("salary advance from the mobile app to payroll", () => {
   let advanceId: string;
   let recordedId: string;
+
+  it("serializes allowance checks and reports retryable conflict across web and mobile", async () => {
+    const request = { companyId: tenantId, employeeId, amount: 4000, requestedById: ownerUserId };
+    const results = await Promise.all([createSalaryAdvance(request), createSalaryAdvance(request)]);
+    const successful = results.filter(r => r.ok);
+    expect(successful).toHaveLength(1);
+    const id = successful[0].advance.id;
+    try {
+      expect(await createSalaryAdvance(request)).toMatchObject({ ok: false, code: "ADVANCE_ABOVE_LIMIT", maxAmount: 2000 });
+      await asOwner();
+      // A genuine payroll reader/writer barrier on a separate connection.
+      let ready!: (ok: boolean) => void, release!: () => void;
+      const acquired = new Promise<boolean>(resolve => { ready = resolve; });
+      const done = new Promise<void>(resolve => { release = resolve; });
+      const holder = db.$transaction(async tx => {
+        ready(await tryPayrollMutationLock(tx, tenantId));
+        await done;
+      }, { isolationLevel: "ReadCommitted", timeout: 30_000 }).catch(error => { ready(false); throw error; });
+      try {
+        expect(await acquired).toBe(true);
+        const blocked = await postMobileAdvance(mobileRequest("POST", { amount: 100 }));
+        expect(blocked.status).toBe(409);
+        expect(await blocked.json()).toEqual({ error: "PAYROLL_BUSY" });
+        expect(await approveSalaryAdvanceAction(id, { ok: false, error: "" }, form({}))).toEqual({ ok: false, error: PAYROLL_BUSY_MESSAGE });
+        expect(await cancelSalaryAdvanceAction(id, { ok: false, error: "" }, form({}))).toEqual({ ok: false, error: PAYROLL_BUSY_MESSAGE });
+        expect(await db.$transaction(tx => tryPayrollTransitionLock(tx, tenantId + "-unrelated"))).toBe(true);
+        expect((await db.salaryAdvance.findUniqueOrThrow({ where: { id } })).status).toBe("PENDING");
+      } finally { release(); await holder; }
+      expect(await db.salaryAdvance.count({ where: { companyId: tenantId } })).toBe(1);
+    } finally {
+      await db.salaryAdvance.deleteMany({ where: { companyId: tenantId, id } });
+    }
+  });
 
   it("refuses an advance above the monthly salary", async () => {
     const response = await postMobileAdvance(mobileRequest("POST", { amount: 6001, reason: "Too much" }));
