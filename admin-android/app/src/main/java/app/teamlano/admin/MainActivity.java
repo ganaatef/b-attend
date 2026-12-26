@@ -66,7 +66,11 @@ public final class MainActivity extends Activity {
         root.addView(header);
         status = new TextView(this); status.setPadding(12,6,12,6); status.setTextSize(12);
         status.setText(AdminApp.configured() ? "تسجيل الإشعارات بعد الدخول" : "الإشعارات غير مهيّأة في هذه النسخة");
-        status.setOnClickListener(v -> { permissionAsked = false; if (web.getUrl()!=null && Uri.parse(web.getUrl()).getPath().startsWith("/admin")) enablePush(); });
+        status.setOnClickListener(v -> {
+            permissionAsked = false;
+            String url = web == null ? null : web.getUrl();
+            if (url != null && allowed(Uri.parse(url)) && Uri.parse(url).getPath().startsWith("/admin")) enablePush();
+        });
         root.addView(status);
         web = new WebView(this); root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
         WebSettings settings = web.getSettings();
@@ -89,7 +93,7 @@ public final class MainActivity extends Activity {
             }
             @Override public void doUpdateVisitedHistory(WebView view, String url, boolean reload) {
                 super.doUpdateVisitedHistory(view, url, reload);
-                if (!allowed(Uri.parse(url)) && !loggingOut) {
+                if (!"about:blank".equals(url) && !allowed(Uri.parse(url)) && !loggingOut) {
                     view.stopLoading();
                     logout();
                 }
@@ -122,7 +126,7 @@ public final class MainActivity extends Activity {
         PushRegistration.logout(this, () -> runOnUiThread(() -> {
             CookieManager.getInstance().removeAllCookies(removed -> {
                 CookieManager.getInstance().flush(); web.clearCache(true); web.clearHistory();
-                loggingOut = false; web.loadUrl(HOME);
+                loggingOut = false; if (!isFinishing() && !isDestroyed()) web.loadUrl(HOME);
             });
         }));
     }
