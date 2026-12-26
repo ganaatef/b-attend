@@ -399,6 +399,7 @@ model PlatformUser {
   createdInvoices     Invoice[]                    @relation("InvoiceCreatedBy")
   recordedPayments    Payment[]                    @relation("PaymentRecordedBy")
   passwordResetTokens PlatformPasswordResetToken[]
+  pushSessions PlatformPushSession[]
 
   @@index([role])
   @@index([status])
@@ -1340,6 +1341,27 @@ model ApprovalRequest {
 
 /// A phone that receives push notifications (Firebase Cloud Messaging).
 /// Push is off unless FIREBASE_SERVICE_ACCOUNT is configured on the server.
+model PlatformPushSession {
+  id String @id
+  platformUserId String
+  platformUser PlatformUser @relation(fields: [platformUserId], references: [id], onDelete: Cascade)
+  issuedAt DateTime
+  expiresAt DateTime
+  revokedAt DateTime?
+  devices PlatformPushDevice[]
+  @@index([platformUserId, revokedAt, expiresAt])
+}
+
+model PlatformPushDevice {
+  installationId String @id
+  token String @unique
+  sessionId String
+  session PlatformPushSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  locale String @default("ar")
+  lastSeenAt DateTime @default(now())
+  @@index([sessionId])
+}
+
 model PushDevice {
   id         String   @id @default(cuid())
   companyId  String

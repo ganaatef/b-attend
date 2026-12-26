@@ -128,6 +128,23 @@ export function isUnregisteredFcmError(status: number, body: unknown): boolean {
   });
 }
 
+/** A separate data-only notification for native platform admins. No tenant or personal details. */
+export async function sendPlatformFcm(token: string): Promise<"sent" | "gone" | "failed"> {
+  const account = pushServiceAccount();
+  if (!account) return "failed";
+  try {
+    const bearer = await accessToken(account);
+    const response = await fetch(`https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json" },
+      body: JSON.stringify({ message: { token, data: { kind: "platform_update" }, android: { priority: "high", ttl: "3600s" } } }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (response.ok) return "sent";
+    return isUnregisteredFcmError(response.status, await response.json().catch(() => null)) ? "gone" : "failed";
+  } catch { return "failed"; }
+}
+
 /**
  * Sends each row to the phones its user registered in this company.
  */
