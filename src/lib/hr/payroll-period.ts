@@ -61,3 +61,13 @@ export async function payrollMonthOf(companyId: string, now: Date = new Date()):
 }
 
 export const periodYmd = (p: PayrollPeriod) => ({ from: ymdFromDayKey(p.start), to: ymdFromDayKey(p.end) });
+
+/** Use stored periods (including custom cutoffs), not the calendar month guessed
+ * from a date. Safe for historical runs made before periodStart/periodEnd.
+ * This check is a guard against editing already-closed runs; it does not
+ * replace the shared lock required for simultaneous payroll approval/mutations.
+ */
+export async function hasClosedPayrollRange(companyId: string, start: Date, end: Date, client: Prisma.TransactionClient = db): Promise<boolean> {
+  const runs = await client.payrollRun.findMany({ where: { companyId, status: { in: ["APPROVED", "LOCKED"] } }, select: { year: true, month: true, periodStart: true, periodEnd: true } });
+  return runs.some(run => { const p = runPeriod(run); return p.start <= end && p.end >= start; });
+}

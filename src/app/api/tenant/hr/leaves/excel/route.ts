@@ -4,9 +4,11 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { exportAccess } from "@/lib/export-access";
+import { exportAccess, exportError } from "@/lib/export-access";
 import { logTenantEvent } from "@/lib/auth/audit";
-import { getManagedBranchIds } from "@/lib/hr/permissions";
+import { getPermissionAccessScopes } from "@/lib/auth/authorization";
+import { hasTeamAccess, teamEmployeeScopeWhere } from "@/lib/auth/employee-directory-scope";
+import type { Prisma } from "@prisma/client";
 import {
   createWorkbook, addReportHeaderSheet, addWorksheetFromRows,
   sendWorkbookResponse, excelFilename,
@@ -18,7 +20,7 @@ const EMPTY_COL: ExcelColumn[] = [{ key: "msg", label: "Info", width: 40 }];
 
 export async function GET(req: NextRequest) {
   try {
-  const access = await exportAccess(req, { anyOf: ["hr.export"], branchManagers: true, excelFeature: true });
+  const access = await exportAccess(req, { anyOf: ["hr.export"], teamScoped: true, excelFeature: true });
   if (!access.ok) return access.response;
   const { session } = access;
   const tid = session.tenantId;
@@ -29,15 +31,14 @@ export async function GET(req: NextRequest) {
   const status = url.searchParams.get("status");
   const leaveTypeId = url.searchParams.get("leaveTypeId");
 
-  const isBranchManager = session.role === "BRANCH_MANAGER";
-  const managedBranchIds = isBranchManager ? await getManagedBranchIds(session.sub, tid) : [];
-
-  const where: any = { companyId: tid };
-  if (status && status !== "ALL") where.status = status;
-  if (leaveTypeId) where.leaveTypeId = leaveTypeId;
-  if (isBranchManager && managedBranchIds.length > 0) {
-    where.employee = { branchId: { in: managedBranchIds } };
+  const scope = await getPermissionAccessScopes({ companyId: tid, userId: session.sub, legacyRole: session.role, permission: "hr.export" });
+  if (!hasTeamAccess(scope)) return exportError(req, "FORBIDDEN");
+  const where: Prisma.LeaveRequestWhereInput = { companyId: tid, employee: { companyId: tid, deletedAt: null, ...teamEmployeeScopeWhere(scope) } };
+  if (status && status !== "ALL") {
+    if (!["PENDING", "APPROVED", "REJECTED", "CANCELLED"].includes(status)) return exportError(req, "INVALID_REPORT");
+    where.status = status as "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
   }
+  if (leaveTypeId) where.leaveTypeId = leaveTypeId;
 
   const leaveRequests = await db.leaveRequest.findMany({
     where,

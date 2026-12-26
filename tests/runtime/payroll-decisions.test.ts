@@ -9,9 +9,10 @@ vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 
 import { cookies } from "next/headers";
 import { approveLeaveRequestAction, approvePayrollRunAction, createPayrollRunAction, movePayrollRunToReviewAction, recalculatePayrollRunAction } from "@/app/(tenant)/hr/actions";
-import { decideRequestAction } from "@/app/(tenant)/approvals/actions";
+import { decideRequestAction, submitRequestAction } from "@/app/(tenant)/approvals/actions";
 import { settleAbsencesAction } from "@/app/(tenant)/attendance/absences/actions";
 import { recalculateAttendanceDay } from "@/lib/attendance/engine";
+import { createLeaveRequest } from "@/lib/hr/leave-requests";
 import { ensureDefaultLeaveTypes } from "@/lib/hr/leave-balances";
 import { managerDecide, managerInboxPage, managerScopes } from "@/lib/mobile/manager";
 import { payrollApprovalBlockers } from "@/lib/hr/payroll-approval";
@@ -117,11 +118,23 @@ describe("leave over worked days", () => {
     expect(await approveLeaveRequestAction(request.id)).toMatchObject({ ok: true });
   });
 
-  it("asks for the general requests form too", async () => {
+  it("keeps approved payroll's attendance and new leave unchanged", async () => {
+    const request = await leave(monthlyId, "2026-03-15", "2026-03-16");
+    expect(await approveLeaveRequestAction(request.id, true)).toMatchObject({ ok: false, error: "Payroll for these dates is approved or locked. Ask payroll to review it before changing attendance" });
+    expect((await db.leaveRequest.findUniqueOrThrow({ where: { id: request.id } })).status).toBe("PENDING");
+    expect(await createLeaveRequest({ companyId, employeeId: monthlyId, leaveTypeId, startYmd: "2026-03-17", endYmd: "2026-03-18", requestedById: ownerId })).toMatchObject({ ok: false, code: "PERIOD_CLOSED" });
+    expect(await db.attendanceDay.count({ where: { companyId, employeeId: monthlyId, date: { gte: dayKeyFromYmd("2026-03-15"), lte: dayKeyFromYmd("2026-03-18") }, status: "LEAVE" } })).toBe(0);
+  });
+
+  it("does not approve an old untyped leave or create a new one without validating its balance/type", async () => {
     await punches(monthlyId, "2026-04-21");
     const request = await db.approvalRequest.create({ data: { companyId, employeeId: monthlyId, type: "LEAVE_REQUEST", status: "PENDING", reason: "Family", date: dayKeyFromYmd("2026-04-20"), requestedData: JSON.stringify({ dateTo: "2026-04-21" }), requestedById: "someone" } });
     const decide = (extra: Record<string, string> = {}) => decideRequestAction(null, form({ requestId: request.id, decision: "APPROVED", ...extra }));
-    expect(await decide()).toMatchObject({ ok: false });
-    expect(await decide({ workedConfirmed: "true" })).toMatchObject({ ok: true });
+    expect(await decide()).toMatchObject({ ok: false, errorCode: "LEGACY_LEAVE_UNTYPED" });
+    expect(await decide({ workedConfirmed: "true" })).toMatchObject({ ok: false, errorCode: "LEGACY_LEAVE_UNTYPED" });
+    expect((await db.approvalRequest.findUniqueOrThrow({ where: { id: request.id } })).status).toBe("PENDING");
+    expect((await db.attendanceDay.findFirstOrThrow({ where: { employeeId: monthlyId, date: dayKeyFromYmd("2026-04-21") } })).status).not.toBe("LEAVE");
+    expect(await submitRequestAction(null, form({ type: "LEAVE_REQUEST", employeeId: monthlyId, date: "2026-04-22", reason: "QA old leave" }))).toMatchObject({ ok: false, error: "Use My Leave to choose the leave type and dates" });
+    expect(await decideRequestAction(null, form({requestId: request.id, decision: "REJECTED", managerNotes: "Use typed leave"}))).toMatchObject({ ok: true });
   });
 });

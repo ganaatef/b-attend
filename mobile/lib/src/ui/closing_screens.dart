@@ -614,6 +614,9 @@ class _ClosingEmployeeScreenState extends State<ClosingEmployeeScreen> {
 }
 
 String absenceError(AppLocalizations l, String code) => switch (code) {
+  'PAYROLL_BUSY' => l.localeName.startsWith('ar')
+      ? 'تجري الآن مراجعة الرواتب أو حفظ الحضور. حدّث الصفحة وحاول مرة أخرى.'
+      : 'Payroll is being reviewed or attendance is being saved. Refresh and try again.',
   'PERIOD_CLOSED' => l.absenceErrClosed,
   'NO_REST_LEFT' => l.absenceErrNoRest,
   'INSUFFICIENT_LEAVE_BALANCE' => l.absenceErrBalance,

@@ -44,6 +44,8 @@ export default async function RequestsPage() {
         icon={PageIcon}
       />
 
+      <Link href="/my-leave" className="flex items-center justify-between rounded-xl border border-border bg-card/70 px-3 py-2.5 text-sm transition-colors hover:bg-muted/40"><span><span className="block font-medium text-foreground">{t("leaveRequest")}</span><span className="block text-xs text-muted-foreground">{t("typedLeaveLink")}</span></span><span aria-hidden className="text-muted-foreground rtl:rotate-180">→</span></Link>
+
       <Link href="/missions" className="flex items-center justify-between rounded-xl border border-border bg-card/70 px-3 py-2.5 text-sm transition-colors hover:bg-muted/40">
         <span><span className="block font-medium text-foreground">{t("missionLink")}</span><span className="block text-xs text-muted-foreground">{t("missionLinkDesc")}</span></span>
         <span aria-hidden className="text-muted-foreground rtl:rotate-180">→</span>

@@ -18,7 +18,10 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { CLOCK_FIX_TYPES, resolveClockFix } from "@/lib/attendance/clock-fix-decisions";
 import { overtimeDeciderRole, overtimeRequestPolicy } from "@/lib/attendance/overtime-requests";
 import { CheckSquare as PageIcon } from "lucide-react";
-import { canApproveAttendanceFor } from "@/lib/attendance/attendance-authz";
+import { evaluatePermission } from "@/lib/auth/authorization";
+import { getManagedBranchIds } from "@/lib/hr/permissions";
+import { employeeLoginUserIds } from "@/lib/attendance/overtime-requests";
+import { legacyApprovalPermission } from "@/lib/approvals/legacy-scope";
 import { NoAccess } from "@/components/ui-empty/NoAccess";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +30,7 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
   const t = await getTranslations("approvals");
   const locale = await getLocale();
   const session = await getSession();
-  if (!session?.tenantId) return <NoAccess />;
+  if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
   const timeZone = await getTenantTimeZone(session.tenantId);
   const { id } = await params;
   const req = await db.approvalRequest.findFirst({
@@ -35,9 +38,18 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
     include: { employee: { include: { branch: true } }, branch: true },
   });
   if (!req) notFound();
-  // Only the person it is about and those who may decide it can open it.
-  const inScope = req.employee ? await canApproveAttendanceFor({ companyId: session.tenantId, userId: session.sub, legacyRole: session.role, employee: req.employee }) : false;
-  if (!inScope && req.requestedById !== session.sub && req.employee?.userId !== session.sub) notFound();
+  // The historical request's branch and its specific permission must match
+  // the server decision, not just the employee's present attendance scope.
+  const branchId = req.branchId ?? req.employee?.branchId ?? null;
+  const authorization = req.employee ? await evaluatePermission({
+    companyId: session.tenantId, userId: session.sub, legacyRole: session.role,
+    permission: legacyApprovalPermission(req.type),
+    scope: { branchId, departmentId: req.employee.departmentId, divisionId: req.employee.divisionId, targetEmployeeId: req.employee.id, targetUserId: req.employee.userId },
+  }) : null;
+  const inScope = authorization?.allowed === true && (authorization.source !== "legacy" || session.role !== "BRANCH_MANAGER" || (branchId !== null && (await getManagedBranchIds(session.sub, session.tenantId)).includes(branchId)));
+  const isSubject = req.employee ? (await employeeLoginUserIds(session.tenantId, req.employeeId, req.employee.userId)).includes(session.sub) : false;
+  const isOwn = req.requestedById === session.sub || isSubject;
+  if (!inScope && !isOwn) notFound();
 
   const isOvertime = req.type === "OVERTIME";
   const overtimeSettings = isOvertime
@@ -60,7 +72,7 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
   const twoStep = isOvertime && overtimePolicy.steps === 2;
   const canDecide = isOvertime
     ? overtimeDecider?.ok === true
-    : inScope && req.employee?.userId !== session.sub;
+    : inScope && !isOwn;
   const deciderId = req.approvedById ?? req.rejectedById;
   const [requester, decider, firstApprover] = await Promise.all([
     req.requestedById ? db.user.findFirst({ where: { id: req.requestedById, companyId: session.tenantId }, select: { name: true } }) : null,
@@ -91,7 +103,10 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
   }
   const timeOf = (iso: string | null) => (iso ? formatTenantTime(new Date(iso), timeZone, locale === "ar" ? "ar-EG" : "en-GB") : "—");
   // What approving would record: the full date and time, and the hours since clock-in.
-  const clockFix = (CLOCK_FIX_TYPES as readonly string[]).includes(req.type)
+  const legacyLeaveBlocked = req.type === "LEAVE_REQUEST";
+  const unlinkedPunchBlocked = ["ATTENDANCE_ADJUSTMENT", "OUTSIDE_GEOFENCE"].includes(req.type) && !req.relatedPunchId;
+  const isClockFix = (CLOCK_FIX_TYPES as readonly string[]).includes(req.type);
+  const clockFix = isClockFix
     ? await resolveClockFix({ companyId: session.tenantId, request: req, timeZone }).catch(() => null)
     : null;
   const claimedMinutes = clockFix?.type === "CLOCK_OUT" && clockFix.at && clockFix.clockIn
@@ -160,6 +175,9 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
               {claimedMinutes !== null && claimedMinutes > 0 ? <p className="text-xs text-muted-foreground">{t("fixDuration", { hours: Math.floor(claimedMinutes / 60), minutes: claimedMinutes % 60 })}</p> : null}
             </div>
           ) : null}
+          {req.status === "PENDING" && legacyLeaveBlocked && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-amber-900">{t("fail_LEGACY_LEAVE_UNTYPED")} <Link href="/hr/leaves" className="font-semibold underline">{t("openLeaveManagement")}</Link></p>}
+          {req.status === "PENDING" && unlinkedPunchBlocked && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-amber-900">{t("fail_PUNCH_REVIEW_MISSING")}</p>}
+          {isClockFix && !clockFix?.at && req.status === "PENDING" && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-amber-900">{t("fail_CLOCK_FIX_INVALID")}</p>}
           {requestedLines.length > 0 ? <div><span className="text-muted-foreground">{t("requestedLabel")}</span> <span className="text-foreground">{requestedLines.join(" · ")}</span></div> : null}
           <div><span className="text-muted-foreground">{t("requestedByLabel")}</span> <span className="text-foreground">{requester?.name ?? (isOvertime && overtime.source === "AUTO" ? t("otAutoSource") : "—")}</span></div>
           <div><span className="text-muted-foreground">{t("createdLabel")}</span> <span className="text-foreground">{formatDateTime(req.createdAt, locale === "ar" ? "ar-EG" : "en-GB", timeZone)}</span></div>
@@ -222,6 +240,8 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
             <DecideForm
               worked={worked}
               requestId={req.id}
+              approvalBlocked={legacyLeaveBlocked || unlinkedPunchBlocked}
+              invalidClockFix={isClockFix && !clockFix?.at}
               requireRejectReason={isOvertime}
               overtime={isOvertime ? {
                 maxMinutes: req.proposedMinutes ?? 0,

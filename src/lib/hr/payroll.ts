@@ -13,6 +13,7 @@ import { dayPayFor } from "./attendance-rules";
 import { MAX_PENALTY_DAYS, capRulePenalties } from "./penalty-policy";
 import { employeeRuleOutcome, loadActiveAttendanceRules } from "./attendance-rules-db";
 import { db } from "@/lib/db";
+import { PAYROLL_BUSY_MESSAGE, tryPayrollMutationLock } from "./payroll-guard";
 import { payrollPeriod, type PayrollPeriod } from "./payroll-period";
 import { payableEmployeesWhere } from "./payable-employees";
 import { resolveTimeZone } from "@/lib/time/tenant-time";
@@ -896,7 +897,9 @@ export async function recalculateSingleLine(
   const calc = await calculatePayrollLine(line.employeeId, companyId, line.payrollRun.year, line.payrollRun.month, line.payrollRunId, db, shared?.period, shared?.rules);
 
   // Approved while this was being worked out: the approved figures stay.
-  const saved = await db.payrollRunLine.updateMany({
+  return db.$transaction(async tx => {
+    if (!await tryPayrollMutationLock(tx, companyId)) return { ok: false, error: PAYROLL_BUSY_MESSAGE };
+    const saved = await tx.payrollRunLine.updateMany({
     where: { id: lineId, companyId, payrollRun: { status: { in: OPEN_RUN_STATUSES } } },
     data: {
       scheduledDays: calc.summary.scheduledDays,
@@ -927,5 +930,6 @@ export async function recalculateSingleLine(
     },
   });
 
-  return saved.count === 1 ? { ok: true } : { ok: false, error: "Approved payroll runs cannot change. Reopen the run first." };
+    return saved.count === 1 ? { ok: true } : { ok: false, error: "Approved payroll runs cannot change. Reopen the run first." };
+  }, { isolationLevel: "ReadCommitted", timeout: 15_000 });
 }

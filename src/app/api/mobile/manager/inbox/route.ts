@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "INVALID_REQUEST" }, { status: 400 });
   const result = await managerDecide(actor, { ...parsed.data, approve: parsed.data.decision === "APPROVE" });
   if (!result.ok) {
-    const status = result.error === "NOT_FOUND" ? 404 : result.error === "NOT_PENDING" ? 409 : ["OUT_OF_SCOPE", "OWN_REQUEST", "OWN_SWAP", "WAITING_FOR_HR"].includes(result.error) ? 403 : 422;
+    const status = result.error === "NOT_FOUND" ? 404 : ["NOT_PENDING", "PAYROLL_BUSY", "PERIOD_CLOSED"].includes(result.error) ? 409 : ["OUT_OF_SCOPE", "OWN_REQUEST", "OWN_SWAP", "WAITING_FOR_HR"].includes(result.error) ? 403 : 422;
     return NextResponse.json({ error: result.error }, { status });
   }
   return NextResponse.json({ ok: true });

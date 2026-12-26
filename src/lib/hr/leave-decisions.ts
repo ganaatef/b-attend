@@ -13,6 +13,9 @@ import { leaveDayKeys, leaveYear } from "@/lib/hr/leave-rules";
 import { LEAVE_REQUEST_ERROR_MESSAGES } from "@/lib/hr/leave-requests";
 import { ymdFromDayKey } from "@/lib/time/tenant-time";
 import { WORKED_DURING_LEAVE, workedLeaveDays } from "@/lib/hr/worked-leave-days";
+import { employeeLoginUserIds } from "@/lib/attendance/overtime-requests";
+import { guardPayrollWrite, PAYROLL_BUSY_MESSAGE } from "./payroll-guard";
+import { materializeApprovedLeave } from "./leave-attendance";
 import { notifyRequestDecided } from "@/lib/notifications/request-events";
 
 type Actor = { tenantId: string; userId: string; role: string; email: string };
@@ -26,6 +29,7 @@ export async function approveLeaveRequest(s: Actor, leaveRequestId: string, opti
     select: { branchId: true, departmentId: true, userId: true, divisionId: true },
   });
   if (!targetEmployee) return { ok: false, error: "Employee not found" };
+  if ((await employeeLoginUserIds(s.tenantId, lr.employeeId, targetEmployee.userId)).includes(s.userId)) return { ok: false, error: "You cannot decide your own leave request" };
   const authorization = await evaluatePermission({
     companyId: s.tenantId,
     userId: s.userId,
@@ -55,12 +59,14 @@ export async function approveLeaveRequest(s: Actor, leaveRequestId: string, opti
   const holidayYmds = await loadHolidayYmds(s.tenantId, ymdFromDayKey(lr.startDate), ymdFromDayKey(lr.endDate));
   const days = leaveDayKeys(lr.startDate, lr.endDate).filter((day) => !holidayYmds.has(ymdFromDayKey(day)));
   const balanceTarget = { companyId: s.tenantId, employeeId: lr.employeeId, leaveTypeId: lr.leaveTypeId, year: leaveYear(lr.startDate) };
-  if (!options.workedConfirmed && (await workedLeaveDays(s.tenantId, [lr])).size > 0) return { ok: false, error: WORKED_DURING_LEAVE };
 
   const approved = await db.$transaction(async (tx) => {
+    const payroll = await guardPayrollWrite(tx, s.tenantId, lr.startDate, lr.endDate);
+    if (payroll) return payroll === "PERIOD_CLOSED" ? "CLOSED" as const : "BUSY" as const;
     await lockEmployeeLeave(tx, s.tenantId, lr.employeeId);
     const current = await tx.leaveRequest.findFirst({ where: { id: leaveRequestId, companyId: s.tenantId, status: "PENDING" }, select: { id: true } });
     if (!current) return "NOT_PENDING" as const;
+    if (!options.workedConfirmed && (await workedLeaveDays(s.tenantId, [lr], tx)).size > 0) return "WORKED" as const;
     const fits = await checkLeaveBalance(balanceTarget, "approve", lr.daysCount, tx);
     if (!fits.ok) return "BALANCE" as const;
     // Only a still-pending request moves, so a double click cannot count the days twice.
@@ -70,25 +76,12 @@ export async function approveLeaveRequest(s: Actor, leaveRequestId: string, opti
     });
     if (decided.count !== 1) return "NOT_PENDING" as const;
     await applyLeaveBalanceChange(balanceTarget, "approve", lr.daysCount, tx);
-    for (const day of days) {
-      const dayStart = day;
-      await tx.attendanceDay.upsert({
-        where: { companyId_employeeId_date: { companyId: s.tenantId, employeeId: lr.employeeId, date: dayStart } },
-        create: { companyId: s.tenantId, employeeId: lr.employeeId, date: dayStart, status: "LEAVE", notes: "Leave approved" },
-        update: { status: "LEAVE", notes: "Leave approved" },
-      });
-      const existingSchedule = await tx.schedule.findFirst({
-        where: { companyId: s.tenantId, employeeId: lr.employeeId, date: dayStart },
-      });
-      if (existingSchedule) {
-        await tx.schedule.update({
-          where: { id: existingSchedule.id },
-          data: { status: "LEAVE", notes: "Leave approved" },
-        });
-      }
-    }
+    await materializeApprovedLeave(tx, s.tenantId, lr.employeeId, days);
     return "APPROVED" as const;
   }, { isolationLevel: "ReadCommitted", timeout: 30_000 });
+  if (approved === "BUSY") return { ok: false, error: PAYROLL_BUSY_MESSAGE };
+  if (approved === "CLOSED") return { ok: false, error: "Payroll for these dates is approved or locked. Ask payroll to review it before changing attendance" };
+  if (approved === "WORKED") return { ok: false, error: WORKED_DURING_LEAVE };
   if (approved === "BALANCE") return { ok: false, error: LEAVE_REQUEST_ERROR_MESSAGES.INSUFFICIENT_LEAVE_BALANCE };
   if (approved !== "APPROVED") return { ok: false, error: "Request is not pending" };
 
@@ -105,6 +98,7 @@ export async function rejectLeaveRequest(s: Actor, leaveRequestId: string, manag
     select: { branchId: true, departmentId: true, userId: true, divisionId: true },
   });
   if (!targetEmployee) return { ok: false, error: "Employee not found" };
+  if ((await employeeLoginUserIds(s.tenantId, lr.employeeId, targetEmployee.userId)).includes(s.userId)) return { ok: false, error: "You cannot decide your own leave request" };
   const authorization = await evaluatePermission({
     companyId: s.tenantId,
     userId: s.userId,

@@ -12,6 +12,8 @@
  */
 
 import { db } from "@/lib/db";
+import { guardPayrollWrite, tryPayrollMutationLock } from "@/lib/hr/payroll-guard";
+import { normalizeDayKey } from "@/lib/time/tenant-time";
 import { logTenantEvent } from "@/lib/auth/audit";
 import { notifyUsers } from "@/lib/notifications/push";
 import { employeeLoginUserIds, overtimeDeciderRole, overtimeHrUserIds, overtimeRequestPolicy } from "./overtime-requests";
@@ -23,7 +25,7 @@ export type OvertimeDecisionError =
   | "OUT_OF_SCOPE"
   | "WAITING_FOR_HR"
   | "REASON_REQUIRED"
-  | "MINUTES_INVALID";
+  | "MINUTES_INVALID" | "PERIOD_CLOSED" | "PAYROLL_BUSY" | "OVERTIME_DATE_INVALID";
 
 export type OvertimeDecisionResult =
   | { ok: true; outcome: "APPROVED" | "REJECTED" | "SENT_TO_HR"; minutes: number }
@@ -96,31 +98,40 @@ export async function decideOvertimeRequest(params: {
 
   // Only a still-pending request at the same step changes: two people deciding
   // at once cannot both win.
-  const where = { id: request.id, companyId: params.companyId, status: "PENDING" as const, approvalStep: request.approvalStep };
-  const updated = toHr
-    ? await db.approvalRequest.updateMany({
-        where,
-        data: {
-          approvalStep: 2,
-          firstApprovedById: params.actor.userId,
-          firstApprovedAt: now,
-          firstApprovedMinutes: minutes,
-          managerNotes: notes,
-        },
-      })
-    : await db.approvalRequest.updateMany({
-        where,
-        data: {
-          status: params.decision,
-          approvedById: approved ? params.actor.userId : null,
-          approvedAt: approved ? now : null,
-          rejectedById: approved ? null : params.actor.userId,
-          rejectedAt: approved ? null : now,
-          managerNotes: notes ?? request.managerNotes,
-          approvedMinutes: approved ? minutes : null,
-        },
-      });
-  if (updated.count === 0) return { ok: false, error: "NOT_PENDING" };
+  const where = { id: request.id, companyId: params.companyId, status: "PENDING" as const, approvalStep: request.approvalStep, updatedAt: request.updatedAt, proposedMinutes: request.proposedMinutes };
+  const block = await db.$transaction(async tx => {
+    if (approved) {
+      if (!request.date) return "OVERTIME_DATE_INVALID" as const;
+      const day = normalizeDayKey(request.date);
+      const payroll = await guardPayrollWrite(tx, params.companyId, day, day);
+      if (payroll) return payroll;
+    } else if (!await tryPayrollMutationLock(tx, params.companyId)) return "PAYROLL_BUSY" as const;
+    const updated = toHr
+      ? await tx.approvalRequest.updateMany({
+          where,
+          data: {
+            approvalStep: 2,
+            firstApprovedById: params.actor.userId,
+            firstApprovedAt: now,
+            firstApprovedMinutes: minutes,
+            managerNotes: notes,
+          },
+        })
+      : await tx.approvalRequest.updateMany({
+          where,
+          data: {
+            status: params.decision,
+            approvedById: approved ? params.actor.userId : null,
+            approvedAt: approved ? now : null,
+            rejectedById: approved ? null : params.actor.userId,
+            rejectedAt: approved ? null : now,
+            managerNotes: notes ?? request.managerNotes,
+            approvedMinutes: approved ? minutes : null,
+          },
+        });
+    return updated.count === 0 ? "NOT_PENDING" as const : null;
+  }, { isolationLevel: "ReadCommitted", timeout: 15_000 });
+  if (block) return { ok: false, error: block };
 
   const outcome = toHr ? "SENT_TO_HR" : params.decision;
   const override = policy.steps === 2 && request.approvalStep < 2 && decider.role === "HR";

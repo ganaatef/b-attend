@@ -6,7 +6,8 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { getSession, type SessionPayload } from "@/lib/auth/session";
-import { evaluatePermission } from "@/lib/auth/authorization";
+import { evaluatePermission, getPermissionAccessScopes } from "@/lib/auth/authorization";
+import { hasTeamAccess } from "@/lib/auth/employee-directory-scope";
 import type { PermissionKey } from "@/lib/auth/permission-catalog";
 import { requireActiveSubscription } from "@/lib/auth/tenant";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
@@ -49,6 +50,8 @@ export async function exportAccess(
     anyOf: PermissionKey[];
     /** Branch managers keep the exports the route narrows to their branches. */
     branchManagers?: boolean;
+    /** The route explicitly filters every employee and related record by the export grant. */
+    teamScoped?: boolean;
     /** Excel exports are a plan feature; plain reports are not. */
     excelFeature?: boolean;
   },
@@ -60,7 +63,7 @@ export async function exportAccess(
   const can = async (permission: PermissionKey) => (await evaluatePermission({ companyId: tenantId, userId: session.sub, legacyRole: session.role, permission })).allowed;
 
   let allowed = session.role === "BRANCH_MANAGER" && options.branchManagers === true;
-  for (const permission of options.anyOf) allowed = allowed || await can(permission);
+  for (const permission of options.anyOf) allowed = allowed || await can(permission) || (options.teamScoped === true && hasTeamAccess(await getPermissionAccessScopes({ companyId: tenantId, userId: session.sub, legacyRole: session.role, permission })));
   if (!allowed) return fail("FORBIDDEN");
   if (options.excelFeature && !(await canUseHrFeature(tenantId, "hr_excel_export")).allowed && !(await canUseHrFeature(tenantId, "excel_export")).allowed) return fail("PLAN");
   if (!(await requireActiveSubscription(tenantId))) return fail("SUBSCRIPTION");

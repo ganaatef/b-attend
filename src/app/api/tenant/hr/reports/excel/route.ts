@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { formatDayKey, formatTenantDate } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
-import { exportAccess } from "@/lib/export-access";
+import { exportAccess, exportError } from "@/lib/export-access";
+import { getPermissionAccessScopes } from "@/lib/auth/authorization";
+import { hasTeamAccess, teamEmployeeScopeWhere } from "@/lib/auth/employee-directory-scope";
 import { db } from "@/lib/db";
 import {
   createWorkbook,
@@ -33,9 +35,9 @@ export async function GET(
   req: NextRequest,
 ) {
   try {
-  const access = await exportAccess(req, { anyOf: ["hr.export"], branchManagers: true, excelFeature: true });
+  const access = await exportAccess(req, { anyOf: ["hr.export"], teamScoped: true, excelFeature: true });
   if (!access.ok) return access.response;
-  const { session, can } = access;
+  const { session } = access;
   const tid = session.tenantId;
   const timeZone = await getCompanyTimeZone(tid);
 
@@ -44,8 +46,13 @@ export async function GET(
     return NextResponse.json({ error: `Invalid report type: ${type}` }, { status: 400 });
   }
 
-  const isBranchManager = session.role === "BRANCH_MANAGER";
-  const canViewPayroll = !isBranchManager && (await can("payroll.view"));
+  const scope = await getPermissionAccessScopes({ companyId: tid, userId: session.sub, legacyRole: session.role, permission: "hr.export" });
+  if (!hasTeamAccess(scope)) return exportError(req, "FORBIDDEN");
+  const employeeWhere = { companyId: tid, deletedAt: null, ...teamEmployeeScopeWhere(scope) };
+  const payrollScope = await getPermissionAccessScopes({ companyId: tid, userId: session.sub, legacyRole: session.role, permission: "payroll.view" });
+  // A run summarizes the whole company, so do not expose it to a scoped role.
+  const canViewPayroll = scope.tenant && payrollScope.tenant && session.role !== "BRANCH_MANAGER";
+  if ((type === "payroll-profiles" || type === "payroll-runs") && !canViewPayroll) return exportError(req, "FORBIDDEN");
 
   const tenant = await db.tenant.findUnique({ where: { id: tid }, select: { name: true } });
   const wb = createWorkbook();
@@ -61,16 +68,12 @@ export async function GET(
     filters: { type },
   });
 
-  const branchFilter = isBranchManager
-    ? { employee: { branch: { managerId: session.sub } } }
-    : {};
-
   const want = (t: ReportType) => type === "all" || type === t;
 
   // ── 1. Employee Master ──
   if (want("employee-master")) {
     const employees = await db.employee.findMany({
-      where: { companyId: tid, deletedAt: null, ...(isBranchManager ? { branch: { managerId: session.sub } } : {}) },
+      where: employeeWhere,
       include: { branch: { select: { name: true } }, department: { select: { name: true } }, jobTitleRef: { select: { title: true } } },
       orderBy: { fullName: "asc" },
       take: 5000,
@@ -105,7 +108,7 @@ export async function GET(
   // ── 2. Headcount ──
   if (want("headcount")) {
     const employees = await db.employee.findMany({
-      where: { companyId: tid, deletedAt: null },
+      where: employeeWhere,
       include: { branch: { select: { name: true } }, department: { select: { name: true } }, jobTitleRef: { select: { title: true } } },
       take: 5000,
     });
@@ -133,7 +136,7 @@ export async function GET(
   // ── 3. Contracts Expiry ──
   if (want("contracts-expiry")) {
     const contracts = await db.employeeContract.findMany({
-      where: { companyId: tid, status: "ACTIVE" },
+      where: { companyId: tid, status: "ACTIVE", employee: employeeWhere },
       include: { employee: { select: { fullName: true, employeeCode: true, branch: { select: { name: true } }, department: { select: { name: true } } } } },
       orderBy: { endDate: "asc" },
       take: 5000,
@@ -171,7 +174,7 @@ export async function GET(
   // ── 4. Documents Expiry ──
   if (want("documents-expiry")) {
     const docs = await db.employeeDocument.findMany({
-      where: { companyId: tid },
+      where: { companyId: tid, employee: employeeWhere },
       include: { employee: { select: { fullName: true, employeeCode: true, branch: { select: { name: true } }, department: { select: { name: true } } } } },
       orderBy: { expiryDate: "asc" },
       take: 5000,
@@ -208,7 +211,7 @@ export async function GET(
   // ── 5. Missing Documents ──
   if (want("missing-documents")) {
     const docs = await db.employeeDocument.findMany({
-      where: { companyId: tid, status: "MISSING" },
+      where: { companyId: tid, status: "MISSING", employee: employeeWhere },
       include: { employee: { select: { fullName: true, employeeCode: true, branch: { select: { name: true } }, department: { select: { name: true } } } } },
       take: 5000,
     });
@@ -236,7 +239,7 @@ export async function GET(
   // ── 6. Leave Balance ──
   if (want("leave-balance")) {
     const balances = await db.leaveBalance.findMany({
-      where: { companyId: tid },
+      where: { companyId: tid, employee: employeeWhere },
       include: {
         employee: { select: { fullName: true, employeeCode: true, branch: { select: { name: true } }, department: { select: { name: true } } } },
         leaveType: { select: { name: true } },
@@ -275,7 +278,7 @@ export async function GET(
   // ── 7. Leave Usage ──
   if (want("leave-usage")) {
     const leaves = await db.leaveRequest.findMany({
-      where: { companyId: tid },
+      where: { companyId: tid, employee: employeeWhere },
       include: {
         employee: { select: { fullName: true, employeeCode: true, branch: { select: { name: true } }, department: { select: { name: true } } } },
         leaveType: { select: { name: true } },
@@ -313,7 +316,7 @@ export async function GET(
   // ── 8. Warnings ──
   if (want("warnings")) {
     const warnings = await db.employeeWarning.findMany({
-      where: { companyId: tid },
+      where: { companyId: tid, employee: employeeWhere },
       include: { employee: { select: { fullName: true, employeeCode: true, branch: { select: { name: true } }, department: { select: { name: true } } } } },
       orderBy: { date: "desc" },
       take: 5000,
@@ -346,7 +349,7 @@ export async function GET(
   // ── 9. Training ──
   if (want("training")) {
     const assignments = await db.trainingAssignment.findMany({
-      where: { companyId: tid },
+      where: { companyId: tid, employee: employeeWhere },
       include: {
         employee: { select: { fullName: true, employeeCode: true, branch: { select: { name: true } }, department: { select: { name: true } } } },
         course: { select: { title: true, category: true } },
@@ -386,10 +389,10 @@ export async function GET(
   // ── 10. Assets ──
   if (want("assets")) {
     const assets = await db.asset.findMany({
-      where: { companyId: tid },
+      where: { companyId: tid, ...(scope.tenant ? {} : { assignments: { some: { status: "ASSIGNED", employee: employeeWhere } } }) },
       include: {
         assignments: {
-          where: { status: "ASSIGNED" },
+          where: { companyId: tid, status: "ASSIGNED", employee: employeeWhere },
           include: { employee: { select: { fullName: true, employeeCode: true, branch: { select: { name: true } } } } },
           take: 1,
         },
@@ -425,7 +428,7 @@ export async function GET(
   // ── 11. Onboarding ──
   if (want("onboarding")) {
     const tasks = await db.onboardingTask.findMany({
-      where: { companyId: tid },
+      where: { companyId: tid, employee: employeeWhere },
       include: { employee: { select: { fullName: true, employeeCode: true, branch: { select: { name: true } }, department: { select: { name: true } } } } },
       orderBy: { dueDate: "asc" },
       take: 5000,
@@ -440,7 +443,7 @@ export async function GET(
       empMap.set(eid, g);
     }
     const empList = await db.employee.findMany({
-      where: { companyId: tid, id: { in: [...empMap.keys()] } },
+      where: { AND: [employeeWhere, { id: { in: [...empMap.keys()] } }] },
       select: { id: true, fullName: true, employeeCode: true, branch: { select: { name: true } }, department: { select: { name: true } } },
       take: 5000,
     });
@@ -474,7 +477,7 @@ export async function GET(
   // ── 12. Offboarding ──
   if (want("offboarding")) {
     const tasks = await db.offboardingTask.findMany({
-      where: { companyId: tid },
+      where: { companyId: tid, employee: employeeWhere },
       include: { employee: { select: { fullName: true, employeeCode: true, branch: { select: { name: true } }, department: { select: { name: true } } } } },
       orderBy: { dueDate: "asc" },
       take: 5000,
@@ -489,7 +492,7 @@ export async function GET(
       empMap.set(eid, g);
     }
     const empList = await db.employee.findMany({
-      where: { companyId: tid, id: { in: [...empMap.keys()] } },
+      where: { AND: [employeeWhere, { id: { in: [...empMap.keys()] } }] },
       select: { id: true, fullName: true, employeeCode: true, branch: { select: { name: true } }, department: { select: { name: true } }, endDate: true, status: true },
       take: 5000,
     });
@@ -525,7 +528,7 @@ export async function GET(
   // ── 13. Payroll Profiles ──
   if (want("payroll-profiles") && canViewPayroll) {
     const profiles = await db.payrollProfile.findMany({
-      where: { companyId: tid },
+      where: { companyId: tid, employee: employeeWhere },
       include: {
         employee: {
           select: {

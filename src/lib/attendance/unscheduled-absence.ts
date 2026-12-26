@@ -6,9 +6,10 @@
  * before their first punch (the company may still be handing out the app) and
  * blank days in a week that does have shifts planned for them.
  */
+import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { addDaysYmd, dayKeyFromYmd, tenantYmd, weekdayOfYmd, ymdFromDayKey } from "@/lib/time/tenant-time";
-import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
+import { resolveTimeZone } from "@/lib/time/tenant-time";
 import { effectiveDayType } from "./work-rules";
 import { loadHolidayYmds } from "./holidays";
 
@@ -24,15 +25,15 @@ export const eachYmd = (from: string, to: string) => {
 export type UnscheduledAbsence = { employeeId: string; branchId: string | null; ymd: string };
 
 /** Absent days in [from, to] of staff with no shift that day. Days that already have a record are included only for one employee. */
-export async function unscheduledAbsences(companyId: string, from: string, to: string, employeeId?: string): Promise<UnscheduledAbsence[]> {
-  const settings = await db.companySettings.findUnique({ where: { companyId }, select: { autoAbsenceFrom: true } });
+export async function unscheduledAbsences(companyId: string, from: string, to: string, employeeId?: string, client: Prisma.TransactionClient | typeof db = db): Promise<UnscheduledAbsence[]> {
+  const settings = await client.companySettings.findUnique({ where: { companyId }, select: { autoAbsenceFrom: true, timezone: true } });
   if (!settings?.autoAbsenceFrom) return [];
-  const timeZone = await getCompanyTimeZone(companyId);
+  const timeZone = resolveTimeZone(settings.timezone);
   const since = addDaysYmd(tenantYmd(settings.autoAbsenceFrom, timeZone), 1);
   const start = from > since ? from : since;
   if (start > to) return [];
   const range = { gte: dayKeyFromYmd(start), lte: dayKeyFromYmd(to) };
-  const employees = await db.employee.findMany({
+  const employees = await client.employee.findMany({
     where: {
       companyId, deletedAt: null, attendanceExempt: false, ...(employeeId ? { id: employeeId } : {}),
       OR: [{ status: "ACTIVE" }, { status: "LEFT", endDate: { gte: range.gte } }],
@@ -42,11 +43,11 @@ export async function unscheduledAbsences(companyId: string, from: string, to: s
   if (employees.length === 0) return [];
   const who = employeeId ? { employeeId } : {};
   const [firstPunch, schedules, leaves, recorded, holidayYmds] = await Promise.all([
-    db.punch.groupBy({ by: ["employeeId"], where: { companyId, ...who, status: { not: "REJECTED" } }, _min: { timestamp: true } }),
-    db.schedule.findMany({ where: { companyId, ...who, date: { gte: dayKeyFromYmd(weekOf(start)), lte: dayKeyFromYmd(addDaysYmd(weekOf(to), 6)) } }, select: { employeeId: true, date: true, status: true } }),
-    db.leaveRequest.findMany({ where: { companyId, ...who, status: "APPROVED", startDate: { lte: range.lte }, endDate: { gte: range.gte } }, select: { employeeId: true, startDate: true, endDate: true } }),
-    employeeId ? [] : db.attendanceDay.findMany({ where: { companyId, date: range }, select: { employeeId: true, date: true } }),
-    loadHolidayYmds(companyId, start, to),
+    client.punch.groupBy({ by: ["employeeId"], where: { companyId, ...who, status: { not: "REJECTED" } }, _min: { timestamp: true } }),
+    client.schedule.findMany({ where: { companyId, ...who, date: { gte: dayKeyFromYmd(weekOf(start)), lte: dayKeyFromYmd(addDaysYmd(weekOf(to), 6)) } }, select: { employeeId: true, date: true, status: true } }),
+    client.leaveRequest.findMany({ where: { companyId, ...who, status: "APPROVED", startDate: { lte: range.lte }, endDate: { gte: range.gte } }, select: { employeeId: true, startDate: true, endDate: true } }),
+    employeeId ? [] : client.attendanceDay.findMany({ where: { companyId, date: range }, select: { employeeId: true, date: true } }),
+    loadHolidayYmds(companyId, start, to, client),
   ]);
   const first = new Map(firstPunch.flatMap((p) => (p._min.timestamp ? [[p.employeeId, tenantYmd(p._min.timestamp, timeZone)] as const] : [])));
   const taken = new Set([...schedules, ...recorded].map((r) => `${r.employeeId}|${ymdFromDayKey(r.date)}`));

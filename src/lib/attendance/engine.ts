@@ -42,6 +42,8 @@ interface RecalcOptions {
   quiet?: boolean;
 }
 
+type AttendanceClient = Prisma.TransactionClient | typeof db;
+
 type PunchRow = { type: string; status: string; timestamp: Date; insideGeofence: boolean | null; scheduleId: string | null; missionId: string | null };
 
 /**
@@ -52,12 +54,12 @@ type PunchRow = { type: string; status: string; timestamp: Date; insideGeofence:
  * tenant's local day, plus the clock-out that closes a clock-in left open at
  * the end of that day.
  */
-async function loadDayPunches(params: DayPunchesInput): Promise<PunchRow[]> {
-  const punches = await readDayPunches(params);
+async function loadDayPunches(params: DayPunchesInput, client: AttendanceClient): Promise<PunchRow[]> {
+  const punches = await readDayPunches(params, client);
   const first = punches.find((p) => p.status !== "REJECTED");
   if (first?.type !== "CLOCK_OUT" || first.scheduleId) return punches;
   // The morning clock-out of last night's work belongs to the day it started.
-  const before = await db.punch.findFirst({
+  const before = await client.punch.findFirst({
     where: { employeeId: params.employeeId, status: { not: "REJECTED" }, timestamp: { lt: first.timestamp, gte: new Date(first.timestamp.getTime() - params.maxShiftMinutes * 60_000) } },
     orderBy: { timestamp: "desc" }, select: { type: true, timestamp: true },
   });
@@ -73,18 +75,18 @@ interface DayPunchesInput {
   maxShiftMinutes: number;
 }
 
-async function inAnotherShift(companyId: string, employeeId: string, scheduleId: string, at: Date): Promise<boolean> {
+async function inAnotherShift(companyId: string, employeeId: string, scheduleId: string, at: Date, client: AttendanceClient): Promise<boolean> {
   const day = 86_400_000;
-  const near = await db.schedule.findMany({ where: { companyId, employeeId, id: { not: scheduleId }, expectedStart: { gte: new Date(at.getTime() - 2 * day), lte: new Date(at.getTime() + day) }, expectedEnd: { not: null } }, select: { expectedStart: true, expectedEnd: true } });
+  const near = await client.schedule.findMany({ where: { companyId, employeeId, id: { not: scheduleId }, expectedStart: { gte: new Date(at.getTime() - 2 * day), lte: new Date(at.getTime() + day) }, expectedEnd: { not: null } }, select: { expectedStart: true, expectedEnd: true } });
   return near.some((s) => { const w = shiftPunchWindow(s.expectedStart!, s.expectedEnd!); return at >= w.from && at <= w.to; });
 }
 
-async function readDayPunches(params: DayPunchesInput): Promise<PunchRow[]> {
+async function readDayPunches(params: DayPunchesInput, client: AttendanceClient): Promise<PunchRow[]> {
   const { employeeId, schedule, bounds, maxShiftMinutes } = params;
   const select = { type: true, status: true, timestamp: true, insideGeofence: true, scheduleId: true, missionId: true } as const;
   if (schedule?.expectedStart && schedule.expectedEnd) {
     const { from, to } = shiftPunchWindow(schedule.expectedStart, schedule.expectedEnd);
-    const inShift: PunchRow[] = await db.punch.findMany({
+    const inShift: PunchRow[] = await client.punch.findMany({
       where: {
         employeeId,
         OR: [
@@ -98,18 +100,18 @@ async function readDayPunches(params: DayPunchesInput): Promise<PunchRow[]> {
     const last = [...inShift].reverse().find((p) => p.status !== "REJECTED");
     if (last?.type === "CLOCK_IN" && !last.scheduleId) {
       // Started inside the window and finished after it, with no shift at the time.
-      const next = await db.punch.findFirst({ where: { employeeId, scheduleId: null, status: { not: "REJECTED" }, timestamp: { gt: last.timestamp, lte: new Date(last.timestamp.getTime() + maxShiftMinutes * 60_000) } }, select, orderBy: { timestamp: "asc" } });
+      const next = await client.punch.findFirst({ where: { employeeId, scheduleId: null, status: { not: "REJECTED" }, timestamp: { gt: last.timestamp, lte: new Date(last.timestamp.getTime() + maxShiftMinutes * 60_000) } }, select, orderBy: { timestamp: "asc" } });
       if (next?.type === "CLOCK_OUT") inShift.push(next);
     }
     if (last && inShift.some((p) => p.type === "CLOCK_IN" && p.status !== "REJECTED")) return inShift;
     // Nobody clocked in for the shift. If the day was already worked at another
     // time, before the shift was added to it, that work still counts.
-    const other = await readDayPunches({ ...params, schedule: null });
-    const own = other.some((p) => p.type === "CLOCK_IN" && p.status !== "REJECTED" && (p.timestamp < from || p.timestamp > to)) && !(await inAnotherShift(params.companyId, employeeId, schedule.id, other[0].timestamp));
+    const other = await readDayPunches({ ...params, schedule: null }, client);
+    const own = other.some((p) => p.type === "CLOCK_IN" && p.status !== "REJECTED" && (p.timestamp < from || p.timestamp > to)) && !(await inAnotherShift(params.companyId, employeeId, schedule.id, other[0].timestamp, client));
     return own ? other : inShift;
   }
 
-  const punches: PunchRow[] = await db.punch.findMany({
+  const punches: PunchRow[] = await client.punch.findMany({
     where: {
       employeeId,
       timestamp: { gte: bounds.start, lt: bounds.end },
@@ -120,7 +122,7 @@ async function readDayPunches(params: DayPunchesInput): Promise<PunchRow[]> {
   });
   const lastActive = [...punches].reverse().find((p) => p.status !== "REJECTED");
   if (lastActive?.type === "CLOCK_IN") {
-    const closing = await db.punch.findFirst({
+    const closing = await client.punch.findFirst({
       where: {
         employeeId,
         type: "CLOCK_OUT",
@@ -141,15 +143,15 @@ async function readDayPunches(params: DayPunchesInput): Promise<PunchRow[]> {
 }
 
 /** A working day with no shift and no punches: on leave, absent, or nothing expected. */
-async function emptyDay(employee: { id: string; companyId: string }, dayKey: Date, ymd: string, dayEnd: Date): Promise<"LEAVE" | "ABSENT" | "OFF"> {
-  const leave = await db.leaveRequest.findFirst({ where: { companyId: employee.companyId, employeeId: employee.id, status: "APPROVED", startDate: { lte: dayKey }, endDate: { gte: dayKey } }, select: { id: true } });
+async function emptyDay(employee: { id: string; companyId: string }, dayKey: Date, ymd: string, dayEnd: Date, client: AttendanceClient): Promise<"LEAVE" | "ABSENT" | "OFF"> {
+  const leave = await client.leaveRequest.findFirst({ where: { companyId: employee.companyId, employeeId: employee.id, status: "APPROVED", startDate: { lte: dayKey }, endDate: { gte: dayKey } }, select: { id: true } });
   if (leave) return "LEAVE";
   if (dayEnd >= new Date()) return "OFF";
-  return (await unscheduledAbsences(employee.companyId, ymd, ymd, employee.id)).length > 0 ? "ABSENT" : "OFF";
+  return (await unscheduledAbsences(employee.companyId, ymd, ymd, employee.id, client)).length > 0 ? "ABSENT" : "OFF";
 }
 
-export async function recalculateAttendanceDay({ employeeId, date, timeZone, quiet }: RecalcOptions) {
-  const employee = await db.employee.findUnique({
+export async function recalculateAttendanceDay({ employeeId, date, timeZone, quiet }: RecalcOptions, client: AttendanceClient = db) {
+  const employee = await client.employee.findUnique({
     where: { id: employeeId },
     include: { branch: true, defaultShiftPolicy: { select: { weekendDays: true, overtimeStartsAfterMinutes: true } } },
   });
@@ -161,15 +163,15 @@ export async function recalculateAttendanceDay({ employeeId, date, timeZone, qui
   const bounds = tenantDayBounds(ymd, tz);
 
   const [schedule, settings, holidayYmds] = await Promise.all([
-    db.schedule.findUnique({
+    client.schedule.findUnique({
       where: { companyId_employeeId_date: { companyId: employee.companyId, employeeId, date: dayKey } },
       include: { shiftPolicy: true },
     }),
-    db.companySettings.findUnique({ where: { companyId: employee.companyId }, select: { requireApprovalOvertime: true, defaultOvertimeThresholdMinutes: true, maxShiftMinutes: true } }),
-    loadHolidayYmds(employee.companyId, ymd, ymd),
+    client.companySettings.findUnique({ where: { companyId: employee.companyId }, select: { requireApprovalOvertime: true, defaultOvertimeThresholdMinutes: true, maxShiftMinutes: true } }),
+    loadHolidayYmds(employee.companyId, ymd, ymd, client),
   ]);
 
-  const punches = await loadDayPunches({ companyId: employee.companyId, employeeId, schedule, bounds, maxShiftMinutes: settings?.maxShiftMinutes ?? SHIFT_WINDOW.UNSCHEDULED_MAX_SHIFT_MINUTES });
+  const punches = await loadDayPunches({ companyId: employee.companyId, employeeId, schedule, bounds, maxShiftMinutes: settings?.maxShiftMinutes ?? SHIFT_WINDOW.UNSCHEDULED_MAX_SHIFT_MINUTES }, client);
 
   const dayType = effectiveDayType({
     ymd,
@@ -179,7 +181,7 @@ export async function recalculateAttendanceDay({ employeeId, date, timeZone, qui
     holidayYmds,
   });
 
-  const emptyDayStatus = schedule || punches.length > 0 || dayType !== "WORKDAY" ? undefined : await emptyDay(employee, dayKey, ymd, bounds.end);
+  const emptyDayStatus = schedule || punches.length > 0 || dayType !== "WORKDAY" ? undefined : await emptyDay(employee, dayKey, ymd, bounds.end, client);
   const metrics = computeAttendanceMetrics({
     schedule,
     punches,
@@ -191,7 +193,7 @@ export async function recalculateAttendanceDay({ employeeId, date, timeZone, qui
     emptyDayStatus,
   });
 
-  const existing = await db.attendanceDay.findUnique({
+  const existing = await client.attendanceDay.findUnique({
     where: { companyId_employeeId_date: { companyId: employee.companyId, employeeId, date: dayKey } },
   });
 
@@ -216,12 +218,13 @@ export async function recalculateAttendanceDay({ employeeId, date, timeZone, qui
   };
 
   const saved = existing
-    ? await db.attendanceDay.update({ where: { id: existing.id }, data: { ...data, ...(metrics.status === "ABSENT" ? {} : { absenceKind: null }) } })
-    : await db.attendanceDay.create({ data });
+    ? await client.attendanceDay.update({ where: { id: existing.id }, data: { ...data, ...(metrics.status === "ABSENT" ? {} : { absenceKind: null }) } })
+    : await client.attendanceDay.create({ data });
 
   // Companies with automatic overtime requests: open (once) or refresh the
   // shift's request. Never blocks attendance if it fails.
-  try {
+  // Transactional callers sync overtime only after the attendance commit.
+  if (client === db) try {
     await syncAutoOvertimeRequest(saved, { quiet });
   } catch (error) {
     console.error("[attendance] overtime request sync failed", error);

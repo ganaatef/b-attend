@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -13,10 +12,9 @@ import { ServerError } from "@/components/forms/ServerError";
 
 type OvertimeDecideProps = { maxMinutes: number; defaultMinutes: number; sendsToHr: boolean; override: boolean };
 
-export function DecideForm({ requestId, requireRejectReason = false, overtime, worked }: { worked?: string | null; requestId: string; requireRejectReason?: boolean; overtime?: OvertimeDecideProps }) {
+export function DecideForm({ requestId, requireRejectReason = false, overtime, worked, invalidClockFix = false, approvalBlocked = false }: { approvalBlocked?: boolean; invalidClockFix?: boolean; worked?: string | null; requestId: string; requireRejectReason?: boolean; overtime?: OvertimeDecideProps }) {
   const t = useTranslations("approvals");
-  const [state, formAction] = useActionState(decideRequestAction, { ok: false });
-  const { pending } = useFormStatus();
+  const [state, formAction, pending] = useActionState(decideRequestAction, { ok: false });
   const [notes, setNotes] = useState("");
   const [missingReason, setMissingReason] = useState(false);
   const [minutes, setMinutes] = useState(overtime ? String(overtime.defaultMinutes) : "");
@@ -33,7 +31,7 @@ export function DecideForm({ requestId, requireRejectReason = false, overtime, w
           event.preventDefault();
           setMissingReason(true);
         }
-        if (submitter?.value === "APPROVED" && minutesInvalid) event.preventDefault();
+        if (submitter?.value === "APPROVED" && (minutesInvalid || invalidClockFix || approvalBlocked)) event.preventDefault();
       }}
     >
       <input type="hidden" name="requestId" value={requestId} />
@@ -73,10 +71,10 @@ export function DecideForm({ requestId, requireRejectReason = false, overtime, w
         />
         {missingReason ? <p className="mt-1 text-xs text-destructive">{t("otReasonRequired")}</p> : null}
       </div>
-      {state.error && <p className="text-xs text-destructive"><ServerError message={state.error} /></p>}
+      {state.error && <p className="text-xs text-destructive">{state.errorCode && t.has(`fail_${state.errorCode}` as never) ? t(`fail_${state.errorCode}` as never) : <ServerError message={state.error} />}</p>}
       {state.ok && <p className="text-xs text-brand-success">{t("decisionRecorded")}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" name="decision" value="APPROVED" disabled={pending} className="bg-brand-success hover:bg-brand-success/90">
+        <Button type="submit" name="decision" value="APPROVED" disabled={pending || minutesInvalid || invalidClockFix || approvalBlocked} className="bg-brand-success hover:bg-brand-success/90">
           {pending ? <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin" /> : <Check className="me-1.5 h-3.5 w-3.5" />} {overtime?.sendsToHr ? t("otApproveAndSend") : worked ? t("workedConfirm") : t("approve")}
         </Button>
         <Button type="submit" name="decision" value="REJECTED" variant="destructive" disabled={pending}>

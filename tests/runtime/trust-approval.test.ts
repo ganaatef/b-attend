@@ -7,6 +7,7 @@ vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 
 import { cookies } from "next/headers";
+import * as engine from "@/lib/attendance/engine";
 import { decideRequestAction } from "@/app/(tenant)/approvals/actions";
 
 const db = new PrismaClient();
@@ -240,5 +241,32 @@ describe("Trust review approval lifecycle", () => {
     expect(updatedRequest?.status).toBe("REJECTED");
     expect(assessment?.reviewStatus).toBe("REJECTED");
     expect(assessment?.reviewNotes).toBe("Risk evidence not accepted");
+  });
+
+  it("rolls back request, punch and trust review if attendance recalculation fails", async () => {
+    mockCookie(await signManagerSession());
+    const { punch, request } = await makeTrustReview();
+    const form = new FormData();
+    form.set("requestId", request.id);
+    form.set("decision", "APPROVED");
+    const spy = vi.spyOn(engine, "recalculateAttendanceDay").mockRejectedValueOnce(new Error("QA recalc failure"));
+    try { expect(await decideRequestAction({}, form)).toMatchObject({ ok: false }); } finally { spy.mockRestore(); }
+    expect((await db.approvalRequest.findUniqueOrThrow({ where: { id: request.id } })).status).toBe("PENDING");
+    expect((await db.punch.findUniqueOrThrow({ where: { id: punch.id } })).status).toBe("NEEDS_APPROVAL");
+    expect((await db.attendanceTrustAssessment.findUniqueOrThrow({ where: { punchId: punch.id } })).reviewStatus).toBe("PENDING");
+    expect(await decideRequestAction({}, form)).toMatchObject({ ok: true });
+  });
+
+  it("does not mark a missing or already reviewed punch request approved", async () => {
+    mockCookie(await signManagerSession());
+    const { punch, request } = await makeTrustReview();
+    const form = new FormData();
+    form.set("requestId", request.id); form.set("decision", "APPROVED");
+    await db.approvalRequest.update({ where: { id: request.id }, data: { relatedPunchId: "missing-punch" } });
+    expect(await decideRequestAction({}, form)).toMatchObject({ ok: false, errorCode: "PUNCH_REVIEW_MISSING" });
+    await db.approvalRequest.update({ where: { id: request.id }, data: { relatedPunchId: punch.id } });
+    await db.punch.update({ where: { id: punch.id }, data: { status: "REJECTED" } });
+    expect(await decideRequestAction({}, form)).toMatchObject({ ok: false, errorCode: "PUNCH_REVIEW_CHANGED" });
+    expect((await db.approvalRequest.findUniqueOrThrow({ where: { id: request.id } })).status).toBe("PENDING");
   });
 });

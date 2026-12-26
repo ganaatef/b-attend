@@ -5,11 +5,18 @@
  */
 const SERVER_ERRORS_AR: Record<string, string> = {
   "An unexpected error occurred. Please try again.": "حدث خطأ غير متوقع. حاول مرة أخرى.",
+  "Payroll is being reviewed or attendance is being saved. Refresh and try again.": "تجري الآن مراجعة الرواتب أو حفظ الحضور. حدّث الصفحة وحاول مرة أخرى.",
+  "Overtime request has no work date. Reject and ask the employee to submit the actual date.": "طلب العمل الإضافي بلا تاريخ عمل. ارفض الطلب واطلب من الموظف تقديم التاريخ الفعلي.",
   "Approved payroll runs cannot change. Reopen the run first.": "المسير معتمد وأرقامه ثابتة. أعده إلى مسودة أولًا لتعديله.",
   "Decide the pending adjustments before approving": "توجد تعديلات في انتظار القرار. وافق عليها أو ارفضها قبل اعتماد المسير.",
   "Set the missing clock-outs of daily and hourly staff before approving": "يوجد موظفون بأجر يومي أو بالساعة دون تسجيل انصراف. حدّد وقت انصرافهم قبل اعتماد المسير.",
   "Attendance changed after the calculation. Recalculate before approving": "تغيّر الحضور بعد آخر حساب. أعد حساب المسير قبل الاعتماد.",
   "The employee clocked in during this leave": "سجّل الموظف حضورًا في أيام من هذه الإجازة. راجع الأيام وأكّد أولًا.",
+  "Payroll for these dates is approved or locked. Ask payroll to review it before changing attendance": "مسير الرواتب لهذه التواريخ معتمد أو مقفل. اطلب من مسؤول الرواتب مراجعته قبل تعديل الحضور.",
+  "You cannot decide your own leave request": "لا يمكنك اتخاذ قرار في طلب إجازتك. اطلب من مدير آخر مراجعته.",
+  "Use My Leave to choose the leave type and dates": "استخدم صفحة إجازاتي لاختيار نوع الإجازة والتواريخ.",
+  "Use a manual clock-in or clock-out request for a missing punch": "استخدم طلب حضور أو انصراف يدوي للبصمة الناقصة.",
+  "Enter the actual punch time": "اختر وقت البصمة الفعلي أولًا.",
   "Request is no longer pending": "سبق اتخاذ قرار في هذا الطلب.",
   "Permission denied": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
   "Employee not found": "الموظف غير موجود.",

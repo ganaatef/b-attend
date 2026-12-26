@@ -17,6 +17,7 @@ export function PayrollActionForm({ action, children }: { action: () => Promise<
       const profiles = /^(\d+) employee\(s\) have no payroll profile$/.exec(error);
       if (profiles) return t("actionProfilesMissing", { count: Number(profiles[1]) });
       if (error === "Permission denied") return t("actionDenied");
+      if (error.startsWith("Payroll is being reviewed")) return t("actionBusy");
       if (error.startsWith("Attendance changed")) return t("actionRecalculate");
       if (error.startsWith("Set the missing clock-outs")) return t("actionMissingOut");
       if (error.startsWith("Decide the pending adjustments")) return t("actionPendingAdjustments");

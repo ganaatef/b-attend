@@ -56,6 +56,7 @@ export interface NavItem {
   labelKey: string;
   icon: React.ComponentType<{ className?: string }>;
   permission?: string;
+  anyPermission?: readonly string[];
   /** Platform items: roles that see the item (all platform roles when omitted). */
   roles?: readonly string[];
   /** Tenant items: legacy roles the page itself still refuses, so the link stays hidden for them. */
@@ -122,7 +123,8 @@ export const tenantManagementNavKeys: NavItem[] = [
   { href: "/access", labelKey: "users", icon: ShieldCheck, permission: "users.view", group: "company" },
   { href: "/policies", hiddenForRoles: ["EMPLOYEE"], labelKey: "shiftPolicies", icon: Clock, permission: "schedules.manage", group: "attendance" },
   { href: "/schedules", labelKey: "schedules", icon: CalendarDays, permission: "schedules.team.view", group: "attendance" },
-  { href: "/approvals", labelKey: "approvals", icon: CheckSquare, permission: "attendance.approve", group: "attendance" },
+  { href: "/approvals", labelKey: "approvals", icon: CheckSquare, anyPermission: ["attendance.approve", "leave.approve", "payroll.manage", "schedules.manage"], group: "attendance" },
+  { href: "/attendance/team-month", labelKey: "teamMonth", icon: CalendarRange, permission: "attendance.team.view", group: "attendance" },
   { href: "/attendance/absences", labelKey: "absences", icon: UserX, permission: "attendance.approve", group: "attendance" },
   { href: "/missions", labelKey: "missions", icon: Plane, permission: "attendance.approve", group: "attendance" },
   { href: "/overtime", labelKey: "overtimeLog", icon: Timer, permission: "attendance.team.view", group: "attendance" },
@@ -173,6 +175,10 @@ export const tenantEmployeeNavKeys: NavItem[] = [
 ];
 
 const MANAGEMENT_PERMISSIONS = new Set([
+  "attendance.approve",
+  "leave.approve",
+  "payroll.manage",
+  "schedules.manage",
   "tasks.view",
   "users.view",
   "employees.view",
@@ -187,7 +193,7 @@ const MANAGEMENT_PERMISSIONS = new Set([
 export function filterByPermission(items: NavItem[], permissions?: string[]) {
   if (!permissions) return items;
   const allowed = new Set(permissions);
-  return items.filter((item) => !item.permission || allowed.has(item.permission));
+  return items.filter((item) => (!item.permission || allowed.has(item.permission)) && (!item.anyPermission || item.anyPermission.some(p => allowed.has(p))));
 }
 
 export interface NavUser {
