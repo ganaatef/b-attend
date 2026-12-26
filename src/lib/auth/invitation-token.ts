@@ -1,4 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { canonicalAppUrl } from "@/lib/app-url";
 
 const TOKEN_BYTES = 32;
 const DEFAULT_TTL_HOURS = 72;
@@ -24,6 +25,6 @@ export function invitationTokenMatches(token: string, expectedHash: string) {
 }
 
 export function buildInvitationUrl(token: string) {
-  const appUrl = (process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "");
+  const appUrl = canonicalAppUrl();
   return `${appUrl}/accept-invite?token=${encodeURIComponent(token)}`;
 }
