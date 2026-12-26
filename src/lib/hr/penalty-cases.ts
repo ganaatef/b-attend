@@ -13,12 +13,15 @@ import { notifyUsers } from "@/lib/notifications/push";
 import { addDaysYmd, dayKeyFromYmd, isYmd, tenantToday, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { dayPayFor } from "./attendance-rules";
+import { tryPayrollTransitionLock } from "./payroll-guard";
+import { AdjustmentRecalculationError, linkedAdjustmentLine, recalculateAdjustmentLine } from "./payroll-adjustments";
 import { MAX_PENALTY_DAYS, REPEAT_WINDOW_DAYS, penaltyLabel, stepFor } from "./penalty-policy";
 
 export type PenaltyActor = { companyId: string; userId: string; role: string; email: string };
 export type PenaltyError =
   | "NOT_FOUND" | "OUT_OF_SCOPE" | "OWN_REQUEST" | "INVALID_DATE" | "TITLE_REQUIRED" | "DAYS_INVALID"
-  | "NOT_PENDING" | "STATEMENT_REQUIRED" | "MONTH_CAP" | "REASON_REQUIRED" | "RUN_NOT_OPEN" | "NO_SALARY" | "ALREADY_LINKED";
+  | "NOT_PENDING" | "STATEMENT_REQUIRED" | "MONTH_CAP" | "REASON_REQUIRED" | "RUN_NOT_OPEN" | "NO_SALARY" | "ALREADY_LINKED"
+  | "PAYROLL_BUSY" | "LINE_MISSING" | "RECALC_FAILED";
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: PenaltyError };
 
 /** How far back a violation may be recorded. */
@@ -142,27 +145,35 @@ export async function decidePenaltyCase(actor: PenaltyActor, input: { caseId: st
 /** Puts an approved penalty on an open payroll run, as an approved adjustment. */
 export async function deductPenaltyInRun(actor: PenaltyActor, caseId: string, payrollRunId: string): Promise<Result<{ amount: number }>> {
   if (!(await isHr(actor))) return { ok: false, error: "OUT_OF_SCOPE" };
-  const row = await db.penaltyCase.findFirst({ where: { id: caseId, companyId: actor.companyId, status: "APPROVED", days: { gt: 0 } } });
-  if (!row) return { ok: false, error: "NOT_FOUND" };
-  if (row.adjustmentId) return { ok: false, error: "ALREADY_LINKED" };
-  const run = await db.payrollRun.findFirst({ where: { id: payrollRunId, companyId: actor.companyId, status: { in: ["DRAFT", "REVIEW"] } }, select: { id: true } });
-  if (!run) return { ok: false, error: "RUN_NOT_OPEN" };
-  const profile = await db.payrollProfile.findFirst({ where: { companyId: actor.companyId, employeeId: row.employeeId, active: true } });
-  const amount = profile ? Math.round(row.days * dayPayFor(profile)) : 0;
-  if (amount <= 0) return { ok: false, error: "NO_SALARY" };
-  const linked = await db.$transaction(async (tx) => {
-    const claimed = await tx.penaltyCase.updateMany({ where: { id: row.id, adjustmentId: null }, data: { adjustmentId: `claim:${row.id}` } });
-    if (claimed.count !== 1) return null;
-    const adjustment = await tx.payrollAdjustment.create({
-      data: { companyId: actor.companyId, employeeId: row.employeeId, payrollRunId: run.id, type: "PENALTY", amount, reason: `${row.title} (${penaltyLabel(row.days)})`, createdById: row.requestedById, approvedById: actor.userId, status: "APPROVED" },
-      select: { id: true },
-    });
-    await tx.penaltyCase.update({ where: { id: row.id }, data: { adjustmentId: adjustment.id } });
-    return adjustment.id;
-  });
-  if (!linked) return { ok: false, error: "ALREADY_LINKED" };
-  const line = await db.payrollRunLine.findFirst({ where: { payrollRunId: run.id, employeeId: row.employeeId }, select: { id: true } });
-  if (line) await (await import("./payroll")).recalculateSingleLine(line.id, actor.companyId);
-  await logTenantEvent({ companyId: actor.companyId, actorId: actor.userId, actorEmail: actor.email, action: "PENALTY_CASE_DEDUCTED", entityType: "PenaltyCase", entityId: row.id, afterData: { payrollRunId: run.id, amount } });
-  return { ok: true, amount };
+  let result;
+  try {
+    result = await db.$transaction(async tx => {
+      if (!await tryPayrollTransitionLock(tx, actor.companyId)) return { ok: false as const, error: "PAYROLL_BUSY" as const };
+      const row = await tx.penaltyCase.findFirst({ where: { id: caseId, companyId: actor.companyId, status: "APPROVED", days: { gt: 0 } } });
+      if (!row) return { ok: false as const, error: "NOT_FOUND" as const };
+      if (row.adjustmentId) return { ok: false as const, error: "ALREADY_LINKED" as const };
+      const run = await tx.payrollRun.findFirst({ where: { id: payrollRunId, companyId: actor.companyId, status: { in: ["DRAFT", "REVIEW"] } }, select: { id: true, status: true } });
+      if (!run) return { ok: false as const, error: "RUN_NOT_OPEN" as const };
+      const profile = await tx.payrollProfile.findFirst({ where: { companyId: actor.companyId, employeeId: row.employeeId, active: true } });
+      const amount = profile ? Math.round(row.days * dayPayFor(profile)) : 0;
+      if (amount <= 0) return { ok: false as const, error: "NO_SALARY" as const };
+      const line = await linkedAdjustmentLine(tx, actor.companyId, run, row.employeeId);
+      if (!line.ok) return { ok: false as const, error: "LINE_MISSING" as const };
+      const claimed = await tx.penaltyCase.updateMany({ where: { id: row.id, companyId: actor.companyId, adjustmentId: null }, data: { adjustmentId: `claim:${row.id}` } });
+      if (claimed.count !== 1) return { ok: false as const, error: "ALREADY_LINKED" as const };
+      const adjustment = await tx.payrollAdjustment.create({
+        data: { companyId: actor.companyId, employeeId: row.employeeId, payrollRunId: run.id, type: "PENALTY", amount, reason: `${row.title} (${penaltyLabel(row.days)})`, createdById: row.requestedById, approvedById: actor.userId, status: "APPROVED" },
+        select: { id: true },
+      });
+      await tx.penaltyCase.update({ where: { id: row.id }, data: { adjustmentId: adjustment.id } });
+      await recalculateAdjustmentLine(tx, actor.companyId, line.lineId);
+      return { ok: true as const, amount };
+    }, { isolationLevel: "ReadCommitted", timeout: 60_000 });
+  } catch (error) {
+    if (!(error instanceof AdjustmentRecalculationError)) console.error("[payroll] penalty recalculation failed", error);
+    return { ok: false, error: "RECALC_FAILED" };
+  }
+  if (!result.ok) return result;
+  await logTenantEvent({ companyId: actor.companyId, actorId: actor.userId, actorEmail: actor.email, action: "PENALTY_CASE_DEDUCTED", entityType: "PenaltyCase", entityId: caseId, afterData: { payrollRunId, amount: result.amount } });
+  return { ok: true, amount: result.amount };
 }
