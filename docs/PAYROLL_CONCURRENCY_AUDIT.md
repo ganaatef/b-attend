@@ -25,10 +25,10 @@ linked-trust decision transactions, live/kiosk/offline punch recording, imports,
 cron recomputations and schedule changes still need coordination. A Serializable
 snapshot taken before a blocking advisory lock may be stale after acquisition;
 adding that lock alone does not fix the race. Overtime submission/automatic
-synchronization, payroll adjustments, penalties, advances, salary profile
-changes, and other inputs also require a complete writer inventory and consistent
-guard order. Absence recording from payroll run creation/recalculation and
-payroll calculation reads before line replacement are not covered throughout.
+synchronization, independent salary advances, penalty-case decisions that affect
+rule caps, salary profile changes, and other inputs still require a complete
+writer inventory and consistent guard order. Absence recording from payroll
+run creation/recalculation is not covered throughout.
 Independent automatic OT synchronization after month closing is likewise not
 held atomically with payroll transition.
 
@@ -42,3 +42,32 @@ timestamps alone. Keep after-commit notifications and synchronization idempotent
 Run real PostgreSQL concurrency tests for all transitions, off-month cutoffs,
 simultaneous operations, tenant isolation, offline retries, and pending decisions.
 Do not claim a final immutable payroll snapshot until those paths participate.
+
+
+## Financial adjustment follow-up — isolated change
+
+Adjustment create/approve/reject/cancel and approved penalty deduction now take
+the existing non-blocking company-exclusive transaction barrier before reading
+run state. Approval changes the adjustment and recalculates its payroll line
+in one transaction; a failed recalculation rolls back the decision. A genuine
+empty DRAFT can still accept adjustments to include during line generation;
+a partially generated run cannot approve a financial item without its employee
+line. Penalty claim and deduction use the same boundary. Generation and
+ordinary line recalculation hold the shared barrier before reading financial
+inputs and through their writes. Single-line calculation uses the run's
+stored period and no rules cache shared between different transaction snapshots.
+
+Before approval or lock, two batched group-by queries compare the persisted
+line additions/deductions to approved run-linked adjustments and DEDUCTED
+run-linked advances. Stale amounts, duplicate lines and amounts lacking a line
+are blocked, including legacy rows. The browser shows the blocking financial
+reason and explicit action results in Arabic and English. No new schema or
+dependencies are needed.
+
+This is still not a full input snapshot: independently approved but unclaimed
+advances, salary profile/settings/rules changes, penalty case decisions and
+noncooperating attendance writers are outside this guarantee. The financial
+freshness check compares integer totals, not a versioned breakdown of all
+inputs. Recalculation may query company rules once per employee transaction
+instead of sharing a cross-transaction cache; benchmark large payroll runs
+in future, without weakening the transactional boundary.

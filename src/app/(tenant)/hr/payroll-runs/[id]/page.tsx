@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PayrollActionForm } from "./PayrollActionForm";
-import { payrollApprovalBlockers } from "@/lib/hr/payroll-approval";
+import { payrollApprovalBlockers, payrollFinancialBlockers } from "@/lib/hr/payroll-approval";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -182,13 +182,14 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
 
   const periodLocale = locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB";
   const blockers = ["REVIEW", "DRAFT", "APPROVED"].includes(run.status) ? await payrollApprovalBlockers(run) : { missingClockOut: [], outdated: [] };
-  const canApproveNow = pendingAdjustments.length === 0 && blockers.missingClockOut.length === 0 && blockers.outdated.length === 0;
+  const financialBlockers = ["REVIEW", "APPROVED"].includes(run.status) ? await payrollFinancialBlockers(run) : [];
+  const canApproveNow = pendingAdjustments.length === 0 && blockers.missingClockOut.length === 0 && blockers.outdated.length === 0 && financialBlockers.length === 0;
   const hasAttendanceBlockers = blockers.missingClockOut.length > 0 || blockers.outdated.length > 0;
   const lockReadiness = run.status === "APPROVED"
     ? await checkPayrollLockReadiness(run.id, tid)
     : null;
 
-  const canLockNow = lockReadiness?.ready === true && !hasAttendanceBlockers;
+  const canLockNow = lockReadiness?.ready === true && !hasAttendanceBlockers && financialBlockers.length === 0;
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
@@ -300,6 +301,15 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
               </>
             )}
             {run.status === "REVIEW" && pendingAdjustments.length > 0 && <p className="w-full text-sm text-amber-800 dark:text-amber-200">{t("approveBlocked")}</p>}
+            {financialBlockers.length > 0 && (
+              <>
+                <p className="w-full text-sm text-amber-800 dark:text-amber-200">{t(run.status === "APPROVED" ? "lockFinancialOutdated" : "approveFinancialOutdated", { count: financialBlockers.length })}</p>
+                {financialBlockers.some(id => !run.lines.some(line => line.employeeId === id)) && <p className="w-full text-sm text-amber-800 dark:text-amber-200">{t("financialMissingLine")}</p>}
+                {run.status === "REVIEW" && blockers.outdated.length === 0 && <PayrollActionForm action={recalculatePayrollRunAction.bind(null, run.id)}>
+                  <button type="submit" className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">{t("recalculate")}</button>
+                </PayrollActionForm>}
+              </>
+            )}
             {(run.status === "REVIEW" || run.status === "APPROVED") && blockers.outdated.length > 0 && (
               <>
                 <p className="w-full text-sm text-amber-800 dark:text-amber-200">{t(run.status === "APPROVED" ? "lockOutdated" : "approveOutdated", { count: blockers.outdated.length })}</p>
@@ -545,13 +555,7 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
         </CardHeader>
         <CardContent className="space-y-4">
           {canManage && (run.status === "DRAFT" || run.status === "REVIEW") && (
-            <form
-              action={async (formData) => {
-                "use server";
-                await createPayrollAdjustmentAction({}, formData);
-              }}
-              className="grid gap-2 sm:grid-cols-5 items-end"
-            >
+            <PayrollActionForm action={createPayrollAdjustmentAction.bind(null, {})} className="grid gap-2 sm:grid-cols-5 items-end min-w-0">
               <input type="hidden" name="payrollRunId" value={run.id} />
               <div className="space-y-1">
                 <Label htmlFor="adj-employeeId" className="text-xs">{t("formEmployeeId")}</Label>
@@ -581,7 +585,7 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
                   {t("addAdjustment")}
                 </button>
               </div>
-            </form>
+            </PayrollActionForm>
           )}
 
           {run.adjustments.length === 0 ? (
@@ -605,21 +609,21 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
                     </Badge>
                     {canManage && adj.status === "PENDING" && (run.status === "DRAFT" || run.status === "REVIEW") && (
                       <div className="flex gap-1">
-                        <form action={async () => { "use server"; await approvePayrollAdjustmentAction(adj.id); }}>
+                        <PayrollActionForm action={approvePayrollAdjustmentAction.bind(null, adj.id)}>
                           <button type="submit" className="inline-flex items-center gap-1 rounded-md bg-brand-success px-2 py-1 text-xs font-medium text-white hover:bg-brand-success/90">
                             <CheckCircle className="h-3 w-3" /> {t("approveRun")}
                           </button>
-                        </form>
-                        <form action={async () => { "use server"; await rejectPayrollAdjustmentAction(adj.id); }}>
+                        </PayrollActionForm>
+                        <PayrollActionForm action={rejectPayrollAdjustmentAction.bind(null, adj.id)}>
                           <button type="submit" className="inline-flex items-center gap-1 rounded-md border border-destructive/30 px-2 py-1 text-xs font-medium text-destructive hover:bg-destructive/5">
                             <XCircle className="h-3 w-3" /> {t("rejectRun")}
                           </button>
-                        </form>
-                        <form action={async () => { "use server"; await cancelPayrollAdjustmentAction(adj.id); }}>
+                        </PayrollActionForm>
+                        <PayrollActionForm action={cancelPayrollAdjustmentAction.bind(null, adj.id)}>
                           <button type="submit" className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs font-medium text-foreground hover:bg-muted/40">
                             {t("cancelRun")}
                           </button>
-                        </form>
+                        </PayrollActionForm>
                       </div>
                     )}
                   </div>

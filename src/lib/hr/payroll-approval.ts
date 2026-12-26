@@ -8,7 +8,7 @@ import type { Prisma } from "@prisma/client";
 import { eachLimit } from "@/lib/each-limit";
 import { resolveTimeZone, tenantDayKey, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { runPeriod } from "./payroll-period";
-import { summarizeAttendanceForPayroll, type AttendanceSummary } from "./payroll";
+import { aggregateAdjustments, summarizeAttendanceForPayroll, type AttendanceSummary } from "./payroll";
 import { companyPayRulesFrom, eligibleOvertimeDays, type CompanyPayRules } from "./work-pay-rules";
 
 export interface ApprovalBlockers {
@@ -56,4 +56,37 @@ export async function payrollApprovalBlockers(run: { id: string; companyId: stri
     if (payrollAttendanceChanged(line, now, company)) outdated.push(line.employeeId);
   });
   return { missingClockOut: [...byEmployee].map(([employeeId, days]) => ({ employeeId, days })), outdated: outdated.sort() };
+}
+
+
+/** Stale direct additions/deductions including advances claimed by this run.
+ * Separate from attendance freshness; not a complete salary/rule input snapshot.
+ */
+export async function payrollFinancialBlockers(run: { id: string; companyId: string }, client: Prisma.TransactionClient = db): Promise<string[]> {
+  const { companyId, id: payrollRunId } = run;
+  const [lines, adjustments, advances] = await Promise.all([
+    client.payrollRunLine.findMany({ where: { companyId, payrollRunId }, select: { employeeId: true, grossAdditions: true, grossDeductions: true } }),
+    client.payrollAdjustment.groupBy({ by: ["employeeId", "type"], where: { companyId, payrollRunId, status: "APPROVED" }, _sum: { amount: true } }),
+    client.salaryAdvance.groupBy({ by: ["employeeId"], where: { companyId, deductInPayrollRunId: payrollRunId, status: "DEDUCTED" }, _sum: { amount: true } }),
+  ]);
+  const byEmployee = new Map<string, { additions: number; deductions: number }>();
+  const amounts = (id: string) => {
+    if (!byEmployee.has(id)) byEmployee.set(id, { additions: 0, deductions: 0 });
+    return byEmployee.get(id)!;
+  };
+  for (const row of adjustments) {
+    const aggregate = aggregateAdjustments([{ type: row.type, status: "APPROVED", amount: row._sum.amount ?? 0 }]);
+    amounts(row.employeeId).additions += aggregate.additions;
+    amounts(row.employeeId).deductions += aggregate.deductions;
+  }
+  for (const row of advances) amounts(row.employeeId).deductions += row._sum.amount ?? 0;
+  const outdated = new Set<string>();
+  const lineIds = new Set<string>();
+  for (const line of lines) {
+    const expected = amounts(line.employeeId);
+    if (lineIds.has(line.employeeId) || line.grossAdditions !== expected.additions || line.grossDeductions !== expected.deductions) outdated.add(line.employeeId);
+    lineIds.add(line.employeeId);
+  }
+  for (const [employeeId, expected] of byEmployee) if (!lineIds.has(employeeId) && (expected.additions || expected.deductions)) outdated.add(employeeId);
+  return [...outdated].sort();
 }

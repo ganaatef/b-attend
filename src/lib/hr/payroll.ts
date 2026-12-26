@@ -14,7 +14,7 @@ import { MAX_PENALTY_DAYS, capRulePenalties } from "./penalty-policy";
 import { employeeRuleOutcome, loadActiveAttendanceRules } from "./attendance-rules-db";
 import { db } from "@/lib/db";
 import { PAYROLL_BUSY_MESSAGE, tryPayrollMutationLock } from "./payroll-guard";
-import { payrollPeriod, type PayrollPeriod } from "./payroll-period";
+import { payrollPeriod, runPeriod, type PayrollPeriod } from "./payroll-period";
 import { payableEmployeesWhere } from "./payable-employees";
 import { resolveTimeZone } from "@/lib/time/tenant-time";
 import type { PayrollRunStatus, Prisma } from "@prisma/client";
@@ -722,7 +722,10 @@ export async function employeesMissingPayrollProfile(companyId: string, year: nu
 export async function generatePayrollRun(options: GenerateRunOptions): Promise<GenerateRunResult> {
   await recordAbsences(options.companyId, { now: true, from: (await payrollPeriod(options.companyId, options.year, options.month)).start });
   // A failed calculation must not leave an empty draft or consume advances.
-  return db.$transaction((client) => generatePayrollRunInTransaction(options, client), { timeout: 240_000 });
+  return db.$transaction(async client => {
+    if (!await tryPayrollMutationLock(client, options.companyId)) throw new Error(PAYROLL_BUSY_MESSAGE);
+    return generatePayrollRunInTransaction(options, client);
+  }, { isolationLevel: "ReadCommitted", timeout: 240_000 });
 }
 
 async function generatePayrollRunInTransaction(
@@ -884,22 +887,31 @@ export const OPEN_RUN_STATUSES: PayrollRunStatus[] = ["DRAFT", "REVIEW"];
 export async function recalculateSingleLine(
   lineId: string,
   companyId: string,
-  /** When a whole run is recalculated: what is the same for everyone. */
-  shared?: { period: PayrollPeriod; rules: Map<string, Promise<unknown>> },
+  /** Retained for compatibility; fresh rules and stored period are read inside the transaction. */
+  _shared?: { period: PayrollPeriod; rules: Map<string, Promise<unknown>> },
 ): Promise<{ ok: boolean; error?: string }> {
-  const line = await db.payrollRunLine.findFirst({
+  return db.$transaction(async tx => {
+    if (!await tryPayrollMutationLock(tx, companyId)) return { ok: false, error: PAYROLL_BUSY_MESSAGE };
+    return recalculateSingleLineInTransaction(lineId, companyId, tx);
+  }, { isolationLevel: "ReadCommitted", timeout: 60_000 });
+}
+
+/** Caller must already hold the company payroll barrier before reading financial inputs. */
+export async function recalculateSingleLineInTransaction(
+  lineId: string,
+  companyId: string,
+  tx: Prisma.TransactionClient,
+): Promise<{ ok: boolean; error?: string }> {
+  const line = await tx.payrollRunLine.findFirst({
     where: { id: lineId, companyId },
     include: { payrollRun: true },
   });
   if (!line) return { ok: false, error: "Line not found" };
   if (!OPEN_RUN_STATUSES.includes(line.payrollRun.status)) return { ok: false, error: "Approved payroll runs cannot change. Reopen the run first." };
 
-  const calc = await calculatePayrollLine(line.employeeId, companyId, line.payrollRun.year, line.payrollRun.month, line.payrollRunId, db, shared?.period, shared?.rules);
+  const calc = await calculatePayrollLine(line.employeeId, companyId, line.payrollRun.year, line.payrollRun.month, line.payrollRunId, tx, runPeriod(line.payrollRun));
 
-  // Approved while this was being worked out: the approved figures stay.
-  return db.$transaction(async tx => {
-    if (!await tryPayrollMutationLock(tx, companyId)) return { ok: false, error: PAYROLL_BUSY_MESSAGE };
-    const saved = await tx.payrollRunLine.updateMany({
+  const saved = await tx.payrollRunLine.updateMany({
     where: { id: lineId, companyId, payrollRun: { status: { in: OPEN_RUN_STATUSES } } },
     data: {
       scheduledDays: calc.summary.scheduledDays,
@@ -930,6 +942,5 @@ export async function recalculateSingleLine(
     },
   });
 
-    return saved.count === 1 ? { ok: true } : { ok: false, error: "Approved payroll runs cannot change. Reopen the run first." };
-  }, { isolationLevel: "ReadCommitted", timeout: 15_000 });
+  return saved.count === 1 ? { ok: true } : { ok: false, error: "Approved payroll runs cannot change. Reopen the run first." };
 }
