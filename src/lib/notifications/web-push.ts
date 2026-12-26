@@ -1,3 +1,4 @@
+import { canonicalAppUrl } from "@/lib/app-url";
 /**
  * Web Push for the iPhone (Home Screen) version: RFC 8291 encryption and
  * RFC 8292 (VAPID) signing with Node's own crypto. The key pair is derived
@@ -70,7 +71,8 @@ function authorization(endpoint: string, now: number) {
   const keys = vapidKeys();
   if (!keys) throw new Error("SESSION_SECRET is missing");
   const part = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
-  const contact = (process.env.NEXT_PUBLIC_APP_URL || "").startsWith("https://") ? process.env.NEXT_PUBLIC_APP_URL! : "https://b-attend.vercel.app";
+  const appUrl = canonicalAppUrl("https://b-attend.vercel.app");
+  const contact = appUrl.startsWith("https://") ? appUrl : "https://b-attend.vercel.app";
   const unsigned = `${part({ typ: "JWT", alg: "ES256" })}.${part({ aud: new URL(endpoint).origin, exp: Math.floor(now / 1000) + 12 * 3600, sub: contact })}`;
   const x = keys.publicKey.subarray(1, 33).toString("base64url");
   const y = keys.publicKey.subarray(33).toString("base64url");

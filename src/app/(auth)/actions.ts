@@ -9,6 +9,7 @@
  */
 
 import { revalidatePath } from "next/cache";
+import { canonicalAppUrl } from "@/lib/app-url";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -151,7 +152,7 @@ export async function signupRequestAction(_prev: SignupRequestState, formData: F
 
   if (await selfSignupOpen()) {
     // Same answer whether the address is new or not; the email says which.
-    const appUrl = (process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "");
+    const appUrl = canonicalAppUrl();
     const issuer = await db.platformUser.findFirst({ where: { role: "SUPER_ADMIN", status: "ACTIVE", deletedAt: null }, orderBy: { createdAt: "asc" }, select: { id: true } });
     if (issuer) {
       const result = await provisionCompanyFromLead({
@@ -341,7 +342,7 @@ export async function forgotPasswordAction(
   if (!parsed.success) return authFailure(issueCode(parsed.error.issues[0]?.message));
 
   const email = parsed.data.email.toLowerCase();
-  const resetUrlBase = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
+  const resetUrlBase = canonicalAppUrl();
 
   // 1. Check platform users
   const platformUser = await db.platformUser.findUnique({
