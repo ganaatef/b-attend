@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
 import { eachLimit } from "@/lib/each-limit";
 import { resolveTimeZone, tenantDayKey, ymdFromDayKey } from "@/lib/time/tenant-time";
+import { advanceRunCandidates } from "./salary-advances";
 import { runPeriod } from "./payroll-period";
 import { aggregateAdjustments, summarizeAttendanceForPayroll, type AttendanceSummary } from "./payroll";
 import { companyPayRulesFrom, eligibleOvertimeDays, type CompanyPayRules } from "./work-pay-rules";
@@ -63,6 +64,10 @@ export async function payrollApprovalBlockers(run: { id: string; companyId: stri
  * Separate from attendance freshness; not a complete salary/rule input snapshot.
  */
 export async function payrollFinancialBlockers(run: { id: string; companyId: string }, client: Prisma.TransactionClient = db): Promise<string[]> {
+  return (await payrollFinancialBlockerDetails(run, client)).employees;
+}
+
+export async function payrollFinancialBlockerDetails(run: { id: string; companyId: string }, client: Prisma.TransactionClient = db): Promise<{ employees: string[]; misplacedAdvance: boolean }> {
   const { companyId, id: payrollRunId } = run;
   const [lines, adjustments, advances] = await Promise.all([
     client.payrollRunLine.findMany({ where: { companyId, payrollRunId }, select: { employeeId: true, grossAdditions: true, grossDeductions: true } }),
@@ -88,5 +93,12 @@ export async function payrollFinancialBlockers(run: { id: string; companyId: str
     lineIds.add(line.employeeId);
   }
   for (const [employeeId, expected] of byEmployee) if (!lineIds.has(employeeId) && (expected.additions || expected.deductions)) outdated.add(employeeId);
-  return [...outdated].sort();
+  const period = await client.payrollRun.findFirst({ where: { companyId, id: payrollRunId }, select: { year: true, month: true } });
+  let misplacedAdvance = false;
+  if (period) {
+    const { eligible, misplaced } = await advanceRunCandidates({ companyId, payrollRunId, ...period, employeeIds: [...lineIds] }, client);
+    for (const a of [...eligible, ...misplaced]) outdated.add(a.employeeId);
+    misplacedAdvance = misplaced.length > 0;
+  }
+  return { employees: [...outdated].sort(), misplacedAdvance };
 }

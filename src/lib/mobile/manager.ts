@@ -23,7 +23,7 @@ import { WORKED_DURING_LEAVE, workedLeaveDays } from "@/lib/hr/worked-leave-days
 import { approveLeaveRequest, rejectLeaveRequest } from "@/lib/hr/leave-decisions";
 import { leaveTypeArabicName } from "@/lib/hr/leave-rules";
 import { PAYROLL_BUSY_MESSAGE } from "@/lib/hr/payroll-guard";
-import { decideSalaryAdvance } from "@/lib/hr/salary-advances";
+import { ADVANCE_MONTH_CLOSED_MESSAGE, decideSalaryAdvance } from "@/lib/hr/salary-advances";
 import { defaultDeductMonth } from "@/lib/hr/salary-advance-rules";
 import { tenantToday, ymdFromDayKey } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
@@ -362,9 +362,10 @@ export async function managerDecide(actor: ManagerActor, input: DecideInput): Pr
       const deductMonth = input.approve ? defaultDeductMonth(tenantToday(await getCompanyTimeZone(actor.companyId)).ymd) : null;
       const decided = await decideSalaryAdvance({ companyId: actor.companyId, advanceId: advance.id, decision: input.approve ? "APPROVED" : "REJECTED", decidedById: actor.userId, decisionNote: notes, deductMonth }).catch(error => {
         if (error instanceof Error && error.message === PAYROLL_BUSY_MESSAGE) return "PAYROLL_BUSY" as const;
+        if (error instanceof Error && error.message === ADVANCE_MONTH_CLOSED_MESSAGE) return "ADVANCE_MONTH_CLOSED" as const;
         throw error;
       });
-      if (decided === "PAYROLL_BUSY") return { ok: false, error: "PAYROLL_BUSY" };
+      if (decided === "PAYROLL_BUSY" || decided === "ADVANCE_MONTH_CLOSED") return { ok: false, error: decided };
       if (!decided) return { ok: false, error: "NOT_PENDING" };
       await logTenantEvent({
         companyId: actor.companyId, actorId: actor.userId, actorEmail: actor.email,

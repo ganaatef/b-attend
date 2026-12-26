@@ -184,6 +184,10 @@ String apiErrorMessage(AppLocalizations l, ApiException error) {
       return l.localeName.startsWith('ar')
           ? 'طلب العمل الإضافي بلا تاريخ عمل. ارفض الطلب واطلب التاريخ الفعلي.'
           : 'The overtime request has no work date. Reject it and ask for the actual date.';
+    case 'ADVANCE_MONTH_CLOSED':
+      return l.localeName.startsWith('ar')
+          ? 'شهر خصم السلفة معتمد أو مقفل. اطلب من مسؤول الرواتب تحديد شهر مفتوح أو إعادة فتح المسير المعتمد.'
+          : 'The deduction month is approved or locked. Ask payroll to choose an open month or reopen the approved run.';
     case 'PERIOD_CLOSED':
       return l.localeName.startsWith('ar')
           ? 'مسير الرواتب لهذه التواريخ معتمد أو مقفل. اطلب من مسؤول الرواتب مراجعته قبل تعديل الحضور.'

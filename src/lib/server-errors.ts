@@ -79,6 +79,8 @@ const SERVER_ERRORS_AR: Record<string, string> = {
   "No employee profile linked to your account": "لا يوجد ملف موظف مرتبط بحسابك.",
   "Salary advance not found": "السلفة غير موجودة.",
   "Salary advances are not included in your current plan": "السلف غير متاحة في باقتك الحالية.",
+  "The selected advance deduction month is approved or locked. Choose an open month or reopen the approved run.": "شهر خصم السلفة معتمد أو مقفل. اختر شهرًا مفتوحًا أو أعد فتح المسير المعتمد.",
+  "An advance due in this month is already deducted in a later unlocked payroll run. Cancel that later run and recalculate this month first.": "سلفة مستحقة في هذا الشهر خُصمت بالفعل في مسير لاحق غير مقفل. ألغِ المسير اللاحق وأعد حساب هذا الشهر أولًا.",
   "Choose the payroll month to deduct it in": "اختر شهر الرواتب الذي ستُخصم فيه.",
   "Only advances not yet deducted can be cancelled": "يمكن إلغاء السلف التي لم تُخصم بعد فقط.",
   "You cannot approve your own advance": "لا يمكنك اعتماد سلفتك بنفسك.",

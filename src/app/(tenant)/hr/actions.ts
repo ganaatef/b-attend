@@ -1,7 +1,7 @@
 "use server";
 
 import { recordAbsences } from "@/lib/attendance/record-absences";
-import { payrollApprovalBlockers, payrollFinancialBlockers } from "@/lib/hr/payroll-approval";
+import { payrollApprovalBlockers, payrollFinancialBlockerDetails } from "@/lib/hr/payroll-approval";
 import { PAYROLL_BUSY_MESSAGE, tryPayrollTransitionLock } from "@/lib/hr/payroll-guard";
 import { AdjustmentRecalculationError, FINANCIAL_INPUT_CHANGED, linkedAdjustmentLine, recalculateAdjustmentLine } from "@/lib/hr/payroll-adjustments";
 import type { Prisma as PayrollPrisma } from "@prisma/client";
@@ -36,7 +36,7 @@ import { applyLeaveBalanceChange, ensureLeaveBalances, lockEmployeeLeave } from 
 import { leaveYear } from "@/lib/hr/leave-rules";
 import { ATTACHMENT_PURPOSE, isUploadedFile, prepareUpload, storeAttachment, UPLOAD_ERROR_MESSAGES } from "@/lib/files/attachments";
 import { createLeaveRequest, LEAVE_REQUEST_ERROR_MESSAGES } from "@/lib/hr/leave-requests";
-import { releaseAdvancesFromPayrollRun } from "@/lib/hr/salary-advances";
+import { ADVANCE_LATER_RUN_MESSAGE, releaseAdvancesFromPayrollRun } from "@/lib/hr/salary-advances";
 import { approveLeaveRequest, rejectLeaveRequest } from "@/lib/hr/leave-decisions";
 import { isValidCodePrefix, normalizeCodePrefix } from "@/lib/employee-codes";
 import { departmentRangeSelect, readDepartmentCodeForm } from "@/lib/employee-codes-server";
@@ -2014,7 +2014,9 @@ export async function approvePayrollRunAction(runId: string) {
       const blockers = await payrollApprovalBlockers(run, tx);
       if (blockers.missingClockOut.length) return { ok: false, error: "Set the missing clock-outs of daily and hourly staff before approving" };
       if (blockers.outdated.length) return { ok: false, error: "Attendance changed after the calculation. Recalculate before approving" };
-      if ((await payrollFinancialBlockers(run, tx)).length) return { ok: false, error: FINANCIAL_INPUT_CHANGED };
+      const financial = await payrollFinancialBlockerDetails(run, tx);
+      if (financial.misplacedAdvance) return { ok: false, error: ADVANCE_LATER_RUN_MESSAGE };
+      if (financial.employees.length) return { ok: false, error: FINANCIAL_INPUT_CHANGED };
       const approved = await tx.payrollRun.updateMany({ where: { id: runId, companyId: s.tenantId, status: "REVIEW" }, data: { status: "APPROVED", approvedById: s.userId, approvedAt: new Date() } });
       if (approved.count !== 1) return { ok: false, error: "Only REVIEW runs can be approved" };
       return { ok: true as const };
@@ -2208,7 +2210,9 @@ export async function lockPayrollRunAction(runId: string) {
       const blockers = await payrollApprovalBlockers(run, tx);
       if (blockers.missingClockOut.length) return { ok: false, error: "Set the missing clock-outs of daily and hourly staff before approving" };
       if (blockers.outdated.length) return { ok: false, error: "Attendance changed after the calculation. Recalculate before approving" };
-      if ((await payrollFinancialBlockers(run, tx)).length) return { ok: false, error: FINANCIAL_INPUT_CHANGED };
+      const financial = await payrollFinancialBlockerDetails(run, tx);
+      if (financial.misplacedAdvance) return { ok: false, error: ADVANCE_LATER_RUN_MESSAGE };
+      if (financial.employees.length) return { ok: false, error: FINANCIAL_INPUT_CHANGED };
       const locked = await tx.payrollRun.updateMany({ where: { id: runId, companyId: s.tenantId, status: "APPROVED" }, data: { status: "LOCKED", lockedAt: new Date() } });
       if (locked.count !== 1) return { ok: false, error: "Only APPROVED runs can be locked" };
       return { ok: true as const };

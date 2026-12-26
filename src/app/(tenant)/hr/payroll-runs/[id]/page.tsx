@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PayrollActionForm } from "./PayrollActionForm";
-import { payrollApprovalBlockers, payrollFinancialBlockers } from "@/lib/hr/payroll-approval";
+import { payrollApprovalBlockers, payrollFinancialBlockerDetails } from "@/lib/hr/payroll-approval";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -182,7 +182,10 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
 
   const periodLocale = locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB";
   const blockers = ["REVIEW", "DRAFT", "APPROVED"].includes(run.status) ? await payrollApprovalBlockers(run) : { missingClockOut: [], outdated: [] };
-  const financialBlockers = ["REVIEW", "APPROVED"].includes(run.status) ? await payrollFinancialBlockers(run) : [];
+  const financial = ["DRAFT", "REVIEW", "APPROVED"].includes(run.status)
+    ? await payrollFinancialBlockerDetails(run)
+    : { employees: [], misplacedAdvance: false };
+  const financialBlockers = financial.employees;
   const canApproveNow = pendingAdjustments.length === 0 && blockers.missingClockOut.length === 0 && blockers.outdated.length === 0 && financialBlockers.length === 0;
   const hasAttendanceBlockers = blockers.missingClockOut.length > 0 || blockers.outdated.length > 0;
   const lockReadiness = run.status === "APPROVED"
@@ -304,8 +307,9 @@ export default async function PayrollRunDetailPage({ params }: { params: Promise
             {financialBlockers.length > 0 && (
               <>
                 <p className="w-full text-sm text-amber-800 dark:text-amber-200">{t(run.status === "APPROVED" ? "lockFinancialOutdated" : "approveFinancialOutdated", { count: financialBlockers.length })}</p>
+                {financial.misplacedAdvance && <p className="w-full text-sm text-amber-800 dark:text-amber-200">{t("actionAdvanceLaterRun")}</p>}
                 {financialBlockers.some(id => !run.lines.some(line => line.employeeId === id)) && <p className="w-full text-sm text-amber-800 dark:text-amber-200">{t("financialMissingLine")}</p>}
-                {run.status === "REVIEW" && blockers.outdated.length === 0 && <PayrollActionForm action={recalculatePayrollRunAction.bind(null, run.id)}>
+                {run.status === "REVIEW" && !financial.misplacedAdvance && blockers.outdated.length === 0 && <PayrollActionForm action={recalculatePayrollRunAction.bind(null, run.id)}>
                   <button type="submit" className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/40">{t("recalculate")}</button>
                 </PayrollActionForm>}
               </>
