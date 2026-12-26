@@ -8,6 +8,7 @@ import type { Prisma, PrismaClient, SalaryAdvanceStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { notifyRequestCreated, notifyRequestDecided } from "@/lib/notifications/request-events";
 import { monthKeyBounds } from "@/lib/time/tenant-time";
+import { PAYROLL_BUSY_MESSAGE, tryPayrollTransitionLock } from "./payroll-guard";
 import { checkAdvanceAmount, monthlySalaryBasis } from "./salary-advance-rules";
 
 type DbClient = PrismaClient | Prisma.TransactionClient;
@@ -37,7 +38,7 @@ export async function advanceAllowance(companyId: string, employeeId: string, cl
   };
 }
 
-export type CreateAdvanceError = "INVALID_AMOUNT" | "ADVANCE_ABOVE_LIMIT" | "EMPLOYEE_NOT_FOUND";
+export type CreateAdvanceError = "INVALID_AMOUNT" | "ADVANCE_ABOVE_LIMIT" | "EMPLOYEE_NOT_FOUND" | "PAYROLL_BUSY";
 
 export interface CreateAdvanceInput {
   companyId: string;
@@ -50,39 +51,44 @@ export interface CreateAdvanceInput {
 }
 
 export async function createSalaryAdvance(input: CreateAdvanceInput) {
-  const employee = await db.employee.findFirst({
-    where: { id: input.employeeId, companyId: input.companyId, deletedAt: null },
-    select: { id: true },
-  });
-  if (!employee) return { ok: false as const, code: "EMPLOYEE_NOT_FOUND" as CreateAdvanceError, maxAmount: null };
+  const result = await db.$transaction(async tx => {
+    if (!await tryPayrollTransitionLock(tx, input.companyId)) return { ok: false as const, code: "PAYROLL_BUSY" as CreateAdvanceError, maxAmount: null };
+    const employee = await tx.employee.findFirst({
+      where: { id: input.employeeId, companyId: input.companyId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!employee) return { ok: false as const, code: "EMPLOYEE_NOT_FOUND" as CreateAdvanceError, maxAmount: null };
 
-  const allowance = await advanceAllowance(input.companyId, input.employeeId);
-  const check = checkAdvanceAmount(input.amount, allowance.monthlySalary, allowance.outstanding);
-  if (!check.ok) return { ok: false as const, code: check.code as CreateAdvanceError, maxAmount: check.maxAmount };
+    const allowance = await advanceAllowance(input.companyId, input.employeeId, tx);
+    const check = checkAdvanceAmount(input.amount, allowance.monthlySalary, allowance.outstanding);
+    if (!check.ok) return { ok: false as const, code: check.code as CreateAdvanceError, maxAmount: check.maxAmount };
 
-  const advance = await db.salaryAdvance.create({
-    data: {
-      companyId: input.companyId,
-      employeeId: input.employeeId,
-      amount: input.amount,
-      currency: allowance.currency,
-      reason: input.reason?.trim() || null,
-      requestedById: input.requestedById,
-      ...(input.approved
-        ? {
-            status: "APPROVED" as const,
-            decidedById: input.approved.decidedById,
-            decidedAt: new Date(),
-            decisionNote: input.approved.decisionNote?.trim() || null,
-            deductMonth: input.approved.deductMonth,
-          }
-        : { status: "PENDING" as const }),
-    },
-  });
-  if (advance.status === "PENDING") {
-    await notifyRequestCreated({ companyId: input.companyId, employeeId: input.employeeId, kind: "ADVANCE", facts: { amount: advance.amount }, exclude: input.requestedById });
+    const advance = await tx.salaryAdvance.create({
+      data: {
+        companyId: input.companyId,
+        employeeId: input.employeeId,
+        amount: input.amount,
+        currency: allowance.currency,
+        reason: input.reason?.trim() || null,
+        requestedById: input.requestedById,
+        ...(input.approved
+          ? {
+              status: "APPROVED" as const,
+              decidedById: input.approved.decidedById,
+              decidedAt: new Date(),
+              decisionNote: input.approved.decisionNote?.trim() || null,
+              deductMonth: input.approved.deductMonth,
+            }
+          : { status: "PENDING" as const }),
+      },
+    });
+    return { ok: true as const, advance };
+  }, { isolationLevel: "ReadCommitted" });
+  // Send only after commit; never hold the company barrier over notification I/O.
+  if (result.ok && result.advance.status === "PENDING") {
+    await notifyRequestCreated({ companyId: input.companyId, employeeId: input.employeeId, kind: "ADVANCE", facts: { amount: result.advance.amount }, exclude: input.requestedById });
   }
-  return { ok: true as const, advance };
+  return result;
 }
 
 /** Moves a pending advance to approved or rejected. False when it was not pending. */
@@ -94,16 +100,19 @@ export async function decideSalaryAdvance(input: {
   decisionNote?: string | null;
   deductMonth?: Date | null;
 }): Promise<boolean> {
-  const result = await db.salaryAdvance.updateMany({
-    where: { id: input.advanceId, companyId: input.companyId, status: "PENDING" },
-    data: {
-      status: input.decision,
-      decidedById: input.decidedById,
-      decidedAt: new Date(),
-      decisionNote: input.decisionNote?.trim() || null,
-      deductMonth: input.decision === "APPROVED" ? input.deductMonth ?? null : null,
-    },
-  });
+  const result = await db.$transaction(async tx => {
+    if (!await tryPayrollTransitionLock(tx, input.companyId)) throw new Error(PAYROLL_BUSY_MESSAGE);
+    return tx.salaryAdvance.updateMany({
+      where: { id: input.advanceId, companyId: input.companyId, status: "PENDING" },
+      data: {
+        status: input.decision,
+        decidedById: input.decidedById,
+        decidedAt: new Date(),
+        decisionNote: input.decisionNote?.trim() || null,
+        deductMonth: input.decision === "APPROVED" ? input.deductMonth ?? null : null,
+      },
+    });
+  }, { isolationLevel: "ReadCommitted" });
   if (result.count === 1) {
     const advance = await db.salaryAdvance.findFirst({ where: { id: input.advanceId, companyId: input.companyId }, select: { employeeId: true, amount: true } });
     if (advance) await notifyRequestDecided({ companyId: input.companyId, employeeId: advance.employeeId, kind: "ADVANCE", approved: input.decision === "APPROVED", facts: { amount: advance.amount, notes: input.decisionNote?.trim() || null } });
@@ -113,10 +122,13 @@ export async function decideSalaryAdvance(input: {
 
 /** Cancels an advance that no payroll run has deducted yet. */
 export async function cancelSalaryAdvance(input: { companyId: string; advanceId: string; decidedById: string; decisionNote?: string | null }): Promise<boolean> {
-  const result = await db.salaryAdvance.updateMany({
-    where: { id: input.advanceId, companyId: input.companyId, status: { in: OUTSTANDING_ADVANCE_STATUSES } },
-    data: { status: "CANCELLED", decidedById: input.decidedById, decidedAt: new Date(), decisionNote: input.decisionNote?.trim() || null },
-  });
+  const result = await db.$transaction(async tx => {
+    if (!await tryPayrollTransitionLock(tx, input.companyId)) throw new Error(PAYROLL_BUSY_MESSAGE);
+    return tx.salaryAdvance.updateMany({
+      where: { id: input.advanceId, companyId: input.companyId, status: { in: OUTSTANDING_ADVANCE_STATUSES } },
+      data: { status: "CANCELLED", decidedById: input.decidedById, decidedAt: new Date(), decisionNote: input.decisionNote?.trim() || null },
+    });
+  }, { isolationLevel: "ReadCommitted" });
   return result.count === 1;
 }
 
@@ -155,6 +167,7 @@ export async function releaseAdvancesFromPayrollRun(companyId: string, payrollRu
 
 /** English messages for advance errors (translated in src/lib/server-errors.ts). */
 export const ADVANCE_ERROR_MESSAGES: Record<CreateAdvanceError, string> = {
+  PAYROLL_BUSY: PAYROLL_BUSY_MESSAGE,
   INVALID_AMOUNT: "Enter an advance amount above zero",
   ADVANCE_ABOVE_LIMIT: "The advance is more than the employee's monthly salary allows",
   EMPLOYEE_NOT_FOUND: "Employee not found",

@@ -71,3 +71,27 @@ freshness check compares integer totals, not a versioned breakdown of all
 inputs. Recalculation may query company rules once per employee transaction
 instead of sharing a cross-transaction cache; benchmark large payroll runs
 in future, without weakening the transactional boundary.
+
+## Independent salary-advance decisions — bounded follow-up
+
+Normal staff/HR advance creation now reads the employee, salary allowance and
+outstanding advances inside a single Read Committed transaction after acquiring
+the existing non-blocking company-exclusive payroll barrier. Two concurrent
+requests cannot both consume the same available allowance; payroll generation
+and transition cannot interleave with guarded create/approve/reject/cancel.
+On contention the web shows the existing localized retry message, staff POST
+returns HTTP 409 with PAYROLL_BUSY, and the manager API returns PAYROLL_BUSY.
+Notifications remain outside the transaction and are attempted only after commit.
+
+The runtime regression uses separate PostgreSQL transactions and synthetic
+staff, confirms one of two 4,000 requests succeeds against a 6,000 salary,
+then confirms the retry sees a 2,000 allowance. An overlapping payroll lock
+rejects staff submission, web approval and cancellation without mutation;
+unrelated companies remain independent.
+
+Still open: approvals made after a run was generated can be due but unclaimed;
+recalculation currently does not claim these, and the original financial
+freshness check compares only advances already attached to the run. This
+requires explicit payroll-month reconciliation, including approved/locked
+period policy, before broad consistency can be claimed. Opening-balances
+imports and other nonparticipating writers remain outside the guarantee.

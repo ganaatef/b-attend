@@ -15,6 +15,7 @@ import { logTenantEvent } from "@/lib/auth/audit";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 import { HR_PERMISSION_IAM_MAP } from "@/lib/hr/permissions";
 import { defaultDeductMonth, parseDeductMonth } from "@/lib/hr/salary-advance-rules";
+import { PAYROLL_BUSY_MESSAGE } from "@/lib/hr/payroll-guard";
 import { ADVANCE_ERROR_MESSAGES, cancelSalaryAdvance, createSalaryAdvance, decideSalaryAdvance } from "@/lib/hr/salary-advances";
 import { tenantToday } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
@@ -91,6 +92,7 @@ export async function approveSalaryAdvanceAction(advanceId: string, _prev: Advan
     revalidateAdvance(advance.employeeId);
     return { ok: true, error: "" };
   } catch (e) {
+    if (e instanceof Error && e.message === PAYROLL_BUSY_MESSAGE) return { ok: false, error: PAYROLL_BUSY_MESSAGE };
     console.error("[advances] approveSalaryAdvanceAction failed:", e);
     return { ok: false, error: UNEXPECTED };
   }
@@ -115,6 +117,7 @@ export async function rejectSalaryAdvanceAction(advanceId: string, _prev: Advanc
     revalidateAdvance(advance.employeeId);
     return { ok: true, error: "" };
   } catch (e) {
+    if (e instanceof Error && e.message === PAYROLL_BUSY_MESSAGE) return { ok: false, error: PAYROLL_BUSY_MESSAGE };
     console.error("[advances] rejectSalaryAdvanceAction failed:", e);
     return { ok: false, error: UNEXPECTED };
   }
@@ -139,6 +142,7 @@ export async function cancelSalaryAdvanceAction(advanceId: string, _prev: Advanc
     revalidateAdvance(advance.employeeId);
     return { ok: true, error: "" };
   } catch (e) {
+    if (e instanceof Error && e.message === PAYROLL_BUSY_MESSAGE) return { ok: false, error: PAYROLL_BUSY_MESSAGE };
     console.error("[advances] cancelSalaryAdvanceAction failed:", e);
     return { ok: false, error: UNEXPECTED };
   }
@@ -193,6 +197,7 @@ export async function recordSalaryAdvanceAction(_prev: AdvanceFormState, formDat
     revalidateAdvance(employee.id);
     return { ok: true, error: "" };
   } catch (e) {
+    if (e instanceof Error && e.message === PAYROLL_BUSY_MESSAGE) return { ok: false, error: PAYROLL_BUSY_MESSAGE };
     console.error("[advances] recordSalaryAdvanceAction failed:", e);
     return { ok: false, error: UNEXPECTED };
   }
