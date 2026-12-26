@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { db } from "@/lib/db";
+import { notifyPlatformAfterCommit } from "@/lib/notifications/platform-push";
 import { getSessionAllowInactive } from "@/lib/auth/session";
 
 async function requireSupportSession() {
@@ -57,6 +58,7 @@ export async function createSupportTicketAction(_prev: unknown, formData: FormDa
       return created;
     });
 
+    notifyPlatformAfterCommit("SUPPORT");
     revalidatePath("/support");
     revalidatePath(`/support/${ticket.id}`);
     return { ok: true };
@@ -105,6 +107,7 @@ export async function replyToSupportTicketAction(_prev: unknown, formData: FormD
     ]);
 
     revalidatePath(`/support/${ticket.id}`);
+    notifyPlatformAfterCommit("SUPPORT");
     revalidatePath("/support");
     return { ok: true };
   } catch (error) {

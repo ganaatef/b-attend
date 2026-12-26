@@ -166,6 +166,22 @@ export async function proxy(req: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
+  // The native platform-admin shell may only navigate authenticated platform
+  // screens. The tag is a restrictive UX guard, not an authentication factor.
+  // Normal employee browsers and staff apps are unaffected.
+  if (session.kind === "tenant" && req.headers.get("user-agent")?.includes("TeamLanoAdmin/")) {
+    if (isApi) return apiUnauthorized(403, rl.remaining);
+    const login = req.nextUrl.clone();
+    login.pathname = "/login";
+    login.search = "?next=/admin";
+    return NextResponse.redirect(login);
+  }
+
+  if (pathname === "/api/platform-admin/push") {
+    if (session.kind !== "platform") return apiUnauthorized(403, rl.remaining);
+    return withRateHeaders(pass(req), rl.remaining);
+  }
+
   if (pathname.startsWith("/admin")) {
     if (session.kind !== "platform") {
       if (isApi) return apiUnauthorized(403, rl.remaining);

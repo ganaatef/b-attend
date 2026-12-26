@@ -8,6 +8,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { notifyPlatformAfterCommit } from "@/lib/notifications/platform-push";
 import { getSession } from "@/lib/auth/session";
 import { logTenantEvent } from "@/lib/auth/audit";
 import { markAbsentForPastScheduledDays } from "@/lib/attendance/engine";
@@ -195,6 +196,7 @@ export async function createTicketAction(prev: any, formData: FormData) {
     await db.supportMessage.create({
       data: { ticketId: ticket.id, authorId: s.sub, authorEmail: s.email, authorRole: s.role, body: d.message, isInternal: false },
     });
+    notifyPlatformAfterCommit("SUPPORT");
     revalidatePath("/support");
     return { ok: true };
   } catch (e) {
@@ -223,6 +225,7 @@ export async function replyToTicketAction(prev: any, formData: FormData) {
     });
     await db.supportTicket.update({ where: { id: ticket.id }, data: { status: "WAITING_CUSTOMER" } });
     revalidatePath(`/support/${ticket.id}`);
+    notifyPlatformAfterCommit("SUPPORT");
     revalidatePath("/support");
     return { ok: true };
   } catch (e) {

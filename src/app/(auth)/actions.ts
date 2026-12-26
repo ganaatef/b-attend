@@ -17,6 +17,7 @@ import { db } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { destroySession, getSession } from "@/lib/auth/session";
 import { logPlatformEvent } from "@/lib/auth/audit";
+import { notifyPlatformAfterCommit } from "@/lib/notifications/platform-push";
 import {
   generateResetToken,
   generatePlatformResetToken,
@@ -145,6 +146,7 @@ export async function signupRequestAction(_prev: SignupRequestState, formData: F
       entityId: lead.id,
       reason: "Signup request form submission",
     });
+    notifyPlatformAfterCommit("LEAD");
   } catch (error) {
     console.error("[signup] could not save the request", error);
     return { ok: false, formError: "generic" };
@@ -233,6 +235,7 @@ export async function contactAction(prev: ContactState, formData: FormData): Pro
     entityType: "Lead",
     reason: "Contact form submission",
   });
+    notifyPlatformAfterCommit("LEAD");
 
   return { ok: true };
 }
@@ -298,6 +301,7 @@ export async function demoRequestAction(prev: DemoState, formData: FormData): Pr
     entityType: "Lead",
     reason: "Demo request form submission",
   });
+    notifyPlatformAfterCommit("LEAD");
 
   return { ok: true };
 }
