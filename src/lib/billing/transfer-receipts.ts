@@ -5,6 +5,7 @@
  * the invoice paid and renews the subscription) or rejects it with a note.
  */
 import { db } from "@/lib/db";
+import { notifyPlatformAfterCommit } from "@/lib/notifications/platform-push";
 import { ATTACHMENT_PURPOSE, prepareUpload, storeAttachment, type UploadError } from "@/lib/files/attachments";
 
 export const PAYABLE_INVOICE_STATUSES = ["ISSUED", "PENDING_PAYMENT", "OVERDUE"] as const;
@@ -73,6 +74,7 @@ export async function submitTransferReceipt(input: {
     });
     return created;
   });
+  notifyPlatformAfterCommit("PAYMENT");
   return { ok: true, paymentId: payment.id };
 }
 

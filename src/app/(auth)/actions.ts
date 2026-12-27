@@ -9,6 +9,7 @@
  */
 
 import { revalidatePath } from "next/cache";
+import { canonicalAppUrl } from "@/lib/app-url";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -16,6 +17,7 @@ import { db } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { destroySession, getSession } from "@/lib/auth/session";
 import { logPlatformEvent } from "@/lib/auth/audit";
+import { notifyPlatformAfterCommit } from "@/lib/notifications/platform-push";
 import {
   generateResetToken,
   generatePlatformResetToken,
@@ -144,6 +146,7 @@ export async function signupRequestAction(_prev: SignupRequestState, formData: F
       entityId: lead.id,
       reason: "Signup request form submission",
     });
+    notifyPlatformAfterCommit("LEAD");
   } catch (error) {
     console.error("[signup] could not save the request", error);
     return { ok: false, formError: "generic" };
@@ -151,7 +154,7 @@ export async function signupRequestAction(_prev: SignupRequestState, formData: F
 
   if (await selfSignupOpen()) {
     // Same answer whether the address is new or not; the email says which.
-    const appUrl = (process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "");
+    const appUrl = canonicalAppUrl();
     const issuer = await db.platformUser.findFirst({ where: { role: "SUPER_ADMIN", status: "ACTIVE", deletedAt: null }, orderBy: { createdAt: "asc" }, select: { id: true } });
     if (issuer) {
       const result = await provisionCompanyFromLead({
@@ -232,6 +235,7 @@ export async function contactAction(prev: ContactState, formData: FormData): Pro
     entityType: "Lead",
     reason: "Contact form submission",
   });
+    notifyPlatformAfterCommit("LEAD");
 
   return { ok: true };
 }
@@ -297,6 +301,7 @@ export async function demoRequestAction(prev: DemoState, formData: FormData): Pr
     entityType: "Lead",
     reason: "Demo request form submission",
   });
+    notifyPlatformAfterCommit("LEAD");
 
   return { ok: true };
 }
@@ -341,7 +346,7 @@ export async function forgotPasswordAction(
   if (!parsed.success) return authFailure(issueCode(parsed.error.issues[0]?.message));
 
   const email = parsed.data.email.toLowerCase();
-  const resetUrlBase = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/$/, "");
+  const resetUrlBase = canonicalAppUrl();
 
   // 1. Check platform users
   const platformUser = await db.platformUser.findUnique({

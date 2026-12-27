@@ -1,0 +1,37 @@
+plugins { id 'com.android.application' }
+import groovy.json.JsonSlurper
+
+// Pass only a Firebase Android client JSON for this package (not a service account).
+def configPath = providers.gradleProperty('firebaseConfig').orNull
+def values = [appId:'', apiKey:'', senderId:'', projectId:'']
+if (configPath) {
+    def conf = new JsonSlurper().parse(file(configPath))
+    def client = conf.client.find { it.client_info.android_client_info.package_name == 'app.teamlano.admin' }
+    if (!client) throw new GradleException('Firebase config does not contain app.teamlano.admin')
+    values = [appId:client.client_info.mobilesdk_app_id, apiKey:client.api_key[0].current_key,
+        senderId:conf.project_info.project_number, projectId:conf.project_info.project_id]
+    if (values.values().any { !it }) throw new GradleException('Incomplete Android Firebase client config')
+}
+def quoted = { v -> '"' + v.toString().replace('\\','\\\\').replace('"','\\"') + '"' }
+android {
+    namespace 'app.teamlano.admin'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+    defaultConfig {
+        applicationId 'app.teamlano.admin'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+        buildConfigField 'String', 'FIREBASE_APP_ID', quoted(values.appId)
+        buildConfigField 'String', 'FIREBASE_API_KEY', quoted(values.apiKey)
+        buildConfigField 'String', 'FIREBASE_SENDER_ID', quoted(values.senderId)
+        buildConfigField 'String', 'FIREBASE_PROJECT_ID', quoted(values.projectId)
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildTypes { release { minifyEnabled false } }
+}
+dependencies {
+    implementation 'com.google.firebase:firebase-messaging:24.1.0'
+}

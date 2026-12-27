@@ -9,9 +9,11 @@
  */
 
 import { SignJWT, jwtVerify } from "jose";
+import { randomUUID } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { REQUEST_METHOD_HEADER } from "@/lib/auth/demo";
 import { db } from "@/lib/db";
+import { revokePlatformPushSession } from "./platform-push-session";
 import { isTenantOperationalState } from "@/lib/auth/subscription-state";
 
 const COOKIE_NAME = "battend_session";
@@ -54,11 +56,14 @@ export interface SessionTokenPayload extends SessionPayload {
 export type SessionData = SessionPayload;
 
 async function sign(payload: SessionPayload): Promise<string> {
-  return new SignJWT({ ...payload, sessionVersion: SESSION_VERSION })
+  const jwt = new SignJWT({ ...payload, sessionVersion: SESSION_VERSION })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime(`${MAX_AGE_SECONDS}s`)
-    .sign(getSecret());
+    .setExpirationTime(`${MAX_AGE_SECONDS}s`);
+  // Distinct platform browser sessions even if one admin signs in on two
+  // phones within the same second; a push logout tombstone revokes one session.
+  if (payload.kind === "platform") jwt.setJti(randomUUID());
+  return jwt.sign(getSecret());
 }
 
 async function verify(token: string): Promise<SessionTokenPayload | null> {
@@ -197,6 +202,12 @@ export async function createSession(payload: SessionPayload): Promise<void> {
 
 export async function destroySession(): Promise<void> {
   const c = await cookies();
+  const token = c.get(COOKIE_NAME)?.value;
+  const session = token ? await verify(token) : null;
+  if (token && session?.kind === "platform") {
+    // Revoking a push registration must not stop normal browser logout.
+    await revokePlatformPushSession(token, session).catch(() => console.warn("[admin push] logout revocation unavailable"));
+  }
   c.delete(COOKIE_NAME);
 }
 

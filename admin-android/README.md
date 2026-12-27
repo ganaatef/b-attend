@@ -1,0 +1,10 @@
+# TeamLano Admin Android (direct APK, separate from staff)
+- Package `app.teamlano.admin`; native Android shell keeps the existing platform web dashboard and its HttpOnly authenticated session, with native FCM and Android notification channel. It is not a browser-installed PWA. Staff APK/package/signing and /app are untouched.
+- HTTPS only, strict main-frame admin/auth routes on teamlano.com, no JavaScript bridge or file URI access, no mixed content, normal platform role checks on server. No offline data cache. No private notification details; native data-only messages are discarded after local logout / session expiry. Android users must allow notification permission; device force-stop blocks FCM until reopened (Android behavior).
+- Separate Firebase Android app registration for this exact package is mandatory. Supply only the Android client config (google-services.json), never service credentials.
+- Backend branch includes **additive** PlatformPushSession/PlatformPushDevice migration and authenticated cookie registration endpoint. Role-scoped post-commit lead, payment receipt and support ticket events dispatch generic data-only FCM. Server uses existing FIREBASE_SERVICE_ACCOUNT; no duplicate credential. Production deployment/migration must occur before push works.
+- Build with JDK17+, official Android SDK platform 35/build-tools35.0.0 and Gradle8.9:
+  `ANDROID_HOME=/path/sdk gradle --no-daemon :app:assembleRelease -PfirebaseConfig=/secure/path/google-services.json`
+  Omitting firebaseConfig explicitly disables push; status text never claims registered.
+- Output unsigned `app/build/outputs/apk/release/app-release-unsigned.apk` must be aligned/signed with a separate admin signing key, not staff's. Keep the key and password secure and backed up. Never commit either.
+- Physical phone install, platform authentication, notification permission, closed-app FCM delivery, logout/relogin and limited role access must be verified before stating ready. No push simulation or production data needed for basic build.
