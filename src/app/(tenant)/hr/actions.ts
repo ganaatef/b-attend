@@ -1,7 +1,7 @@
 "use server";
 
 import { recordAbsences } from "@/lib/attendance/record-absences";
-import { payrollApprovalBlockers, payrollFinancialBlockerDetails } from "@/lib/hr/payroll-approval";
+import { payrollApprovalBlockers, payrollCalculationBlocker, payrollFinancialBlockerDetails } from "@/lib/hr/payroll-approval";
 import { PAYROLL_BUSY_MESSAGE, tryPayrollTransitionLock } from "@/lib/hr/payroll-guard";
 import { AdjustmentRecalculationError, FINANCIAL_INPUT_CHANGED, linkedAdjustmentLine, recalculateAdjustmentLine } from "@/lib/hr/payroll-adjustments";
 import type { Prisma as PayrollPrisma } from "@prisma/client";
@@ -1754,17 +1754,23 @@ export async function createPayrollProfileAction(prev: any, formData: FormData) 
     });
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message };
 
-    const emp = await db.employee.findFirst({ where: { id: parsed.data.employeeId, companyId: s.tenantId, deletedAt: null } });
-    if (!emp) return { ok: false, error: "Employee not found" };
+    const result = await db.$transaction(async tx => {
+      if (!await tryPayrollTransitionLock(tx, s.tenantId)) return { ok: false as const, error: PAYROLL_BUSY_MESSAGE };
+      const emp = await tx.employee.findFirst({ where: { id: parsed.data.employeeId, companyId: s.tenantId, deletedAt: null } });
+      if (!emp) return { ok: false as const, error: "Employee not found" };
 
-    const existing = await db.payrollProfile.findFirst({ where: { employeeId: parsed.data.employeeId, companyId: s.tenantId, active: true } });
-    if (existing) return { ok: false, error: "Employee already has an active payroll profile. Deactivate it first." };
+      const existing = await tx.payrollProfile.findFirst({ where: { employeeId: parsed.data.employeeId, companyId: s.tenantId, active: true } });
+      if (existing) return { ok: false as const, error: "Employee already has an active payroll profile. Deactivate it first." };
 
-    const profile = await db.payrollProfile.create({
-      // New companies start with insurance on, so their staff are enrolled from the first profile.
-      data: { companyId: s.tenantId, ...parsed.data, insuranceEnrolled: await enrollsNewEmployees(s.tenantId) },
-    });
+      const profile = await tx.payrollProfile.create({
+        // New companies start with insurance on, so their staff are enrolled from the first profile.
+        data: { companyId: s.tenantId, ...parsed.data, insuranceEnrolled: await enrollsNewEmployees(s.tenantId, tx) },
+      });
 
+      return { ok: true as const, emp, profile };
+    }, { isolationLevel: "ReadCommitted" });
+    if (!result.ok) return result;
+    const { emp, profile } = result;
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "PAYROLL_PROFILE_CREATED", entityType: "PayrollProfile", entityId: profile.id, reason: `${emp.fullName} — ${parsed.data.salaryType} ${parsed.data.baseSalary} ${parsed.data.currency}` });
     revalidatePath("/hr/payroll-profiles");
     revalidatePath(`/hr/payroll-profiles/${parsed.data.employeeId}`);
@@ -1781,9 +1787,6 @@ export async function updatePayrollProfileAction(profileId: string, data: Record
     const s = await requireHrSession();
     if (!await hasPermission(s, "MANAGE_PAYROLL")) return { ok: false, error: "Permission denied" };
     if (s.role === "BRANCH_MANAGER") return { ok: false, error: "Branch Manager cannot manage payroll" };
-
-    const profile = await db.payrollProfile.findFirst({ where: { id: profileId, companyId: s.tenantId } });
-    if (!profile) return { ok: false, error: "Payroll profile not found" };
 
     // Money fields must be finite, non-negative numbers (multiplier at least 1).
     const moneyFields = ["baseSalary", "dailyRate", "hourlyRate"] as const;
@@ -1820,7 +1823,15 @@ export async function updatePayrollProfileAction(profileId: string, data: Record
     }
     if (data.active !== undefined) updateData.active = data.active;
 
-    await db.payrollProfile.update({ where: { id: profileId }, data: updateData });
+    const result = await db.$transaction(async tx => {
+      if (!await tryPayrollTransitionLock(tx, s.tenantId)) return { ok: false as const, error: PAYROLL_BUSY_MESSAGE };
+      const profile = await tx.payrollProfile.findFirst({ where: { id: profileId, companyId: s.tenantId } });
+      if (!profile) return { ok: false as const, error: "Payroll profile not found" };
+      await tx.payrollProfile.update({ where: { id: profileId }, data: updateData });
+      return { ok: true as const, profile };
+    }, { isolationLevel: "ReadCommitted" });
+    if (!result.ok) return result;
+    const { profile } = result;
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "PAYROLL_PROFILE_UPDATED", entityType: "PayrollProfile", entityId: profileId });
     revalidatePath("/hr/payroll-profiles");
     revalidatePath(`/hr/payroll-profiles/${profile.employeeId}`);
@@ -1837,11 +1848,16 @@ export async function deactivatePayrollProfileAction(profileId: string) {
     const s = await requireHrSession();
     if (!await hasPermission(s, "MANAGE_PAYROLL")) return { ok: false, error: "Permission denied" };
 
-    const profile = await db.payrollProfile.findFirst({ where: { id: profileId, companyId: s.tenantId } });
-    if (!profile) return { ok: false, error: "Payroll profile not found" };
-    if (!profile.active) return { ok: false, error: "Profile already deactivated" };
-
-    await db.payrollProfile.update({ where: { id: profileId }, data: { active: false } });
+    const result = await db.$transaction(async tx => {
+      if (!await tryPayrollTransitionLock(tx, s.tenantId)) return { ok: false as const, error: PAYROLL_BUSY_MESSAGE };
+      const profile = await tx.payrollProfile.findFirst({ where: { id: profileId, companyId: s.tenantId } });
+      if (!profile) return { ok: false as const, error: "Payroll profile not found" };
+      if (!profile.active) return { ok: false as const, error: "Profile already deactivated" };
+      await tx.payrollProfile.update({ where: { id: profileId }, data: { active: false } });
+      return { ok: true as const, profile };
+    }, { isolationLevel: "ReadCommitted" });
+    if (!result.ok) return result;
+    const { profile } = result;
     await logTenantEvent({ companyId: s.tenantId, actorId: s.userId, actorEmail: s.email, action: "PAYROLL_PROFILE_DEACTIVATED", entityType: "PayrollProfile", entityId: profileId });
     revalidatePath("/hr/payroll-profiles");
     revalidatePath(`/hr/payroll-profiles/${profile.employeeId}`);
@@ -2017,6 +2033,8 @@ export async function approvePayrollRunAction(runId: string) {
       const financial = await payrollFinancialBlockerDetails(run, tx);
       if (financial.misplacedAdvance) return { ok: false, error: ADVANCE_LATER_RUN_MESSAGE };
       if (financial.employees.length) return { ok: false, error: FINANCIAL_INPUT_CHANGED };
+      const calculationBlocker = await payrollCalculationBlocker(run, tx);
+      if (calculationBlocker) return { ok: false, error: calculationBlocker };
       const approved = await tx.payrollRun.updateMany({ where: { id: runId, companyId: s.tenantId, status: "REVIEW" }, data: { status: "APPROVED", approvedById: s.userId, approvedAt: new Date() } });
       if (approved.count !== 1) return { ok: false, error: "Only REVIEW runs can be approved" };
       return { ok: true as const };
@@ -2213,6 +2231,8 @@ export async function lockPayrollRunAction(runId: string) {
       const financial = await payrollFinancialBlockerDetails(run, tx);
       if (financial.misplacedAdvance) return { ok: false, error: ADVANCE_LATER_RUN_MESSAGE };
       if (financial.employees.length) return { ok: false, error: FINANCIAL_INPUT_CHANGED };
+      const calculationBlocker = await payrollCalculationBlocker(run, tx);
+      if (calculationBlocker) return { ok: false, error: calculationBlocker };
       const locked = await tx.payrollRun.updateMany({ where: { id: runId, companyId: s.tenantId, status: "APPROVED" }, data: { status: "LOCKED", lockedAt: new Date() } });
       if (locked.count !== 1) return { ok: false, error: "Only APPROVED runs can be locked" };
       return { ok: true as const };

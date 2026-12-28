@@ -6,7 +6,8 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 import { cookies } from "next/headers";
-import { approvePayrollRunAction, createPayrollRunAction, movePayrollRunToReviewAction, recalculatePayrollRunAction, lockPayrollRunAction, cancelPayrollRunAction } from "@/app/(tenant)/hr/actions";
+import { approvePayrollRunAction, updatePayrollProfileAction, deactivatePayrollProfileAction, reopenPayrollRunAction, createPayrollRunAction, movePayrollRunToReviewAction, recalculatePayrollRunAction, lockPayrollRunAction, cancelPayrollRunAction } from "@/app/(tenant)/hr/actions";
+import { saveStatutoryConfigAction } from "@/app/(tenant)/settings/payroll-statutory/actions";
 import { settleAbsencesAction } from "@/app/(tenant)/attendance/absences/actions";
 import { createLeaveRequest } from "@/lib/hr/leave-requests";
 import { approveLeaveRequest } from "@/lib/hr/leave-decisions";
@@ -104,4 +105,36 @@ describe("cooperative payroll barrier on the real PostgreSQL database", () => {
     expect(await decideOT("REJECTED")).toMatchObject({ ok: true, outcome: "REJECTED" });
     expect((await db.attendanceDay.findFirstOrThrow({ where: { companyId, employeeId, date: date("2025-02-27") } })).absenceKind).toBeNull();
   });
+  it("blocks salary and insurance writers while payroll is calculating, then refuses stale pay until recalculated", async () => {
+    const profile = await db.payrollProfile.findFirstOrThrow({ where: { companyId, employeeId } });
+    const statutory = form({ insuranceEnabled: "on", insuranceEmployeeRate: "10", insuranceEmployerRate: "18", insuranceMinWage: "2000", insuranceMaxWage: "20000", taxExemption: "20000", martyrsRate: "0.05", enrollAll: "on" });
+    const current = await db.companySettings.findUniqueOrThrow({ where: { companyId } });
+    await duringLock(tryPayrollMutationLock, async () => {}, async () => {
+      expect(await updatePayrollProfileAction(profile.id, { baseSalary: 7500 })).toMatchObject({ ok: false, error: PAYROLL_BUSY_MESSAGE });
+      expect(await deactivatePayrollProfileAction(profile.id)).toMatchObject({ ok: false, error: PAYROLL_BUSY_MESSAGE });
+      expect(await saveStatutoryConfigAction(null, statutory)).toMatchObject({ ok: false, error: "BUSY" });
+    });
+    expect(await db.payrollProfile.findUniqueOrThrow({ where: { id: profile.id } })).toMatchObject({ baseSalary: profile.baseSalary, active: true, insuranceEnrolled: profile.insuranceEnrolled });
+    expect((await db.companySettings.findUniqueOrThrow({ where: { companyId } })).statutoryConfig).toBe(current.statutoryConfig);
+    expect(await reopenPayrollRunAction(runId)).toMatchObject({ ok: true });
+    expect(await updatePayrollProfileAction(profile.id, { baseSalary: 7500 })).toMatchObject({ ok: true });
+    expect(await movePayrollRunToReviewAction(runId)).toMatchObject({ ok: true });
+    expect(await approvePayrollRunAction(runId)).toMatchObject({ ok: false, error: expect.stringContaining("Payroll amounts changed") });
+    expect(await recalculatePayrollRunAction(runId)).toMatchObject({ ok: true });
+    expect(await saveStatutoryConfigAction(null, statutory)).toMatchObject({ ok: true, enrolled: 1 });
+    expect(await approvePayrollRunAction(runId)).toMatchObject({ ok: false, error: expect.stringContaining("Payroll amounts changed") });
+    expect(await recalculatePayrollRunAction(runId)).toMatchObject({ ok: true });
+    expect(await approvePayrollRunAction(runId)).toMatchObject({ ok: true });
+    // Legacy bypass of application barrier must not silently lock an outdated run.
+    await db.payrollProfile.update({ where: { id: profile.id }, data: { active: false } });
+    expect(await lockPayrollRunAction(runId)).toMatchObject({ ok: false });
+    expect((await db.payrollRun.findUniqueOrThrow({ where: { id: runId } })).status).toBe("APPROVED");
+    expect(await reopenPayrollRunAction(runId)).toMatchObject({ ok: true });
+    expect(await movePayrollRunToReviewAction(runId)).toMatchObject({ ok: true });
+    expect(await approvePayrollRunAction(runId)).toMatchObject({ ok: false, error: expect.stringContaining("Payroll employee eligibility") });
+    await db.payrollProfile.update({ where: { id: profile.id }, data: { active: true } });
+    expect(await recalculatePayrollRunAction(runId)).toMatchObject({ ok: true });
+    expect(await approvePayrollRunAction(runId)).toMatchObject({ ok: true });
+  });
+
 });

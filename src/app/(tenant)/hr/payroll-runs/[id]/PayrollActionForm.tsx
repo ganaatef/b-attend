@@ -19,6 +19,8 @@ export function PayrollActionForm({ action, children, className }: { action: (fo
       if (error === "Permission denied") return t("actionDenied");
       if (error.startsWith("Payroll is being reviewed")) return t("actionBusy");
       if (error.startsWith("An advance due in this month")) return t("actionAdvanceLaterRun");
+      if (error.startsWith("Payroll amounts changed")) return t("actionAmountsChanged");
+      if (error.startsWith("Payroll employee eligibility")) return t("actionRosterChanged");
       if (error.startsWith("Payroll adjustments or claimed advances changed")) return t("actionFinancialChanged");
       if (error.startsWith("This employee has no payroll line")) return t("actionAdjustmentLineMissing");
       if (error.startsWith("The payroll line could not be recalculated")) return t("actionAdjustmentRecalcFailed");
