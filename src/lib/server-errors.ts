@@ -18,6 +18,8 @@ const SERVER_ERRORS_AR: Record<string, string> = {
   "Use a manual clock-in or clock-out request for a missing punch": "استخدم طلب حضور أو انصراف يدوي للبصمة الناقصة.",
   "Enter the actual punch time": "اختر وقت البصمة الفعلي أولًا.",
   "Request is no longer pending": "سبق اتخاذ قرار في هذا الطلب.",
+  "Payroll profile not found": "ملف الراتب غير موجود.",
+  "Profile already deactivated": "ملف الراتب متوقف بالفعل.",
   "Permission denied": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
   "Employee not found": "الموظف غير موجود.",
   "Employee not found or inactive": "الموظف غير موجود أو غير نشط.",

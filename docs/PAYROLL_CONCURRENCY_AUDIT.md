@@ -132,3 +132,28 @@ during ordinary recalculation. Unclaimed advances not attached to any
 payable employee remain outstanding for manual review/future payroll. This
 does not close the broader nonparticipating attendance and profile writers,
 statutory correctness or universal immutable payroll input snapshot gaps.
+
+## Profile and statutory settings follow-up (separate candidate)
+
+Profile create/update/deactivate and the statutory setup/enroll-all actions
+now acquire the company-exclusive transaction lock before reading protected
+state. Saving statutory settings and enrolling staff is atomic. The current
+payroll month and insurance rule are read through the same transaction.
+
+Approval and locking additionally compare the expected payable roster and
+active profiles, and recalculate each line in read-only mode using the same
+calculator, company rules cache, and stored date range. Any changed amount or
+accountant flag blocks the transition; the existing attendance and direct
+adjustment checks keep their specific reasons. Recalculate (reopen first if
+approved) for changed amounts; fix profiles and regenerate if the roster has
+changed. The existing approved/locked lines are never rewritten by this check.
+Profile deactivation now displays failed action feedback instead of discarding
+it. The added Arabic/English errors distinguish payroll busy, calculation
+changes and roster changes. No migration or new dependency is required.
+
+This is not a versioned snapshot, and it cannot prevent other writers that
+bypass the cooperative barrier from changing input mid-calculation. Imports,
+other settings, penalty and schedule/attendance changes and concurrent global
+rule edits remain outside the write-side guarantee. The extra full calculation
+may increase approval runtime; benchmark large real-world-sized synthetic
+runs before release, and do not claim physical-device or production role QA.
