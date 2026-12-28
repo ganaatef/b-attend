@@ -88,6 +88,7 @@ export async function POST(request: NextRequest) {
     requestedById: context.user.id,
   });
   if (!result.ok) {
+    if (result.code === "PAYROLL_BUSY") return NextResponse.json({ error: "PAYROLL_BUSY" }, { status: 409 });
     if (result.code === "ADVANCE_ABOVE_LIMIT") {
       return NextResponse.json({ error: "ADVANCE_ABOVE_LIMIT", maxAmount: result.maxAmount }, { status: 422 });
     }

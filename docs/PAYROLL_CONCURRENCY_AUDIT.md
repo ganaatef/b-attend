@@ -71,3 +71,89 @@ freshness check compares integer totals, not a versioned breakdown of all
 inputs. Recalculation may query company rules once per employee transaction
 instead of sharing a cross-transaction cache; benchmark large payroll runs
 in future, without weakening the transactional boundary.
+
+## Independent salary-advance decisions — bounded follow-up
+
+Normal staff/HR advance creation now reads the employee, salary allowance and
+outstanding advances inside a single Read Committed transaction after acquiring
+the existing non-blocking company-exclusive payroll barrier. Two concurrent
+requests cannot both consume the same available allowance; payroll generation
+and transition cannot interleave with guarded create/approve/reject/cancel.
+On contention the web shows the existing localized retry message, staff POST
+returns HTTP 409 with PAYROLL_BUSY, and the manager API returns PAYROLL_BUSY.
+Notifications remain outside the transaction and are attempted only after commit.
+
+The runtime regression uses separate PostgreSQL transactions and synthetic
+staff, confirms one of two 4,000 requests succeeds against a 6,000 salary,
+then confirms the retry sees a 2,000 allowance. An overlapping payroll lock
+rejects staff submission, web approval and cancellation without mutation;
+unrelated companies remain independent.
+
+Still open: approvals made after a run was generated can be due but unclaimed;
+recalculation currently does not claim these, and the original financial
+freshness check compares only advances already attached to the run. This
+requires explicit payroll-month reconciliation, including approved/locked
+period policy, before broad consistency can be claimed. Opening-balances
+imports and other nonparticipating writers remain outside the guarantee.
+
+## Due advance reconciliation and closed-month decisions
+
+An advance approved after draft generation is an explicit financial approval
+blocker, not a silent omission. Single-line recalculation claims eligible
+advances and calculates the persisted line in the same Read Committed
+transaction, with the existing company payroll barrier and a conditional
+claim. Retry does not deduct an advance twice. Generation takes the exclusive
+barrier, preventing two months from concurrently choosing the same debt or
+interleaving with recalculation.
+
+An earlier DRAFT/REVIEW run containing the employee (or still awaiting lines)
+takes priority for advances due by that month; a later run does not consume
+those advances. The existing carry-forward policy remains for older months with
+no eligible open run, including cancelled periods and legacy overdue balances.
+If an advance was already claimed by a later unlocked run, generating or
+recalculating the earlier eligible run is blocked with an explicit instruction
+to cancel the later run and recalculate the intended month. The approval and
+lock UI also displays that conflict. Already LOCKED figures are never rewritten
+or automatically reallocated. New approvals and direct recorded advances cannot
+target an APPROVED/LOCKED month: HR must select an open month or deliberately
+reopen an approved run. A locked run is not reopenable.
+
+Tests use a real isolated PostgreSQL fixture to check late approvals, two
+simultaneous recalculations, prior-month priority, repeated recalculation,
+explicit cancellation and regeneration, legacy late approval before lock,
+and a closed selected month. Existing signatures, old data, the default
+next-month selection, and the existing tenant/currency and period conventions
+are preserved. The app receives a stable 409 code, and localized web and
+updated Flutter messages explain the blocked action. Native rebuild and
+device testing are separate. No schema migration is needed.
+
+Scope limit: only employees covered by the run's lines can be reconciled
+during ordinary recalculation. Unclaimed advances not attached to any
+payable employee remain outstanding for manual review/future payroll. This
+does not close the broader nonparticipating attendance and profile writers,
+statutory correctness or universal immutable payroll input snapshot gaps.
+
+## Profile and statutory settings follow-up (separate candidate)
+
+Profile create/update/deactivate and the statutory setup/enroll-all actions
+now acquire the company-exclusive transaction lock before reading protected
+state. Saving statutory settings and enrolling staff is atomic. The current
+payroll month and insurance rule are read through the same transaction.
+
+Approval and locking additionally compare the expected payable roster and
+active profiles, and recalculate each line in read-only mode using the same
+calculator, company rules cache, and stored date range. Any changed amount or
+accountant flag blocks the transition; the existing attendance and direct
+adjustment checks keep their specific reasons. Recalculate (reopen first if
+approved) for changed amounts; fix profiles and regenerate if the roster has
+changed. The existing approved/locked lines are never rewritten by this check.
+Profile deactivation now displays failed action feedback instead of discarding
+it. The added Arabic/English errors distinguish payroll busy, calculation
+changes and roster changes. No migration or new dependency is required.
+
+This is not a versioned snapshot, and it cannot prevent other writers that
+bypass the cooperative barrier from changing input mid-calculation. Imports,
+other settings, penalty and schedule/attendance changes and concurrent global
+rule edits remain outside the write-side guarantee. The extra full calculation
+may increase approval runtime; benchmark large real-world-sized synthetic
+runs before release, and do not claim physical-device or production role QA.

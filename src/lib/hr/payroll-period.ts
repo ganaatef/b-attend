@@ -7,8 +7,7 @@
  */
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { dayKeyFromYmd, tenantYmd, ymdFromDayKey } from "@/lib/time/tenant-time";
-import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
+import { dayKeyFromYmd, resolveTimeZone, tenantYmd, ymdFromDayKey } from "@/lib/time/tenant-time";
 
 const DAY = 86_400_000;
 export type PayrollPeriod = { start: Date; end: Date };
@@ -49,13 +48,13 @@ export async function payrollPeriod(companyId: string, year: number, month: numb
 }
 
 /** The payroll month a date falls in: with closing on the 25th, 27 December is January. */
-export async function payrollMonthOf(companyId: string, now: Date = new Date()): Promise<{ year: number; month: number; ymd: string }> {
-  const [settings, timeZone] = await Promise.all([db.companySettings.findUnique({ where: { companyId }, select: { payrollCloseDay: true } }), getCompanyTimeZone(companyId)]);
-  const ymd = tenantYmd(now, timeZone);
+export async function payrollMonthOf(companyId: string, now: Date = new Date(), client: Prisma.TransactionClient = db): Promise<{ year: number; month: number; ymd: string }> {
+  const settings = await client.companySettings.findUnique({ where: { companyId }, select: { payrollCloseDay: true, timezone: true } });
+  const ymd = tenantYmd(now, resolveTimeZone(settings?.timezone));
   const [year, month] = ymd.split("-").map(Number);
   // This month's end as its own run has it, else as the closing day says.
   const today = dayKeyFromYmd(ymd);
-  const run = await db.payrollRun.findFirst({ where: { companyId, year, month, status: { not: "CANCELLED" } }, select: { year: true, month: true, periodStart: true, periodEnd: true } });
+  const run = await client.payrollRun.findFirst({ where: { companyId, year, month, status: { not: "CANCELLED" } }, select: { year: true, month: true, periodStart: true, periodEnd: true } });
   const later = today > (run ? runPeriod(run).end : closingKey(year, month, settings?.payrollCloseDay ?? 0));
   return !later ? { year, month, ymd } : month === 12 ? { year: year + 1, month: 1, ymd } : { year, month: month + 1, ymd };
 }

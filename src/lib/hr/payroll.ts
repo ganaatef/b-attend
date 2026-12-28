@@ -13,7 +13,7 @@ import { dayPayFor } from "./attendance-rules";
 import { MAX_PENALTY_DAYS, capRulePenalties } from "./penalty-policy";
 import { employeeRuleOutcome, loadActiveAttendanceRules } from "./attendance-rules-db";
 import { db } from "@/lib/db";
-import { PAYROLL_BUSY_MESSAGE, tryPayrollMutationLock } from "./payroll-guard";
+import { PAYROLL_BUSY_MESSAGE, tryPayrollMutationLock, tryPayrollTransitionLock } from "./payroll-guard";
 import { payrollPeriod, runPeriod, type PayrollPeriod } from "./payroll-period";
 import { payableEmployeesWhere } from "./payable-employees";
 import { resolveTimeZone } from "@/lib/time/tenant-time";
@@ -30,7 +30,7 @@ import {
   premiumWorkPay,
   type CompanyPayRules,
 } from "./work-pay-rules";
-import { claimAdvancesForPayrollRun } from "./salary-advances";
+import { ADVANCE_LATER_RUN_MESSAGE, claimAdvancesForPayrollRun } from "./salary-advances";
 import { anyStatutoryEnabled, computeCompanyStatutory, statutoryConfigFrom, withLawFigures } from "./statutory-config";
 
 // ─────────────────────────────────────────────
@@ -723,7 +723,7 @@ export async function generatePayrollRun(options: GenerateRunOptions): Promise<G
   await recordAbsences(options.companyId, { now: true, from: (await payrollPeriod(options.companyId, options.year, options.month)).start });
   // A failed calculation must not leave an empty draft or consume advances.
   return db.$transaction(async client => {
-    if (!await tryPayrollMutationLock(client, options.companyId)) throw new Error(PAYROLL_BUSY_MESSAGE);
+    if (!await tryPayrollTransitionLock(client, options.companyId)) throw new Error(PAYROLL_BUSY_MESSAGE);
     return generatePayrollRunInTransaction(options, client);
   }, { isolationLevel: "ReadCommitted", timeout: 240_000 });
 }
@@ -909,6 +909,19 @@ export async function recalculateSingleLineInTransaction(
   if (!line) return { ok: false, error: "Line not found" };
   if (!OPEN_RUN_STATUSES.includes(line.payrollRun.status)) return { ok: false, error: "Approved payroll runs cannot change. Reopen the run first." };
 
+  const claim = { companyId, payrollRunId: line.payrollRunId, year: line.payrollRun.year, month: line.payrollRun.month, employeeIds: [line.employeeId] };
+  // Do not consume an advance when the employee has no active salary profile.
+  const profile = await tx.payrollProfile.findFirst({ where: { companyId, employeeId: line.employeeId, active: true }, select: { id: true } });
+  if (profile) {
+    try {
+      await claimAdvancesForPayrollRun(claim, tx);
+    } catch (error) {
+      // Candidate resolution detects the conflict before any write. Other
+      // failures must escape so the whole transaction rolls back.
+      if (error instanceof Error && error.message === ADVANCE_LATER_RUN_MESSAGE) return { ok: false, error: ADVANCE_LATER_RUN_MESSAGE };
+      throw error;
+    }
+  }
   const calc = await calculatePayrollLine(line.employeeId, companyId, line.payrollRun.year, line.payrollRun.month, line.payrollRunId, tx, runPeriod(line.payrollRun));
 
   const saved = await tx.payrollRunLine.updateMany({
@@ -942,5 +955,6 @@ export async function recalculateSingleLineInTransaction(
     },
   });
 
-  return saved.count === 1 ? { ok: true } : { ok: false, error: "Approved payroll runs cannot change. Reopen the run first." };
+  if (saved.count !== 1) throw new Error("Approved payroll runs cannot change. Reopen the run first.");
+  return { ok: true };
 }

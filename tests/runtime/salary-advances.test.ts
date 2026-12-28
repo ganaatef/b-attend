@@ -18,8 +18,13 @@ vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 
 import { cookies } from "next/headers";
 import { GET as getMobileAdvances, POST as postMobileAdvance } from "@/app/api/mobile/advances/route";
-import { approveSalaryAdvanceAction, recordSalaryAdvanceAction } from "@/app/(tenant)/hr/advances/actions";
-import { cancelPayrollRunAction, createPayrollRunAction } from "@/app/(tenant)/hr/actions";
+import { approveSalaryAdvanceAction, recordSalaryAdvanceAction, cancelSalaryAdvanceAction } from "@/app/(tenant)/hr/advances/actions";
+import { approvePayrollRunAction, cancelPayrollRunAction, createPayrollRunAction, lockPayrollRunAction, movePayrollRunToReviewAction, recalculatePayrollRunAction, reopenPayrollRunAction } from "@/app/(tenant)/hr/actions";
+import { payrollFinancialBlockers } from "@/lib/hr/payroll-approval";
+import { recalculateSingleLine } from "@/lib/hr/payroll";
+import { FINANCIAL_INPUT_CHANGED } from "@/lib/hr/payroll-adjustments";
+import { ADVANCE_LATER_RUN_MESSAGE, createSalaryAdvance } from "@/lib/hr/salary-advances";
+import { PAYROLL_BUSY_MESSAGE, tryPayrollTransitionLock, tryPayrollMutationLock } from "@/lib/hr/payroll-guard";
 import { createMobileSessionToken } from "@/lib/auth/session";
 import { SEAT_PLAN_SLUG } from "@/lib/billing/seat-pricing";
 import { DEFAULT_TENANT_TIME_ZONE, tenantToday } from "@/lib/time/tenant-time";
@@ -125,6 +130,39 @@ describe("salary advance from the mobile app to payroll", () => {
   let advanceId: string;
   let recordedId: string;
 
+  it("serializes allowance checks and reports retryable conflict across web and mobile", async () => {
+    const request = { companyId: tenantId, employeeId, amount: 4000, requestedById: ownerUserId };
+    const results = await Promise.all([createSalaryAdvance(request), createSalaryAdvance(request)]);
+    const successful = results.filter(r => r.ok);
+    expect(successful).toHaveLength(1);
+    const id = successful[0].advance.id;
+    try {
+      expect(await createSalaryAdvance(request)).toMatchObject({ ok: false, code: "ADVANCE_ABOVE_LIMIT", maxAmount: 2000 });
+      await asOwner();
+      // A genuine payroll reader/writer barrier on a separate connection.
+      let ready!: (ok: boolean) => void, release!: () => void;
+      const acquired = new Promise<boolean>(resolve => { ready = resolve; });
+      const done = new Promise<void>(resolve => { release = resolve; });
+      const holder = db.$transaction(async tx => {
+        ready(await tryPayrollMutationLock(tx, tenantId));
+        await done;
+      }, { isolationLevel: "ReadCommitted", timeout: 30_000 }).catch(error => { ready(false); throw error; });
+      try {
+        expect(await acquired).toBe(true);
+        const blocked = await postMobileAdvance(mobileRequest("POST", { amount: 100 }));
+        expect(blocked.status).toBe(409);
+        expect(await blocked.json()).toEqual({ error: "PAYROLL_BUSY" });
+        expect(await approveSalaryAdvanceAction(id, { ok: false, error: "" }, form({}))).toEqual({ ok: false, error: PAYROLL_BUSY_MESSAGE });
+        expect(await cancelSalaryAdvanceAction(id, { ok: false, error: "" }, form({}))).toEqual({ ok: false, error: PAYROLL_BUSY_MESSAGE });
+        expect(await db.$transaction(tx => tryPayrollTransitionLock(tx, tenantId + "-unrelated"))).toBe(true);
+        expect((await db.salaryAdvance.findUniqueOrThrow({ where: { id } })).status).toBe("PENDING");
+      } finally { release(); await holder; }
+      expect(await db.salaryAdvance.count({ where: { companyId: tenantId } })).toBe(1);
+    } finally {
+      await db.salaryAdvance.deleteMany({ where: { companyId: tenantId, id } });
+    }
+  });
+
   it("refuses an advance above the monthly salary", async () => {
     const response = await postMobileAdvance(mobileRequest("POST", { amount: 6001, reason: "Too much" }));
     expect(response.status).toBe(422);
@@ -203,4 +241,63 @@ describe("salary advance from the mobile app to payroll", () => {
     const laterLine = await db.payrollRunLine.findFirstOrThrow({ where: { payrollRunId: laterRunId, employeeId } });
     expect(laterLine).toMatchObject({ grossDeductions: 0, netAmount: 6000 });
   });
+  it("reconciles an advance approved after generation only in the earlier eligible run, with repeat-safe recalculation", async () => {
+    const due = shift(3), later = shift(4);
+    const dueRun = await createRun(due);
+    const date = new Date(Date.UTC(due.year, due.month - 1, 1));
+    const key = date.toISOString().slice(0, 7);
+    expect(await recordSalaryAdvanceAction({ ok: false, error: "" }, form({ employeeId, amount: "700", deductMonth: key }))).toEqual({ ok: true, error: "" });
+    const late = await db.salaryAdvance.findFirstOrThrow({ where: { companyId: tenantId, amount: 700 } });
+    const laterRun = await createRun(later);
+    expect(await db.salaryAdvance.findUniqueOrThrow({ where: { id: late.id } })).toMatchObject({ status: "APPROVED", deductInPayrollRunId: null });
+    expect(await db.payrollRunLine.findFirstOrThrow({ where: { payrollRunId: laterRun, employeeId } })).toMatchObject({ grossDeductions: 0 });
+    expect(await movePayrollRunToReviewAction(dueRun)).toMatchObject({ ok: true });
+    expect(await payrollFinancialBlockers({ id: dueRun, companyId: tenantId })).toEqual([employeeId]);
+    expect(await approvePayrollRunAction(dueRun)).toMatchObject({ ok: false, error: FINANCIAL_INPUT_CHANGED });
+    expect(await recalculatePayrollRunAction(laterRun)).toMatchObject({ ok: true });
+    expect(await db.salaryAdvance.findUniqueOrThrow({ where: { id: late.id } })).toMatchObject({ status: "APPROVED", deductInPayrollRunId: null });
+    const dueLine = await db.payrollRunLine.findFirstOrThrow({ where: { payrollRunId: dueRun, employeeId } });
+    const recalculations = await Promise.all([
+      recalculateSingleLine(dueLine.id, tenantId),
+      recalculateSingleLine(dueLine.id, tenantId),
+    ]);
+    expect(recalculations.every(r => r.ok)).toBe(true);
+    expect(await recalculatePayrollRunAction(dueRun)).toMatchObject({ ok: true });
+    expect(await db.salaryAdvance.findUniqueOrThrow({ where: { id: late.id } })).toMatchObject({ status: "DEDUCTED", deductInPayrollRunId: dueRun });
+    expect(await db.payrollRunLine.findFirstOrThrow({ where: { payrollRunId: dueRun, employeeId } })).toMatchObject({ grossDeductions: 700, netAmount: 5300 });
+    expect(await approvePayrollRunAction(dueRun)).toMatchObject({ ok: true });
+    // New approvals cannot silently enter a closed month.
+    const pending = await createSalaryAdvance({ companyId: tenantId, employeeId, amount: 200, requestedById: ownerUserId });
+    expect(pending.ok).toBe(true);
+    if (!pending.ok) throw new Error("expected pending advance");
+    expect(await approveSalaryAdvanceAction(pending.advance.id, { ok: false, error: "" }, form({ deductMonth: key }))).toMatchObject({ ok: false, error: "The selected advance deduction month is approved or locked. Choose an open month or reopen the approved run." });
+    expect(await recordSalaryAdvanceAction({ ok: false, error: "" }, form({ employeeId, amount: "201", deductMonth: key }))).toMatchObject({ ok: false });
+    expect(await db.salaryAdvance.findUniqueOrThrow({ where: { id: pending.advance.id } })).toMatchObject({ status: "PENDING" });
+    // Legacy late write before lock must be reconciled explicitly.
+    const legacy = await db.salaryAdvance.create({ data: { companyId: tenantId, employeeId, amount: 130, status: "APPROVED", deductMonth: date } });
+    expect(await lockPayrollRunAction(dueRun)).toMatchObject({ ok: false, error: FINANCIAL_INPUT_CHANGED });
+    expect(await reopenPayrollRunAction(dueRun)).toMatchObject({ ok: true });
+    expect(await recalculatePayrollRunAction(dueRun)).toMatchObject({ ok: true });
+    expect(await db.salaryAdvance.findUniqueOrThrow({ where: { id: legacy.id } })).toMatchObject({ status: "DEDUCTED", deductInPayrollRunId: dueRun });
+    expect(await db.payrollRunLine.findFirstOrThrow({ where: { payrollRunId: dueRun, employeeId } })).toMatchObject({ grossDeductions: 830, netAmount: 5170 });
+  });
+
+  it("does not silently relocate a deduction already claimed by a later open run", async () => {
+    const intended = shift(5), later = shift(6);
+    const key = new Date(Date.UTC(intended.year, intended.month - 1, 1)).toISOString().slice(0, 7);
+    expect(await recordSalaryAdvanceAction({ ok: false, error: "" }, form({ employeeId, amount: "333", deductMonth: key }))).toEqual({ ok: true, error: "" });
+    const advance = await db.salaryAdvance.findFirstOrThrow({ where: { companyId: tenantId, amount: 333 } });
+    const laterRun = await createRun(later);
+    expect(await db.salaryAdvance.findUniqueOrThrow({ where: { id: advance.id } })).toMatchObject({ status: "DEDUCTED", deductInPayrollRunId: laterRun });
+    await expect(createRun(intended)).rejects.toThrow(ADVANCE_LATER_RUN_MESSAGE);
+    expect(await db.payrollRun.count({ where: { companyId: tenantId, ...intended } })).toBe(0);
+    // Cancellation unclaims, with explicit operator intervention. Retrying the
+    // intended month takes it once and the replacement later month no longer does.
+    expect(await cancelPayrollRunAction(laterRun)).toMatchObject({ ok: true });
+    const intendedRun = await createRun(intended);
+    expect(await db.salaryAdvance.findUniqueOrThrow({ where: { id: advance.id } })).toMatchObject({ status: "DEDUCTED", deductInPayrollRunId: intendedRun });
+    const replacement = await createRun(later);
+    expect(await db.payrollRunLine.findFirstOrThrow({ where: { payrollRunId: replacement, employeeId } })).toMatchObject({ grossDeductions: 0 });
+  });
+
 });
