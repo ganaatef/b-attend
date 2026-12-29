@@ -157,3 +157,19 @@ other settings, penalty and schedule/attendance changes and concurrent global
 rule edits remain outside the write-side guarantee. The extra full calculation
 may increase approval runtime; benchmark large real-world-sized synthetic
 runs before release, and do not claim physical-device or production role QA.
+
+## Penalty case decision follow-up
+
+HR decisions now acquire the same company-exclusive, non-blocking payroll
+barrier before reading the case and approved days in its calendar month.
+That aggregate and the conditional status change and written warning share
+a Read Committed transaction. In a simultaneous approval of two three-day
+cases only one can be approved; retry observes the cap. An employee statement
+written concurrently cannot be replaced by HR's stale draft: the decision
+returns an explicit refresh/read-again message instead. Existing own-request
+and tenant checks, rejection reason, and notifications after commit remain.
+This does not change historical case occurrence/month semantics or move a
+deduction into a closed run. Existing full-calculation freshness checks still
+require recalculation if approved penalties change the automatic rule cap.
+Other policy configuration, occurrence-at-creation, import, investigation
+and attendance writers are not comprehensively serialized by this change.
