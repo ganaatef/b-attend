@@ -54,8 +54,16 @@ describe("forgot clock-out request", () => {
     const req = await db.approvalRequest.findFirstOrThrow({ where: { companyId } });
     expect(req).toMatchObject({ type: "MANUAL_CLOCK_OUT", status: "PENDING", requestedData: JSON.stringify({ clockOut: "23:30" }) });
     expect(await submitForgotClockOut({ ...base(), hm: "23:45" })).toEqual({ ok: false, code: "ALREADY_REQUESTED" });
-    const day = await findDayMissingClockOut(companyId, employee.id);
-    expect(day).toMatchObject({ ymd, pendingRequestId: req.id });
+    // The fixture has a fixed clock-in date, while the lookup uses Date.now().
+    // Exercise both sides of its actual seven-day window, independent of the
+    // calendar date on which CI runs.
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now.getTime());
+    try {
+      const day = await findDayMissingClockOut(companyId, employee.id);
+      expect(day).toMatchObject({ ymd, pendingRequestId: req.id });
+      clock.mockReturnValue(zonedDateTime("2026-12-29", "00:40", "Africa/Cairo").getTime());
+      expect(await findDayMissingClockOut(companyId, employee.id)).toBeNull();
+    } finally { clock.mockRestore(); }
   });
 
   it("shows the manager the exact instant approving would record", async () => {

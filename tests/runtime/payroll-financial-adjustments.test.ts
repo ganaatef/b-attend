@@ -10,7 +10,7 @@ import { approvePayrollAdjustmentAction, approvePayrollRunAction, cancelPayrollA
 import { payrollFinancialBlockers } from "@/lib/hr/payroll-approval";
 import { ADJUSTMENT_LINE_MISSING, ADJUSTMENT_RECALC_FAILED, FINANCIAL_INPUT_CHANGED } from "@/lib/hr/payroll-adjustments";
 import * as payroll from "@/lib/hr/payroll";
-import { deductPenaltyInRun } from "@/lib/hr/penalty-cases";
+import { deductPenaltyInRun, decidePenaltyCase, approvedDaysInMonth } from "@/lib/hr/penalty-cases";
 import { PAYROLL_BUSY_MESSAGE, tryPayrollMutationLock, tryPayrollTransitionLock } from "@/lib/hr/payroll-guard";
 import { SEAT_PLAN_SLUG } from "@/lib/billing/seat-pricing";
 import { dayKeyFromYmd } from "@/lib/time/tenant-time";
@@ -159,4 +159,55 @@ describe("financial adjustment transaction", () => {
     expect(await line(runId)).toMatchObject({ grossDeductions: done.amount, netAmount: before.netAmount-done.amount });
     expect(await deductPenaltyInRun(actor(), p.id, runId)).toEqual({ ok: false, error: "ALREADY_LINKED" });
   });
+  it("serializes penalty approvals with payroll and enforces the monthly cap on retry", async () => {
+    const occurredOn = dayKeyFromYmd("2025-10-02");
+    const pending = () => db.penaltyCase.create({ data: { companyId, employeeId, occurredOn, title: "Synthetic cap regression", days: 3, occurrence: 1, status: "PENDING", employeeStatement: "Recorded synthetic employee statement", requestedById: ownerId } });
+    const [first, second] = await Promise.all([pending(), pending()]);
+    const decision = (caseId: string) => decidePenaltyCase(actor(), { caseId, approve: true });
+    await duringLock(tryPayrollMutationLock, async () => {
+      expect(await decision(first.id)).toEqual({ ok: false, error: "PAYROLL_BUSY" });
+    });
+    expect(await db.penaltyCase.findUniqueOrThrow({ where: { id: first.id } })).toMatchObject({ status: "PENDING", warningId: null });
+    const results = await Promise.all([decision(first.id), decision(second.id)]);
+    expect(results.filter(r => r.ok)).toHaveLength(1);
+    const rejectedId = results[0].ok ? second.id : first.id;
+    expect(await decision(rejectedId)).toEqual({ ok: false, error: "MONTH_CAP" });
+    expect(await approvedDaysInMonth(companyId, employeeId, occurredOn)).toBe(3);
+    const decided = await db.penaltyCase.findMany({ where: { id: { in: [first.id, second.id] } } });
+    expect(decided.filter(row => row.status === "APPROVED" && row.warningId)).toHaveLength(1);
+    expect(decided.filter(row => row.status === "PENDING" && !row.warningId)).toHaveLength(1);
+    expect(await decidePenaltyCase({ ...actor(), companyId: otherCompanyId }, { caseId: rejectedId, approve: true })).toMatchObject({ ok: false });
+    expect(await decidePenaltyCase(actor(), { caseId: rejectedId, approve: false, notes: "Synthetic rejection" })).toEqual({ ok: true });
+    expect(await approvedDaysInMonth(companyId, employeeId, occurredOn)).toBe(3);
+  });
+
+  it("preserves a concurrent employee statement and asks HR to review it again", async () => {
+    const p = await db.penaltyCase.create({ data: { companyId, employeeId, occurredOn: dayKeyFromYmd("2025-11-02"), title: "Synthetic statement regression", days: 1, occurrence: 1, status: "PENDING", requestedById: ownerId } });
+    let ready!: () => void, release!: () => void;
+    const changed = new Promise<void>(resolve => { ready = resolve; });
+    const finish = new Promise<void>(resolve => { release = resolve; });
+    // A separate employee statement writer holds the row but not the payroll
+    // barrier. HR reads the old committed value and waits to update the row.
+    const holder = db.$transaction(async tx => {
+      await tx.penaltyCase.update({ where: { id: p.id }, data: { employeeStatement: "Employee's own account", statementAt: new Date() } });
+      ready();
+      await finish;
+    }, { timeout: 15_000 });
+    await changed;
+    const decision = decidePenaltyCase(actor(), { caseId: p.id, approve: true, statement: "HR's draft account" });
+    let blocked = false;
+    try {
+      for (let n = 0; n < 100 && !blocked; n++) {
+        const [row] = await db.$queryRaw<{ waiting: boolean }[]>`SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%UPDATE%PenaltyCase%' AND pid <> pg_backend_pid()) AS waiting`;
+        blocked = row.waiting;
+        if (!blocked) await new Promise(resolve => setTimeout(resolve, 25));
+      }
+    } finally { release(); await holder; }
+    expect(blocked).toBe(true);
+    expect(await decision).toEqual({ ok: false, error: "STATEMENT_CHANGED" });
+    expect(await db.penaltyCase.findUniqueOrThrow({ where: { id: p.id } })).toMatchObject({ status: "PENDING", employeeStatement: "Employee's own account", warningId: null });
+    expect(await decidePenaltyCase(actor(), { caseId: p.id, approve: true })).toEqual({ ok: true });
+    expect(await db.penaltyCase.findUniqueOrThrow({ where: { id: p.id } })).toMatchObject({ status: "APPROVED", employeeStatement: "Employee's own account" });
+  });
+
 });

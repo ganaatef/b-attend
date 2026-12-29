@@ -4,6 +4,7 @@
  * run; it then becomes an ordinary approved PENALTY adjustment on that run.
  */
 import { db } from "@/lib/db";
+import type { Prisma } from "@prisma/client";
 import { evaluatePermission } from "@/lib/auth/authorization";
 import { logTenantEvent } from "@/lib/auth/audit";
 import { employeeLoginUserIds } from "@/lib/attendance/overtime-requests";
@@ -21,7 +22,7 @@ export type PenaltyActor = { companyId: string; userId: string; role: string; em
 export type PenaltyError =
   | "NOT_FOUND" | "OUT_OF_SCOPE" | "OWN_REQUEST" | "INVALID_DATE" | "TITLE_REQUIRED" | "DAYS_INVALID"
   | "NOT_PENDING" | "STATEMENT_REQUIRED" | "MONTH_CAP" | "REASON_REQUIRED" | "RUN_NOT_OPEN" | "NO_SALARY" | "ALREADY_LINKED"
-  | "PAYROLL_BUSY" | "LINE_MISSING" | "RECALC_FAILED";
+  | "PAYROLL_BUSY" | "LINE_MISSING" | "RECALC_FAILED" | "STATEMENT_CHANGED";
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: PenaltyError };
 
 /** How far back a violation may be recorded. */
@@ -92,10 +93,10 @@ export async function submitPenaltyStatement(input: { companyId: string; employe
 }
 
 /** Approved penalty days already in the violation's month. */
-export async function approvedDaysInMonth(companyId: string, employeeId: string, occurredOn: Date): Promise<number> {
+export async function approvedDaysInMonth(companyId: string, employeeId: string, occurredOn: Date, client: Pick<Prisma.TransactionClient, "penaltyCase"> = db): Promise<number> {
   const start = new Date(Date.UTC(occurredOn.getUTCFullYear(), occurredOn.getUTCMonth(), 1));
   const end = new Date(Date.UTC(occurredOn.getUTCFullYear(), occurredOn.getUTCMonth() + 1, 1));
-  const sum = await db.penaltyCase.aggregate({ where: { companyId, employeeId, status: "APPROVED", occurredOn: { gte: start, lt: end } }, _sum: { days: true } });
+  const sum = await client.penaltyCase.aggregate({ where: { companyId, employeeId, status: "APPROVED", occurredOn: { gte: start, lt: end } }, _sum: { days: true } });
   return sum._sum.days ?? 0;
 }
 
@@ -110,23 +111,32 @@ async function isHr(actor: PenaltyActor) {
  */
 export async function decidePenaltyCase(actor: PenaltyActor, input: { caseId: string; approve: boolean; notes?: string | null; statement?: string | null }): Promise<Result> {
   if (!(await isHr(actor))) return { ok: false, error: "OUT_OF_SCOPE" };
-  const row = await db.penaltyCase.findFirst({ where: { id: input.caseId, companyId: actor.companyId }, include: { employee: { select: { id: true, userId: true, branchId: true } } } });
-  if (!row) return { ok: false, error: "NOT_FOUND" };
-  if (row.status !== "PENDING") return { ok: false, error: "NOT_PENDING" };
-  if ((await employeeLoginUserIds(actor.companyId, row.employeeId, row.employee.userId)).includes(actor.userId)) return { ok: false, error: "OWN_REQUEST" };
   const notes = input.notes?.trim().slice(0, 1000) || null;
-  if (!input.approve && (notes?.length ?? 0) < 3) return { ok: false, error: "REASON_REQUIRED" };
-  const statement = row.employeeStatement ?? (input.statement?.trim().slice(0, 2000) || null);
-  if (input.approve) {
-    if (!statement || statement.length < 3) return { ok: false, error: "STATEMENT_REQUIRED" };
-    if ((await approvedDaysInMonth(actor.companyId, row.employeeId, row.occurredOn)) + row.days > MAX_PENALTY_DAYS) return { ok: false, error: "MONTH_CAP" };
-  }
   const done = await db.$transaction(async (tx) => {
+    // Approval changes the automatic payroll penalty cap. Serialize competing
+    // decisions and payroll calculation/transition before reading the cap.
+    if (!await tryPayrollTransitionLock(tx, actor.companyId)) return { ok: false as const, error: "PAYROLL_BUSY" as const };
+    const row = await tx.penaltyCase.findFirst({ where: { id: input.caseId, companyId: actor.companyId }, include: { employee: { select: { id: true, userId: true, branchId: true } } } });
+    if (!row) return { ok: false as const, error: "NOT_FOUND" as const };
+    if (row.status !== "PENDING") return { ok: false as const, error: "NOT_PENDING" as const };
+    const linkedSelf = await tx.user.findFirst({ where: { companyId: actor.companyId, employeeId: row.employeeId, id: actor.userId }, select: { id: true } });
+    if (row.employee.userId === actor.userId || linkedSelf) return { ok: false as const, error: "OWN_REQUEST" as const };
+    if (!input.approve && (notes?.length ?? 0) < 3) return { ok: false as const, error: "REASON_REQUIRED" as const };
+    const statement = row.employeeStatement ?? (input.statement?.trim().slice(0, 2000) || null);
+    if (input.approve) {
+      if (!statement || statement.length < 3) return { ok: false as const, error: "STATEMENT_REQUIRED" as const };
+      if ((await approvedDaysInMonth(actor.companyId, row.employeeId, row.occurredOn, tx)) + row.days > MAX_PENALTY_DAYS) return { ok: false as const, error: "MONTH_CAP" as const };
+    }
+    // The employee can submit a statement outside the payroll barrier. Do not
+    // overwrite a statement that appeared or changed after the decision read.
     const updated = await tx.penaltyCase.updateMany({
-      where: { id: row.id, status: "PENDING" },
+      where: { id: row.id, companyId: actor.companyId, status: "PENDING", employeeStatement: row.employeeStatement, statementAt: row.statementAt },
       data: { status: input.approve ? "APPROVED" : "REJECTED", decidedById: actor.userId, decidedAt: new Date(), decisionNotes: notes, ...(statement && !row.employeeStatement ? { employeeStatement: statement, statementAt: new Date() } : {}) },
     });
-    if (updated.count !== 1) return false;
+    if (updated.count !== 1) {
+      const current = await tx.penaltyCase.findFirst({ where: { id: row.id, companyId: actor.companyId }, select: { status: true } });
+      return { ok: false as const, error: current?.status === "PENDING" ? "STATEMENT_CHANGED" as const : "NOT_PENDING" as const };
+    }
     if (input.approve) {
       const warning = await tx.employeeWarning.create({
         data: { companyId: actor.companyId, employeeId: row.employeeId, branchId: row.employee.branchId, type: "POLICY", severity: row.days >= 2 ? "HIGH" : row.days > 0 ? "MEDIUM" : "LOW", date: row.occurredOn, reason: row.title, actionTaken: penaltyLabel(row.days), notes: row.details, issuedById: actor.userId },
@@ -134,9 +144,10 @@ export async function decidePenaltyCase(actor: PenaltyActor, input: { caseId: st
       });
       await tx.penaltyCase.update({ where: { id: row.id }, data: { warningId: warning.id } });
     }
-    return true;
-  });
-  if (!done) return { ok: false, error: "NOT_PENDING" };
+    return { ok: true as const, row };
+  }, { isolationLevel: "ReadCommitted" });
+  if (!done.ok) return done;
+  const row = done.row;
   await logTenantEvent({ companyId: actor.companyId, actorId: actor.userId, actorEmail: actor.email, action: input.approve ? "PENALTY_CASE_APPROVED" : "PENALTY_CASE_REJECTED", entityType: "PenaltyCase", entityId: row.id, reason: notes ?? undefined, afterData: { days: row.days } });
   await notifyRequestDecided({ companyId: actor.companyId, employeeId: row.employeeId, kind: "PENALTY", approved: input.approve, facts: { date: ymdFromDayKey(row.occurredOn), title: row.title, days: row.days, notes } });
   return { ok: true };
