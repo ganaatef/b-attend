@@ -35,11 +35,12 @@ async function actAs(extra: Record<string, unknown> = {}) {
   vi.mocked(cookies).mockResolvedValue({ get: (name: string) => (name === "battend_session" && jar ? { name, value: jar } : undefined), set: vi.fn(), delete: vi.fn() } as never);
 }
 const method = (value: string | null) => vi.mocked(headers).mockResolvedValue(new Headers(value ? { "x-battend-method": value } : {}) as never);
-function upload(kind: string, text: string, save = false) {
+function upload(kind: string, text: string, save = false, leaveRevision?: string) {
   const fd = new FormData();
   fd.set("kind", kind);
   fd.set("file", new File([text], "f.csv"));
   if (save) fd.set("save", "1");
+  if (leaveRevision) fd.set("leaveRevision", leaveRevision);
   return importDataAction(fd);
 }
 const signup = (email: string) => {
@@ -102,7 +103,11 @@ describe("importing", () => {
     const types = await db.leaveType.findMany({ where: { companyId, annualAllowanceDays: { gt: 0 } } });
     expect(types.length).toBeGreaterThan(0);
     const file = `كود الموظف,نوع الإجازة,الأيام المتبقية\n7,${types[0].code},9\n8,${types[0].code},\n`;
-    expect(await upload("leave", file, true)).toEqual({ step: "done", count: 1 });
+    const reviewed = await upload("leave", file);
+    expect(reviewed).toMatchObject({ step: "balances", preview: { ok: true } });
+    if (reviewed.step !== "balances") throw new Error("Expected leave preview");
+    expect(await upload("leave", file, true)).toEqual({ step: "error", error: "LEAVE_PREVIEW_CHANGED" });
+    expect(await upload("leave", file, true, reviewed.preview.revision)).toEqual({ step: "done", count: 1 });
     expect(await db.leaveBalance.findFirst({ where: { companyId, employeeId: emp["007"], leaveTypeId: types[0].id } })).toMatchObject({ remaining: 9, openingBalance: 9 });
     expect(await upload("leave", `كود الموظف,نوع الإجازة,الأيام المتبقية\n7,nope,9.5\n`, true)).toMatchObject({ step: "balances", preview: { ok: false, rows: [{ errors: ["TYPE_NOT_FOUND", "DAYS_INVALID"] }] } });
   });

@@ -38,12 +38,14 @@ export async function importDataAction(formData: FormData): Promise<ImportResult
     const preview = await previewBalances(companyId, kind, data);
     if (preview.fileError) return { step: "error", error: preview.fileError };
     if (!save || !preview.ok) return { step: "balances", preview };
-    const count = await commitBalances(companyId, kind, preview.rows, session.sub);
+    if (kind === "leave" && (typeof preview.year !== "number" || !preview.revision || formData.get("leaveRevision") !== preview.revision)) return { step: "error", error: "LEAVE_PREVIEW_CHANGED" };
+    const count = await commitBalances(companyId, kind, preview.rows, session.sub, kind === "leave" ? { year: preview.year!, revision: preview.revision!, priorPending: preview.priorPending!, actorEmail: session.email, reason: log.reason } : undefined);
     const afterData = { rows: preview.rows.map((r) => ({ code: r.code, detail: r.detail, before: r.extra, value: r.value })) };
-    await logTenantEvent(kind === "leave" ? { ...log, action: "LEAVE_BALANCES_IMPORTED", entityType: "LeaveBalance", afterData } : { ...log, action: "ADVANCES_IMPORTED", entityType: "SalaryAdvance", afterData });
+    if (kind !== "leave") await logTenantEvent({ ...log, action: "ADVANCES_IMPORTED", entityType: "SalaryAdvance", afterData });
     revalidatePath(kind === "leave" ? "/hr/leaves" : "/hr/advances");
     return { step: "done", count };
   } catch (error) {
+    if (error instanceof Error && ["LEAVE_PREVIEW_CHANGED", "LEAVE_PENDING_BALANCE", "PAYROLL_BUSY"].includes(error.message)) return { step: "error", error: error.message };
     console.error("[import] failed", error);
     return { step: "error", error: "FAILED" };
   }
