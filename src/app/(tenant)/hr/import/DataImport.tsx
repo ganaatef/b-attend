@@ -28,7 +28,10 @@ export function DataImport({ kinds, start }: { kinds: ImportKind[]; start: Impor
     const form = new FormData();
     form.set("kind", kind);
     form.set("file", file);
-    if (save) form.set("save", "1");
+    if (save) {
+      form.set("save", "1");
+      if (kind === "leave" && result?.step === "balances" && result.preview.revision) form.set("leaveRevision", result.preview.revision);
+    }
     try {
       setResult(await importDataAction(form));
     } catch {
@@ -141,6 +144,8 @@ function Balances({ kind, preview }: { kind: ImportKind; preview: BalancePreview
   const leave = kind === "leave";
   return (
     <Card className="border-border p-5">
+      {leave && preview.year !== undefined && <p className="text-sm font-medium text-foreground">{t("leaveYearWarning", { year: preview.year })}</p>}
+      {leave && Boolean(preview.priorPending) && <p role="status" className="text-sm text-amber-700">{t("leavePriorPending", { count: preview.priorPending! })}</p>}
       {preview.errorCount > 0 && <p role="alert" className="text-sm font-medium text-destructive">{t("fixRows", { count: preview.errorCount })}</p>}
       <Table head={[t("colRow"), t("colCode"), t("colName"), ...(leave ? [t("colType"), t("colNow"), t("colNew")] : [t("colAmount"), t("colInstalments"), t("colFrom")]), ...(preview.errorCount ? [t("colProblem")] : [])]}>
         {rows.map((r) => (

@@ -2,11 +2,13 @@
  * Opening balances for a company moving to the system: leave days each person
  * has left, and advances still owed. A file is saved whole or not at all.
  */
+import { createHash } from "node:crypto";
 import { db } from "@/lib/db";
-import { ensureDefaultLeaveTypes, ensureLeaveBalances } from "@/lib/hr/leave-balances";
-import { leaveTypeArabicName } from "@/lib/hr/leave-rules";
+import { ensureDefaultLeaveTypes, ensureLeaveBalances, lockEmployeeLeave } from "@/lib/hr/leave-balances";
+import { tryPayrollMutationLock } from "@/lib/hr/payroll-guard";
+import { leaveTypeArabicName, yearDayKeyRange } from "@/lib/hr/leave-rules";
 import { MAX_ADVANCE_AMOUNT, defaultDeductMonth, deductMonthInputValue, parseDeductMonth } from "@/lib/hr/salary-advance-rules";
-import { tenantToday } from "@/lib/time/tenant-time";
+import { tenantToday, resolveTimeZone } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { codeIndex, findColumns, latinDigits, norm, parseDay, readSheet, workbook, type SheetError } from "./sheet";
 
@@ -24,11 +26,19 @@ export interface BalanceRow {
   /** Leave: the balance now. Advances: how many monthly deductions. */
   extra: number | null;
   leaveTypeId?: string;
+  version?: string | null;
   errors: BalanceRowError[];
 }
-export interface BalancePreview { ok: boolean; fileError?: SheetError; rows: BalanceRow[]; errorCount: number }
+export interface BalancePreview { ok: boolean; fileError?: SheetError; rows: BalanceRow[]; errorCount: number; year?: number; revision?: string; priorPending?: number }
 
 const MAX_ROWS = 2000;
+const BALANCE_SELECT = { employeeId: true, leaveTypeId: true, openingBalance: true, accrued: true, used: true, pending: true, remaining: true } as const;
+function balanceVersion(balance: { openingBalance: number; accrued: number; used: number; pending: number; remaining: number } | null | undefined): string | null {
+  return balance ? JSON.stringify([balance.openingBalance, balance.accrued, balance.used, balance.pending, balance.remaining]) : null;
+}
+function leaveRevision(year: number, rows: BalanceRow[], priorPending: number) {
+  return createHash("sha256").update(JSON.stringify([year, priorPending, rows.map(r => [r.employeeId, r.leaveTypeId, r.value, r.extra, r.version])])).digest("hex");
+}
 /** Marks advances that came from a file, so the same file is not added twice. */
 export const OPENING_ADVANCE_REASON = "رصيد سلفة سابق";
 
@@ -61,7 +71,7 @@ export async function previewBalances(companyId: string, kind: BalanceKind, data
     const typeMap = new Map<string, (typeof types)[number]>();
     for (const type of types) for (const name of [type.name, type.code, leaveTypeArabicName(type)]) if (name) typeMap.set(norm(name), type);
     const year = Number(tenantToday(await getCompanyTimeZone(companyId)).ymd.slice(0, 4));
-    const balances = new Map((await db.leaveBalance.findMany({ where: { companyId, year }, select: { employeeId: true, leaveTypeId: true, remaining: true } })).map((b) => [`${b.employeeId}|${b.leaveTypeId}`, b.remaining]));
+    const balances = new Map((await db.leaveBalance.findMany({ where: { companyId, year }, select: BALANCE_SELECT })).map((b) => [`${b.employeeId}|${b.leaveTypeId}`, b]));
     for (const line of sheet.rows.slice(head.index + 1)) {
       const at = (k: keyof typeof LEAVE) => line.cells[head.col[k]!] ?? "";
       if (at("days") === "") continue; // left empty in the filled-in template: no change
@@ -77,10 +87,17 @@ export async function previewBalances(companyId: string, kind: BalanceKind, data
         if (seen.has(key)) row.errors.push("DUPLICATE");
         seen.add(key);
         row.leaveTypeId = type.id;
-        row.extra = balances.get(key) ?? type.annualAllowanceDays;
+        const balance = balances.get(key);
+        row.extra = balance?.remaining ?? type.annualAllowanceDays;
+        row.version = balanceVersion(balance);
       }
       rows.push(row);
     }
+    if (rows.length === 0) return fail("NO_ROWS");
+    if (rows.length > MAX_ROWS) return fail("TOO_MANY_ROWS");
+    const errorCount = rows.filter(r => r.errors.length).length;
+    const priorPending = await db.leaveRequest.count({ where: { companyId, employeeId: { in: [...new Set(rows.flatMap(r => r.employeeId ? [r.employeeId] : []))] }, status: "PENDING", startDate: { lt: yearDayKeyRange(year).gte } } });
+    return { ok: errorCount === 0, rows, errorCount, year, revision: leaveRevision(year, rows, priorPending), priorPending };
   } else {
     const head = findColumns(sheet.rows, ADVANCE, (f) => f.has("code") && f.has("amount"));
     if (!head) return fail("HEADERS_NOT_FOUND");
@@ -118,19 +135,44 @@ export function splitInstalments(amount: number, months: number): number[] {
   return Array.from({ length: months }, (_, i) => each + (i < odd ? 1 : 0));
 }
 
-export async function commitBalances(companyId: string, kind: BalanceKind, rows: BalanceRow[], actorId: string): Promise<number> {
+export async function commitBalances(companyId: string, kind: BalanceKind, rows: BalanceRow[], actorId: string, leaveReview?: { year: number; revision: string; priorPending: number; actorEmail: string; reason?: string }): Promise<number> {
   if (rows.some((r) => r.errors.length || !r.employeeId)) throw new Error("INVALID_ROWS");
   if (kind === "leave") {
-    const year = Number(tenantToday(await getCompanyTimeZone(companyId)).ymd.slice(0, 4));
+    if (!leaveReview || leaveReview.revision !== leaveRevision(leaveReview.year, rows, leaveReview.priorPending)) throw new Error("LEAVE_PREVIEW_CHANGED");
     await db.$transaction(async (tx) => {
-      await ensureLeaveBalances(companyId, rows.map((r) => r.employeeId!), year, tx);
+      // Same order as leave requests: company payroll gate, then employee locks.
+      if (!await tryPayrollMutationLock(tx, companyId)) throw new Error("PAYROLL_BUSY");
+      const ids = [...new Set(rows.map(r => r.employeeId!))].sort();
+      for (const id of ids) await lockEmployeeLeave(tx, companyId, id);
+      const settings = await tx.companySettings.findUnique({ where: { companyId }, select: { timezone: true } });
+      const year = Number(tenantToday(resolveTimeZone(settings?.timezone)).ymd.slice(0, 4));
+      if (year !== leaveReview.year) throw new Error("LEAVE_PREVIEW_CHANGED");
+      const priorPending = await tx.leaveRequest.count({ where: { companyId, employeeId: { in: ids }, status: "PENDING", startDate: { lt: yearDayKeyRange(year).gte } } });
+      if (priorPending !== leaveReview.priorPending) throw new Error("LEAVE_PREVIEW_CHANGED");
+      const staffCount = await tx.employee.count({ where: { companyId, id: { in: ids }, deletedAt: null, status: "ACTIVE" } });
+      if (staffCount !== ids.length) throw new Error("LEAVE_PREVIEW_CHANGED");
+      const types = await tx.leaveType.findMany({ where: { companyId, active: true, id: { in: rows.map(r => r.leaveTypeId!) }, annualAllowanceDays: { gt: 0 } }, select: { id: true, annualAllowanceDays: true } });
+      const typeMap = new Map(types.map(t => [t.id, t.annualAllowanceDays]));
+      const existing = await tx.leaveBalance.findMany({ where: { companyId, employeeId: { in: ids }, year }, select: BALANCE_SELECT });
+      const current = new Map(existing.map(b => [`${b.employeeId}|${b.leaveTypeId}`, b]));
+      for (const r of rows) {
+        const b = current.get(`${r.employeeId}|${r.leaveTypeId}`);
+        if (!typeMap.has(r.leaveTypeId!) || balanceVersion(b) !== r.version || (b?.remaining ?? typeMap.get(r.leaveTypeId!)) !== r.extra) throw new Error("LEAVE_PREVIEW_CHANGED");
+      }
+      await ensureLeaveBalances(companyId, ids, year, tx);
+      const auditRows: Array<{ employeeId: string | null; leaveTypeId: string | undefined; before: number; after: number; used: number; pending: number }> = [];
       for (const r of rows) {
         const where = { companyId_employeeId_leaveTypeId_year: { companyId, employeeId: r.employeeId!, leaveTypeId: r.leaveTypeId!, year } };
         const balance = await tx.leaveBalance.findUniqueOrThrow({ where });
-        // Days left now; what was already used this year in the system stays on record.
+        // Protect against an old request without a corresponding balance row.
+        if (balance.remaining !== r.extra || (r.version === null && balance.pending !== 0)) throw new Error("LEAVE_PREVIEW_CHANGED");
+        if (r.value < balance.pending) throw new Error("LEAVE_PENDING_BALANCE");
         await tx.leaveBalance.update({ where, data: { remaining: r.value, openingBalance: r.value + balance.used - balance.accrued } });
+        auditRows.push({ employeeId: r.employeeId, leaveTypeId: r.leaveTypeId, before: balance.remaining, after: r.value, used: balance.used, pending: balance.pending });
       }
-    }, { timeout: 60_000, maxWait: 10_000 });
+      // Same transaction: a missing audit row must not leave an altered entitlement.
+      await tx.auditLog.create({ data: { companyId, actorId, actorEmail: leaveReview.actorEmail, action: "LEAVE_BALANCES_IMPORTED", entityType: "LeaveBalance", entityId: companyId, reason: leaveReview.reason, afterData: JSON.stringify({ year, rows: auditRows }) } });
+    }, { timeout: 60_000, maxWait: 10_000, isolationLevel: "ReadCommitted" });
     return rows.length;
   }
   const data = rows.flatMap((r) => {

@@ -330,3 +330,53 @@ describe("leave consistency and scoped HR downloads", () => {
     expect((await exportHr(req("/api/tenant/hr/reports/excel?type=all"))).status).toBe(403);
   });
 });
+
+
+describe("reviewed leave opening-balance import", () => {
+  it("rejects stale, prior-year and payroll-busy imports; preserves used/pending and audit atomically", async () => {
+    const { previewBalances, commitBalances } = await import("@/lib/imports/opening-balances");
+    const { tryPayrollTransitionLock } = await import("@/lib/hr/payroll-guard");
+    const { tenantToday } = await import("@/lib/time/tenant-time");
+    const year = Number(tenantToday("Africa/Cairo").ymd.slice(0, 4));
+    const lt = await db.leaveType.findUniqueOrThrow({ where: { companyId_code: { companyId: tenantId, code: "ANNUAL" } } });
+    const key = (y: number) => ({ companyId_employeeId_leaveTypeId_year: { companyId: tenantId, employeeId, leaveTypeId: lt.id, year: y } });
+    const seed = (y: number, remaining: number) => db.leaveBalance.upsert({ where: key(y), create: { companyId: tenantId, employeeId, leaveTypeId: lt.id, year: y, openingBalance: remaining + 2, remaining, used: 2 }, update: { openingBalance: remaining + 2, remaining, used: 2, pending: 0, accrued: 0 } });
+    await seed(year - 1, 4);
+    await seed(year, 19);
+    const preview = (value: number) => previewBalances(tenantId, "leave", Buffer.from(`Employee code,Leave type,Days left\nKC001,ANNUAL,${value}\n`));
+    const review = (p: Awaited<ReturnType<typeof preview>>, y = year) => ({ year: y, revision: p.revision!, priorPending: p.priorPending!, actorEmail: mail("owner") });
+    await db.leaveRequest.create({ data: { companyId: tenantId, employeeId, leaveTypeId: lt.id, startDate: new Date(`${year - 1}-12-31T00:00:00Z`), endDate: new Date(`${year}-01-01T00:00:00Z`), daysCount: 2, status: "PENDING", requestedById: employeeUserId } });
+    const before = await preview(10);
+    expect(before).toMatchObject({ ok: true, year, priorPending: 1, rows: [{ extra: 19, value: 10 }] });
+    // A request can reserve days without changing remaining; it must still invalidate the review.
+    await db.leaveBalance.update({ where: key(year), data: { pending: 3 } });
+    await expect(commitBalances(tenantId, "leave", before.rows, ownerUserId, review(before))).rejects.toThrow("LEAVE_PREVIEW_CHANGED");
+    const pending = await preview(2);
+    await expect(commitBalances(tenantId, "leave", pending.rows, ownerUserId, review(pending))).rejects.toThrow("LEAVE_PENDING_BALANCE");
+    const current = await preview(10);
+    const { importDataAction } = await import("@/app/(tenant)/hr/import/actions");
+    const upload = (revision?: string) => {
+      const form = new FormData(); form.set("kind", "leave"); form.set("file", new File(["Employee code,Leave type,Days left\nKC001,ANNUAL,10\n"], "leave.csv")); form.set("save", "1");
+      if (revision) form.set("leaveRevision", revision);
+      return form;
+    };
+    await asOwner();
+    expect(await importDataAction(upload(before.revision))).toEqual({ step: "error", error: "LEAVE_PREVIEW_CHANGED" });
+    await asWebUser({ kind: "tenant", role: "EMPLOYEE", tenantId, sub: employeeUserId, name: "Employee", email: mail("staff") });
+    expect(await importDataAction(upload(current.revision))).toEqual({ step: "error", error: "UNAUTHORIZED" });
+    await expect(commitBalances(tenantId, "leave", current.rows, ownerUserId, review(current, year - 1))).rejects.toThrow("LEAVE_PREVIEW_CHANGED");
+    await db.$transaction(async (tx) => {
+      expect(await tryPayrollTransitionLock(tx, tenantId)).toBe(true);
+      await expect(commitBalances(tenantId, "leave", current.rows, ownerUserId, review(current))).rejects.toThrow("PAYROLL_BUSY");
+    });
+    expect(await db.leaveBalance.findUniqueOrThrow({ where: key(year) })).toMatchObject({ remaining: 19, used: 2, pending: 3 });
+    expect(await db.auditLog.count({ where: { companyId: tenantId, action: "LEAVE_BALANCES_IMPORTED" } })).toBe(0);
+    await expect(commitBalances(tenantId, "leave", current.rows, ownerUserId, review(current))).resolves.toBe(1);
+    expect(await db.leaveBalance.findUniqueOrThrow({ where: key(year) })).toMatchObject({ remaining: 10, openingBalance: 12, used: 2, pending: 3 });
+    expect(await db.leaveBalance.findUniqueOrThrow({ where: key(year - 1) })).toMatchObject({ remaining: 4, used: 2 });
+    const audit = await db.auditLog.findFirstOrThrow({ where: { companyId: tenantId, action: "LEAVE_BALANCES_IMPORTED" } });
+    expect(JSON.parse(audit.afterData!)).toMatchObject({ year, rows: [{ employeeId, before: 19, after: 10, used: 2, pending: 3 }] });
+    await expect(commitBalances(tenantId, "leave", current.rows, ownerUserId, review(current))).rejects.toThrow("LEAVE_PREVIEW_CHANGED");
+    expect(await db.auditLog.count({ where: { companyId: tenantId, action: "LEAVE_BALANCES_IMPORTED" } })).toBe(1);
+  });
+});
