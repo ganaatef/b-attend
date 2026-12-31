@@ -11,6 +11,10 @@ const copy = {
     target: "الجمهور", title: "العنوان", body: "نص الإعلان", review: "معاينة الجمهور",
     reviewText: "راجع عنوان الإعلان والنص والجمهور بالأسفل. يظهر الإعلان عند إرساله في صندوق الإشعارات داخل النظام.",
     recipients: "عدد الحسابات المستلمة", confirmation: "أؤكد الإرسال للجمهور الموضّح",
+    greeting: "قالب تهنئة بالسنة الجديدة", greetingTitle: "كل عام وأنتم بخير!",
+    greetingTenant: "نتمنى لكم عامًا جديدًا مليئًا بالصحة والنجاح. شكرًا لكم على جهودكم، ونتمنى أن يكون عامًا مميزًا للجميع.",
+    greetingPlatform: "نتمنى لكم ولفرقكم عامًا جديدًا مليئًا بالصحة والنجاح. كل عام وأنتم بخير.",
+    greetingHint: "قالب قابل للتعديل. لا يُرسل تلقائيًا، ويظل الإرسال بعد مراجعة الجمهور والتأكيد.",
     send: "إرسال الإعلان", edit: "رجوع للتعديل", success: "تمت إضافة الإعلان لصندوق الإشعارات لعدد الحسابات التالي:",
     forbidden: "حسابك غير مخوّل لإرسال الإعلان.",
     invalid: "راجع العنوان والنص والجمهور المحدد.",
@@ -24,6 +28,10 @@ const copy = {
     target: "Audience", title: "Title", body: "Announcement text", review: "Preview audience",
     reviewText: "Review the audience, title and text below. Sending adds this announcement to the in-app inbox.",
     recipients: "Recipient accounts", confirmation: "I confirm sending to the audience shown",
+    greeting: "New Year greeting template", greetingTitle: "Happy New Year!",
+    greetingTenant: "Wishing you a new year filled with health and success. Thank you for your hard work, and here's to a wonderful year for everyone.",
+    greetingPlatform: "Wishing you and your teams a new year filled with health and success. Happy New Year!",
+    greetingHint: "Editable template. Nothing is sent automatically; review the audience and confirm before sending.",
     send: "Send announcement", edit: "Back to edit", success: "Announcement added to the inbox for this many accounts:",
     forbidden: "Your account cannot send this announcement.",
     invalid: "Check the title, text and selected audience.",
@@ -66,6 +74,17 @@ export function AnnouncementComposer({ kind, locale, options }: { kind: Announce
               {options.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
             </select>
           </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className="rounded-md border px-3 py-2 text-sm disabled:opacity-60"
+              disabled={pending || Boolean(data.title.trim() || data.body.trim())}
+              onClick={() => setData((current) => current.title.trim() || current.body.trim()
+                ? current
+                : { ...current, title: t.greetingTitle, body: kind === "tenant" ? t.greetingTenant : t.greetingPlatform })}
+            >{t.greeting}</button>
+            <p className="text-xs text-muted-foreground">{t.greetingHint}</p>
+          </div>
           <label className="grid gap-1 text-sm">{t.title}
             <input className="rounded-md border bg-background p-2" dir="auto" required maxLength={100} disabled={pending} value={data.title} onChange={(event) => change("title", event.target.value)} />
           </label>

@@ -170,11 +170,16 @@ class _MainShellState extends State<MainShell> {
     if (_manager == null) unawaited(_loadManager());
     // Also carries the notebook's weekly alerts forward a few more weeks.
     final locale = Localizations.localeOf(context);
-    unawaited(
-      Reminders.instance
-          .open(AppScope.of(context).auth.userId)
-          .then((_) => Reminders.instance.sync(locale)),
-    );
+    final owner = AppScope.of(context).auth.userId;
+    if (owner != null) {
+      unawaited(
+        Reminders.instance.open(owner).then<void>((_) async {
+          if (mounted && owner == AppScope.of(context).auth.userId) {
+            await Reminders.instance.sync(locale);
+          }
+        }),
+      );
+    }
   }
 
   /// An owner or HR login with no employee record: no clock-in, no "my" pages.
