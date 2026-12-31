@@ -16,7 +16,7 @@ export const MAX_SHIFTS = 3000;
 /** Two touches of the device this close together are one. */
 const REPEAT_MS = 5 * 60_000;
 
-export type SkipReason = "BAD_DATE" | "BAD_TIME" | "FUTURE" | "NO_EMPLOYEE" | "ALREADY_RECORDED" | "PERIOD_CLOSED";
+export type SkipReason = "BAD_DATE" | "BAD_TIME" | "FUTURE" | "NO_EMPLOYEE" | "ALREADY_RECORDED" | "PERIOD_CLOSED" | "DUPLICATE_ROW";
 type Shift = { employeeId: string; in: Date; out: Date | null };
 export interface AttendancePreview {
   ok: boolean;
@@ -91,6 +91,7 @@ export async function planAttendanceImport(companyId: string, data: Uint8Array, 
 
   let shifts: Shift[] = [];
   const touches = new Map<string, Date[]>();
+  const seenTemplateShifts = new Set<string>();
   for (const line of lines) {
     const code = cell(line.cells, col.code);
     if (!code && !cell(line.cells, col.date ?? col.at)) continue;
@@ -108,6 +109,11 @@ export async function planAttendanceImport(companyId: string, data: Uint8Array, 
       // Ends at or before it starts: the next morning.
       const clockOut = end ? zonedDateTime(end <= start ? addDaysYmd(ymd, 1) : ymd, end, timeZone) : null;
       if ((clockOut ?? clockIn) > now) { skip("FUTURE", `#${line.row}`); continue; }
+      // Canonicalize by resolved employee and instants, not spreadsheet text.
+      // Repeated rows in this file have not reached the database yet.
+      const shiftKey = JSON.stringify([employee.id, clockIn.getTime(), clockOut?.getTime() ?? null]);
+      if (seenTemplateShifts.has(shiftKey)) { skip("DUPLICATE_ROW", `#${line.row}`); continue; }
+      seenTemplateShifts.add(shiftKey);
       shifts.push({ employeeId: employee.id, in: clockIn, out: clockOut });
     } else {
       const time = parseTime(at);

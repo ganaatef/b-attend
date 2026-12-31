@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui-empty/EmptyState";
-import { getRolePermissions, hasHrPermission, type HrPermission } from "@/lib/hr/permissions";
-import { canUseHrFeature } from "@/lib/hr/feature-gates";
+import { resolveHrReportAccess, type HrReportId } from "@/lib/hr/report-access";
+import { getHrReportCounts } from "@/lib/hr/report-counts";
+import { requireActiveSubscription } from "@/lib/auth/tenant";
 import { getTranslations } from "next-intl/server";
 import {
   FileBarChart, Users, FileText, ClipboardList, CalendarDays,
@@ -19,12 +18,10 @@ import { NoAccess } from "@/components/ui-empty/NoAccess";
 export const dynamic = "force-dynamic";
 
 interface ReportCard {
-  id: string;
+  id: HrReportId;
   title: string;
   description: string;
   icon: typeof FileBarChart;
-  permission: HrPermission | null;
-  featureGate: string | null;
   href: string;
   count: number;
   color: string;
@@ -39,19 +36,14 @@ export default async function HRReportsPage({
   if (!session?.tenantId || session.kind !== "tenant") return <NoAccess />;
 
   const tid = session.tenantId;
-  const sp = await searchParams;
-  const activeType = sp.type;
+  await searchParams;
   const t = await getTranslations("hrReports");
   const th = await getTranslations("hrDashboard");
 
-  const isBranchManager = session.role === "BRANCH_MANAGER";
-  const canViewPayroll = !isBranchManager && (await hasHrPermission("VIEW_PAYROLL"));
-  const canManagePayroll = !isBranchManager && (await hasHrPermission("MANAGE_PAYROLL"));
-  const canExport = isBranchManager || (await hasHrPermission("EXPORT_HR_EXCEL"));
-  if (!canExport) return <NoAccess />;
+  const access = await resolveHrReportAccess({ companyId: tid, userId: session.sub, legacyRole: session.role });
+  if (!access.canView) return <NoAccess />;
 
-  const featureCheck = await canUseHrFeature(tid, "hr_core");
-  if (!featureCheck.allowed) {
+  if (!access.hasCore) {
     return (
       <div className="mx-auto max-w-6xl space-y-4">
         <Card className="border-dashed border-amber-300 bg-amber-50/40">
@@ -65,53 +57,8 @@ export default async function HRReportsPage({
     );
   }
 
-  const excelFeature = await canUseHrFeature(tid, "hr_excel_export");
-  const canExcel = excelFeature.allowed || (await canUseHrFeature(tid, "excel_export")).allowed;
-  const canExportExcel = canExport && canExcel;
-
-  const branchFilter = isBranchManager
-    ? { branch: { managerId: session.sub } }
-    : {};
-
-  const [
-    employeeCount,
-    contractCount,
-    expiringContracts,
-    documentCount,
-    expiredDocuments,
-    missingDocuments,
-    leaveBalanceCount,
-    pendingLeaves,
-    warningCount,
-    trainingCount,
-    overdueTraining,
-    assetCount,
-    assignedAssets,
-    onboardingCount,
-    offboardingCount,
-    payrollProfileCount,
-    payrollRunCount,
-    lockedPayrollRuns,
-  ] = await Promise.all([
-    db.employee.count({ where: { companyId: tid, deletedAt: null, status: "ACTIVE", ...branchFilter } }),
-    db.employeeContract.count({ where: { companyId: tid, status: "ACTIVE" } }),
-    db.employeeContract.count({ where: { companyId: tid, status: "ACTIVE", endDate: { lte: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) } } }),
-    db.employeeDocument.count({ where: { companyId: tid } }),
-    db.employeeDocument.count({ where: { companyId: tid, status: "EXPIRED" } }),
-    db.employeeDocument.count({ where: { companyId: tid, status: "MISSING" } }),
-    db.leaveBalance.count({ where: { companyId: tid } }),
-    db.leaveRequest.count({ where: { companyId: tid, status: "PENDING" } }),
-    db.employeeWarning.count({ where: { companyId: tid } }),
-    db.trainingAssignment.count({ where: { companyId: tid } }),
-    db.trainingAssignment.count({ where: { companyId: tid, status: "OVERDUE" } }),
-    db.asset.count({ where: { companyId: tid } }),
-    db.assetAssignment.count({ where: { companyId: tid, status: "ASSIGNED" } }),
-    db.onboardingTask.count({ where: { companyId: tid } }),
-    db.offboardingTask.count({ where: { companyId: tid } }),
-    db.payrollProfile.count({ where: { companyId: tid, active: true } }),
-    db.payrollRun.count({ where: { companyId: tid } }),
-    db.payrollRun.count({ where: { companyId: tid, status: "LOCKED" } }),
-  ]);
+  const canExportExcel = access.canExcel && (await requireActiveSubscription(tid));
+  const counts = await getHrReportCounts(tid, access.grants);
 
   const reports: ReportCard[] = [
     {
@@ -119,10 +66,8 @@ export default async function HRReportsPage({
       title: t("employeeMaster"),
       description: t("employeeMasterDesc"),
       icon: Users,
-      permission: null,
-      featureGate: "hr_core",
       href: "/api/tenant/hr/reports/excel?type=employee-master",
-      count: employeeCount,
+      count: counts.get("employee-master") ?? 0,
       color: "text-blue-600",
     },
     {
@@ -130,10 +75,8 @@ export default async function HRReportsPage({
       title: t("headcount"),
       description: t("headcountDesc"),
       icon: BarChart3,
-      permission: null,
-      featureGate: "hr_core",
       href: "/api/tenant/hr/reports/excel?type=headcount",
-      count: employeeCount,
+      count: counts.get("headcount") ?? 0,
       color: "text-blue-600",
     },
     {
@@ -141,10 +84,8 @@ export default async function HRReportsPage({
       title: t("contractsExpiry"),
       description: t("contractsExpiryDesc"),
       icon: FileText,
-      permission: "MANAGE_CONTRACTS",
-      featureGate: "hr_core",
       href: "/api/tenant/hr/reports/excel?type=contracts-expiry",
-      count: expiringContracts,
+      count: counts.get("contracts-expiry") ?? 0,
       color: "text-amber-700",
     },
     {
@@ -152,10 +93,8 @@ export default async function HRReportsPage({
       title: t("documentsExpiry"),
       description: t("documentsExpiryDesc"),
       icon: ClipboardList,
-      permission: "MANAGE_DOCUMENTS",
-      featureGate: "hr_documents",
       href: "/api/tenant/hr/reports/excel?type=documents-expiry",
-      count: expiredDocuments,
+      count: counts.get("documents-expiry") ?? 0,
       color: "text-amber-700",
     },
     {
@@ -163,10 +102,8 @@ export default async function HRReportsPage({
       title: t("missingDocuments"),
       description: t("missingDocumentsDesc"),
       icon: ClipboardList,
-      permission: "MANAGE_DOCUMENTS",
-      featureGate: "hr_documents",
       href: "/api/tenant/hr/reports/excel?type=missing-documents",
-      count: missingDocuments,
+      count: counts.get("missing-documents") ?? 0,
       color: "text-destructive",
     },
     {
@@ -174,10 +111,8 @@ export default async function HRReportsPage({
       title: t("leaveBalance"),
       description: t("leaveBalanceDesc"),
       icon: CalendarDays,
-      permission: null,
-      featureGate: "hr_leave",
       href: "/api/tenant/hr/reports/excel?type=leave-balance",
-      count: leaveBalanceCount,
+      count: counts.get("leave-balance") ?? 0,
       color: "text-emerald-600",
     },
     {
@@ -185,10 +120,8 @@ export default async function HRReportsPage({
       title: t("leaveUsage"),
       description: t("leaveUsageDesc"),
       icon: CalendarDays,
-      permission: null,
-      featureGate: "hr_leave",
       href: "/api/tenant/hr/reports/excel?type=leave-usage",
-      count: pendingLeaves,
+      count: counts.get("leave-usage") ?? 0,
       color: "text-emerald-600",
     },
     {
@@ -196,10 +129,8 @@ export default async function HRReportsPage({
       title: t("warnings"),
       description: t("warningsDesc"),
       icon: AlertTriangle,
-      permission: "MANAGE_WARNINGS",
-      featureGate: "hr_core",
       href: "/api/tenant/hr/reports/excel?type=warnings",
-      count: warningCount,
+      count: counts.get("warnings") ?? 0,
       color: "text-orange-600",
     },
     {
@@ -207,10 +138,8 @@ export default async function HRReportsPage({
       title: t("training"),
       description: t("trainingDesc"),
       icon: GraduationCap,
-      permission: "MANAGE_TRAINING",
-      featureGate: "hr_training",
       href: "/api/tenant/hr/reports/excel?type=training",
-      count: trainingCount,
+      count: counts.get("training") ?? 0,
       color: "text-violet-600",
     },
     {
@@ -218,10 +147,8 @@ export default async function HRReportsPage({
       title: t("assets"),
       description: t("assetsDesc"),
       icon: Package,
-      permission: "MANAGE_ASSETS",
-      featureGate: "hr_assets",
       href: "/api/tenant/hr/reports/excel?type=assets",
-      count: assetCount,
+      count: counts.get("assets") ?? 0,
       color: "text-cyan-600",
     },
     {
@@ -229,10 +156,8 @@ export default async function HRReportsPage({
       title: t("onboarding"),
       description: t("onboardingDesc"),
       icon: UserPlus,
-      permission: "MANAGE_ONBOARDING",
-      featureGate: "hr_core",
       href: "/api/tenant/hr/reports/excel?type=onboarding",
-      count: onboardingCount,
+      count: counts.get("onboarding") ?? 0,
       color: "text-teal-600",
     },
     {
@@ -240,10 +165,8 @@ export default async function HRReportsPage({
       title: t("offboarding"),
       description: t("offboardingDesc"),
       icon: UserMinus,
-      permission: "MANAGE_OFFBOARDING",
-      featureGate: "hr_core",
       href: "/api/tenant/hr/reports/excel?type=offboarding",
-      count: offboardingCount,
+      count: counts.get("offboarding") ?? 0,
       color: "text-rose-600",
     },
     {
@@ -251,10 +174,8 @@ export default async function HRReportsPage({
       title: t("payrollProfiles"),
       description: t("payrollProfilesDesc"),
       icon: Wallet,
-      permission: "VIEW_PAYROLL",
-      featureGate: "hr_payroll",
       href: "/api/tenant/hr/reports/excel?type=payroll-profiles",
-      count: payrollProfileCount,
+      count: counts.get("payroll-profiles") ?? 0,
       color: "text-indigo-600",
     },
     {
@@ -262,26 +183,13 @@ export default async function HRReportsPage({
       title: t("payrollRuns"),
       description: t("payrollRunsDesc"),
       icon: CreditCard,
-      permission: "VIEW_PAYROLL",
-      featureGate: "hr_payroll",
       href: "/api/tenant/hr/reports/excel?type=payroll-runs",
-      count: payrollRunCount,
+      count: counts.get("payroll-runs") ?? 0,
       color: "text-indigo-600",
     },
   ];
 
-  const permitted = new Set<string>();
-  for (const permission of new Set(reports.map((r) => r.permission))) {
-    if (permission && (isBranchManager ? getRolePermissions(session.role).includes(permission) : await hasHrPermission(permission))) permitted.add(permission);
-  }
-  const visibleReports = reports.filter((r) => {
-    if (isBranchManager) {
-      if (r.permission === "VIEW_PAYROLL" || r.permission === "MANAGE_PAYROLL") return false;
-      if (r.id === "offboarding") return false;
-    }
-    if (r.permission && !permitted.has(r.permission)) return false;
-    return true;
-  });
+  const visibleReports = reports.filter((r) => access.grants.has(r.id));
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
@@ -290,12 +198,12 @@ export default async function HRReportsPage({
         icon={PageIcon}
         actions={
           <>
-            {canExportExcel && (
+            {canExportExcel && visibleReports.length > 0 && (
               <Link
                 href="/api/tenant/hr/reports/excel?type=all"
                 className="ba-action"
               >
-                <Download className="h-3.5 w-3.5" /> {isBranchManager ? t("exportBranch") : t("exportAll")}
+                <Download className="h-3.5 w-3.5" /> {t("exportPermitted")}
               </Link>
             )}
           </>
@@ -303,7 +211,7 @@ export default async function HRReportsPage({
         description={
           <>
             {t("reportsAvailable", { count: visibleReports.length })}
-            {isBranchManager && ` · ${t("branchScoped")}`}
+            {(!access.tenantWide || [...access.grants.values()].some((grant) => !grant.tenantWide)) && ` · ${t("permissionScoped")}`}
           </>
         }
       />
@@ -321,14 +229,9 @@ export default async function HRReportsPage({
                     </div>
                     <div>
                       <CardTitle className="text-sm font-semibold text-foreground">{report.title}</CardTitle>
-                      {report.permission && (
-                         <Badge variant="outline" className="text-xs mt-0.5">
-                          {report.permission}
-                        </Badge>
-                      )}
                     </div>
                   </div>
-                  <span className="text-lg font-bold text-foreground">{report.count}</span>
+                  <div className="text-end shrink-0"><span className="text-lg font-bold text-foreground">{report.count}</span><div className="text-[10px] text-muted-foreground">{t("sourceRecords")}</div></div>
                 </div>
               </CardHeader>
               <CardContent className="pt-0">
