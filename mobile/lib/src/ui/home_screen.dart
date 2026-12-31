@@ -416,6 +416,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (!offline) {
       unawaited(_checkMissingOut());
       unawaited(clock.prepare());
+      // Update the clock reminder immediately from the fresh dashboard,
+      // without waiting for the independent schedule/tasks requests.
+      unawaited(_remind(dashboard, null, generation));
     }
 
     // Only the punch dashboard controls initial rendering. Schedule, tasks
@@ -485,7 +488,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _missionsToday = missions?.today;
       // On network failure, keep the reminders already set.
       if (!offline && scheduleKnown) {
-        unawaited(_remind(dashboard, schedule));
+        unawaited(_remind(dashboard, schedule, generation));
       }
     }
     return HomeData(
@@ -499,26 +502,54 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   /// Hands the coming shifts and the current punch to the phone's reminders.
-  Future<void> _remind(Dashboard dashboard, List<ScheduleDay> schedule) async {
+  Future<void> _remind(
+    Dashboard dashboard,
+    List<ScheduleDay>? schedule,
+    int generation,
+  ) async {
     final reminders = Reminders.instance;
     final locale = Localizations.localeOf(context);
-    await reminders.open(AppScope.of(context).auth.userId);
-    final last = dashboard.lastPunch;
+    final owner = AppScope.of(context).auth.userId;
+    if (owner == null) return;
+    await reminders.open(owner);
+    if (!mounted ||
+        generation != _loads ||
+        owner != AppScope.of(context).auth.userId) {
+      return;
+    }
+    // The dashboard nextAction is authoritative. A rejected attempt can
+    // appear as lastPunch, so use the most recent non-rejected punch instead.
+    final last =
+        dashboard.recentPunches
+            .where((p) => p.status != PunchStatus.rejected)
+            .firstOrNull ??
+        dashboard.lastPunch;
+    final day = dashboard.todaySchedule;
+    WorkShift? toShift(ScheduleDay? day) {
+      if (day == null || day.expectedStart == null) return null;
+      return WorkShift(
+        start: day.expectedStart!.toLocal(),
+        end: day.expectedEnd?.toLocal(),
+        branch: day.branchName,
+      );
+    }
+
     await reminders.updateWork(
-      shifts: [
-        for (final day in schedule)
-          if (day.expectedStart != null &&
-              (day.status == null || day.status == 'SCHEDULED'))
-            WorkShift(
-              start: day.expectedStart!.toLocal(),
-              end: day.expectedEnd?.toLocal(),
-              branch: day.branchName,
-            ),
-      ],
+      shifts: schedule == null
+          ? null
+          : [
+              for (final shift in schedule)
+                if (shift.status == null || shift.status == 'SCHEDULED')
+                  if (toShift(shift) case final WorkShift work) work,
+            ],
       onTheClock: dashboard.nextAction == PunchType.clockOut,
-      clockedInAt: last?.type == PunchType.clockIn
+      clockedInAt:
+          last?.type == PunchType.clockIn &&
+              last?.status != PunchStatus.rejected
           ? last?.timestamp?.toLocal()
           : null,
+      activeShift: toShift(day),
+      activeShiftKnown: true,
       locale: locale,
     );
   }
@@ -551,6 +582,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _busy = false;
         _lastResult = result;
       });
+      // Do not leave a checkout alert pending while the network refreshes.
+      // A replay or pending/rejected punch does not establish a new checkout.
+      if (result.type == PunchType.clockOut &&
+          result.status == PunchStatus.accepted &&
+          !result.idempotentReplay) {
+        unawaited(
+          Reminders.instance.confirmClockOut(
+            scope.auth.userId,
+            result.timestamp,
+            Localizations.localeOf(context),
+          ),
+        );
+      }
       // The page behind the sheet moves on to the next action meanwhile.
       final refreshed = _refresh();
       final requestMission = await showClockResult(context, result);

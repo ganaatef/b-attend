@@ -147,6 +147,8 @@ List<Alert> planAlerts({
   bool onTheClock = false,
   DateTime? clockedInAt,
   bool clockOutReminder = true,
+  WorkShift? activeShift,
+  bool activeShiftKnown = false,
   List<NotebookItem> notebook = const [],
   int days = 21,
   int limit = 200,
@@ -160,10 +162,33 @@ List<Alert> planAlerts({
   };
   final alerts = <Alert>[];
 
-  // Already at work: the shift that is starting needs no reminder.
-  final from = onTheClock ? now.add(const Duration(hours: 4)) : now;
+  // Prefer the server's current shift (including a shift ending just before
+  // now). Older saved state can still infer it from the confirmed clock-in,
+  // not from the time at which the page happens to refresh.
+  WorkShift? current = onTheClock ? activeShift : null;
+  if (onTheClock && current == null && !activeShiftKnown) {
+    final anchor = clockedInAt ?? now;
+    final candidates =
+        shifts
+            .where(
+              (s) =>
+                  !s.start.isAfter(anchor.add(const Duration(hours: 4))) &&
+                  (s.end?.isAfter(anchor) ?? false),
+            )
+            .toList()
+          ..sort(
+            (a, b) => a.start
+                .difference(anchor)
+                .abs()
+                .compareTo(b.start.difference(anchor).abs()),
+          );
+    current = candidates.firstOrNull;
+  }
   for (final shift in shifts) {
-    if (!shift.start.isAfter(from)) continue;
+    if (!shift.start.isAfter(now) ||
+        (current != null && shift.start == current.start)) {
+      continue;
+    }
     for (var early = shiftLead; early > 0; early -= 30) {
       alerts.add((
         at: shift.start.subtract(Duration(minutes: early)),
@@ -179,9 +204,6 @@ List<Alert> planAlerts({
   }
 
   if (onTheClock && clockOutReminder) {
-    final current = shifts
-        .where((s) => !s.start.isAfter(from) && (s.end?.isAfter(now) ?? false))
-        .firstOrNull;
     final at =
         current?.end?.add(const Duration(minutes: 10)) ??
         clockedInAt?.add(const Duration(hours: 9));
@@ -246,6 +268,8 @@ class Reminders extends ChangeNotifier {
   List<WorkShift> _shifts = const [];
   bool _onTheClock = false;
   DateTime? _clockedInAt;
+  WorkShift? _activeShift;
+  bool _activeShiftKnown = false;
   bool get hasShifts => _shifts.isNotEmpty;
 
   /// Reads what [owner] saved. Safe to call on every build.
@@ -265,6 +289,8 @@ class Reminders extends ChangeNotifier {
     _shifts = const [];
     _onTheClock = false;
     _clockedInAt = null;
+    _activeShift = null;
+    _activeShiftKnown = false;
     try {
       final raw = (await SharedPreferences.getInstance()).getString(
         'reminders_v1:$owner',
@@ -290,6 +316,8 @@ class Reminders extends ChangeNotifier {
         }
         _onTheClock = json['on'] == true;
         _clockedInAt = DateTime.tryParse('${json['in']}');
+        _activeShift = WorkShift.fromJson(json['activeShift']);
+        _activeShiftKnown = json['activeShiftKnown'] == true;
       }
     } on Object {
       // Start with the defaults.
@@ -299,17 +327,43 @@ class Reminders extends ChangeNotifier {
 
   /// What the server says about the coming shifts and the current punch.
   Future<void> updateWork({
-    required List<WorkShift> shifts,
+    List<WorkShift>? shifts,
     required bool onTheClock,
     required DateTime? clockedInAt,
     required Locale locale,
+    WorkShift? activeShift,
+    bool activeShiftKnown = false,
   }) async {
-    _shifts = shifts;
+    final owner = _owner;
+    if (owner == null) return;
+    // A fresh punch dashboard remains authoritative even if the separate
+    // schedule request failed. Retain previously known future shifts.
+    if (shifts != null) _shifts = shifts;
     _onTheClock = onTheClock;
-    _clockedInAt = clockedInAt;
+    _clockedInAt = onTheClock ? clockedInAt : null;
+    _activeShift = onTheClock ? activeShift : null;
+    _activeShiftKnown = activeShiftKnown;
     notifyListeners();
     await _save();
-    await sync(locale);
+    if (owner == _owner) await sync(locale);
+  }
+
+  /// A fresh, accepted clock-out cancels pending local checkout alerts even
+  /// if the next dashboard or schedule fetch cannot reach the server.
+  Future<void> confirmClockOut(
+    String? owner,
+    DateTime? at,
+    Locale locale,
+  ) async {
+    if (owner == null || owner != _owner || at == null) return;
+    await _opening;
+    if (owner != _owner || (_clockedInAt?.isAfter(at) ?? false)) return;
+    await updateWork(
+      onTheClock: false,
+      clockedInAt: null,
+      locale: locale,
+      activeShiftKnown: true,
+    );
   }
 
   Future<void> change(
@@ -318,29 +372,36 @@ class Reminders extends ChangeNotifier {
     bool? clockOut,
     List<NotebookItem>? notebook,
   }) async {
+    final owner = _owner;
     await _opening;
+    if (owner == null || owner != _owner) return;
     this.shiftLead = shiftLead ?? this.shiftLead;
     this.clockOut = clockOut ?? this.clockOut;
     this.notebook = notebook ?? this.notebook;
     notifyListeners();
     await _save();
-    await sync(locale);
+    if (owner == _owner) await sync(locale);
   }
 
   Future<void> _save() async {
     final owner = _owner;
     if (owner != null) {
       try {
+        // Snapshot before awaiting storage so an account switch cannot save
+        // another employee's notebook or shifts under this owner's key.
+        final snapshot = jsonEncode({
+          'shiftLead': shiftLead,
+          'clockOut': clockOut,
+          'notebook': [for (final item in notebook) item.toJson()],
+          'shifts': [for (final shift in _shifts) shift.toJson()],
+          'on': _onTheClock,
+          if (_clockedInAt != null) 'in': _clockedInAt!.toIso8601String(),
+          if (_activeShift != null) 'activeShift': _activeShift!.toJson(),
+          'activeShiftKnown': _activeShiftKnown,
+        });
         await (await SharedPreferences.getInstance()).setString(
           'reminders_v1:$owner',
-          jsonEncode({
-            'shiftLead': shiftLead,
-            'clockOut': clockOut,
-            'notebook': [for (final item in notebook) item.toJson()],
-            'shifts': [for (final shift in _shifts) shift.toJson()],
-            'on': _onTheClock,
-            if (_clockedInAt != null) 'in': _clockedInAt!.toIso8601String(),
-          }),
+          snapshot,
         );
       } on Object {
         // Still works until the app is closed.
@@ -349,7 +410,10 @@ class Reminders extends ChangeNotifier {
   }
 
   Future<void> sync(Locale locale) async {
-    if (_owner == null) return;
+    final owner = _owner;
+    if (owner == null) return;
+    await _opening;
+    if (owner != _owner) return;
     final alerts = planAlerts(
       now: DateTime.now(),
       l: lookupAppLocalizations(locale),
@@ -359,6 +423,8 @@ class Reminders extends ChangeNotifier {
       onTheClock: _onTheClock,
       clockedInAt: _clockedInAt,
       clockOutReminder: clockOut,
+      activeShift: _activeShift,
+      activeShiftKnown: _activeShiftKnown,
       notebook: notebook,
     );
     await _replace(alerts);

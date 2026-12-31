@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:battend_staff/src/api/models.dart';
 import 'package:battend_staff/src/auth/auth_controller.dart';
@@ -6,8 +7,10 @@ import 'package:battend_staff/src/auth/session_store.dart';
 import 'package:battend_staff/src/clock/clock_service.dart';
 import 'package:battend_staff/src/clock/location_service.dart';
 import 'package:battend_staff/src/locale_controller.dart';
+import 'package:battend_staff/src/reminders/reminders.dart';
 import 'package:battend_staff/src/ui/app.dart';
 import 'package:battend_staff/src/ui/login_screen.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -600,6 +603,83 @@ void main() {
       expect(body['type'], PunchType.clockIn);
       expect(body['locationSignals'], {'isMocked': false});
     });
+
+    testWidgets(
+      'confirmed checkout cancels reminder when the schedule and refresh fail',
+      (tester) async {
+        const channel = MethodChannel('app.battend.staff/reminders');
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        List<dynamic> alerts = [];
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'replace') {
+            alerts = jsonDecode(call.arguments as String) as List<dynamic>;
+          }
+          return null;
+        });
+        addTearDown(() async {
+          await Reminders.instance.close();
+          messenger.setMockMethodCallHandler(channel, null);
+        });
+        await Reminders.instance.close();
+        final now = DateTime.now();
+        final start = now
+            .subtract(const Duration(hours: 2))
+            .toUtc()
+            .toIso8601String();
+        final end = now.add(const Duration(hours: 1)).toUtc().toIso8601String();
+        final fakePayload = base64Url
+            .encode(utf8.encode(jsonEncode({'sub': 'checkout-widget-fixture'})))
+            .replaceAll('=', '');
+        final session = StoredSession(
+          token: 'e30.$fakePayload.stub',
+          expiresAt: now.add(const Duration(days: 1)),
+          workspace: 'acme',
+          employeeName: 'Mona Adel',
+        );
+        var checkedOut = false;
+        final server = FakeServer({
+          ...routes(),
+          'GET /api/mobile/dashboard': (_) => checkedOut
+              ? json({'error': 'SERVER_ERROR'}, 503)
+              : json({
+                  ...dashboardJson(nextAction: PunchType.clockOut),
+                  'todaySchedule': {
+                    'id': 'qa',
+                    'expectedStart': start,
+                    'expectedEnd': end,
+                  },
+                  'lastPunch': {
+                    'type': PunchType.clockIn,
+                    'timestamp': start,
+                    'status': PunchStatus.accepted,
+                  },
+                }),
+          'GET /api/mobile/schedule': (_) =>
+              json({'error': 'SERVER_ERROR'}, 503),
+          'POST /api/mobile/clock': (_) {
+            checkedOut = true;
+            return json({
+              ...acceptedPunch(type: PunchType.clockOut),
+              'timestamp': now.toUtc().toIso8601String(),
+            }, 201);
+          },
+        });
+        final harness = Harness(server, session: session);
+        await harness.pump(tester);
+        Iterable<dynamic> outAlerts() =>
+            alerts.where((a) => (a as Map)['tag'] == 'out');
+        expect(outAlerts(), hasLength(1));
+        await tester.tap(find.byKey(const Key('clock.button')));
+        await tester.pumpAndSettle();
+        expect(checkedOut, isTrue);
+        expect(outAlerts(), isEmpty);
+        expect(
+          server.to('/api/mobile/clock').single.body!['type'],
+          PunchType.clockOut,
+        );
+      },
+    );
 
     testWidgets('shows review reasons in Arabic', (tester) async {
       final server = FakeServer({
