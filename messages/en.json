@@ -2979,6 +2979,9 @@
     "exitTaskDue": "Due date"
   },
   "hrReports": {
+    "sourceRecords": "Source records",
+    "permissionScoped": "Limited to your authorized teams",
+    "exportPermitted": "Export available reports",
     "title": "HR Reports",
     "employeeReport": "Employee Report",
     "attendanceReport": "Attendance Report",
@@ -2995,7 +2998,7 @@
     "headcount": "Headcount Report",
     "headcountDesc": "Headcount summary grouped by branch, department, job title, and employment type.",
     "contractsExpiry": "Contracts Expiry Report",
-    "contractsExpiryDesc": "Active contracts nearing expiry with risk levels and days until expiry.",
+    "contractsExpiryDesc": "Active contracts, days until expiry, and risk levels.",
     "documentsExpiry": "Documents Expiry Report",
     "documentsExpiryDesc": "Employee documents with expiry dates and validity status.",
     "missingDocuments": "Missing Documents Report",
@@ -5092,6 +5095,7 @@
     "skip_NO_EMPLOYEE": "Code not on the staff list",
     "skip_ALREADY_RECORDED": "Day already recorded by the app or a manager",
     "skip_PERIOD_CLOSED": "Month with approved payroll",
+    "skip_DUPLICATE_ROW": "Duplicate shift row in file",
     "skipLine": "{reason}: {count}",
     "colCode": "Code",
     "colName": "Name",

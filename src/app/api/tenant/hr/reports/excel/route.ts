@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { formatDayKey, formatTenantDate } from "@/lib/time/tenant-time";
 import { getCompanyTimeZone } from "@/lib/time/tenant-zone";
 import { exportAccess, exportError } from "@/lib/export-access";
-import { getPermissionAccessScopes } from "@/lib/auth/authorization";
-import { hasTeamAccess, teamEmployeeScopeWhere } from "@/lib/auth/employee-directory-scope";
+import { HR_REPORT_IDS, resolveHrReportAccess, reportAssetWhere, type HrReportId } from "@/lib/hr/report-access";
 import { db } from "@/lib/db";
 import {
   createWorkbook,
@@ -16,20 +15,13 @@ import {
 import { logTenantEvent } from "@/lib/auth/audit";
 
 const NO_RECORDS = [{ msg: "No records found." }];
-const EMPTY_COL: ExcelColumn[] = [{ key: "msg", label: "Info", width: 40 }];
+const REPORT_ROW_LIMIT = 5000;
+class HrReportTooLarge extends Error {}
+function assertComplete<T>(rows: T[]): void {
+  if (rows.length > REPORT_ROW_LIMIT) throw new HrReportTooLarge();
+}
 
-type ReportType =
-  | "employee-master" | "headcount" | "contracts-expiry" | "documents-expiry"
-  | "missing-documents" | "leave-balance" | "leave-usage" | "warnings"
-  | "training" | "assets" | "onboarding" | "offboarding"
-  | "payroll-profiles" | "payroll-runs" | "all";
-
-const REPORT_TYPES: ReportType[] = [
-  "employee-master", "headcount", "contracts-expiry", "documents-expiry",
-  "missing-documents", "leave-balance", "leave-usage", "warnings",
-  "training", "assets", "onboarding", "offboarding",
-  "payroll-profiles", "payroll-runs",
-];
+type ReportType = HrReportId | "all";
 
 export async function GET(
   req: NextRequest,
@@ -42,17 +34,15 @@ export async function GET(
   const timeZone = await getCompanyTimeZone(tid);
 
   const type = (req.nextUrl.searchParams.get("type") || "all") as ReportType;
-  if (type !== "all" && !REPORT_TYPES.includes(type)) {
-    return NextResponse.json({ error: `Invalid report type: ${type}` }, { status: 400 });
+  if (type !== "all" && !HR_REPORT_IDS.includes(type)) {
+    return exportError(req, "INVALID_REPORT");
   }
 
-  const scope = await getPermissionAccessScopes({ companyId: tid, userId: session.sub, legacyRole: session.role, permission: "hr.export" });
-  if (!hasTeamAccess(scope)) return exportError(req, "FORBIDDEN");
-  const employeeWhere = { companyId: tid, deletedAt: null, ...teamEmployeeScopeWhere(scope) };
-  const payrollScope = await getPermissionAccessScopes({ companyId: tid, userId: session.sub, legacyRole: session.role, permission: "payroll.view" });
-  // A run summarizes the whole company, so do not expose it to a scoped role.
-  const canViewPayroll = scope.tenant && payrollScope.tenant && session.role !== "BRANCH_MANAGER";
-  if ((type === "payroll-profiles" || type === "payroll-runs") && !canViewPayroll) return exportError(req, "FORBIDDEN");
+  const policy = await resolveHrReportAccess({ companyId: tid, userId: session.sub, legacyRole: session.role });
+  if (!policy.canView) return exportError(req, "FORBIDDEN");
+  if (!policy.hasCore || !policy.canExcel) return exportError(req, "PLAN");
+  if (type !== "all" && !policy.grants.has(type)) return exportError(req, policy.denials.get(type) ?? "FORBIDDEN");
+  if (!policy.grants.size) return exportError(req, "FORBIDDEN");
 
   const tenant = await db.tenant.findUnique({ where: { id: tid }, select: { name: true } });
   const wb = createWorkbook();
@@ -68,16 +58,19 @@ export async function GET(
     filters: { type },
   });
 
-  const want = (t: ReportType) => type === "all" || type === t;
+  const want = (t: HrReportId) => policy.grants.has(t) && (type === "all" || type === t);
 
   // ── 1. Employee Master ──
   if (want("employee-master")) {
+    const grant = policy.grants.get("employee-master")!;
+    const employeeWhere = grant.employeeWhere;
     const employees = await db.employee.findMany({
       where: employeeWhere,
       include: { branch: { select: { name: true } }, department: { select: { name: true } }, jobTitleRef: { select: { title: true } } },
       orderBy: { fullName: "asc" },
-      take: 5000,
+      take: REPORT_ROW_LIMIT + 1,
     });
+    assertComplete(employees);
     const cols: ExcelColumn[] = [
       { key: "code", label: "Employee Code", width: 16 },
       { key: "name", label: "Full Name", width: 25 },
@@ -107,11 +100,14 @@ export async function GET(
 
   // ── 2. Headcount ──
   if (want("headcount")) {
+    const grant = policy.grants.get("headcount")!;
+    const employeeWhere = grant.employeeWhere;
     const employees = await db.employee.findMany({
       where: employeeWhere,
       include: { branch: { select: { name: true } }, department: { select: { name: true } }, jobTitleRef: { select: { title: true } } },
-      take: 5000,
+      take: REPORT_ROW_LIMIT + 1,
     });
+    assertComplete(employees);
     const groups = new Map<string, { active: number; suspended: number; left: number; total: number }>();
     for (const e of employees) {
       const key = `${e.branch?.name ?? "Unassigned"} | ${e.department?.name ?? "Unassigned"} | ${e.jobTitleRef?.title ?? "Unassigned"} | ${(e.employmentType ?? "UNKNOWN").replace(/_/g, " ")}`;
@@ -135,12 +131,15 @@ export async function GET(
 
   // ── 3. Contracts Expiry ──
   if (want("contracts-expiry")) {
+    const grant = policy.grants.get("contracts-expiry")!;
+    const employeeWhere = grant.employeeWhere;
     const contracts = await db.employeeContract.findMany({
       where: { companyId: tid, status: "ACTIVE", employee: employeeWhere },
       include: { employee: { select: { fullName: true, employeeCode: true, branch: { select: { name: true } }, department: { select: { name: true } } } } },
       orderBy: { endDate: "asc" },
-      take: 5000,
+      take: REPORT_ROW_LIMIT + 1,
     });
+    assertComplete(contracts);
     const now = Date.now();
     const cols: ExcelColumn[] = [
       { key: "code", label: "Employee Code", width: 16 },
@@ -173,12 +172,15 @@ export async function GET(
 
   // ── 4. Documents Expiry ──
   if (want("documents-expiry")) {
+    const grant = policy.grants.get("documents-expiry")!;
+    const employeeWhere = grant.employeeWhere;
     const docs = await db.employeeDocument.findMany({
       where: { companyId: tid, employee: employeeWhere },
       include: { employee: { select: { fullName: true, employeeCode: true, branch: { select: { name: true } }, department: { select: { name: true } } } } },
       orderBy: { expiryDate: "asc" },
-      take: 5000,
+      take: REPORT_ROW_LIMIT + 1,
     });
+    assertComplete(docs);
     const now = Date.now();
     const cols: ExcelColumn[] = [
       { key: "code", label: "Employee Code", width: 16 },
@@ -210,11 +212,14 @@ export async function GET(
 
   // ── 5. Missing Documents ──
   if (want("missing-documents")) {
+    const grant = policy.grants.get("missing-documents")!;
+    const employeeWhere = grant.employeeWhere;
     const docs = await db.employeeDocument.findMany({
       where: { companyId: tid, status: "MISSING", employee: employeeWhere },
       include: { employee: { select: { fullName: true, employeeCode: true, branch: { select: { name: true } }, department: { select: { name: true } } } } },
-      take: 5000,
+      take: REPORT_ROW_LIMIT + 1,
     });
+    assertComplete(docs);
     const cols: ExcelColumn[] = [
       { key: "code", label: "Employee Code", width: 16 },
       { key: "name", label: "Employee", width: 25 },
@@ -238,14 +243,17 @@ export async function GET(
 
   // ── 6. Leave Balance ──
   if (want("leave-balance")) {
+    const grant = policy.grants.get("leave-balance")!;
+    const employeeWhere = grant.employeeWhere;
     const balances = await db.leaveBalance.findMany({
       where: { companyId: tid, employee: employeeWhere },
       include: {
         employee: { select: { fullName: true, employeeCode: true, branch: { select: { name: true } }, department: { select: { name: true } } } },
         leaveType: { select: { name: true } },
       },
-      take: 5000,
+      take: REPORT_ROW_LIMIT + 1,
     });
+    assertComplete(balances);
     const cols: ExcelColumn[] = [
       { key: "code", label: "Employee Code", width: 16 },
       { key: "name", label: "Employee", width: 25 },
@@ -277,6 +285,8 @@ export async function GET(
 
   // ── 7. Leave Usage ──
   if (want("leave-usage")) {
+    const grant = policy.grants.get("leave-usage")!;
+    const employeeWhere = grant.employeeWhere;
     const leaves = await db.leaveRequest.findMany({
       where: { companyId: tid, employee: employeeWhere },
       include: {
@@ -284,8 +294,9 @@ export async function GET(
         leaveType: { select: { name: true } },
       },
       orderBy: { startDate: "desc" },
-      take: 5000,
+      take: REPORT_ROW_LIMIT + 1,
     });
+    assertComplete(leaves);
     const cols: ExcelColumn[] = [
       { key: "code", label: "Employee Code", width: 16 },
       { key: "name", label: "Employee", width: 25 },
@@ -315,12 +326,15 @@ export async function GET(
 
   // ── 8. Warnings ──
   if (want("warnings")) {
+    const grant = policy.grants.get("warnings")!;
+    const employeeWhere = grant.employeeWhere;
     const warnings = await db.employeeWarning.findMany({
       where: { companyId: tid, employee: employeeWhere },
       include: { employee: { select: { fullName: true, employeeCode: true, branch: { select: { name: true } }, department: { select: { name: true } } } } },
       orderBy: { date: "desc" },
-      take: 5000,
+      take: REPORT_ROW_LIMIT + 1,
     });
+    assertComplete(warnings);
     const cols: ExcelColumn[] = [
       { key: "code", label: "Employee Code", width: 16 },
       { key: "name", label: "Employee", width: 25 },
@@ -348,6 +362,8 @@ export async function GET(
 
   // ── 9. Training ──
   if (want("training")) {
+    const grant = policy.grants.get("training")!;
+    const employeeWhere = grant.employeeWhere;
     const assignments = await db.trainingAssignment.findMany({
       where: { companyId: tid, employee: employeeWhere },
       include: {
@@ -355,8 +371,9 @@ export async function GET(
         course: { select: { title: true, category: true } },
       },
       orderBy: { assignedAt: "desc" },
-      take: 5000,
+      take: REPORT_ROW_LIMIT + 1,
     });
+    assertComplete(assignments);
     const cols: ExcelColumn[] = [
       { key: "code", label: "Employee Code", width: 16 },
       { key: "name", label: "Employee", width: 25 },
@@ -388,8 +405,10 @@ export async function GET(
 
   // ── 10. Assets ──
   if (want("assets")) {
+    const grant = policy.grants.get("assets")!;
+    const employeeWhere = grant.employeeWhere;
     const assets = await db.asset.findMany({
-      where: { companyId: tid, ...(scope.tenant ? {} : { assignments: { some: { status: "ASSIGNED", employee: employeeWhere } } }) },
+      where: reportAssetWhere(tid, grant),
       include: {
         assignments: {
           where: { companyId: tid, status: "ASSIGNED", employee: employeeWhere },
@@ -397,8 +416,9 @@ export async function GET(
           take: 1,
         },
       },
-      take: 5000,
+      take: REPORT_ROW_LIMIT + 1,
     });
+    assertComplete(assets);
     const cols: ExcelColumn[] = [
       { key: "code", label: "Asset Code", width: 16 },
       { key: "name", label: "Asset Name", width: 22 },
@@ -427,12 +447,15 @@ export async function GET(
 
   // ── 11. Onboarding ──
   if (want("onboarding")) {
+    const grant = policy.grants.get("onboarding")!;
+    const employeeWhere = grant.employeeWhere;
     const tasks = await db.onboardingTask.findMany({
       where: { companyId: tid, employee: employeeWhere },
       include: { employee: { select: { fullName: true, employeeCode: true, branch: { select: { name: true } }, department: { select: { name: true } } } } },
       orderBy: { dueDate: "asc" },
-      take: 5000,
+      take: REPORT_ROW_LIMIT + 1,
     });
+    assertComplete(tasks);
     const empMap = new Map<string, { pending: number; completed: number; total: number }>();
     for (const t of tasks) {
       const eid = t.employeeId;
@@ -476,12 +499,15 @@ export async function GET(
 
   // ── 12. Offboarding ──
   if (want("offboarding")) {
+    const grant = policy.grants.get("offboarding")!;
+    const employeeWhere = grant.employeeWhere;
     const tasks = await db.offboardingTask.findMany({
       where: { companyId: tid, employee: employeeWhere },
       include: { employee: { select: { fullName: true, employeeCode: true, branch: { select: { name: true } }, department: { select: { name: true } } } } },
       orderBy: { dueDate: "asc" },
-      take: 5000,
+      take: REPORT_ROW_LIMIT + 1,
     });
+    assertComplete(tasks);
     const empMap = new Map<string, { pending: number; completed: number; total: number }>();
     for (const t of tasks) {
       const eid = t.employeeId;
@@ -526,7 +552,9 @@ export async function GET(
   }
 
   // ── 13. Payroll Profiles ──
-  if (want("payroll-profiles") && canViewPayroll) {
+  if (want("payroll-profiles")) {
+    const grant = policy.grants.get("payroll-profiles")!;
+    const employeeWhere = grant.employeeWhere;
     const profiles = await db.payrollProfile.findMany({
       where: { companyId: tid, employee: employeeWhere },
       include: {
@@ -538,8 +566,9 @@ export async function GET(
           },
         },
       },
-      take: 5000,
+      take: REPORT_ROW_LIMIT + 1,
     });
+    assertComplete(profiles);
     const cols: ExcelColumn[] = [
       { key: "code", label: "Employee Code", width: 16 },
       { key: "name", label: "Employee", width: 25 },
@@ -564,13 +593,14 @@ export async function GET(
   }
 
   // ── 14. Payroll Run Summary ──
-  if (want("payroll-runs") && canViewPayroll) {
+  if (want("payroll-runs")) {
     const runs = await db.payrollRun.findMany({
       where: { companyId: tid },
       orderBy: [{ year: "desc" }, { month: "desc" }],
       include: { _count: { select: { lines: true } } },
-      take: 5000,
+      take: REPORT_ROW_LIMIT + 1,
     });
+    assertComplete(runs);
     const monthNames = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const cols: ExcelColumn[] = [
       { key: "month", label: "Month", width: 12 },
@@ -616,8 +646,11 @@ export async function GET(
     },
   });
 
-  return sendWorkbookResponse(wb, filename);
+  const response = await sendWorkbookResponse(wb, filename);
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
   } catch (error) {
+    if (error instanceof HrReportTooLarge) return exportError(req, "HR_REPORT_TOO_MANY_ROWS");
     console.error(error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }

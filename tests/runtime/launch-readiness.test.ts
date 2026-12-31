@@ -90,6 +90,17 @@ describe("importing", () => {
     expect(await db.punch.count({ where: { companyId } })).toBe(4);
   });
 
+  it("counts identical template rows only once and keeps distinct shifts", async () => {
+    const file = "Employee code,Date,Clock in,Clock out\n008,2026-11-08,08:00,12:00\n8,2026-11-08,8:00 AM,12:00 PM\n008,2026-11-08,14:00,17:00\n";
+    const preview = await upload("attendance", file);
+    expect(preview).toMatchObject({ step: "attendance", preview: { ok: true, shifts: 2, newPunches: 4, skipped: [{ reason: "DUPLICATE_ROW", count: 1 }] } });
+    expect(await upload("attendance", file, true)).toEqual({ step: "done", count: 4 });
+    const rows = await db.punch.findMany({ where: { companyId, employeeId: emp["008"], source: "IMPORT" }, select: { type: true, timestamp: true } });
+    expect(rows).toHaveLength(4);
+    expect(new Set(rows.map((p) => `${p.type}|${p.timestamp.toISOString()}`)).size).toBe(4);
+    expect(await upload("attendance", file, true)).toMatchObject({ step: "attendance", preview: { ok: false, newPunches: 0 } });
+  });
+
   it("never touches a day the app recorded or a month whose payroll is approved", async () => {
     await db.punch.create({ data: { companyId, employeeId: emp["008"], type: "CLOCK_IN", timestamp: new Date("2026-11-05T07:00:00Z"), source: "MOBILE_APP", status: "ACCEPTED" } });
     const run = await db.payrollRun.create({ data: { companyId, year: 2026, month: 10, status: "APPROVED" } });

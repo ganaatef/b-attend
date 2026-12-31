@@ -2979,6 +2979,9 @@
     "exitTaskDue": "الموعد"
   },
   "hrReports": {
+    "sourceRecords": "سجلات المصدر",
+    "permissionScoped": "عرض حسب نطاق صلاحياتك",
+    "exportPermitted": "تصدير التقارير المتاحة",
     "title": "تقارير الموارد البشرية",
     "employeeReport": "تقرير الموظفين",
     "attendanceReport": "تقرير الحضور",
@@ -2995,7 +2998,7 @@
     "headcount": "تقرير التعداد",
     "headcountDesc": "ملخص التعداد مجمع حسب الفرع، القسم، المسمى الوظيفي، ونوع التوظيف.",
     "contractsExpiry": "تقرير انتهاء العقود",
-    "contractsExpiryDesc": "العقود النشطة القاربة على الانتهاء مع مستويات المخاطر والأيام المتبقية.",
+    "contractsExpiryDesc": "العقود النشطة والأيام المتبقية ومستويات مخاطر الانتهاء.",
     "documentsExpiry": "تقرير انتهاء المستندات",
     "documentsExpiryDesc": "مستندات الموظفين مع تواريخ الانتهاء وحالة الصلاحية.",
     "missingDocuments": "تقرير المستندات المفقودة",
@@ -5092,6 +5095,7 @@
     "skip_NO_EMPLOYEE": "كود غير موجود ضمن الموظفين",
     "skip_ALREADY_RECORDED": "يوم متسجّل بالفعل من التطبيق أو المدير",
     "skip_PERIOD_CLOSED": "شهر اعتُمدت رواتبه",
+    "skip_DUPLICATE_ROW": "سطر وردية مكرر في الملف",
     "skipLine": "{reason}: {count}",
     "colCode": "الكود",
     "colName": "الاسم",

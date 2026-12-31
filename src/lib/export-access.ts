@@ -12,9 +12,9 @@ import type { PermissionKey } from "@/lib/auth/permission-catalog";
 import { requireActiveSubscription } from "@/lib/auth/tenant";
 import { canUseHrFeature } from "@/lib/hr/feature-gates";
 
-export type ExportErrorCode = "UNAUTHORIZED" | "FORBIDDEN" | "PLAN" | "SUBSCRIPTION" | "NOT_FOUND" | "RUN_NOT_APPROVED" | "TOO_MANY_ROWS" | "INVALID_DATE_RANGE" | "INVALID_REPORT";
+export type ExportErrorCode = "UNAUTHORIZED" | "FORBIDDEN" | "PLAN" | "SUBSCRIPTION" | "NOT_FOUND" | "RUN_NOT_APPROVED" | "TOO_MANY_ROWS" | "HR_REPORT_TOO_MANY_ROWS" | "INVALID_DATE_RANGE" | "INVALID_REPORT";
 
-const STATUS: Record<ExportErrorCode, number> = { UNAUTHORIZED: 401, FORBIDDEN: 403, PLAN: 403, SUBSCRIPTION: 403, NOT_FOUND: 404, RUN_NOT_APPROVED: 409, TOO_MANY_ROWS: 413, INVALID_DATE_RANGE: 400, INVALID_REPORT: 400 };
+const STATUS: Record<ExportErrorCode, number> = { UNAUTHORIZED: 401, FORBIDDEN: 403, PLAN: 403, SUBSCRIPTION: 403, NOT_FOUND: 404, RUN_NOT_APPROVED: 409, TOO_MANY_ROWS: 413, HR_REPORT_TOO_MANY_ROWS: 413, INVALID_DATE_RANGE: 400, INVALID_REPORT: 400 };
 const TEXT: Record<ExportErrorCode, { ar: [string, string]; en: [string, string] }> = {
   UNAUTHORIZED: { ar: ["سجّل الدخول أولًا", "انتهت الجلسة. سجّل الدخول ثم نزّل الملف مرة أخرى."], en: ["Sign in first", "Your session ended. Sign in and download the file again."] },
   FORBIDDEN: { ar: ["ليست لديك صلاحية لهذا الملف", "اطلب الصلاحية من صاحب الشركة أو مسؤول الموارد البشرية."], en: ["You can't open this file", "Ask the company owner or HR for access."] },
@@ -22,6 +22,7 @@ const TEXT: Record<ExportErrorCode, { ar: [string, string]; en: [string, string]
   SUBSCRIPTION: { ar: ["الاشتراك متوقف", "الفترة التجريبية أو الاشتراك انتهى. جدّده من صفحة الاشتراك وبعدها نزّل الملف."], en: ["Your subscription has ended", "Renew from the billing page, then download the file."] },
   NOT_FOUND: { ar: ["الملف غير موجود", "ربما حُذف الملف أو أن الرابط قديم."], en: ["Not found", "It may have been deleted, or the link is old."] },
   TOO_MANY_ROWS: { ar: ["التقرير أكبر من الحد المسموح", "عدد سجلات الحضور أكبر من 5000. صغّر نطاق التاريخ أو اختر فرعًا أو قسمًا، ثم أعد التصدير. لم يتم تصدير ملف ناقص."], en: ["Report exceeds the row limit", "More than 5,000 attendance records match. Narrow the date range, branch or department and export again. No incomplete file was exported."] },
+  HR_REPORT_TOO_MANY_ROWS: { ar: ["التقرير أكبر من الحد المسموح", "يتجاوز أحد التقارير 5000 سجل. لم يتم تنزيل ملف ناقص. تواصل مع مسؤول النظام لتقسيم التقرير."], en: ["Report exceeds the row limit", "One report has more than 5,000 source records. No incomplete download was generated. Contact your administrator to arrange a split export."] },
   INVALID_DATE_RANGE: { ar: ["نطاق التاريخ غير صحيح", "اختر تاريخ بداية ونهاية صحيحين."], en: ["Invalid date range", "Choose a valid start and end date."] },
   INVALID_REPORT: { ar: ["نوع التقرير غير صحيح", "اختر تقريرًا من صفحة التقارير."], en: ["Invalid report type", "Select a report from the reports page."] },
   RUN_NOT_APPROVED: {
