@@ -39,6 +39,7 @@ const PUBLIC_ROUTES = new Set([
   "/accept-invite",
   "/legal/privacy",
   "/legal/terms",
+  "/sitemap.xml",
 ]);
 
 const PUBLIC_PREFIXES = [
