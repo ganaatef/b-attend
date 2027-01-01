@@ -59,6 +59,9 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },
+      // Admin PWA is online-only; its worker is restricted to the admin prefix.
+      { source: "/admin-pwa/sw.js", headers: [{ key: "Service-Worker-Allowed", value: "/admin" }, { key: "Cache-Control", value: "no-cache" }] },
+      { source: "/admin-pwa/manifest.webmanifest", headers: [{ key: "Content-Type", value: "application/manifest+json" }] },
       // Installed from /app, which has no slash at the end.
       { source: "/app/sw.js", headers: [{ key: "Service-Worker-Allowed", value: "/app" }, { key: "Cache-Control", value: "no-cache" }] },
       // The folder name carries the engine version, so it never changes.
