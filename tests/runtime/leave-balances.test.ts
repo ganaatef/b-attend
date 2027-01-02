@@ -294,15 +294,25 @@ describe("leave consistency and scoped HR downloads", () => {
     expect(first).toMatchObject({ ok: true, request: { status: "APPROVED" } });
     expect(await db.attendanceDay.findFirst({ where: { companyId: tenantId, employeeId, date: new Date(`${year}-02-01T00:00Z`) } })).toMatchObject({ status: "LEAVE" });
     expect(await db.leaveBalance.findFirst({ where: { employeeId, leaveTypeId: lt.id, year } })).toMatchObject({ used: 1, pending: 0, remaining: 2 });
-    const date = new Date("2026-02-11T00:00:00Z");
-    await db.attendanceDay.upsert({ where: { companyId_employeeId_date: { companyId: tenantId, employeeId, date } }, create: { companyId: tenantId, employeeId, date, status: "NO_SCHEDULE", actualClockIn: new Date("2026-02-11T07:00:00Z") }, update: { status: "NO_SCHEDULE", actualClockIn: new Date("2026-02-11T07:00:00Z") } });
-    const worked = await createLeaveRequest({ companyId: tenantId, employeeId, leaveTypeId: lt.id, startYmd: "2026-02-11", endYmd: "2026-02-11", requestedById: employeeUserId });
+    // Worked-day protection applies only to days that have already occurred.
+    // Keep the fixture in the previous calendar year, regardless of when CI runs.
+    const workedYmd = `${NEXT_YEAR - 2}-02-11`;
+    const date = new Date(`${workedYmd}T00:00:00Z`);
+    const actualClockIn = new Date(`${workedYmd}T07:00:00Z`);
+    await db.attendanceDay.upsert({ where: { companyId_employeeId_date: { companyId: tenantId, employeeId, date } }, create: { companyId: tenantId, employeeId, date, status: "NO_SCHEDULE", actualClockIn }, update: { status: "NO_SCHEDULE", actualClockIn } });
+    const worked = await createLeaveRequest({ companyId: tenantId, employeeId, leaveTypeId: lt.id, startYmd: workedYmd, endYmd: workedYmd, requestedById: employeeUserId });
     expect(worked).toMatchObject({ ok: true, request: { status: "PENDING" } });
     expect(await db.attendanceDay.findFirst({ where: { companyId: tenantId, employeeId, date } })).toMatchObject({ status: "NO_SCHEDULE" });
     if (!worked.ok) throw new Error("Fixture failed");
     const self = { tenantId, userId: employeeUserId, role: "HR_ADMIN", email: mail("staff") };
     expect(await approveLeaveRequest(self, worked.request.id, { workedConfirmed: true })).toEqual({ ok: false, error: "You cannot decide your own leave request" });
     expect(await rejectLeaveRequest(self, worked.request.id)).toEqual({ ok: false, error: "You cannot decide your own leave request" });
+    // Resolve this test's prior-year pending request before the unrelated
+    // opening-balance review test creates its own prior-year fixture.
+    const owner = { tenantId, userId: ownerUserId, role: "COMPANY_OWNER", email: mail("owner") };
+    expect(await rejectLeaveRequest(owner, worked.request.id)).toEqual({ ok: true, employeeId });
+    expect(await db.leaveRequest.findUniqueOrThrow({ where: { id: worked.request.id } })).toMatchObject({ status: "REJECTED" });
+    expect(await db.attendanceDay.findFirst({ where: { companyId: tenantId, employeeId, date } })).toMatchObject({ status: "NO_SCHEDULE" });
   });
 
   it("scopes leave and general HR workbooks to the manager's branch, and denies an unassigned manager", async () => {
